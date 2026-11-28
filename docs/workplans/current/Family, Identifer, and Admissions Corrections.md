@@ -436,6 +436,16 @@ Each entry names its nodes in Work Breakdown Structure order. Every named node i
     * `[✅]`   Start anchor: `adapters/envelope/tests/factory_integration_test.rs`; end anchor: its `Enumeration` bullet. Correction: make each block's `Consumer` implement `consume_create_key_agreement_case<P, E, H, R, K>(params, payload)`, expose every collaborator on `payload`, and read `payload.kem` in the delivery block that uses the KEM the `create_kem` consumer delivers; replace `invalidate_admit_envelope_selection_payload` with a directly written `serde_json::Value::Null` or empty `Value::Object` and remove every `AdmitEnvelopeSelectionPayload`, `Document`, or `NotATable` fixture; state that the real or mock random source reaches the case consumer through `IRandomSourceConsumer`, the hash concrete through `IHashToScalarConsumer`, and the KEM through `IKemConsumer`; preserve the public admission and lookup calls, `libraries_sharing_an_identifier` source selection, failure-mode selections, declared-set loops, contracts, acts, boundaries, and no-concrete-name requirement.
     * `[✅]`   Start anchor: `directionality`; end anchor: the `Contract` bullet under `**Commit**`. Correction: state that downstream consumers receive the key agreement through `IKeyAgreementConsumer` and may pass its `&dyn` handles to `CreateKeyAgreementDeps` only as borrowed collaborator inputs; replace every claim that `harness-crypto/main` or another caller obtains and hands out the adapter from `create_key_agreement` with the adapter's delivery inside `consume_key_agreement`; state that `create_hash_to_scalar`, `create_random_source`, and `create_kem` likewise deliver through their consumers and that only consumer outputs cross their success returns; expand the commit contract to name `ConsumeKeyAgreementParams`, `ConsumeKeyAgreementPayload`, `CreateKeyAgreementDeps`, `CreateKeyAgreementPayload`, `CreateKeyAgreementSuccessReturn`, `CreateKeyAgreementErrorReturn`, `CreateKeyAgreementReturn`, and `CreateKeyAgreementFn`; retain the family cycle, runtime and dev-dependency edges, milestone requirements, no outside naming of `PairingElGamalKeyAgreement`, and all lint and test requirements.
 
+### Signature services (protocol core; runs beside the harness from `encoding/factory`)
+
+* `[ ]`   `signature/ed25519`
+* `[ ]`   `signature/secp256k1`
+* `[ ]`   `signature/ml_dsa_65`— Halt: This node must be authored
+* `[ ]`   `signature/lookup_signature_declaration` — Halt: This node must be authored
+* `[ ]`   `signature/admit_signature_selection` — Halt: This node must be authored
+* `[ ]`   `signature/admit_signature_composition` — Halt: This node must be authored
+* `[ ]`   `signature/factory` — Halt: This node must be revised
+
 ### Delivery proof and on-chain verifier
 
 *Chain-forms family — precedes every proof ticket (requires `signature/factory`):*
@@ -954,16 +964,6 @@ Each entry names its nodes in Work Breakdown Structure order. Every named node i
 * `[ ]`   `contracts/evm/Binding`
 * `[ ]`   `contracts/evm/Registry`
 * `[ ]`   `contracts/evm/deploy` 
-
-### Signature services (protocol core; runs beside the harness from `encoding/factory`)
-
-* `[ ]`   `signature/ed25519`
-* `[ ]`   `signature/secp256k1`
-* `[ ]`   `signature/ml_dsa_65`— Halt: This node must be authored
-* `[ ]`   `signature/lookup_signature_declaration` — Halt: This node must be authored
-* `[ ]`   `signature/admit_signature_selection` — Halt: This node must be authored
-* `[ ]`   `signature/admit_signature_composition` — Halt: This node must be authored
-* `[ ]`   `signature/factory` — Halt: This node must be revised
 
 ### Swarm transport and seed host
 
