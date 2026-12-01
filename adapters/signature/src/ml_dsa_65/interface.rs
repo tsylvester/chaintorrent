@@ -39,19 +39,23 @@ pub type MlDsa65AdapterTryNewReturn<'a> = Result<MlDsa65Adapter<'a>, Infallible>
 #[derive(Clone)]
 pub struct MlDsa65PublicKey {
     pub(super) key: fips204::ml_dsa_65::PublicKey,
+    #[cfg(test)]
     pub(super) bytes: [u8; 1952],
 }
 
+#[cfg(test)]
 pub struct MlDsa65PublicKeyConstructorParams {
     pub bytes: Vec<u8>,
 }
 
+#[cfg(test)]
 #[derive(Debug, PartialEq, Eq)]
 pub enum MlDsa65PublicKeyTryNewErrorReturn {
     Length { expected: usize, actual: usize },
     Encoding(&'static str),
 }
 
+#[cfg(test)]
 pub type MlDsa65PublicKeyTryNewReturn = Result<MlDsa65PublicKey, MlDsa65PublicKeyTryNewErrorReturn>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,15 +63,18 @@ pub struct MlDsa65Signature {
     pub(super) bytes: [u8; 3309],
 }
 
+#[cfg(test)]
 pub struct MlDsa65SignatureConstructorParams {
     pub bytes: Vec<u8>,
 }
 
+#[cfg(test)]
 #[derive(Debug, PartialEq, Eq)]
 pub enum MlDsa65SignatureTryNewErrorReturn {
     Length { expected: usize, actual: usize },
 }
 
+#[cfg(test)]
 pub type MlDsa65SignatureTryNewReturn = Result<MlDsa65Signature, MlDsa65SignatureTryNewErrorReturn>;
 
 #[derive(Debug, PartialEq, Eq)]

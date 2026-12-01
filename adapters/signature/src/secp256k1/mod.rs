@@ -16,11 +16,14 @@ use crate::factory::provides::{
     SignSuccessReturn,
 };
 use interface::{
-    SECP256K1_GROUP_ORDER, SECP256K1_MESSAGE_LENGTH, SECP256K1_PUBLIC_KEY_LENGTH,
-    SECP256K1_SECRET_KEY_LENGTH, SECP256K1_SIGNATURE_LENGTH, Secp256k1Adapter,
+    SECP256K1_GROUP_ORDER, SECP256K1_MESSAGE_LENGTH, SECP256K1_SECRET_KEY_LENGTH, Secp256k1Adapter,
     Secp256k1AdapterConstructorParams, Secp256k1AdapterTryNewReturn, Secp256k1PublicKey,
-    Secp256k1PublicKeyConstructorParams, Secp256k1PublicKeyTryNewErrorReturn,
-    Secp256k1PublicKeyTryNewReturn, Secp256k1SignErrorReturn, Secp256k1Signature,
+    Secp256k1SignErrorReturn, Secp256k1Signature,
+};
+#[cfg(test)]
+use interface::{
+    SECP256K1_PUBLIC_KEY_LENGTH, SECP256K1_SIGNATURE_LENGTH, Secp256k1PublicKeyConstructorParams,
+    Secp256k1PublicKeyTryNewErrorReturn, Secp256k1PublicKeyTryNewReturn,
     Secp256k1SignatureConstructorParams, Secp256k1SignatureTryNewErrorReturn,
     Secp256k1SignatureTryNewReturn,
 };
@@ -32,6 +35,7 @@ impl Secp256k1Adapter {
 }
 
 impl Secp256k1PublicKey {
+    #[cfg(test)]
     pub fn try_new(params: Secp256k1PublicKeyConstructorParams) -> Secp256k1PublicKeyTryNewReturn {
         let bytes = match <[u8; SECP256K1_PUBLIC_KEY_LENGTH]>::try_from(params.bytes.as_slice()) {
             Ok(bytes) => bytes,
@@ -49,12 +53,14 @@ impl Secp256k1PublicKey {
         Ok(Secp256k1PublicKey { key, bytes })
     }
 
+    #[cfg(test)]
     pub fn to_bytes(&self) -> [u8; 33] {
         self.bytes
     }
 }
 
 impl Secp256k1Signature {
+    #[cfg(test)]
     pub fn try_new(params: Secp256k1SignatureConstructorParams) -> Secp256k1SignatureTryNewReturn {
         let bytes = match <[u8; SECP256K1_SIGNATURE_LENGTH]>::try_from(params.bytes.as_slice()) {
             Ok(bytes) => bytes,
@@ -72,6 +78,7 @@ impl Secp256k1Signature {
         Ok(Secp256k1Signature { signature })
     }
 
+    #[cfg(test)]
     pub fn to_bytes(&self) -> [u8; 65] {
         self.signature.as_bytes()
     }

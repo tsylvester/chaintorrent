@@ -16,12 +16,16 @@ use crate::factory::provides::{
     IsValidSignatureSuccessReturn, SignErrorReturn, SignParams, SignPayload, SignReturn,
     SignSuccessReturn,
 };
+#[cfg(test)]
 use interface::{
-    ED25519_PUBLIC_KEY_LENGTH, ED25519_SECRET_KEY_LENGTH, ED25519_SIGNATURE_LENGTH, Ed25519Adapter,
-    Ed25519AdapterConstructorParams, Ed25519AdapterTryNewReturn, Ed25519PublicKey,
-    Ed25519PublicKeyConstructorParams, Ed25519PublicKeyTryNewErrorReturn,
-    Ed25519PublicKeyTryNewReturn, Ed25519Signature, Ed25519SignatureConstructorParams,
-    Ed25519SignatureTryNewErrorReturn, Ed25519SignatureTryNewReturn,
+    ED25519_PUBLIC_KEY_LENGTH, ED25519_SIGNATURE_LENGTH, Ed25519PublicKeyConstructorParams,
+    Ed25519PublicKeyTryNewErrorReturn, Ed25519PublicKeyTryNewReturn,
+    Ed25519SignatureConstructorParams, Ed25519SignatureTryNewErrorReturn,
+    Ed25519SignatureTryNewReturn,
+};
+use interface::{
+    ED25519_SECRET_KEY_LENGTH, Ed25519Adapter, Ed25519AdapterConstructorParams,
+    Ed25519AdapterTryNewReturn, Ed25519PublicKey, Ed25519Signature,
 };
 
 impl Ed25519Adapter {
@@ -31,6 +35,7 @@ impl Ed25519Adapter {
 }
 
 impl Ed25519PublicKey {
+    #[cfg(test)]
     pub fn try_new(params: Ed25519PublicKeyConstructorParams) -> Ed25519PublicKeyTryNewReturn {
         let array = match <[u8; ED25519_PUBLIC_KEY_LENGTH]>::try_from(params.bytes.as_slice()) {
             Ok(array) => array,
@@ -48,12 +53,14 @@ impl Ed25519PublicKey {
         Ok(Ed25519PublicKey { key })
     }
 
+    #[cfg(test)]
     pub fn to_bytes(&self) -> [u8; 32] {
         self.key.to_bytes()
     }
 }
 
 impl Ed25519Signature {
+    #[cfg(test)]
     pub fn try_new(params: Ed25519SignatureConstructorParams) -> Ed25519SignatureTryNewReturn {
         let bytes = match <[u8; ED25519_SIGNATURE_LENGTH]>::try_from(params.bytes.as_slice()) {
             Ok(bytes) => bytes,

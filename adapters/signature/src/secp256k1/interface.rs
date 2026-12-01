@@ -39,16 +39,19 @@ pub struct Secp256k1PublicKey {
     pub(super) bytes: [u8; 33],
 }
 
+#[cfg(test)]
 pub struct Secp256k1PublicKeyConstructorParams {
     pub bytes: Vec<u8>,
 }
 
+#[cfg(test)]
 #[derive(Debug)]
 pub enum Secp256k1PublicKeyTryNewErrorReturn {
     Length { expected: usize, actual: usize },
     Point(alloy::signers::k256::ecdsa::Error),
 }
 
+#[cfg(test)]
 pub type Secp256k1PublicKeyTryNewReturn =
     Result<Secp256k1PublicKey, Secp256k1PublicKeyTryNewErrorReturn>;
 
@@ -57,16 +60,19 @@ pub struct Secp256k1Signature {
     pub(super) signature: alloy::signers::Signature,
 }
 
+#[cfg(test)]
 pub struct Secp256k1SignatureConstructorParams {
     pub bytes: Vec<u8>,
 }
 
+#[cfg(test)]
 #[derive(Debug)]
 pub enum Secp256k1SignatureTryNewErrorReturn {
     Length { expected: usize, actual: usize },
     Signature(alloy::primitives::SignatureError),
 }
 
+#[cfg(test)]
 pub type Secp256k1SignatureTryNewReturn =
     Result<Secp256k1Signature, Secp256k1SignatureTryNewErrorReturn>;
 

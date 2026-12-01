@@ -34,16 +34,19 @@ pub struct Ed25519PublicKey {
     pub(super) key: ed25519_dalek::VerifyingKey,
 }
 
+#[cfg(test)]
 pub struct Ed25519PublicKeyConstructorParams {
     pub bytes: Vec<u8>,
 }
 
+#[cfg(test)]
 #[derive(Debug)]
 pub enum Ed25519PublicKeyTryNewErrorReturn {
     Length { expected: usize, actual: usize },
     Point(ed25519_dalek::SignatureError),
 }
 
+#[cfg(test)]
 pub type Ed25519PublicKeyTryNewReturn = Result<Ed25519PublicKey, Ed25519PublicKeyTryNewErrorReturn>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,13 +54,16 @@ pub struct Ed25519Signature {
     pub(super) bytes: [u8; 64],
 }
 
+#[cfg(test)]
 pub struct Ed25519SignatureConstructorParams {
     pub bytes: Vec<u8>,
 }
 
+#[cfg(test)]
 #[derive(Debug, PartialEq, Eq)]
 pub enum Ed25519SignatureTryNewErrorReturn {
     Length { expected: usize, actual: usize },
 }
 
+#[cfg(test)]
 pub type Ed25519SignatureTryNewReturn = Result<Ed25519Signature, Ed25519SignatureTryNewErrorReturn>;

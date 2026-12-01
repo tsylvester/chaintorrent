@@ -8,16 +8,21 @@ pub(crate) mod provides;
 mod test;
 
 use fips204::ml_dsa_65::KG;
-use fips204::traits::{KeyGen, SerDes, Signer, Verifier};
+#[cfg(test)]
+use fips204::traits::SerDes;
+use fips204::traits::{KeyGen, Signer, Verifier};
 use random::{FillBytesParams, FillBytesPayload};
 use zeroize::Zeroize;
 
 use self::interface::{
-    ML_DSA_65_CONTEXT, ML_DSA_65_PUBLIC_KEY_LENGTH, ML_DSA_65_RANDOMNESS_LENGTH,
-    ML_DSA_65_SECRET_KEY_LENGTH, ML_DSA_65_SIGNATURE_LENGTH, MlDsa65Adapter,
-    MlDsa65AdapterConstructorParams, MlDsa65AdapterTryNewReturn, MlDsa65PublicKey,
-    MlDsa65PublicKeyConstructorParams, MlDsa65PublicKeyTryNewErrorReturn,
-    MlDsa65PublicKeyTryNewReturn, MlDsa65SignErrorReturn, MlDsa65Signature,
+    ML_DSA_65_CONTEXT, ML_DSA_65_RANDOMNESS_LENGTH, ML_DSA_65_SECRET_KEY_LENGTH,
+    ML_DSA_65_SIGNATURE_LENGTH, MlDsa65Adapter, MlDsa65AdapterConstructorParams,
+    MlDsa65AdapterTryNewReturn, MlDsa65PublicKey, MlDsa65SignErrorReturn, MlDsa65Signature,
+};
+#[cfg(test)]
+use self::interface::{
+    ML_DSA_65_PUBLIC_KEY_LENGTH, MlDsa65PublicKeyConstructorParams,
+    MlDsa65PublicKeyTryNewErrorReturn, MlDsa65PublicKeyTryNewReturn,
     MlDsa65SignatureConstructorParams, MlDsa65SignatureTryNewErrorReturn,
     MlDsa65SignatureTryNewReturn,
 };
@@ -36,6 +41,7 @@ impl<'a> MlDsa65Adapter<'a> {
 }
 
 impl MlDsa65PublicKey {
+    #[cfg(test)]
     pub fn try_new(params: MlDsa65PublicKeyConstructorParams) -> MlDsa65PublicKeyTryNewReturn {
         let bytes = <[u8; ML_DSA_65_PUBLIC_KEY_LENGTH]>::try_from(params.bytes.as_slice())
             .map_err(|_| MlDsa65PublicKeyTryNewErrorReturn::Length {
@@ -47,12 +53,14 @@ impl MlDsa65PublicKey {
         Ok(MlDsa65PublicKey { key, bytes })
     }
 
+    #[cfg(test)]
     pub fn to_bytes(&self) -> [u8; ML_DSA_65_PUBLIC_KEY_LENGTH] {
         self.bytes
     }
 }
 
 impl MlDsa65Signature {
+    #[cfg(test)]
     pub fn try_new(params: MlDsa65SignatureConstructorParams) -> MlDsa65SignatureTryNewReturn {
         let bytes = <[u8; ML_DSA_65_SIGNATURE_LENGTH]>::try_from(params.bytes.as_slice()).map_err(
             |_| MlDsa65SignatureTryNewErrorReturn::Length {

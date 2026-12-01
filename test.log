@@ -3,359 +3,170 @@ help: Check that the patched package version and available features are compatib
       with the dependency requirements. If the patch has a different version from
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
-warning: associated items `try_new` and `to_bytes` are never used
-  --> adapters\signature\src\ed25519\mod.rs:34:12
-   |
-33 | impl Ed25519PublicKey {
-   | --------------------- associated items in this implementation
-34 |     pub fn try_new(params: Ed25519PublicKeyConstructorParams) -> Ed25519PublicKeyTryNewReturn {
-   |            ^^^^^^^
-...
-51 |     pub fn to_bytes(&self) -> [u8; 32] {
-   |            ^^^^^^^^
-   |
-   = note: requested on the command line with `-W dead-code`
-
-warning: associated function `try_new` is never used
-  --> adapters\signature\src\ed25519\mod.rs:57:12
-   |
-56 | impl Ed25519Signature {
-   | --------------------- associated function in this implementation
-57 |     pub fn try_new(params: Ed25519SignatureConstructorParams) -> Ed25519SignatureTryNewReturn {
-   |            ^^^^^^^
-
-warning: struct `Ed25519PublicKeyConstructorParams` is never constructed
-  --> adapters\signature\src\ed25519\interface.rs:37:12
-   |
-37 | pub struct Ed25519PublicKeyConstructorParams {
-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: enum `Ed25519PublicKeyTryNewErrorReturn` is never used
-  --> adapters\signature\src\ed25519\interface.rs:42:10
-   |
-42 | pub enum Ed25519PublicKeyTryNewErrorReturn {
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: type alias `Ed25519PublicKeyTryNewReturn` is never used
-  --> adapters\signature\src\ed25519\interface.rs:47:10
-   |
-47 | pub type Ed25519PublicKeyTryNewReturn = Result<Ed25519PublicKey, Ed25519PublicKeyTryNewErrorReturn>;
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: struct `Ed25519SignatureConstructorParams` is never constructed
-  --> adapters\signature\src\ed25519\interface.rs:54:12
-   |
-54 | pub struct Ed25519SignatureConstructorParams {
-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: enum `Ed25519SignatureTryNewErrorReturn` is never used
-  --> adapters\signature\src\ed25519\interface.rs:59:10
-   |
-59 | pub enum Ed25519SignatureTryNewErrorReturn {
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: type alias `Ed25519SignatureTryNewReturn` is never used
-  --> adapters\signature\src\ed25519\interface.rs:63:10
-   |
-63 | pub type Ed25519SignatureTryNewReturn = Result<Ed25519Signature, Ed25519SignatureTryNewErrorReturn>;
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: associated items `try_new` and `to_bytes` are never used
-  --> adapters\signature\src\ml_dsa_65\mod.rs:39:12
-   |
-38 | impl MlDsa65PublicKey {
-   | --------------------- associated items in this implementation
-39 |     pub fn try_new(params: MlDsa65PublicKeyConstructorParams) -> MlDsa65PublicKeyTryNewReturn {
-   |            ^^^^^^^
-...
-50 |     pub fn to_bytes(&self) -> [u8; ML_DSA_65_PUBLIC_KEY_LENGTH] {
-   |            ^^^^^^^^
-
-warning: associated function `try_new` is never used
-  --> adapters\signature\src\ml_dsa_65\mod.rs:56:12
-   |
-55 | impl MlDsa65Signature {
-   | --------------------- associated function in this implementation
-56 |     pub fn try_new(params: MlDsa65SignatureConstructorParams) -> MlDsa65SignatureTryNewReturn {
-   |            ^^^^^^^
-
-warning: field `bytes` is never read
-  --> adapters\signature\src\ml_dsa_65\interface.rs:42:16
-   |
-40 | pub struct MlDsa65PublicKey {
-   |            ---------------- field in this struct
-41 |     pub(super) key: fips204::ml_dsa_65::PublicKey,
-42 |     pub(super) bytes: [u8; 1952],
-   |                ^^^^^
-   |
-   = note: `MlDsa65PublicKey` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
-
-warning: struct `MlDsa65PublicKeyConstructorParams` is never constructed
-  --> adapters\signature\src\ml_dsa_65\interface.rs:45:12
-   |
-45 | pub struct MlDsa65PublicKeyConstructorParams {
-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: enum `MlDsa65PublicKeyTryNewErrorReturn` is never used
-  --> adapters\signature\src\ml_dsa_65\interface.rs:50:10
-   |
-50 | pub enum MlDsa65PublicKeyTryNewErrorReturn {
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: type alias `MlDsa65PublicKeyTryNewReturn` is never used
-  --> adapters\signature\src\ml_dsa_65\interface.rs:55:10
-   |
-55 | pub type MlDsa65PublicKeyTryNewReturn = Result<MlDsa65PublicKey, MlDsa65PublicKeyTryNewErrorReturn>;
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: struct `MlDsa65SignatureConstructorParams` is never constructed
-  --> adapters\signature\src\ml_dsa_65\interface.rs:62:12
-   |
-62 | pub struct MlDsa65SignatureConstructorParams {
-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: enum `MlDsa65SignatureTryNewErrorReturn` is never used
-  --> adapters\signature\src\ml_dsa_65\interface.rs:67:10
-   |
-67 | pub enum MlDsa65SignatureTryNewErrorReturn {
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: type alias `MlDsa65SignatureTryNewReturn` is never used
-  --> adapters\signature\src\ml_dsa_65\interface.rs:71:10
-   |
-71 | pub type MlDsa65SignatureTryNewReturn = Result<MlDsa65Signature, MlDsa65SignatureTryNewErrorReturn>;
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: associated items `try_new` and `to_bytes` are never used
-  --> adapters\signature\src\secp256k1\mod.rs:35:12
-   |
-34 | impl Secp256k1PublicKey {
-   | ----------------------- associated items in this implementation
-35 |     pub fn try_new(params: Secp256k1PublicKeyConstructorParams) -> Secp256k1PublicKeyTryNewReturn {
-   |            ^^^^^^^
-...
-52 |     pub fn to_bytes(&self) -> [u8; 33] {
-   |            ^^^^^^^^
-
-warning: associated items `try_new` and `to_bytes` are never used
-  --> adapters\signature\src\secp256k1\mod.rs:58:12
-   |
-57 | impl Secp256k1Signature {
-   | ----------------------- associated items in this implementation
-58 |     pub fn try_new(params: Secp256k1SignatureConstructorParams) -> Secp256k1SignatureTryNewReturn {
-   |            ^^^^^^^
-...
-75 |     pub fn to_bytes(&self) -> [u8; 65] {
-   |            ^^^^^^^^
-
-warning: struct `Secp256k1PublicKeyConstructorParams` is never constructed
-  --> adapters\signature\src\secp256k1\interface.rs:42:12
-   |
-42 | pub struct Secp256k1PublicKeyConstructorParams {
-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: enum `Secp256k1PublicKeyTryNewErrorReturn` is never used
-  --> adapters\signature\src\secp256k1\interface.rs:47:10
-   |
-47 | pub enum Secp256k1PublicKeyTryNewErrorReturn {
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: type alias `Secp256k1PublicKeyTryNewReturn` is never used
-  --> adapters\signature\src\secp256k1\interface.rs:52:10
-   |
-52 | pub type Secp256k1PublicKeyTryNewReturn =
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: struct `Secp256k1SignatureConstructorParams` is never constructed
-  --> adapters\signature\src\secp256k1\interface.rs:60:12
-   |
-60 | pub struct Secp256k1SignatureConstructorParams {
-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: enum `Secp256k1SignatureTryNewErrorReturn` is never used
-  --> adapters\signature\src\secp256k1\interface.rs:65:10
-   |
-65 | pub enum Secp256k1SignatureTryNewErrorReturn {
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: type alias `Secp256k1SignatureTryNewReturn` is never used
-  --> adapters\signature\src\secp256k1\interface.rs:70:10
-   |
-70 | pub type Secp256k1SignatureTryNewReturn =
-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-warning: field `0` is never read
-  --> adapters\signature\src\ed25519\interface.rs:44:11
-   |
-44 |     Point(ed25519_dalek::SignatureError),
-   |     ----- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   |     |
-   |     field in this variant
-   |
-   = note: `Ed25519PublicKeyTryNewErrorReturn` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
-   = note: requested on the command line with `-W dead-code`
-help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
-   |
-44 -     Point(ed25519_dalek::SignatureError),
-44 +     Point(()),
-   |
-
-warning: `signature` (lib) generated 25 warnings
-warning: `signature` (lib test) generated 1 warning
+   Compiling alloy-sol-type-parser v1.7.3
+   Compiling domain v0.0.0 (C:\Users\Tim\ChainTorrent\crates\domain)
+   Compiling sha2 v0.10.9
+   Compiling random v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\random)
+   Compiling k256 v0.13.4
+   Compiling ed25519-dalek v2.2.0
+   Compiling alloy-primitives v1.7.3
+   Compiling alloy-serde v2.5.0
+   Compiling alloy-eip8141 v0.1.1
+   Compiling alloy-eip7702 v0.6.3
+   Compiling alloy-eip7928 v0.4.11
+   Compiling alloy-eip2124 v0.2.0
+   Compiling alloy-eip2930 v0.2.4
+   Compiling alloy-sol-types v1.7.3
+   Compiling alloy-trie v0.9.8
+   Compiling alloy-json-abi v1.7.3
+   Compiling alloy-signer v2.5.0
+   Compiling alloy-eips v2.5.0
+   Compiling alloy-consensus v2.5.0
+   Compiling alloy-json-rpc v2.5.0
+   Compiling alloy-dyn-abi v1.7.3
+   Compiling alloy-core v1.7.3
+   Compiling alloy-consensus-any v2.5.0
+   Compiling alloy-network-primitives v2.5.0
+   Compiling alloy-rpc-types-eth v2.5.0
+   Compiling alloy-rpc-types-any v2.5.0
+   Compiling alloy-network v2.5.0
+   Compiling alloy-signer-local v2.5.0
+   Compiling alloy v2.5.0
+   Compiling encoding v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\encoding)
    Compiling signature v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\signature)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
-     Running unittests src\lib.rs (target\debug\deps\signature-d64d3cd5c84e666d.exe)
+   Compiling chain-forms v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\chain-forms)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.66s
+     Running unittests src\lib.rs (target\debug\deps\chain_forms-ffba933977d1d3b5.exe)
 
-running 111 tests
-test admit_signature_composition::test::a_compatible_composition_returns_the_admitted_selection_and_declaration ... ok
-test admit_signature_composition::integration_test::each_identifier_returns_its_declaration_without_constructing_its_member ... ok
-test admit_signature_composition::integration_test::every_compatible_signature_composition_returns_its_admitted_selection_without_construction ... ok
-test admit_signature_composition::test::a_public_key_length_disagreement_is_refused_as_incompatible ... ok
-test admit_signature_composition::integration_test::every_signature_requirement_disagreement_is_refused_as_incompatible_before_construction ... ok
-test admit_signature_composition::test::a_recovery_support_disagreement_is_refused_as_incompatible ... ok
-test admit_signature_composition::test::a_signature_length_disagreement_is_refused_as_incompatible ... ok
-test admit_signature_composition::test::every_disagreement_is_returned_in_requirement_order ... ok
-test admit_signature_selection::integration_test::each_identifier_returns_its_declaration_without_constructing_its_member ... ok
-test admit_signature_composition::test::an_unserved_layer_is_refused_as_incompatible ... ok
-test admit_signature_selection::integration_test::every_admitted_signature_selection_declares_the_member_it_names ... ok
-test admit_signature_selection::test::ml_dsa_65_admits_an_empty_settings_document ... ok
-test admit_signature_composition::test::a_scheme_disagreement_is_refused_as_incompatible ... ok
-test admit_signature_selection::test::a_non_object_settings_document_is_refused ... ok
-test admit_signature_selection::test::secp256k1_admits_an_empty_settings_document ... ok
-test admit_signature_selection::test::ed25519_admits_a_null_settings_document ... ok
-test admit_signature_selection::test::ed25519_admits_an_empty_settings_document ... ok
-test admit_signature_selection::test::ml_dsa_65_admits_a_null_settings_document ... ok
-test admit_signature_selection::test::ed25519_refuses_a_document_supplying_a_setting ... ok
-test admit_signature_selection::test::ml_dsa_65_refuses_a_document_supplying_a_setting ... ok
-test admit_signature_selection::test::mock_admits_a_null_settings_document ... ok
-test admit_signature_selection::test::mock_admits_an_empty_settings_document ... ok
-test admit_signature_selection::test::mock_refuses_a_document_supplying_a_setting ... ok
-test admit_signature_selection::test::secp256k1_admits_a_null_settings_document ... ok
-test admit_signature_selection::test::secp256k1_refuses_a_document_supplying_a_setting ... ok
-test ed25519::test::declared_sets_hold_only_the_real_members_with_distinct_spellings ... ok
-test ed25519::test::identifier_try_new_admits_each_declared_spelling_and_refuses_unknown_text ... ok
-test ed25519::test::declaration_declares_the_ed25519_concrete_scheme_lengths_layers_and_recovery ... ok
-test ed25519::integration_test::signing_leaves_the_borrowed_secret_key_intact ... ok
-test ed25519::test::public_key_try_new_rejects_a_key_one_byte_long ... ok
-test ed25519::test::public_key_try_new_rejects_a_key_one_byte_short ... ok
-test ed25519::test::public_key_try_new_rejects_bytes_that_are_not_a_curve_point ... ok
-test ed25519::test::sign_refuses_a_secret_key_one_byte_short ... ok
-test ed25519::test::public_key_try_new_admits_a_thirty_two_byte_key_and_returns_its_bytes ... ok
-test ed25519::test::signature_try_new_admits_a_sixty_four_byte_signature_and_returns_its_bytes ... ok
-test ed25519::test::signature_try_new_rejects_a_signature_one_byte_short ... ok
-test ed25519::test::try_new_returns_the_adapter ... ok
-test factory::integration_test::every_member_refuses_a_substituted_scheme_before_construction ... ok
-test factory::integration_test::every_selection_is_constructed_as_the_concrete_it_names ... ok
-test ed25519::test::sign_matches_the_rfc_8032_signature_for_the_empty_message ... ok
-test ed25519::test::sign_matches_the_rfc_8032_signature_for_the_one_byte_message ... ok
-test factory::test::create_signature_admits_the_mock_selection_and_delivers_its_declaration ... ok
-test factory::test::create_signature_carries_the_composition_refusal_as_composition_without_calling_the_consumer ... ok
-test factory::test_identifiers::declared_sets_and_try_new_cover_the_real_members ... ok
-test lookup_signature_declaration::integration_test::each_identifier_returns_its_declaration_without_constructing_its_member ... ok
-test factory::integration_test::the_ml_dsa_65_selection_relays_the_refused_draw_whole ... ok
-test lookup_signature_declaration::test::ed25519_returns_its_declaration_without_an_adapter ... ok
-test lookup_signature_declaration::test::ml_dsa_65_returns_its_declaration_without_an_adapter ... ok
-test lookup_signature_declaration::test::mock_returns_its_independent_declaration_without_an_adapter ... ok
-test lookup_signature_declaration::test::secp256k1_returns_its_declaration_without_an_adapter ... ok
-test ml_dsa_65::test::declaration_declares_the_ml_dsa_65_concrete_scheme_lengths_layers_and_recovery ... ok
-test ml_dsa_65::test::declared_lengths_equal_the_vendors_lengths ... ok
-test ml_dsa_65::test::public_key_try_new_rejects_a_key_one_byte_short ... ok
-test ml_dsa_65::test::public_key_try_new_rejects_a_key_one_byte_long ... ok
-test ml_dsa_65::test::sign_refuses_a_secret_key_one_byte_long ... ok
-test ml_dsa_65::test::sign_returns_the_randomness_refusal_unchanged ... ok
-test ml_dsa_65::test::sign_refuses_a_secret_key_one_byte_short ... ok
-test ml_dsa_65::test::signature_try_new_admits_a_signature_of_the_declared_length_and_returns_its_bytes ... ok
-test ml_dsa_65::test::try_new_returns_the_adapter ... ok
-test ml_dsa_65::test::signature_try_new_rejects_a_signature_one_byte_long ... ok
-test ml_dsa_65::test::signature_try_new_rejects_a_signature_one_byte_short ... ok
-test secp256k1::test::declaration_declares_the_secp256k1_concrete_scheme_lengths_layer_and_recovery ... ok
-test ml_dsa_65::test::public_key_try_new_admits_a_key_of_the_declared_length_and_returns_its_bytes ... ok
-test ed25519::test::is_valid_signature_accepts_the_rfc_8032_signature ... ok
-test ed25519::test::is_valid_signature_rejects_a_message_with_a_byte_appended ... ok
-test ed25519::test::is_valid_signature_rejects_a_signature_with_a_changed_byte ... ok
-test ed25519::test::is_valid_signature_rejects_a_message_with_its_last_byte_changed ... ok
-test ed25519::test::is_valid_signature_rejects_a_truncated_message ... ok
-test ed25519::test::is_valid_signature_rejects_a_signature_under_another_public_key ... ok
-test secp256k1::integration_test::signing_leaves_the_borrowed_secret_key_intact ... ok
-test secp256k1::test::public_key_try_new_admits_a_compressed_key_and_returns_its_bytes ... ok
-test secp256k1::test::public_key_try_new_rejects_a_key_one_byte_short ... ok
-test secp256k1::test::public_key_try_new_rejects_bytes_that_are_not_a_curve_point ... ok
-test secp256k1::test::public_key_try_new_rejects_the_uncompressed_encoding ... ok
-test secp256k1::test::sign_refuses_a_message_one_byte_long ... ok
-test secp256k1::test::sign_refuses_a_message_one_byte_short ... ok
-test secp256k1::test::sign_refuses_a_secret_key_above_the_group_order ... ok
-test secp256k1::test::sign_refuses_a_secret_key_one_byte_short ... ok
-test secp256k1::test::sign_refuses_a_secret_key_equal_to_the_group_order ... ok
-test secp256k1::test::signature_try_new_admits_a_sixty_five_byte_signature_and_returns_its_bytes ... ok
-test secp256k1::test::signature_try_new_rejects_a_recovery_byte_the_vendor_refuses ... ok
-test secp256k1::test::sign_refuses_a_zero_secret_key ... ok
-test secp256k1::test::signature_try_new_rejects_a_signature_one_byte_short ... ok
-test secp256k1::test::try_new_returns_the_adapter ... ok
-test secp256k1::integration_test::a_signature_the_concrete_makes_recovers_the_signing_public_key ... ok
-test secp256k1::integration_test::the_high_s_twin_of_a_valid_signature_is_refused ... ok
-test secp256k1::integration_test::signing_then_verifying_accepts_the_signed_digest_and_refuses_every_other_digest ... ok
-test secp256k1::test::sign_matches_the_published_signature ... ok
-test secp256k1::test::is_valid_signature_rejects_a_digest_with_its_last_byte_changed ... ok
-test secp256k1::test::is_valid_signature_rejects_a_digest_with_its_first_byte_changed ... ok
-test secp256k1::test::is_valid_signature_rejects_a_message_that_is_not_thirty_two_bytes ... ok
-test secp256k1::test::sign_returns_the_same_signature_for_the_same_inputs ... ok
-test secp256k1::test::is_valid_signature_rejects_a_signature_under_another_public_key ... ok
-test secp256k1::test::is_valid_signature_accepts_the_signature_the_secret_made ... ok
-test secp256k1::test::is_valid_signature_rejects_a_signature_with_a_changed_byte ... ok
-test ml_dsa_65::integration_test::signing_leaves_the_borrowed_secret_key_intact ... ok
-test ml_dsa_65::test::is_valid_signature_accepts_a_signature_made_under_the_concrete_context ... ok
-test ed25519::integration_test::signing_then_verifying_accepts_a_signature_over_the_complete_message_and_refuses_every_other_message ... ok
-test ml_dsa_65::test::is_valid_signature_rejects_a_signature_made_under_the_empty_context ... ok
-test factory::integration_test::every_concrete_leaves_the_borrowed_secret_key_intact ... ok
-test ml_dsa_65::test::sign_under_the_acvp_seed_verifies_under_the_acvp_public_key ... ok
-test factory::integration_test::every_concrete_refuses_a_secret_key_of_the_wrong_length_with_the_family_flavor ... ok
-test ml_dsa_65::test::is_valid_signature_rejects_a_message_with_a_byte_appended ... ok
-test ml_dsa_65::test::is_valid_signature_rejects_a_truncated_message ... ok
-test ml_dsa_65::test::is_valid_signature_rejects_a_signature_with_a_changed_byte ... ok
-test ml_dsa_65::test::is_valid_signature_rejects_a_message_with_its_last_byte_changed ... ok
-test ml_dsa_65::test::is_valid_signature_rejects_a_signature_under_another_public_key ... ok
-test ml_dsa_65::test::sign_signs_the_message_under_the_concrete_context ... ok
-test ml_dsa_65::integration_test::a_signature_the_concrete_makes_is_bound_to_the_concrete_context ... ok
-test ml_dsa_65::test::sign_draws_fresh_randomness_for_every_signature ... ok
-test ml_dsa_65::integration_test::signing_then_verifying_accepts_a_signature_over_the_complete_message_and_refuses_every_other_message ... ok
+running 86 tests
+test admit_chain_forms_selection::test::a_null_document_selects_the_params_member ... ok
+test admit_chain_forms_composition::test::the_declared_member_is_admitted_against_its_required_forms_and_encoder ... ok
+test admit_chain_forms_selection::test::a_boolean_is_refused_naming_the_member ... ok
+test admit_chain_forms_composition::test::the_mock_member_is_admitted_against_its_required_forms_and_encoder ... ok
+test admit_chain_forms_selection::test::a_number_is_refused_naming_the_mock_member ... ok
+test admit_chain_forms_selection::test::a_null_document_selects_the_mock_member ... ok
+test admit_chain_forms_selection::test::a_nonempty_object_is_refused_naming_the_member ... ok
+test admit_chain_forms_selection::test::a_scalar_is_refused_naming_the_member ... ok
+test admit_chain_forms_selection::test::a_string_is_refused_naming_the_member ... ok
+test admit_chain_forms_selection::test::an_array_is_refused_naming_the_member ... ok
+test admit_chain_forms_selection::test::an_empty_object_selects_the_params_member ... ok
+test evm::integration_test::evm_chain_identifier_form_survives_its_field_round_trip ... ok
+test evm::integration_test::evm_entitlement_form_survives_its_field_round_trip ... ok
+test evm::test::evm_chain_identifier_form_yields_its_bytes_as_a_256_bit_unsigned_field ... ok
+test evm::integration_test::evm_interval_form_survives_its_field_round_trip ... ok
+test evm::integration_test::evm_identity_form_survives_its_field_round_trip ... ok
+test evm::test::evm_chain_identifier_form_is_rebuilt_from_a_256_bit_unsigned_field ... ok
+test evm::test::evm_chain_identifier_form_refuses_a_field_of_another_kind ... ok
+test evm::test::evm_chain_identifier_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
+test evm::integration_test::evm_key_identifier_derived_through_the_identity_form_survives_its_field_round_trip ... ok
+test evm::test::evm_entitlement_form_refuses_a_field_of_another_kind ... ok
+test evm::test::evm_entitlement_form_is_rebuilt_from_a_256_bit_unsigned_field ... ok
+test evm::test::evm_entitlement_form_yields_its_bytes_as_a_256_bit_unsigned_field ... ok
+test evm::test::evm_forms_bind_the_interval_to_the_64_bit_unsigned_kind ... ok
+test evm::test::evm_forms_bind_the_chain_identifier_to_the_256_bit_unsigned_kind ... ok
+test evm::test::evm_forms_bind_the_entitlement_to_the_256_bit_unsigned_kind ... ok
+test evm::test::evm_forms_bind_the_identity_to_the_fixed_twenty_byte_kind ... ok
+test evm::test::evm_forms_bind_the_signed_intent_to_the_fixed_32_byte_kind ... ok
+test evm::test::evm_forms_bind_the_key_identifier_to_the_fixed_32_byte_kind ... ok
+test evm::test::evm_entitlement_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
+test evm::test::evm_forms_declares_its_identifier_versions_and_intent_values ... ok
+test evm::integration_test::evm_signed_intent_survives_its_field_round_trip ... ok
+test evm::test::evm_forms_implement_the_chain_forms_interface_with_their_declaration ... ok
+test evm::test::evm_forms_signed_intent_refuses_a_field_name_that_is_not_an_identifier ... ok
+test evm::test::evm_forms_signed_intent_decides_the_operation_before_the_fields_and_the_fields_before_the_nonce ... ok
+test evm::test::evm_forms_signed_intent_refuses_a_nonce_of_another_kind ... ok
+test evm::test::evm_forms_signed_intent_refuses_a_repeated_field_name ... ok
+test evm::test::evm_forms_signed_intent_refuses_an_expiry_of_another_kind ... ok
+test evm::test::evm_forms_signed_intent_refuses_an_operation_beginning_with_a_digit ... ok
+test evm::test::evm_forms_signed_intent_refuses_an_operation_named_as_the_struct ... ok
+test evm::test::evm_forms_signed_intent_refuses_an_operation_that_is_not_an_identifier ... ok
+test evm::test::evm_forms_try_new_reads_the_type_name_of_every_kind_from_its_encoder ... ok
+test evm::test::evm_forms_try_new_returns_the_forms ... ok
+test evm::test::evm_identity_form_derives_another_key_identifier_for_another_key ... ok
+test evm::test::evm_identity_form_derives_another_key_identifier_under_another_scheme ... ok
+test evm::test::evm_identity_form_derives_the_keccak_digest_of_the_tag_the_scheme_byte_and_the_key ... ok
+test evm::test::evm_identity_form_derives_the_same_key_identifier_for_the_same_key_and_scheme ... ok
+test evm::test::evm_identity_form_is_rebuilt_from_a_fixed_twenty_byte_field ... ok
+test evm::test::evm_forms_signed_intent_changes_with_a_call_field_name ... ok
+test evm::test::evm_forms_signed_intent_changes_with_a_call_field_value ... ok
+test evm::test::evm_forms_signed_intent_changes_with_the_acting_identity ... ok
+test evm::test::evm_identity_form_refuses_a_field_of_another_kind ... ok
+test evm::test::evm_forms_signed_intent_changes_with_the_expiry ... ok
+test evm::test::evm_identity_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
+test evm::test::evm_forms_signed_intent_changes_with_the_contract ... ok
+test evm::test::evm_identity_form_yields_its_bytes_as_a_fixed_twenty_byte_field ... ok
+test evm::test::evm_interval_form_is_rebuilt_from_a_64_bit_unsigned_field ... ok
+test evm::test::evm_forms_signed_intent_changes_with_the_chain ... ok
+test evm::test::evm_forms_signed_intent_changes_with_the_nonce ... ok
+test evm::test::evm_forms_signed_intent_changes_with_the_operation ... ok
+test evm::test::evm_interval_form_refuses_a_field_of_another_kind ... ok
+test evm::test::evm_interval_form_try_new_moves_the_value_of_its_params_into_the_form ... ok
+test evm::integration_test::evm_signed_intent_types_its_members_by_the_names_its_encoder_returns ... ok
+test evm::test::evm_interval_form_yields_its_value_as_a_64_bit_unsigned_field ... ok
+test evm::test::evm_key_identifier_form_is_rebuilt_from_a_fixed_32_byte_field ... ok
+test evm::test::evm_key_identifier_form_refuses_a_field_of_another_kind ... ok
+test evm::test::evm_key_identifier_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
+test evm::test::evm_key_identifier_form_yields_its_bytes_as_a_fixed_32_byte_field ... ok
+test evm::test::evm_signed_intent_form_is_rebuilt_from_a_fixed_32_byte_field ... ok
+test evm::test::evm_signed_intent_form_refuses_a_field_of_another_kind ... ok
+test evm::test::evm_forms_signed_intent_returns_the_eip712_digest_of_its_inputs ... ok
+test evm::test::evm_signed_intent_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
+test evm::test::evm_signed_intent_form_yields_its_bytes_as_a_fixed_32_byte_field ... ok
+test factory::integration_test::chain_forms_chain_identifier_survives_its_field_round_trip ... ok
+test factory::integration_test::chain_forms_entitlement_survives_its_field_round_trip ... ok
+test factory::integration_test::chain_forms_handed_to_the_consumer_carry_the_required_declaration ... ok
+test factory::integration_test::chain_forms_identity_survives_its_field_round_trip ... ok
+test factory::integration_test::chain_forms_interval_survives_its_field_round_trip ... ok
+test factory::test::a_composition_refusal_is_carried_whole_before_construction ... ok
+test factory::integration_test::chain_forms_key_identifier_survives_its_field_round_trip ... ok
+test factory::test::create_chain_forms_admits_and_constructs_the_evm_forms_through_the_case ... ok
+test factory::test::create_chain_forms_admits_and_constructs_the_mock_concrete_through_the_case ... ok
+test factory::test::the_consumer_receives_the_declaration_the_lookup_returned_for_the_selected_member ... ok
+test lookup_chain_forms_declaration::test::the_evm_member_returns_the_declaration_its_member_owns ... ok
+test lookup_chain_forms_declaration::test::the_mock_member_returns_the_declaration_its_member_owns ... ok
+test factory::integration_test::chain_forms_signed_intent_survives_its_field_round_trip ... ok
 
-test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\admit_signature_composition_integration_test.rs (target\debug\deps\admit_signature_composition_integration_test-9088ab05d20ba804.exe)
+     Running tests\admit_chain_forms_composition_integration_test.rs (target\debug\deps\admit_chain_forms_composition_integration_test-7e736d57d351cf17.exe)
 
 running 2 tests
-test every_compatible_signature_composition_returns_its_admitted_selection_without_construction ... ok
-test every_signature_requirement_disagreement_is_refused_as_incompatible_before_construction ... ok
+test admit_chain_forms_composition_admits_each_declared_member_against_its_required_forms_and_encoder_for_an_outside_caller ... ok
+test admit_chain_forms_composition_admits_the_mock_member_against_its_required_forms_and_the_mock_encoder ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\admit_signature_selection_integration_test.rs (target\debug\deps\admit_signature_selection_integration_test-b9948fe8236f3d78.exe)
+     Running tests\admit_chain_forms_selection_integration_test.rs (target\debug\deps\admit_chain_forms_selection_integration_test-ed79db4e30bdde7b.exe)
 
 running 3 tests
-test every_admitted_signature_selection_declares_the_member_it_names ... ok
-test every_document_supplying_a_signature_setting_is_refused_with_its_member ... ok
-test every_non_object_signature_settings_document_is_refused_with_its_member ... ok
+test admit_chain_forms_selection_selects_each_declared_member_under_no_setting_for_an_outside_caller ... ok
+test admit_chain_forms_selection_selects_the_mock_member_under_no_setting_for_an_outside_caller ... ok
+test admit_chain_forms_selection_refuses_each_supplied_document_kind_naming_the_member ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\factory_integration_test.rs (target\debug\deps\factory_integration_test-65b7f91d2d702fcf.exe)
+     Running tests\factory_integration_test.rs (target\debug\deps\factory_integration_test-16fe695e20c1ba5e.exe)
 
-running 4 tests
-test every_member_refuses_a_substituted_scheme_before_construction ... ok
-test every_selection_is_constructed_as_the_concrete_it_names ... ok
-test every_concrete_refuses_a_secret_key_of_the_wrong_length_with_the_family_flavor ... ok
-test every_concrete_leaves_the_borrowed_secret_key_intact ... ok
+running 7 tests
+test create_chain_forms_hands_an_outside_consumer_an_interval_form_that_survives_its_field_round_trip ... ok
+test create_chain_forms_hands_an_outside_consumer_an_identity_form_that_survives_its_field_round_trip ... ok
+test create_chain_forms_hands_an_outside_consumer_a_chain_identifier_form_that_survives_its_field_round_trip ... ok
+test create_chain_forms_hands_an_outside_consumer_an_entitlement_form_that_survives_its_field_round_trip ... ok
+test create_chain_forms_hands_an_outside_consumer_a_key_identifier_that_survives_its_field_round_trip ... ok
+test create_chain_forms_hands_forms_carrying_the_required_declaration_to_an_outside_consumer ... ok
+test create_chain_forms_hands_an_outside_consumer_forms_that_produce_a_signed_intent_that_survives_its_field_round_trip ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\lookup_signature_declaration_integration_test.rs (target\debug\deps\lookup_signature_declaration_integration_test-5aa9a23278f6fe31.exe)
+     Running tests\lookup_chain_forms_declaration_integration_test.rs (target\debug\deps\lookup_chain_forms_declaration_integration_test-e5e85bf3bb1a8680.exe)
 
-running 1 test
-test each_identifier_returns_its_declaration_without_constructing_its_member ... ok
+running 2 tests
+test lookup_chain_forms_declaration_returns_each_declared_member_its_own_declaration_for_an_outside_caller ... ok
+test lookup_chain_forms_declaration_returns_the_mock_member_its_own_declaration_for_an_outside_caller ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests signature
+   Doc-tests chain_forms
 
 running 0 tests
 

@@ -145,7 +145,7 @@ fn public_key_try_new_admits_a_thirty_two_byte_key_and_returns_its_bytes() {
 /// Contract: `params.bytes` of 32 bytes that do not decompress to a curve point → `Err(Ed25519PublicKeyTryNewErrorReturn::Point(error))`.
 /// Arrange: `build_ed25519_public_key_constructor_params` overriding `bytes` with the decoded `efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f`, the invalid encoding whose y value reduces to a value with no x on the curve.
 /// Act: `Ed25519PublicKey::try_new(params)`.
-/// Assert: the result matches `Err(Ed25519PublicKeyTryNewErrorReturn::Point(_))` under `matches!`, the vendor's error being the one value that cannot be compared by value.
+/// Assert: the result matches `Err(Ed25519PublicKeyTryNewErrorReturn::Point(error))` under `matches!` with the carried vendor error bound and rendered non-empty, since it cannot be compared by value.
 #[test]
 fn public_key_try_new_rejects_bytes_that_are_not_a_curve_point() {
     // Arrange
@@ -163,7 +163,8 @@ fn public_key_try_new_rejects_bytes_that_are_not_a_curve_point() {
     // Assert
     assert!(matches!(
         result,
-        Err(Ed25519PublicKeyTryNewErrorReturn::Point(_))
+        Err(Ed25519PublicKeyTryNewErrorReturn::Point(ref error))
+            if !error.to_string().is_empty()
     ));
     // public_key_try_new_rejects_bytes_that_are_not_a_curve_point
 }
