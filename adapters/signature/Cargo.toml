@@ -1,0 +1,27 @@
+[package]
+name = "signature"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+domain = { path = "../../crates/domain" }
+ed25519-dalek = "2.2.0"
+zeroize = "1.9.0"
+serde_json = "1.0.151"
+alloy = { version = "2.5.0", default-features = false, features = ["std", "signer-local", "k256"] }
+fips204 = { version = "0.5.0", default-features = false, features = ["ml-dsa-65"] }
+random = { path = "../random" }
+
+[dev-dependencies]
+domain = { path = "../../crates/domain", features = ["mocks"] }
+random = { path = "../random", features = ["mocks"] }
+serde_json = "1.0.151"
+hex = "0.4.3"
+sha2 = "0.10.8"
+
+[features]
+mocks = ["domain/mocks"]
+
+[lints]
+workspace = true
