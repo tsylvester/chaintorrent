@@ -1,14 +1,15 @@
 #![cfg(feature = "mocks")]
 #![allow(clippy::expect_used)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
-};
+use chain_forms::{CHAIN_FORMS_CONCRETES, ChainFormsIdentifier, IChainForms};
 use encoding::{
-    CanonicalFieldValue, CreateEncodingParamsOverrides, DECLARED_ENCODING_SELECTIONS, DecodeParams,
-    EncodeParams, IDecoderAdapter, IEncoderAdapter, IEncodingContract,
-    build_create_encoding_params, build_from_fields_params, build_to_fields_params,
+    CanonicalFieldValue, CreateEncodingParamsOverrides, DecodeParams, ENCODING_CONCRETES,
+    EncodeParams, EncodingConcrete, EncodingConcreteOverrides, EncodingIdentifier, IDecoderAdapter,
+    IEncoderAdapter, IEncodingContract, LookupEncodingDeclarationDepsOverrides,
+    LookupEncodingDeclarationParamsOverrides, LookupEncodingDeclarationPayloadOverrides,
+    build_create_encoding_params, build_encoding_concrete, build_from_fields_params,
+    build_lookup_encoding_declaration_deps, build_lookup_encoding_declaration_params,
+    build_lookup_encoding_declaration_payload, build_to_fields_params, lookup_encoding_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, DecodeG1ErrorReturn, DecodeG2ErrorReturn, EncodeG1Params,
@@ -19,12 +20,14 @@ use pairing::{
     build_encode_g2_payload,
 };
 use proof::{
-    IMintStatementCaseConsumer, MintStatementCaseParamsOverrides, MintStatementCasePayload,
+    ConsumeMintStatementCaseParams, ConsumeMintStatementCasePayload, IMintStatementCaseConsumer,
+    MintStatementCaseParamsOverrides, MintStatementChainFormsCaseParamsOverrides,
     MintStatementCorruptions, MintStatementDescription, MintStatementDescriptionConstructorParams,
     MintStatementFromFieldsErrorReturn, MintStatementOverrides, build_mint_statement,
     build_mint_statement_case_deps, build_mint_statement_case_params,
-    build_mint_statement_case_payload, build_mint_statement_description_constructor_params,
-    invalidate_mint_statement, run_mint_statement_case,
+    build_mint_statement_case_payload, build_mint_statement_chain_forms_case_params,
+    build_mint_statement_description_constructor_params, invalidate_mint_statement,
+    run_mint_statement_case,
 };
 use std::cell::Cell;
 
@@ -68,11 +71,11 @@ fn a_mint_statement_survives_the_encoding_round_trip() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let encoder = payload.encoder;
             let params: MintStatementDescriptionConstructorParams<'_, P> =
                 build_mint_statement_description_constructor_params(pairing, Default::default());
             let Ok(description) = MintStatementDescription::<P, F>::try_new(params);
@@ -183,11 +186,23 @@ fn a_mint_statement_survives_the_encoding_round_trip() {
     }
 
     let deps = build_mint_statement_case_deps(Consumer, Default::default());
-    for selection in DECLARED_ENCODING_SELECTIONS {
+    for encoding_concrete in ENCODING_CONCRETES {
+        let encoding_concrete: EncodingConcrete = *encoding_concrete;
+        let selection = build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+        let declaration = lookup_encoding_declaration(
+            &build_lookup_encoding_declaration_deps(LookupEncodingDeclarationDepsOverrides),
+            build_lookup_encoding_declaration_params(LookupEncodingDeclarationParamsOverrides {
+                concrete: Some(selection),
+            }),
+            build_lookup_encoding_declaration_payload(LookupEncodingDeclarationPayloadOverrides),
+        )
+        .expect("a declared encoding member has a declaration")
+        .declaration;
+        if declaration.identifier != EncodingIdentifier::EthereumAbiV1 {
+            continue;
+        }
         for concrete in PAIRING_CONCRETES {
             for forms_concrete in CHAIN_FORMS_CONCRETES {
-                let forms_concrete: ChainFormsConcrete = *forms_concrete;
-
                 // Act
                 run_mint_statement_case(
                     &deps,
@@ -198,14 +213,13 @@ fn a_mint_statement_survives_the_encoding_round_trip() {
                         })),
                         encoding: Some(build_create_encoding_params(
                             CreateEncodingParamsOverrides {
-                                concrete: Some(selection.concrete),
-                                identifier: Some(selection.identifier),
+                                selection: Some(selection),
                             },
                         )),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(forms_concrete),
-                                ..Default::default()
+                        chain_forms: Some(build_mint_statement_chain_forms_case_params(
+                            MintStatementChainFormsCaseParamsOverrides {
+                                concrete: Some(*forms_concrete),
+                                identifier: Some(ChainFormsIdentifier::EvmV1),
                             },
                         )),
                     }),
@@ -258,11 +272,10 @@ fn each_second_group_decoder_refuses_the_second_group_reference_encoding() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let outside = pairing
                 .g2_outside_subgroup_encoding(
                     G2OutsideSubgroupEncodingParams,
@@ -313,9 +326,26 @@ fn each_second_group_decoder_refuses_the_second_group_reference_encoding() {
     let deps = build_mint_statement_case_deps(Consumer, Default::default());
     for concrete in PAIRING_CONCRETES {
         for forms_concrete in CHAIN_FORMS_CONCRETES {
-            let forms_concrete: ChainFormsConcrete = *forms_concrete;
-
-            for selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_concrete in ENCODING_CONCRETES {
+                let encoding_concrete: EncodingConcrete = *encoding_concrete;
+                let selection =
+                    build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+                let declaration = lookup_encoding_declaration(
+                    &build_lookup_encoding_declaration_deps(LookupEncodingDeclarationDepsOverrides),
+                    build_lookup_encoding_declaration_params(
+                        LookupEncodingDeclarationParamsOverrides {
+                            concrete: Some(selection),
+                        },
+                    ),
+                    build_lookup_encoding_declaration_payload(
+                        LookupEncodingDeclarationPayloadOverrides,
+                    ),
+                )
+                .expect("a declared encoding member has a declaration")
+                .declaration;
+                if declaration.identifier != EncodingIdentifier::EthereumAbiV1 {
+                    continue;
+                }
                 // Act
                 run_mint_statement_case(
                     &deps,
@@ -326,14 +356,13 @@ fn each_second_group_decoder_refuses_the_second_group_reference_encoding() {
                         })),
                         encoding: Some(build_create_encoding_params(
                             CreateEncodingParamsOverrides {
-                                concrete: Some(selection.concrete),
-                                identifier: Some(selection.identifier),
+                                selection: Some(selection),
                             },
                         )),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(forms_concrete),
-                                ..Default::default()
+                        chain_forms: Some(build_mint_statement_chain_forms_case_params(
+                            MintStatementChainFormsCaseParamsOverrides {
+                                concrete: Some(*forms_concrete),
+                                identifier: Some(ChainFormsIdentifier::EvmV1),
                             },
                         )),
                     }),
@@ -392,11 +421,10 @@ fn each_first_group_decoder_refuses_the_first_group_reference_encoding_where_one
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let reference = pairing
                 .g1_outside_subgroup_encoding(
                     G1OutsideSubgroupEncodingParams,
@@ -452,10 +480,28 @@ fn each_first_group_decoder_refuses_the_first_group_reference_encoding_where_one
     let saw = Cell::new(false);
     for concrete in PAIRING_CONCRETES {
         for forms_concrete in CHAIN_FORMS_CONCRETES {
-            let forms_concrete: ChainFormsConcrete = *forms_concrete;
             let deps = build_mint_statement_case_deps(Consumer { saw: &saw }, Default::default());
 
-            for selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_concrete in ENCODING_CONCRETES {
+                let encoding_concrete: EncodingConcrete = *encoding_concrete;
+                let selection =
+                    build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+                let declaration = lookup_encoding_declaration(
+                    &build_lookup_encoding_declaration_deps(LookupEncodingDeclarationDepsOverrides),
+                    build_lookup_encoding_declaration_params(
+                        LookupEncodingDeclarationParamsOverrides {
+                            concrete: Some(selection),
+                        },
+                    ),
+                    build_lookup_encoding_declaration_payload(
+                        LookupEncodingDeclarationPayloadOverrides,
+                    ),
+                )
+                .expect("a declared encoding member has a declaration")
+                .declaration;
+                if declaration.identifier != EncodingIdentifier::EthereumAbiV1 {
+                    continue;
+                }
                 // Act
                 run_mint_statement_case(
                     &deps,
@@ -466,14 +512,13 @@ fn each_first_group_decoder_refuses_the_first_group_reference_encoding_where_one
                         })),
                         encoding: Some(build_create_encoding_params(
                             CreateEncodingParamsOverrides {
-                                concrete: Some(selection.concrete),
-                                identifier: Some(selection.identifier),
+                                selection: Some(selection),
                             },
                         )),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(forms_concrete),
-                                ..Default::default()
+                        chain_forms: Some(build_mint_statement_chain_forms_case_params(
+                            MintStatementChainFormsCaseParamsOverrides {
+                                concrete: Some(*forms_concrete),
+                                identifier: Some(ChainFormsIdentifier::EvmV1),
                             },
                         )),
                     }),
@@ -525,11 +570,10 @@ fn chain_forms_identity_survives_its_field_round_trip() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let params: MintStatementDescriptionConstructorParams<'_, P> =
                 build_mint_statement_description_constructor_params(pairing, Default::default());
             let Ok(description) = MintStatementDescription::<P, F>::try_new(params);
@@ -555,9 +599,26 @@ fn chain_forms_identity_survives_its_field_round_trip() {
     let deps = build_mint_statement_case_deps(Consumer, Default::default());
     for concrete in PAIRING_CONCRETES {
         for forms_concrete in CHAIN_FORMS_CONCRETES {
-            let forms_concrete: ChainFormsConcrete = *forms_concrete;
-
-            for selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_concrete in ENCODING_CONCRETES {
+                let encoding_concrete: EncodingConcrete = *encoding_concrete;
+                let selection =
+                    build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+                let declaration = lookup_encoding_declaration(
+                    &build_lookup_encoding_declaration_deps(LookupEncodingDeclarationDepsOverrides),
+                    build_lookup_encoding_declaration_params(
+                        LookupEncodingDeclarationParamsOverrides {
+                            concrete: Some(selection),
+                        },
+                    ),
+                    build_lookup_encoding_declaration_payload(
+                        LookupEncodingDeclarationPayloadOverrides,
+                    ),
+                )
+                .expect("a declared encoding member has a declaration")
+                .declaration;
+                if declaration.identifier != EncodingIdentifier::EthereumAbiV1 {
+                    continue;
+                }
                 // Act
                 run_mint_statement_case(
                     &deps,
@@ -568,14 +629,13 @@ fn chain_forms_identity_survives_its_field_round_trip() {
                         })),
                         encoding: Some(build_create_encoding_params(
                             CreateEncodingParamsOverrides {
-                                concrete: Some(selection.concrete),
-                                identifier: Some(selection.identifier),
+                                selection: Some(selection),
                             },
                         )),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(forms_concrete),
-                                ..Default::default()
+                        chain_forms: Some(build_mint_statement_chain_forms_case_params(
+                            MintStatementChainFormsCaseParamsOverrides {
+                                concrete: Some(*forms_concrete),
+                                identifier: Some(ChainFormsIdentifier::EvmV1),
                             },
                         )),
                     }),
@@ -625,11 +685,10 @@ fn chain_forms_entitlement_survives_its_field_round_trip() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let params: MintStatementDescriptionConstructorParams<'_, P> =
                 build_mint_statement_description_constructor_params(pairing, Default::default());
             let Ok(description) = MintStatementDescription::<P, F>::try_new(params);
@@ -654,9 +713,26 @@ fn chain_forms_entitlement_survives_its_field_round_trip() {
     let deps = build_mint_statement_case_deps(Consumer, Default::default());
     for concrete in PAIRING_CONCRETES {
         for forms_concrete in CHAIN_FORMS_CONCRETES {
-            let forms_concrete: ChainFormsConcrete = *forms_concrete;
-
-            for selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_concrete in ENCODING_CONCRETES {
+                let encoding_concrete: EncodingConcrete = *encoding_concrete;
+                let selection =
+                    build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+                let declaration = lookup_encoding_declaration(
+                    &build_lookup_encoding_declaration_deps(LookupEncodingDeclarationDepsOverrides),
+                    build_lookup_encoding_declaration_params(
+                        LookupEncodingDeclarationParamsOverrides {
+                            concrete: Some(selection),
+                        },
+                    ),
+                    build_lookup_encoding_declaration_payload(
+                        LookupEncodingDeclarationPayloadOverrides,
+                    ),
+                )
+                .expect("a declared encoding member has a declaration")
+                .declaration;
+                if declaration.identifier != EncodingIdentifier::EthereumAbiV1 {
+                    continue;
+                }
                 // Act
                 run_mint_statement_case(
                     &deps,
@@ -667,14 +743,13 @@ fn chain_forms_entitlement_survives_its_field_round_trip() {
                         })),
                         encoding: Some(build_create_encoding_params(
                             CreateEncodingParamsOverrides {
-                                concrete: Some(selection.concrete),
-                                identifier: Some(selection.identifier),
+                                selection: Some(selection),
                             },
                         )),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(forms_concrete),
-                                ..Default::default()
+                        chain_forms: Some(build_mint_statement_chain_forms_case_params(
+                            MintStatementChainFormsCaseParamsOverrides {
+                                concrete: Some(*forms_concrete),
+                                identifier: Some(ChainFormsIdentifier::EvmV1),
                             },
                         )),
                     }),
@@ -722,11 +797,10 @@ fn chain_forms_interval_survives_its_field_round_trip() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let params: MintStatementDescriptionConstructorParams<'_, P> =
                 build_mint_statement_description_constructor_params(pairing, Default::default());
             let Ok(description) = MintStatementDescription::<P, F>::try_new(params);
@@ -751,9 +825,26 @@ fn chain_forms_interval_survives_its_field_round_trip() {
     let deps = build_mint_statement_case_deps(Consumer, Default::default());
     for concrete in PAIRING_CONCRETES {
         for forms_concrete in CHAIN_FORMS_CONCRETES {
-            let forms_concrete: ChainFormsConcrete = *forms_concrete;
-
-            for selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_concrete in ENCODING_CONCRETES {
+                let encoding_concrete: EncodingConcrete = *encoding_concrete;
+                let selection =
+                    build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+                let declaration = lookup_encoding_declaration(
+                    &build_lookup_encoding_declaration_deps(LookupEncodingDeclarationDepsOverrides),
+                    build_lookup_encoding_declaration_params(
+                        LookupEncodingDeclarationParamsOverrides {
+                            concrete: Some(selection),
+                        },
+                    ),
+                    build_lookup_encoding_declaration_payload(
+                        LookupEncodingDeclarationPayloadOverrides,
+                    ),
+                )
+                .expect("a declared encoding member has a declaration")
+                .declaration;
+                if declaration.identifier != EncodingIdentifier::EthereumAbiV1 {
+                    continue;
+                }
                 // Act
                 run_mint_statement_case(
                     &deps,
@@ -764,14 +855,13 @@ fn chain_forms_interval_survives_its_field_round_trip() {
                         })),
                         encoding: Some(build_create_encoding_params(
                             CreateEncodingParamsOverrides {
-                                concrete: Some(selection.concrete),
-                                identifier: Some(selection.identifier),
+                                selection: Some(selection),
                             },
                         )),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(forms_concrete),
-                                ..Default::default()
+                        chain_forms: Some(build_mint_statement_chain_forms_case_params(
+                            MintStatementChainFormsCaseParamsOverrides {
+                                concrete: Some(*forms_concrete),
+                                identifier: Some(ChainFormsIdentifier::EvmV1),
                             },
                         )),
                     }),
@@ -820,11 +910,10 @@ fn chain_forms_chain_identifier_survives_its_field_round_trip() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let params: MintStatementDescriptionConstructorParams<'_, P> =
                 build_mint_statement_description_constructor_params(pairing, Default::default());
             let Ok(description) = MintStatementDescription::<P, F>::try_new(params);
@@ -848,9 +937,26 @@ fn chain_forms_chain_identifier_survives_its_field_round_trip() {
     let deps = build_mint_statement_case_deps(Consumer, Default::default());
     for concrete in PAIRING_CONCRETES {
         for forms_concrete in CHAIN_FORMS_CONCRETES {
-            let forms_concrete: ChainFormsConcrete = *forms_concrete;
-
-            for selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_concrete in ENCODING_CONCRETES {
+                let encoding_concrete: EncodingConcrete = *encoding_concrete;
+                let selection =
+                    build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+                let declaration = lookup_encoding_declaration(
+                    &build_lookup_encoding_declaration_deps(LookupEncodingDeclarationDepsOverrides),
+                    build_lookup_encoding_declaration_params(
+                        LookupEncodingDeclarationParamsOverrides {
+                            concrete: Some(selection),
+                        },
+                    ),
+                    build_lookup_encoding_declaration_payload(
+                        LookupEncodingDeclarationPayloadOverrides,
+                    ),
+                )
+                .expect("a declared encoding member has a declaration")
+                .declaration;
+                if declaration.identifier != EncodingIdentifier::EthereumAbiV1 {
+                    continue;
+                }
                 // Act
                 run_mint_statement_case(
                     &deps,
@@ -861,14 +967,13 @@ fn chain_forms_chain_identifier_survives_its_field_round_trip() {
                         })),
                         encoding: Some(build_create_encoding_params(
                             CreateEncodingParamsOverrides {
-                                concrete: Some(selection.concrete),
-                                identifier: Some(selection.identifier),
+                                selection: Some(selection),
                             },
                         )),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(forms_concrete),
-                                ..Default::default()
+                        chain_forms: Some(build_mint_statement_chain_forms_case_params(
+                            MintStatementChainFormsCaseParamsOverrides {
+                                concrete: Some(*forms_concrete),
+                                identifier: Some(ChainFormsIdentifier::EvmV1),
                             },
                         )),
                     }),

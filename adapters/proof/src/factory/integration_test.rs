@@ -1,8 +1,7 @@
 #![allow(clippy::expect_used)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, ChainFormsIdentifier, IChainForms, build_chain_forms_concrete,
 };
 use domain::{
     PARAMETER_SET_IDENTIFIER_LENGTH, ParameterSetIdentifierConstructorParamsOverrides,
@@ -10,19 +9,30 @@ use domain::{
     build_parameter_set_identifier, build_secret, build_suite_identifier,
 };
 use encoding::{
-    CanonicalFieldValue, CreateEncodingParamsOverrides, DECLARED_ENCODING_SELECTIONS,
-    FromFieldParams, ICanonicalField, IEncoderAdapter, ToFieldParams, build_create_encoding_params,
+    CanonicalFieldValue, CreateEncodingParamsOverrides, ENCODING_CONCRETES, EncodingIdentifier,
+    ICanonicalField, IEncoderAdapter, LookupEncodingDeclarationDeps,
+    LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, ToFieldParams,
+    build_create_encoding_params, build_encoding_concrete, build_from_field_params,
+    lookup_encoding_declaration,
 };
 use envelope::{
-    EnvelopeAlgebra, EnvelopeCoinsOverrides, EnvelopeComponents, IKeyAgreementAdapter,
-    KeyPairComponentsOverrides, PublicKeysComponents, build_envelope_coins,
-    build_key_pair_components, build_public_keys_components,
+    CreateKeyAgreementParamsOverrides, EnvelopeCoinsOverrides, EnvelopeComponents,
+    IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES, KeyPairComponentsOverrides,
+    PublicKeysComponents, build_create_key_agreement_params, build_envelope_coins,
+    build_key_agreement_concrete, build_key_pair_components, build_public_keys_components,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarIdentifier,
+    CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarIdentifier,
+    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params,
+    build_hash_to_scalar_concrete, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
-use kem::{ICredentialKemAdapter, MasterScalarComponentsOverrides, build_master_scalar_components};
+use kem::{
+    CreateKemParamsOverrides, ICredentialKemAdapter, KEM_CONCRETES,
+    MasterScalarComponentsOverrides, build_create_kem_params, build_kem_concrete,
+    build_master_scalar_components,
+};
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, PAIRING_CONCRETES, VerifierGroupArithmetic,
     build_create_pairing_params,
@@ -36,7 +46,9 @@ use super::provides::{
     AlgebraicTransferStatement, AlgebraicTransferStatementOverrides, ConsumeDeliveryProofParams,
     ConsumeDeliveryProofPayload, CreateDeliveryProofCaseConsumeParams,
     CreateDeliveryProofCaseConsumePayload, CreateDeliveryProofCaseParamsOverrides,
-    CreateDeliveryProofParamsOverrides, DELIVERY_PROOF_CONCRETES, DELIVERY_PROOF_INTERFACE_VERSION,
+    CreateDeliveryProofChainFormsCaseParamsOverrides, CreateDeliveryProofDepsOverrides,
+    CreateDeliveryProofParamsOverrides, CreateDeliveryProofPayloadOverrides,
+    DELIVERY_PROOF_CONCRETES, DELIVERY_PROOF_INTERFACE_VERSION, DELIVERY_STATEMENT_VERSION_ONE,
     DeliveryContextOverrides, DeliveryProofComponents, DeliveryProofConcrete,
     DeliveryProofDeclaration, DeliveryProofWireComponentsOverrides,
     ICreateDeliveryProofCaseConsumer, IDeliveryProofAdapter, IDeliveryProofConsumer,
@@ -47,40 +59,52 @@ use super::provides::{
     ProveTransferPayloadOverrides, VerifyParams, build_algebraic_mint_statement,
     build_algebraic_transfer_statement, build_create_delivery_proof_case_deps,
     build_create_delivery_proof_case_params, build_create_delivery_proof_case_payload,
-    build_create_delivery_proof_deps, build_create_delivery_proof_params,
-    build_create_delivery_proof_payload, build_delivery_context,
-    build_delivery_proof_wire_components, build_mint_responses, build_proof_components_payload,
-    build_proof_from_components_payload, build_prove_mint_payload, build_prove_transfer_payload,
-    build_transfer_responses, build_verify_payload, create_delivery_proof,
-    run_create_delivery_proof_case,
+    build_create_delivery_proof_chain_forms_case_params, build_create_delivery_proof_deps,
+    build_create_delivery_proof_params, build_create_delivery_proof_payload,
+    build_delivery_context, build_delivery_proof_wire_components, build_mint_responses,
+    build_proof_components_payload, build_proof_from_components_payload, build_prove_mint_payload,
+    build_prove_transfer_payload, build_transfer_responses, build_verify_payload,
+    create_delivery_proof, run_create_delivery_proof_case,
 };
-use crate::mint_statement::provides::{
-    DELIVERY_STATEMENT_VERSION_ONE, DeliveryRelation, MintPurpose, TransferPurpose,
+use crate::admit_proof_composition::provides::{
+    ADMIT_PROOF_COMPOSITION_DEPS, admit_proof_composition,
 };
+use crate::lookup_proof_declaration::provides::lookup_proof_declaration;
+use crate::mint_statement::provides::{DeliveryRelation, MintPurpose, TransferPurpose};
 
 /// Contract: entry `an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version`;
-///   `create_delivery_proof` called with a consumer returning the
-///   `D::DECLARATION` of the adapter it receives, a selection, and the params'
-///   algebra and statement version, over a received pairing → `Ok` whose output
-///   declaration's `algebras` and `statement_versions` contain the params'
-///   values, whose `verifier_forms` contains the form the pairing declares, and
-///   whose `interface_version` equals `DELIVERY_PROOF_INTERFACE_VERSION`.
-/// Arrange: every case of the chain's declared sets over the keccak
-///   selections; the innermost consumer returns `D::DECLARATION`.
-/// Act:     `run_create_delivery_proof_case` per case; `create_delivery_proof`
-///   per member of `DELIVERY_PROOF_CONCRETES` and the `Mock` selection under
-///   `NoFailure`.
-/// Assert:  each runner result is `Ok`; each output's `algebras` contains the
-///   params' algebra, `verifier_forms` the form the pairing declares,
-///   `statement_versions` the params' version, and `interface_version` equals
+///   `create_delivery_proof` called with a consumer returning
+///   `payload.declaration`, a selection, and the required
+///   `DeliveryStatementVersionIdentifier`, over a received pairing →
+///   `Ok(CreateDeliveryProofSuccessReturn { output })` with `output` the
+///   declaration the factory's own lookup read, whose `concrete` equals the
+///   selection, whose `algebras` and `statement_versions` contain the envelope
+///   declaration's algebra and the params' version, whose `verifier_forms`
+///   contains the form the pairing declaration carries, and whose
+///   `interface_version` equals `DELIVERY_PROOF_INTERFACE_VERSION`.
+/// Arrange: every case of the declared sets over the keccak and Ethereum-ABI
+///   selections; each member of `DELIVERY_PROOF_CONCRETES` and the `Mock`
+///   selection under each `MockIDeliveryProofAdapterFailureMode`; the
+///   innermost consumer returns `payload.declaration`.
+/// Act:     `run_create_delivery_proof_case` per case and selection;
+///   `create_delivery_proof` in the case consumer's method.
+/// Assert:  each runner result `is_ok()`; each output's `concrete` equals the
+///   selection, its `algebras` contains the algebra the received
+///   `envelope_declaration` declares, its `verifier_forms` the form the
+///   received `pairing_declaration` declares, its `statement_versions`
+///   `DELIVERY_STATEMENT_VERSION_ONE`, and its `interface_version` equals
 ///   `DELIVERY_PROOF_INTERFACE_VERSION`.
-/// Boundary: `create_delivery_proof`, the selected concrete's `try_new`, and
+/// Boundary: `admit_proof_composition` over the `lookup_envelope_declaration`-
+///   and `ConsumePairingPayload`-supplied declarations, `lookup_proof_declaration`,
+///   `create_delivery_proof`, the selected concrete's `try_new`, and
 ///   `consume_delivery_proof` over the real chain.
 /// Mocked:  nothing; the `Mock` selection stands for no real concrete and
 ///   proves only the mock concrete's answer.
 #[test]
 fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -101,6 +125,8 @@ fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_vers
                 hash_to_scalar,
                 encoder,
                 random,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery;
@@ -111,96 +137,170 @@ fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_vers
                 fn consume_delivery_proof<D: IDeliveryProofAdapter<Pairing = P, Forms = F>>(
                     &self,
                     _params: ConsumeDeliveryProofParams,
-                    _payload: ConsumeDeliveryProofPayload<D>,
+                    payload: ConsumeDeliveryProofPayload<D>,
                 ) -> Self::Output {
-                    D::DECLARATION
+                    payload.declaration
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery,
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                let output = result.expect("the factory answers").output;
-                assert!(output.algebras.contains(&EnvelopeAlgebra::PairingElGamal));
-                assert!(
-                    output
-                        .verifier_forms
-                        .contains(&P::DECLARATION.verifier_group_arithmetic)
-                );
-                assert!(
-                    output
-                        .statement_versions
-                        .contains(&DELIVERY_STATEMENT_VERSION_ONE)
-                );
-                assert_eq!(output.interface_version, DELIVERY_PROOF_INTERFACE_VERSION);
-            }
+            let declared_algebra = envelope_declaration.algebra;
+            let declared_form = pairing_declaration.verifier_group_arithmetic;
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery,
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            let output = result.expect("the factory answers").output;
+            assert_eq!(output.concrete, self.concrete);
+            assert!(output.algebras.contains(&declared_algebra));
+            assert!(output.verifier_forms.contains(&declared_form));
+            assert!(
+                output
+                    .statement_versions
+                    .contains(&DELIVERY_STATEMENT_VERSION_ONE)
+            );
+            assert_eq!(output.interface_version, DELIVERY_PROOF_INTERFACE_VERSION);
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in DELIVERY_PROOF_CONCRETES.iter().copied().chain([
+        DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
+        DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NonceDrawRefused),
+    ]) {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -225,7 +325,9 @@ fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_vers
 ///   member's generator.
 #[test]
 fn a_mint_proof_the_adapter_returns_verifies() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -247,6 +349,8 @@ fn a_mint_proof_the_adapter_returns_verifies() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -297,78 +401,157 @@ fn a_mint_proof_the_adapter_returns_verifies() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery { pairing, forms },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -393,7 +576,9 @@ fn a_mint_proof_the_adapter_returns_verifies() {
 /// Mocked:  nothing.
 #[test]
 fn a_transfer_proof_the_adapter_returns_verifies() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -415,6 +600,8 @@ fn a_transfer_proof_the_adapter_returns_verifies() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -469,78 +656,157 @@ fn a_transfer_proof_the_adapter_returns_verifies() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery { pairing, forms },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -565,7 +831,9 @@ fn a_transfer_proof_the_adapter_returns_verifies() {
 /// Mocked:  nothing.
 #[test]
 fn a_proof_the_adapter_rebuilds_from_its_components_verifies() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -587,6 +855,8 @@ fn a_proof_the_adapter_rebuilds_from_its_components_verifies() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -662,78 +932,157 @@ fn a_proof_the_adapter_rebuilds_from_its_components_verifies() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery { pairing, forms },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -758,7 +1107,9 @@ fn a_proof_the_adapter_rebuilds_from_its_components_verifies() {
 /// Mocked:  nothing.
 #[test]
 fn components_of_the_other_verifier_form_are_refused_by_the_adapter() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -780,11 +1131,14 @@ fn components_of_the_other_verifier_form_are_refused_by_the_adapter() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
                 pairing: &'p P,
                 forms: &'f F,
+                declared_form: VerifierGroupArithmetic,
             }
 
             impl<P: IPairingArithmetic, F: IChainForms> IDeliveryProofConsumer<P, F>
@@ -800,7 +1154,7 @@ fn components_of_the_other_verifier_form_are_refused_by_the_adapter() {
                     let adapter = payload.adapter;
                     let pairing = self.pairing;
                     let _ = self.forms;
-                    let other_form = match P::DECLARATION.verifier_group_arithmetic {
+                    let other_form = match self.declared_form {
                         VerifierGroupArithmetic::BothGroups => {
                             VerifierGroupArithmetic::FirstGroupOnly
                         }
@@ -856,78 +1210,162 @@ fn components_of_the_other_verifier_form_are_refused_by_the_adapter() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
+            let declared_form = pairing_declaration.verifier_group_arithmetic;
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery {
                         pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+                        forms,
+                        declared_form,
+                    },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -947,7 +1385,9 @@ fn components_of_the_other_verifier_form_are_refused_by_the_adapter() {
 /// Mocked:  nothing.
 #[test]
 fn a_proof_of_another_relation_is_refused_by_verify() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -969,6 +1409,8 @@ fn a_proof_of_another_relation_is_refused_by_verify() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -1031,78 +1473,157 @@ fn a_proof_of_another_relation_is_refused_by_verify() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery { pairing, forms },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1155,12 +1676,14 @@ fn a_proof_against_a_statement_differing_in_one_field_is_refused() {
                 CanonicalFieldValue::Unsigned256(value)
             }
         };
-        T::from_field(FromFieldParams, other)
+        T::from_field(build_from_field_params(Default::default()), other)
             .expect("the perturbed value decodes")
             .value
     }
 
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -1182,6 +1705,8 @@ fn a_proof_against_a_statement_differing_in_one_field_is_refused() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -1624,78 +2149,157 @@ fn a_proof_against_a_statement_differing_in_one_field_is_refused() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery { pairing, forms },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1721,7 +2325,9 @@ fn a_proof_against_a_statement_differing_in_one_field_is_refused() {
 /// Mocked:  nothing.
 #[test]
 fn a_proof_with_a_changed_response_or_challenge_is_refused() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -1743,6 +2349,8 @@ fn a_proof_with_a_changed_response_or_challenge_is_refused() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -1938,78 +2546,157 @@ fn a_proof_with_a_changed_response_or_challenge_is_refused() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery { pairing, forms },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2033,7 +2720,9 @@ fn a_proof_with_a_changed_response_or_challenge_is_refused() {
 /// Mocked:  nothing.
 #[test]
 fn a_proof_from_a_witness_the_statement_does_not_hold_is_refused() {
-    struct Consumer;
+    struct Consumer {
+        concrete: DeliveryProofConcrete,
+    }
 
     impl ICreateDeliveryProofCaseConsumer for Consumer {
         type Output = ();
@@ -2055,6 +2744,8 @@ fn a_proof_from_a_witness_the_statement_does_not_hold_is_refused() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -2205,78 +2896,157 @@ fn a_proof_from_a_witness_the_statement_does_not_hold_is_refused() {
                 }
             }
 
-            for concrete in
-                DELIVERY_PROOF_CONCRETES
-                    .iter()
-                    .copied()
-                    .chain([DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NoFailure,
-                    )])
-            {
-                let result = create_delivery_proof::<P, E, F, _>(
-                    &build_create_delivery_proof_deps(
-                        pairing,
-                        hash_to_scalar,
-                        encoder,
-                        random,
-                        Delivery { pairing, forms },
-                        Default::default(),
-                    ),
-                    build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    }),
-                    build_create_delivery_proof_payload(Default::default()),
-                );
-                assert!(result.is_ok());
-            }
+            let result = create_delivery_proof::<P, E, F, _>(
+                &build_create_delivery_proof_deps(
+                    pairing,
+                    hash_to_scalar,
+                    encoder,
+                    random,
+                    Delivery { pairing, forms },
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
+                ),
+                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+                    concrete: Some(self.concrete),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                }),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
+            );
+            assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
-    for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
+    for delivery_concrete in
+        DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain([DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )])
+    {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
+                for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                    lookup_encoding_declaration(
+                        &LookupEncodingDeclarationDeps,
+                        LookupEncodingDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupEncodingDeclarationPayload,
+                    )
+                    .expect("every declared encoding concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == EncodingIdentifier::EthereumAbiV1
+                }) {
+                    for hash_to_scalar_concrete in
+                        HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                            lookup_hash_to_scalar_declaration(
+                                &LookupHashToScalarDeclarationDeps,
+                                LookupHashToScalarDeclarationParams {
+                                    concrete: **concrete,
                                 },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
+                                LookupHashToScalarDeclarationPayload,
+                            )
+                            .expect("every declared hash-to-scalar concrete has a declaration")
+                            .declaration
+                            .identifier
+                                == HashToScalarIdentifier::Keccak256V1
+                        })
+                    {
+                        for kem_concrete in KEM_CONCRETES {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                                for random_kind in RANDOM_SOURCE_KINDS {
+                                    let result = run_create_delivery_proof_case(
+                                        &build_create_delivery_proof_case_deps(
+                                            Consumer {
+                                                concrete: delivery_concrete,
+                                            },
+                                            Default::default(),
+                                        ),
+                                        build_create_delivery_proof_case_params(
+                                            CreateDeliveryProofCaseParamsOverrides {
+                                                pairing: Some(build_create_pairing_params(
+                                                    CreatePairingParamsOverrides {
+                                                        concrete: Some(*pairing_concrete),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                hash_to_scalar: Some(
+                                                    build_create_hash_to_scalar_params(
+                                                        CreateHashToScalarParamsOverrides {
+                                                            concrete: Some(
+                                                                build_hash_to_scalar_concrete(
+                                                                    *hash_to_scalar_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                encoding: Some(build_create_encoding_params(
+                                                    CreateEncodingParamsOverrides {
+                                                        selection: Some(build_encoding_concrete(
+                                                            *encoding_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                    },
+                                                )),
+                                                chain_forms: Some(
+                                                    build_create_delivery_proof_chain_forms_case_params(
+                                                        CreateDeliveryProofChainFormsCaseParamsOverrides {
+                                                            concrete: Some(build_chain_forms_concrete(
+                                                                *chain_forms_concrete,
+                                                                Default::default(),
+                                                            )),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(build_create_kem_params(
+                                                    CreateKemParamsOverrides {
+                                                        concrete: Some(build_kem_concrete(
+                                                            *kem_concrete,
+                                                            Default::default(),
+                                                        )),
+                                                        ..Default::default()
+                                                    },
+                                                )),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                build_key_agreement_concrete(
+                                                                    *key_agreement_concrete,
+                                                                    Default::default(),
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                random_source: Some(
+                                                    build_create_random_source_params(
+                                                        CreateRandomSourceParamsOverrides {
+                                                            kind: Some(*random_kind),
+                                                        },
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        build_create_delivery_proof_case_payload(Default::default()),
+                                    );
+                                    assert!(result.is_ok());
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2324,6 +3094,8 @@ fn a_refused_nonce_draw_is_returned_by_each_prover() {
                 encoder,
                 random,
                 forms,
+                envelope_declaration,
+                pairing_declaration,
                 ..
             } = payload;
             struct Delivery<'p, 'f, P: IPairingArithmetic, F: IChainForms> {
@@ -2386,67 +3158,39 @@ fn a_refused_nonce_draw_is_returned_by_each_prover() {
                     encoder,
                     random,
                     Delivery { pairing, forms },
-                    Default::default(),
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(lookup_proof_declaration),
+                        admit_proof_composition: Some(admit_proof_composition),
+                        admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+                    },
                 ),
                 build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
                     concrete: Some(DeliveryProofConcrete::Mock(
                         MockIDeliveryProofAdapterFailureMode::NonceDrawRefused,
                     )),
-                    ..Default::default()
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                 }),
-                build_create_delivery_proof_payload(Default::default()),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(envelope_declaration),
+                    pairing_declaration: Some(pairing_declaration),
+                }),
             );
             assert!(result.is_ok());
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
-        for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        let result = run_create_delivery_proof_case(
-                            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
-                            build_create_delivery_proof_case_params(
-                                CreateDeliveryProofCaseParamsOverrides {
-                                    pairing: Some(build_create_pairing_params(
-                                        CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
-                                    encoding: Some(build_create_encoding_params(
-                                        CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding.concrete),
-                                            identifier: Some(encoding.identifier),
-                                        },
-                                    )),
-                                    chain_forms: Some(build_create_chain_forms_params(
-                                        CreateChainFormsParamsOverrides {
-                                            concrete: Some(*chain_forms_concrete),
-                                            ..Default::default()
-                                        },
-                                    )),
-                                    random_source: Some(build_create_random_source_params(
-                                        CreateRandomSourceParamsOverrides {
-                                            kind: Some(*random_kind),
-                                        },
-                                    )),
-                                    ..Default::default()
-                                },
-                            ),
-                            build_create_delivery_proof_case_payload(Default::default()),
-                        );
-                        assert!(result.is_ok());
-                    }
-                }
-            }
-        }
+        let result = run_create_delivery_proof_case(
+            &build_create_delivery_proof_case_deps(Consumer, Default::default()),
+            build_create_delivery_proof_case_params(CreateDeliveryProofCaseParamsOverrides {
+                pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
+                    concrete: Some(*pairing_concrete),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),
+            build_create_delivery_proof_case_payload(Default::default()),
+        );
+        assert!(result.is_ok());
     }
 }

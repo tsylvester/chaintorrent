@@ -3413,7 +3413,7 @@ dependencies = [
 name = "proof"
 version = "0.0.0"
 dependencies = [
- "chain",
+ "chain-forms",
  "domain",
  "encoding",
  "envelope",
@@ -3422,7 +3422,6 @@ dependencies = [
  "kem",
  "pairing 0.0.0",
  "random",
- "serde",
  "serde_json",
  "zeroize",
 ]

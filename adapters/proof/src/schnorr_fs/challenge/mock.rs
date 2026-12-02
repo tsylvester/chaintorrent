@@ -2,31 +2,38 @@
 
 use super::interface::{
     ChallengeCaseDeps, ChallengeCaseErrorReturn, ChallengeCaseParams, ChallengeCasePayload,
-    ChallengeCaseReturn, ChallengeCaseSuccessReturn, ChallengeDeps, ChallengeFn, ChallengeParams,
-    ChallengePayload, ChallengeReturn, ChallengeSuccessReturn, ChallengeTranscript,
+    ChallengeCaseReturn, ChallengeCaseSuccessReturn, ChallengeChainFormsCaseParams, ChallengeDeps,
+    ChallengeFn, ChallengeParams, ChallengePayload, ChallengeReturn, ChallengeSuccessReturn,
+    ChallengeTranscript, ConsumeChallengeCaseParams, ConsumeChallengeCasePayload,
     IChallengeCaseConsumer, RunChallengeCaseFn,
 };
-use chain::{
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsParams, IChainForms,
-    IChainFormsConsumer, build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, create_chain_forms,
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ChainFormsConcrete, ChainFormsIdentifier,
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsDeps,
+    CreateChainFormsDepsOverrides, CreateChainFormsParamsOverrides, IChainForms,
+    IChainFormsConsumer, admit_chain_forms_composition, build_create_chain_forms_deps,
+    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
+    lookup_chain_forms_declaration,
 };
 use domain::build_secret;
 use encoding::{
-    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingParams,
-    CreateEncodingParamsOverrides, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
-    build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
-    create_encoding,
+    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDepsOverrides,
+    CreateEncodingParams, CreateEncodingParamsOverrides, IDecoderAdapter, IEncoderAdapter,
+    IEncodingConsumer, build_create_encoding_deps, build_create_encoding_params,
+    build_create_encoding_payload, create_encoding, lookup_encoding_declaration,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, DomainTag, IHashToScalarAdapter, build_create_hash_to_scalar_deps,
-    build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, create_hash_to_scalar,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarDepsOverrides,
+    CreateHashToScalarParams, DomainTag, IHashToScalarAdapter, IHashToScalarConsumer,
+    build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
+    build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
 use pairing::{
     ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingAdapter,
     IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar,
-    SampleUniformScalarParams, SampleUniformScalarPayload, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
+    build_admit_pairing_composition_deps, build_create_pairing_deps, build_create_pairing_params,
+    build_create_pairing_payload, create_pairing, lookup_pairing_declaration,
 };
 
 #[derive(Default)]
@@ -100,6 +107,53 @@ where
 }
 
 #[derive(Default)]
+pub struct ChallengeChainFormsCaseParamsOverrides {
+    pub concrete: Option<ChainFormsConcrete>,
+    pub identifier: Option<ChainFormsIdentifier>,
+}
+
+pub fn build_challenge_chain_forms_case_params(
+    overrides: ChallengeChainFormsCaseParamsOverrides,
+) -> ChallengeChainFormsCaseParams {
+    ChallengeChainFormsCaseParams {
+        concrete: overrides.concrete.unwrap_or(ChainFormsConcrete::Mock),
+        identifier: overrides.identifier.unwrap_or(ChainFormsIdentifier::EvmV1),
+    }
+}
+
+#[derive(Default)]
+pub struct ConsumeChallengeCaseParamsOverrides;
+
+pub fn build_consume_challenge_case_params(
+    _overrides: ConsumeChallengeCaseParamsOverrides,
+) -> ConsumeChallengeCaseParams {
+    ConsumeChallengeCaseParams
+}
+
+#[derive(Default)]
+pub struct ConsumeChallengeCasePayloadOverrides;
+
+pub fn build_consume_challenge_case_payload<
+    'a,
+    P: IPairingAdapter,
+    F: IChainForms,
+    E: IEncoderAdapter,
+>(
+    pairing: &'a P,
+    forms: &'a F,
+    encoder: &'a E,
+    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    _overrides: ConsumeChallengeCasePayloadOverrides,
+) -> ConsumeChallengeCasePayload<'a, P, F, E> {
+    ConsumeChallengeCasePayload {
+        pairing,
+        forms,
+        encoder,
+        hash_to_scalar,
+    }
+}
+
+#[derive(Default)]
 pub struct ChallengeCaseDepsOverrides;
 
 pub fn build_challenge_case_deps<C: IChallengeCaseConsumer>(
@@ -112,7 +166,7 @@ pub fn build_challenge_case_deps<C: IChallengeCaseConsumer>(
 #[derive(Default)]
 pub struct ChallengeCaseParamsOverrides {
     pub pairing: Option<CreatePairingParams>,
-    pub chain_forms: Option<CreateChainFormsParams>,
+    pub chain_forms: Option<ChallengeChainFormsCaseParams>,
     pub encoding: Option<CreateEncodingParams>,
     pub hash_to_scalar: Option<CreateHashToScalarParams>,
 }
@@ -124,7 +178,7 @@ pub fn build_challenge_case_params(overrides: ChallengeCaseParamsOverrides) -> C
             .unwrap_or_else(|| build_create_pairing_params(Default::default())),
         chain_forms: overrides
             .chain_forms
-            .unwrap_or_else(|| build_create_chain_forms_params(Default::default())),
+            .unwrap_or_else(|| build_challenge_chain_forms_case_params(Default::default())),
         encoding: overrides
             .encoding
             .unwrap_or_else(|| build_create_encoding_params(Default::default())),
@@ -155,7 +209,7 @@ pub fn build_challenge_case_success_return<O>(
 
 struct CaseAtPairing<'a, C: IChallengeCaseConsumer> {
     pub consumer: &'a C,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: ChallengeChainFormsCaseParams,
     pub encoding: CreateEncodingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
 }
@@ -168,17 +222,21 @@ impl<C: IChallengeCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let encoding_deps = build_create_encoding_deps(CaseAtEncoding {
-            consumer: self.consumer,
-            pairing: &payload.adapter,
-            chain_forms: self.chain_forms,
-            hash_to_scalar: self.hash_to_scalar,
-        });
+        let encoding_deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                consumer: self.consumer,
+                pairing: &payload.adapter,
+                chain_forms: self.chain_forms,
+                hash_to_scalar: self.hash_to_scalar,
+            },
+            CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
         match create_encoding(
             &encoding_deps,
             build_create_encoding_params(CreateEncodingParamsOverrides {
-                concrete: Some(self.encoding.concrete),
-                identifier: Some(self.encoding.identifier),
+                selection: Some(self.encoding.selection),
             }),
             build_create_encoding_payload(Default::default()),
         ) {
@@ -192,7 +250,7 @@ struct CaseAtEncoding<'a, 'p, C: IChallengeCaseConsumer, P: IPairingArithmetic +
 {
     pub consumer: &'a C,
     pub pairing: &'p P,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: ChallengeChainFormsCaseParams,
     pub hash_to_scalar: CreateHashToScalarParams,
 }
 
@@ -206,7 +264,7 @@ impl<C: IChallengeCaseConsumer, P: IPairingArithmetic + IPairingReference> IEnco
         _params: ConsumeEncodingParams,
         payload: ConsumeEncodingPayload<E>,
     ) -> Self::Output {
-        let chain_forms_deps = build_create_chain_forms_deps(
+        let chain_forms_deps: CreateChainFormsDeps<'_, _, E> = build_create_chain_forms_deps(
             CaseAtChainForms {
                 consumer: self.consumer,
                 pairing: self.pairing,
@@ -214,11 +272,20 @@ impl<C: IChallengeCaseConsumer, P: IPairingArithmetic + IPairingReference> IEnco
                 hash_to_scalar: self.hash_to_scalar,
             },
             &payload.adapter,
-            Default::default(),
+            CreateChainFormsDepsOverrides {
+                lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+            },
         );
+        let chain_forms_params = build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+            concrete: Some(self.chain_forms.concrete),
+            identifier: Some(self.chain_forms.identifier),
+            encoder: Some(payload.declaration.concrete),
+        });
         match create_chain_forms(
             &chain_forms_deps,
-            self.chain_forms,
+            chain_forms_params,
             build_create_chain_forms_payload(Default::default()),
         ) {
             Ok(success) => success.output,
@@ -253,22 +320,69 @@ impl<
         _params: ConsumeChainFormsParams,
         payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
-        match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
+        let hash_to_scalar_deps = build_create_hash_to_scalar_deps(
+            CaseAtHashToScalar {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                forms: &payload.forms,
+                encoder: self.encoder,
+            },
+            CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar(
+            &hash_to_scalar_deps,
             self.hash_to_scalar,
             build_create_hash_to_scalar_payload(Default::default()),
         ) {
-            Ok(success) => Ok(ChallengeCaseSuccessReturn {
-                output: self.consumer.consume_challenge_case(
-                    self.pairing,
-                    &payload.forms,
-                    self.encoder,
-                    &*success.adapter,
-                    &ChallengeCasePayload,
-                ),
-            }),
+            Ok(success) => success.output,
             Err(error) => Err(ChallengeCaseErrorReturn::HashToScalar(error)),
         }
+    }
+}
+
+struct CaseAtHashToScalar<
+    'a,
+    'p,
+    'f,
+    C: IChallengeCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    F: IChainForms,
+    E: IEncoderAdapter + IDecoderAdapter,
+> {
+    pub consumer: &'a C,
+    pub pairing: &'p P,
+    pub forms: &'f F,
+    pub encoder: &'a E,
+}
+
+impl<
+    C: IChallengeCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    F: IChainForms,
+    E: IEncoderAdapter + IDecoderAdapter,
+> IHashToScalarConsumer<P::Scalar> for CaseAtHashToScalar<'_, '_, '_, C, P, F, E>
+{
+    type Output = ChallengeCaseReturn<C::Output>;
+
+    fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
+        &self,
+        _params: ConsumeHashToScalarParams,
+        payload: ConsumeHashToScalarPayload<P::Scalar, K>,
+    ) -> Self::Output {
+        Ok(ChallengeCaseSuccessReturn {
+            output: self.consumer.consume_challenge_case(
+                build_consume_challenge_case_params(Default::default()),
+                build_consume_challenge_case_payload(
+                    self.pairing,
+                    self.forms,
+                    self.encoder,
+                    &payload.adapter,
+                    Default::default(),
+                ),
+            ),
+        })
     }
 }
 
@@ -285,6 +399,9 @@ pub fn run_challenge_case<C: IChallengeCaseConsumer>(
             encoding: params.encoding,
             hash_to_scalar: params.hash_to_scalar,
         },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
         Default::default(),
     );
     match create_pairing(
@@ -292,10 +409,7 @@ pub fn run_challenge_case<C: IChallengeCaseConsumer>(
         params.pairing,
         build_create_pairing_payload(Default::default()),
     ) {
-        Ok(success) => match success.output {
-            Ok(ChallengeCaseSuccessReturn { output }) => Ok(ChallengeCaseSuccessReturn { output }),
-            Err(error) => Err(error),
-        },
+        Ok(success) => success.output,
         Err(error) => Err(ChallengeCaseErrorReturn::Pairing(error)),
     }
 }

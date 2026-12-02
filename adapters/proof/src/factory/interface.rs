@@ -1,6 +1,6 @@
-use chain::IChainForms;
+use chain_forms::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
 use domain::{ParameterSetIdentifier, Secret, SuiteIdentifier};
 use encoding::IEncoderAdapter;
@@ -9,7 +9,8 @@ use encoding::{CreateEncodingErrorReturn, CreateEncodingParams};
 #[cfg(any(test, feature = "mocks"))]
 use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams, IKeyAgreementAdapter};
 use envelope::{
-    EnvelopeAlgebra, EnvelopeCoins, EnvelopeComponents, KeyPairComponents, PublicKeysComponents,
+    EnvelopeAlgebra, EnvelopeCoins, EnvelopeComponents, KeyAgreementDeclaration, KeyPairComponents,
+    PublicKeysComponents,
 };
 use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(any(test, feature = "mocks"))]
@@ -20,12 +21,16 @@ use kem::MasterScalarComponents;
 use kem::{CreateKemErrorReturn, CreateKemParams, ICredentialKemAdapter};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams};
-use pairing::{IPairingAdapter, IPairingArithmetic, VerifierGroupArithmetic};
+use pairing::{IPairingAdapter, IPairingArithmetic, PairingDeclaration, VerifierGroupArithmetic};
 use random::IRandomSourceAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use zeroize::Zeroize;
 
+use crate::admit_proof_composition::provides::{
+    AdmitProofCompositionDeps, AdmitProofCompositionErrorReturn, AdmitProofCompositionFn,
+};
+use crate::lookup_proof_declaration::provides::LookupProofDeclarationFn;
 use crate::mint_statement::provides::{DeliveryRelation, MintPurpose, TransferPurpose};
 use crate::schnorr_fs::provides::{
     SchnorrFsDeliveryProofTryNewErrorReturn, SchnorrFsProveMintErrorReturn,
@@ -34,10 +39,12 @@ use crate::schnorr_fs::provides::{
 
 pub const DELIVERY_PROOF_INTERFACE_VERSION: u32 = 1;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DeliveryProofDeclaration {
+    pub concrete: DeliveryProofConcrete,
     pub algebras: &'static [EnvelopeAlgebra],
     pub verifier_forms: &'static [VerifierGroupArithmetic],
-    pub statement_versions: &'static [u16],
+    pub statement_versions: &'static [DeliveryStatementVersionIdentifier],
     pub challenge_tag: &'static [u8],
     pub weight_tag: &'static [u8],
     pub adapter_version: u32,
@@ -404,8 +411,6 @@ pub type AdapterVerifyPayload<'a, A> = VerifyPayload<
 >;
 
 pub trait IDeliveryProofAdapter {
-    const DECLARATION: DeliveryProofDeclaration;
-
     type Pairing: IPairingAdapter;
     type Forms: IChainForms;
     type Proof;
@@ -470,7 +475,49 @@ pub enum DeliveryProofConcrete {
     Mock(MockIDeliveryProofAdapterFailureMode),
 }
 
+impl DeliveryProofConcrete {
+    pub const fn name(self) -> &'static str {
+        match self {
+            DeliveryProofConcrete::SchnorrFs => "schnorr_fs",
+            #[cfg(any(test, feature = "mocks"))]
+            DeliveryProofConcrete::Mock(_) => "mock",
+        }
+    }
+}
+
 pub const DELIVERY_PROOF_CONCRETES: &[DeliveryProofConcrete] = &[DeliveryProofConcrete::SchnorrFs];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DeliveryStatementVersionIdentifier {
+    V1,
+}
+
+impl DeliveryStatementVersionIdentifier {
+    pub const fn name(self) -> &'static str {
+        match self {
+            DeliveryStatementVersionIdentifier::V1 => "v1",
+        }
+    }
+
+    pub const fn wire_code(self) -> u16 {
+        match self {
+            DeliveryStatementVersionIdentifier::V1 => 1,
+        }
+    }
+}
+
+pub const DELIVERY_STATEMENT_VERSION_IDENTIFIERS: &[DeliveryStatementVersionIdentifier] =
+    &[DeliveryStatementVersionIdentifier::V1];
+
+pub const DELIVERY_STATEMENT_VERSION_ONE: DeliveryStatementVersionIdentifier =
+    DeliveryStatementVersionIdentifier::V1;
+
+pub struct ConsumeDeliveryProofParams;
+
+pub struct ConsumeDeliveryProofPayload<D: IDeliveryProofAdapter> {
+    pub adapter: D,
+    pub declaration: DeliveryProofDeclaration,
+}
 
 pub trait IDeliveryProofConsumer<P: IPairingAdapter, F: IChainForms> {
     type Output;
@@ -482,37 +529,35 @@ pub trait IDeliveryProofConsumer<P: IPairingAdapter, F: IChainForms> {
     ) -> Self::Output;
 }
 
-pub struct ConsumeDeliveryProofParams;
-
-pub struct ConsumeDeliveryProofPayload<D: IDeliveryProofAdapter> {
-    pub adapter: D,
-}
-
 pub struct CreateDeliveryProofDeps<'a, P: IPairingArithmetic, E: IEncoderAdapter, C> {
     pub pairing: &'a P,
     pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
     pub encoder: &'a E,
     pub random: &'a dyn IRandomSourceAdapter,
+    pub lookup_proof_declaration: LookupProofDeclarationFn,
+    pub admit_proof_composition: AdmitProofCompositionFn,
+    pub admit_proof_composition_deps: AdmitProofCompositionDeps,
     pub consumer: C,
 }
 
 pub struct CreateDeliveryProofParams {
     pub concrete: DeliveryProofConcrete,
-    pub algebra: EnvelopeAlgebra,
-    pub statement_version: u16,
+    pub statement_version: DeliveryStatementVersionIdentifier,
 }
 
-pub struct CreateDeliveryProofPayload;
+pub struct CreateDeliveryProofPayload {
+    pub envelope_declaration: KeyAgreementDeclaration,
+    pub pairing_declaration: PairingDeclaration,
+}
 
+#[derive(Debug, PartialEq, Eq)]
 pub struct CreateDeliveryProofSuccessReturn<O> {
     pub output: O,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum CreateDeliveryProofErrorReturn {
-    UnsupportedEnvelopeAlgebra,
-    UnsupportedVerifierForm { form: VerifierGroupArithmetic },
-    UnsupportedStatementVersion,
+    Composition(AdmitProofCompositionErrorReturn),
     SchnorrFs(SchnorrFsDeliveryProofTryNewErrorReturn),
 }
 
@@ -562,6 +607,8 @@ pub struct CreateDeliveryProofCaseConsumePayload<
     pub forms: &'a F,
     pub kem: &'a K,
     pub key_agreement: &'a A,
+    pub envelope_declaration: KeyAgreementDeclaration,
+    pub pairing_declaration: PairingDeclaration,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -574,10 +621,17 @@ pub struct CreateDeliveryProofCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: CreateDeliveryProofChainFormsCaseParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
     pub random_source: CreateRandomSourceParams,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CreateDeliveryProofChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
 }
 
 #[cfg(any(test, feature = "mocks"))]

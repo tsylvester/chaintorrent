@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod integration_test;
 mod interface;
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 mod mock;
 pub(crate) mod provides;
 #[cfg(test)]
@@ -13,7 +13,7 @@ use crate::mint_statement::provides::{
 use crate::transfer_statement::provides::{
     TransferStatementDescription, TransferStatementDescriptionConstructorParams,
 };
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{EncodeParams, IEncoderAdapter};
 use hash_to_scalar::{HashToScalarParams, HashToScalarPayload};
 use interface::{

@@ -1,16 +1,20 @@
 #![allow(dead_code, clippy::expect_used, clippy::too_many_arguments)]
 
 use super::interface::{
-    IMintStatementCaseConsumer, MintFirstMessages, MintPurpose, MintStatement,
-    MintStatementCaseDeps, MintStatementCaseErrorReturn, MintStatementCaseParams,
-    MintStatementCasePayload, MintStatementCaseReturn, MintStatementCaseSuccessReturn,
-    MintStatementDescription, MintStatementDescriptionConstructorParams,
+    ConsumeMintStatementCaseParams, ConsumeMintStatementCasePayload, IMintStatementCaseConsumer,
+    MintFirstMessages, MintPurpose, MintStatement, MintStatementCaseDeps,
+    MintStatementCaseErrorReturn, MintStatementCaseParams, MintStatementCasePayload,
+    MintStatementCaseReturn, MintStatementCaseSuccessReturn, MintStatementChainFormsCaseParams,
+    MintStatementDescription, MintStatementDescriptionConstructorParams, RunMintStatementCaseFn,
     UndeclaredDeliveryPurposeCode,
 };
-use chain::{
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsParams, IChainForms,
-    IChainFormsConsumer, build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, create_chain_forms,
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ChainFormsConcrete, ChainFormsIdentifier,
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsDeps,
+    CreateChainFormsDepsOverrides, CreateChainFormsParamsOverrides, IChainForms,
+    IChainFormsConsumer, admit_chain_forms_composition, build_create_chain_forms_deps,
+    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
+    lookup_chain_forms_declaration,
 };
 use domain::{
     ParameterSetIdentifier, ParameterSetIdentifierConstructorParamsOverrides,
@@ -19,10 +23,11 @@ use domain::{
 };
 use encoding::{
     CanonicalFieldKind, CanonicalFieldValue, CanonicalFields, ConsumeEncodingParams,
-    ConsumeEncodingPayload, CreateEncodingParams, CreateEncodingParamsOverrides, ICanonicalField,
-    IDecoderAdapter, IEncoderAdapter, IEncodingConsumer, ToFieldParams, build_create_encoding_deps,
+    ConsumeEncodingPayload, CreateEncodingDepsOverrides, CreateEncodingParams,
+    CreateEncodingParamsOverrides, FromFieldParamsOverrides, ICanonicalField, IDecoderAdapter,
+    IEncoderAdapter, IEncodingConsumer, ToFieldParams, build_create_encoding_deps,
     build_create_encoding_params, build_create_encoding_payload, build_from_field_params,
-    create_encoding,
+    create_encoding, lookup_encoding_declaration,
 };
 use envelope::{
     EnvelopeComponents, EnvelopeComponentsOverrides, PublicKeysComponents,
@@ -34,8 +39,9 @@ use pairing::{
     EncodeG1Payload, EncodeG2Params, EncodeG2Payload, G1GeneratorParams, G1GeneratorPayload,
     G2GeneratorParams, G2GeneratorPayload, IPairingAdapter, IPairingArithmetic, IPairingConsumer,
     IPairingReference, ISampleUniformScalar, MulG1Params, MulG1Payload, MulG2Params, MulG2Payload,
-    SampleUniformScalarParams, SampleUniformScalarPayload, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
+    build_admit_pairing_composition_deps, build_create_pairing_deps, build_create_pairing_params,
+    build_create_pairing_payload, create_pairing, lookup_pairing_declaration,
 };
 
 #[derive(Default)]
@@ -335,7 +341,7 @@ pub fn build_mint_statement_description<'a, P: IPairingAdapter, F: IChainForms>(
 
 fn form_from_seed<T: ICanonicalField>(seed: u8) -> T {
     T::from_field(
-        build_from_field_params(Default::default()),
+        build_from_field_params(FromFieldParamsOverrides),
         seeded_field(T::KIND, seed),
     )
     .expect("a constant of the declared kind is admitted")
@@ -421,6 +427,51 @@ fn encode_g2_field<P: IPairingAdapter>(pairing: &P, point: &P::G2) -> CanonicalF
 }
 
 #[derive(Default)]
+pub struct ConsumeMintStatementCaseParamsOverrides;
+
+pub fn build_consume_mint_statement_case_params(
+    _overrides: ConsumeMintStatementCaseParamsOverrides,
+) -> ConsumeMintStatementCaseParams {
+    ConsumeMintStatementCaseParams
+}
+
+#[derive(Default)]
+pub struct ConsumeMintStatementCasePayloadOverrides;
+
+pub fn build_consume_mint_statement_case_payload<
+    'a,
+    P: IPairingAdapter,
+    E: IEncoderAdapter,
+    F: IChainForms,
+>(
+    pairing: &'a P,
+    encoder: &'a E,
+    forms: &'a F,
+    _overrides: ConsumeMintStatementCasePayloadOverrides,
+) -> ConsumeMintStatementCasePayload<'a, P, E, F> {
+    ConsumeMintStatementCasePayload {
+        pairing,
+        encoder,
+        forms,
+    }
+}
+
+#[derive(Default)]
+pub struct MintStatementChainFormsCaseParamsOverrides {
+    pub concrete: Option<ChainFormsConcrete>,
+    pub identifier: Option<ChainFormsIdentifier>,
+}
+
+pub fn build_mint_statement_chain_forms_case_params(
+    overrides: MintStatementChainFormsCaseParamsOverrides,
+) -> MintStatementChainFormsCaseParams {
+    MintStatementChainFormsCaseParams {
+        concrete: overrides.concrete.unwrap_or(ChainFormsConcrete::Mock),
+        identifier: overrides.identifier.unwrap_or(ChainFormsIdentifier::EvmV1),
+    }
+}
+
+#[derive(Default)]
 pub struct MintStatementCaseDepsOverrides;
 
 pub fn build_mint_statement_case_deps<C: IMintStatementCaseConsumer>(
@@ -434,7 +485,7 @@ pub fn build_mint_statement_case_deps<C: IMintStatementCaseConsumer>(
 pub struct MintStatementCaseParamsOverrides {
     pub pairing: Option<CreatePairingParams>,
     pub encoding: Option<CreateEncodingParams>,
-    pub chain_forms: Option<CreateChainFormsParams>,
+    pub chain_forms: Option<MintStatementChainFormsCaseParams>,
 }
 
 pub fn build_mint_statement_case_params(
@@ -449,7 +500,7 @@ pub fn build_mint_statement_case_params(
             .unwrap_or_else(|| build_create_encoding_params(Default::default())),
         chain_forms: overrides
             .chain_forms
-            .unwrap_or_else(|| build_create_chain_forms_params(Default::default())),
+            .unwrap_or_else(|| build_mint_statement_chain_forms_case_params(Default::default())),
     }
 }
 
@@ -475,7 +526,7 @@ pub fn build_mint_statement_case_success_return<O>(
 struct CaseAtPairing<'a, C: IMintStatementCaseConsumer> {
     pub consumer: &'a C,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: MintStatementChainFormsCaseParams,
 }
 
 impl<C: IMintStatementCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
@@ -486,21 +537,25 @@ impl<C: IMintStatementCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let encoding_deps = build_create_encoding_deps(CaseAtEncoding {
-            consumer: self.consumer,
-            pairing: &payload.adapter,
-            chain_forms: self.chain_forms,
-        });
+        let encoding_deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                consumer: self.consumer,
+                pairing: &payload.adapter,
+                chain_forms: self.chain_forms,
+            },
+            CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
         match create_encoding(
             &encoding_deps,
             build_create_encoding_params(CreateEncodingParamsOverrides {
-                concrete: Some(self.encoding.concrete),
-                identifier: Some(self.encoding.identifier),
+                selection: Some(self.encoding.selection),
             }),
             build_create_encoding_payload(Default::default()),
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(MintStatementCaseErrorReturn::CreateEncoding(error)),
+            Err(error) => Err(MintStatementCaseErrorReturn::Encoding(error)),
         }
     }
 }
@@ -513,7 +568,7 @@ struct CaseAtEncoding<
 > {
     pub consumer: &'a C,
     pub pairing: &'p P,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: MintStatementChainFormsCaseParams,
 }
 
 impl<C: IMintStatementCaseConsumer, P: IPairingArithmetic + IPairingReference> IEncodingConsumer
@@ -526,22 +581,31 @@ impl<C: IMintStatementCaseConsumer, P: IPairingArithmetic + IPairingReference> I
         _params: ConsumeEncodingParams,
         payload: ConsumeEncodingPayload<E>,
     ) -> Self::Output {
-        let chain_forms_deps = build_create_chain_forms_deps(
+        let chain_forms_deps: CreateChainFormsDeps<'_, _, E> = build_create_chain_forms_deps(
             CaseAtChainForms {
                 consumer: self.consumer,
                 pairing: self.pairing,
                 encoder: &payload.adapter,
             },
             &payload.adapter,
-            Default::default(),
+            CreateChainFormsDepsOverrides {
+                lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+            },
         );
+        let chain_forms_params = build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+            concrete: Some(self.chain_forms.concrete),
+            identifier: Some(self.chain_forms.identifier),
+            encoder: Some(payload.declaration.concrete),
+        });
         match create_chain_forms(
             &chain_forms_deps,
-            self.chain_forms,
+            chain_forms_params,
             build_create_chain_forms_payload(Default::default()),
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(MintStatementCaseErrorReturn::CreateChainForms(error)),
+            Err(error) => Err(MintStatementCaseErrorReturn::ChainForms(error)),
         }
     }
 }
@@ -573,10 +637,13 @@ impl<
     ) -> Self::Output {
         Ok(MintStatementCaseSuccessReturn {
             output: self.consumer.consume_mint_statement_case(
-                self.pairing,
-                self.encoder,
-                &payload.forms,
-                &MintStatementCasePayload,
+                build_consume_mint_statement_case_params(Default::default()),
+                build_consume_mint_statement_case_payload(
+                    self.pairing,
+                    self.encoder,
+                    &payload.forms,
+                    Default::default(),
+                ),
             ),
         })
     }
@@ -587,12 +654,16 @@ pub fn run_mint_statement_case<C: IMintStatementCaseConsumer>(
     params: MintStatementCaseParams,
     _payload: MintStatementCasePayload,
 ) -> MintStatementCaseReturn<C::Output> {
+    let _: RunMintStatementCaseFn<C> = run_mint_statement_case::<C>;
     let pairing_deps = build_create_pairing_deps(
         CaseAtPairing {
             consumer: &deps.consumer,
             encoding: params.encoding,
             chain_forms: params.chain_forms,
         },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
         Default::default(),
     );
     match create_pairing(
@@ -601,6 +672,6 @@ pub fn run_mint_statement_case<C: IMintStatementCaseConsumer>(
         build_create_pairing_payload(Default::default()),
     ) {
         Ok(success) => success.output,
-        Err(error) => Err(MintStatementCaseErrorReturn::CreatePairing(error)),
+        Err(error) => Err(MintStatementCaseErrorReturn::Pairing(error)),
     }
 }

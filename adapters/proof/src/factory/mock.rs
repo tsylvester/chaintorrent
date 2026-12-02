@@ -3,10 +3,12 @@
 use core::convert::Infallible;
 use core::marker::PhantomData;
 
-use chain::{
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsParams, IChainForms,
-    IChainFormsConsumer, build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, create_chain_forms,
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ChainFormsConcrete, ChainFormsIdentifier,
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsDepsOverrides,
+    CreateChainFormsParamsOverrides, IChainForms, IChainFormsConsumer,
+    admit_chain_forms_composition, build_create_chain_forms_deps, build_create_chain_forms_params,
+    build_create_chain_forms_payload, create_chain_forms, lookup_chain_forms_declaration,
 };
 use domain::{
     ParameterSetIdentifierConstructorParamsOverrides, Secret, SecretConstructorParamsOverrides,
@@ -15,29 +17,35 @@ use domain::{
 };
 use encoding::{
     CanonicalFieldKind, CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload,
-    CreateEncodingParams, CreateEncodingParamsOverrides, ICanonicalField, IDecoderAdapter,
+    CreateEncodingDepsOverrides, CreateEncodingParams, ICanonicalField, IDecoderAdapter,
     IEncoderAdapter, IEncodingConsumer, ToFieldParams, build_create_encoding_deps,
     build_create_encoding_params, build_create_encoding_payload, build_from_field_params,
-    create_encoding,
+    create_encoding, lookup_encoding_declaration,
 };
 use envelope::{
     ConsumeKeyAgreementParams, ConsumeKeyAgreementPayload, CreateKeyAgreementParams,
     EnvelopeAlgebra, EnvelopeCoins, EnvelopeComponents, EnvelopeComponentsOverrides,
-    IKeyAgreementAdapter, IKeyAgreementConsumer, KeyPairComponents, PublicKeysComponents,
-    PublicKeysComponentsOverrides, build_create_key_agreement_deps,
-    build_create_key_agreement_params, build_create_key_agreement_payload, build_envelope_coins,
-    build_envelope_components, build_key_pair_components, build_public_keys_components,
-    create_key_agreement,
+    IKeyAgreementAdapter, IKeyAgreementConsumer, KeyAgreementDeclaration, KeyPairComponents,
+    LookupEnvelopeDeclarationParamsOverrides, PublicKeysComponents, PublicKeysComponentsOverrides,
+    build_create_key_agreement_deps, build_create_key_agreement_params,
+    build_create_key_agreement_payload, build_envelope_coins, build_envelope_components,
+    build_key_agreement_declaration, build_key_pair_components,
+    build_lookup_envelope_declaration_deps, build_lookup_envelope_declaration_params,
+    build_lookup_envelope_declaration_payload, build_public_keys_components, create_key_agreement,
+    lookup_envelope_declaration,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, IHashToScalarAdapter, build_create_hash_to_scalar_deps,
-    build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, create_hash_to_scalar,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarDepsOverrides,
+    CreateHashToScalarParams, IHashToScalarAdapter, IHashToScalarConsumer,
+    build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
+    build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    ConsumeKemParams, ConsumeKemPayload, CreateKemParams, ICredentialKemAdapter, IKemConsumer,
-    MasterScalarComponents, build_create_kem_deps, build_create_kem_params,
-    build_create_kem_payload, build_master_scalar_components, create_kem,
+    ConsumeKemParams, ConsumeKemPayload, CreateKemDepsOverrides, CreateKemParams,
+    ICredentialKemAdapter, IKemConsumer, MasterScalarComponents, admit_kem_composition,
+    build_create_kem_deps, build_create_kem_params, build_create_kem_payload,
+    build_master_scalar_components, create_kem, lookup_kem_declaration,
 };
 use pairing::{
     AddG1Params, AddG1Payload, AddG2Params, AddG2Payload, AddScalarParams, AddScalarPayload,
@@ -47,14 +55,16 @@ use pairing::{
     IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar, MsmG1Params,
     MsmG1Payload, MsmG1Term, MsmG2Params, MsmG2Payload, MsmG2Term, MulG1Params, MulG1Payload,
     MulG2Params, MulG2Payload, MulScalarParams, MulScalarPayload, NegG1Params, NegG1Payload,
-    NegG2Params, NegG2Payload, NegScalarParams, NegScalarPayload, SampleUniformScalarParams,
-    SampleUniformScalarPayload, VerifierGroupArithmetic, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    NegG2Params, NegG2Payload, NegScalarParams, NegScalarPayload, PairingDeclaration,
+    SampleUniformScalarParams, SampleUniformScalarPayload, VerifierGroupArithmetic,
+    admit_pairing_composition, build_admit_pairing_composition_deps, build_create_pairing_deps,
+    build_create_pairing_params, build_create_pairing_payload, build_pairing_declaration,
+    create_pairing, lookup_pairing_declaration,
 };
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourceParams, CreateRandomSourceParamsOverrides,
-    CreateRandomSourcePayload, IRandomSourceAdapter, build_create_random_source_params,
-    create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
+    CreateRandomSourcePayload, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params, create_random_source,
 };
 use serde_json::{Map, Value};
 use zeroize::Zeroize;
@@ -65,13 +75,15 @@ use super::interface::{
     CreateDeliveryProofCaseConsumePayload, CreateDeliveryProofCaseDeps,
     CreateDeliveryProofCaseErrorReturn, CreateDeliveryProofCaseParams,
     CreateDeliveryProofCasePayload, CreateDeliveryProofCaseReturn,
-    CreateDeliveryProofCaseSuccessReturn, CreateDeliveryProofDeps, CreateDeliveryProofFn,
-    CreateDeliveryProofParams, CreateDeliveryProofPayload, CreateDeliveryProofReturn,
-    CreateDeliveryProofSuccessReturn, DELIVERY_PROOF_INTERFACE_VERSION, DeliveryContext,
+    CreateDeliveryProofCaseSuccessReturn, CreateDeliveryProofChainFormsCaseParams,
+    CreateDeliveryProofDeps, CreateDeliveryProofFn, CreateDeliveryProofParams,
+    CreateDeliveryProofPayload, CreateDeliveryProofReturn, CreateDeliveryProofSuccessReturn,
+    DELIVERY_PROOF_INTERFACE_VERSION, DELIVERY_STATEMENT_VERSION_ONE, DeliveryContext,
     DeliveryProofComponents, DeliveryProofConcrete, DeliveryProofDeclaration,
-    DeliveryProofWireComponents, ICreateDeliveryProofCaseConsumer, IDeliveryProofAdapter,
-    IDeliveryProofConsumer, MintResponses, MintSecondGroupFirstMessages,
-    MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveMintErrorReturn,
+    DeliveryProofWireComponents, DeliveryStatementVersionIdentifier,
+    ICreateDeliveryProofCaseConsumer, IDeliveryProofAdapter, IDeliveryProofConsumer, MintResponses,
+    MintSecondGroupFirstMessages, MockIDeliveryProofAdapterFailureMode,
+    MockIDeliveryProofAdapterProveMintErrorReturn,
     MockIDeliveryProofAdapterProveTransferErrorReturn, ProofComponentsParams,
     ProofComponentsPayload, ProofComponentsReturn, ProofComponentsSuccessReturn,
     ProofFromComponentsErrorReturn, ProofFromComponentsParams, ProofFromComponentsPayload,
@@ -82,9 +94,15 @@ use super::interface::{
     TransferSecondGroupFirstMessages, VerifyParams, VerifyPayload, VerifyReturn,
     VerifySuccessReturn,
 };
+use crate::admit_proof_composition::provides::{
+    AdmitProofCompositionDeps, AdmitProofCompositionFn, build_admit_proof_composition_deps,
+    mock_admit_proof_composition,
+};
+use crate::lookup_proof_declaration::provides::{
+    LookupProofDeclarationFn, mock_lookup_proof_declaration,
+};
 use crate::mint_statement::provides::{
-    DELIVERY_STATEMENT_VERSION_ONE, DeliveryRelation, MintFirstMessages, MintPurpose,
-    TransferPurpose,
+    DeliveryRelation, MintFirstMessages, MintPurpose, TransferPurpose,
 };
 use crate::transfer_statement::provides::TransferFirstMessages;
 
@@ -92,8 +110,9 @@ pub const MOCK_DELIVERY_PROOF_CHALLENGE_TAG: &[u8] = b"ChainTorrent-v1-mock-proo
 
 pub const MOCK_DELIVERY_PROOF_WEIGHT_TAG: &[u8] = b"ChainTorrent-v1-mock-proof-weight";
 
-pub(crate) const MOCK_I_DELIVERY_PROOF_ADAPTER_DECLARATION: DeliveryProofDeclaration =
+pub const MOCK_I_DELIVERY_PROOF_ADAPTER_DECLARATION: DeliveryProofDeclaration =
     DeliveryProofDeclaration {
+        concrete: DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
         algebras: &[EnvelopeAlgebra::PairingElGamal],
         verifier_forms: &[
             VerifierGroupArithmetic::BothGroups,
@@ -995,9 +1014,10 @@ pub fn invalidate_delivery_proof_wire_components<P: IPairingAdapter>(
 
 #[derive(Default)]
 pub struct DeliveryProofDeclarationOverrides {
+    pub concrete: Option<DeliveryProofConcrete>,
     pub algebras: Option<&'static [EnvelopeAlgebra]>,
     pub verifier_forms: Option<&'static [VerifierGroupArithmetic]>,
-    pub statement_versions: Option<&'static [u16]>,
+    pub statement_versions: Option<&'static [DeliveryStatementVersionIdentifier]>,
     pub challenge_tag: Option<&'static [u8]>,
     pub weight_tag: Option<&'static [u8]>,
     pub adapter_version: Option<u32>,
@@ -1008,6 +1028,9 @@ pub fn build_delivery_proof_declaration(
     overrides: DeliveryProofDeclarationOverrides,
 ) -> DeliveryProofDeclaration {
     DeliveryProofDeclaration {
+        concrete: overrides
+            .concrete
+            .unwrap_or(MOCK_I_DELIVERY_PROOF_ADAPTER_DECLARATION.concrete),
         algebras: overrides
             .algebras
             .unwrap_or(MOCK_I_DELIVERY_PROOF_ADAPTER_DECLARATION.algebras),
@@ -1034,6 +1057,7 @@ pub fn build_delivery_proof_declaration(
 
 #[derive(Default)]
 pub struct DeliveryProofDeclarationCorruptions {
+    pub concrete: Option<Value>,
     pub algebras: Option<Value>,
     pub verifier_forms: Option<Value>,
     pub statement_versions: Option<Value>,
@@ -1048,6 +1072,10 @@ pub fn invalidate_delivery_proof_declaration(
 ) -> Value {
     let baseline = build_delivery_proof_declaration(Default::default());
     let mut fields = Map::new();
+    fields.insert(
+        "concrete".to_string(),
+        Value::from(baseline.concrete.name()),
+    );
     fields.insert(
         "algebras".to_string(),
         Value::Array(
@@ -1078,7 +1106,7 @@ pub fn invalidate_delivery_proof_declaration(
             baseline
                 .statement_versions
                 .iter()
-                .map(|version| Value::from(*version))
+                .map(|version| Value::from(version.wire_code()))
                 .collect(),
         ),
     );
@@ -1095,6 +1123,9 @@ pub fn invalidate_delivery_proof_declaration(
         "interface_version".to_string(),
         Value::from(baseline.interface_version),
     );
+    if let Some(concrete) = corruptions.concrete {
+        fields.insert("concrete".to_string(), concrete);
+    }
     if let Some(algebras) = corruptions.algebras {
         fields.insert("algebras".to_string(), algebras);
     }
@@ -1117,6 +1148,20 @@ pub fn invalidate_delivery_proof_declaration(
         fields.insert("interface_version".to_string(), interface_version);
     }
     Value::Object(fields)
+}
+
+#[derive(Default)]
+pub struct DeliveryProofConcreteOverrides;
+
+pub fn build_delivery_proof_concrete(
+    concrete: DeliveryProofConcrete,
+    _overrides: DeliveryProofConcreteOverrides,
+) -> DeliveryProofConcrete {
+    match concrete {
+        DeliveryProofConcrete::SchnorrFs => DeliveryProofConcrete::SchnorrFs,
+        #[cfg(any(test, feature = "mocks"))]
+        DeliveryProofConcrete::Mock(failure_mode) => DeliveryProofConcrete::Mock(failure_mode),
+    }
 }
 
 pub struct DeliveryContextOverrides<F: IChainForms> {
@@ -2242,8 +2287,6 @@ fn response_of<P: IPairingArithmetic>(
 impl<'a, P: IPairingArithmetic, F: IChainForms> IDeliveryProofAdapter
     for MockIDeliveryProofAdapter<'a, P, F>
 {
-    const DECLARATION: DeliveryProofDeclaration = MOCK_I_DELIVERY_PROOF_ADAPTER_DECLARATION;
-
     type Pairing = P;
     type Forms = F;
     type Proof = MockDeliveryProof<P>;
@@ -2618,13 +2661,14 @@ pub struct MockIDeliveryProofConsumer;
 impl<P: IPairingAdapter, F: IChainForms> IDeliveryProofConsumer<P, F>
     for MockIDeliveryProofConsumer
 {
-    type Output = ();
+    type Output = DeliveryProofDeclaration;
 
     fn consume_delivery_proof<D: IDeliveryProofAdapter<Pairing = P, Forms = F>>(
         &self,
         _params: ConsumeDeliveryProofParams,
-        _payload: ConsumeDeliveryProofPayload<D>,
-    ) {
+        payload: ConsumeDeliveryProofPayload<D>,
+    ) -> Self::Output {
+        payload.declaration
     }
 }
 
@@ -2638,26 +2682,47 @@ pub fn build_consume_delivery_proof_params(
 }
 
 #[derive(Default)]
-pub struct CreateDeliveryProofPayloadOverrides;
+pub struct CreateDeliveryProofPayloadOverrides {
+    pub envelope_declaration: Option<KeyAgreementDeclaration>,
+    pub pairing_declaration: Option<PairingDeclaration>,
+}
 
 pub fn build_create_delivery_proof_payload(
-    _overrides: CreateDeliveryProofPayloadOverrides,
+    overrides: CreateDeliveryProofPayloadOverrides,
 ) -> CreateDeliveryProofPayload {
-    CreateDeliveryProofPayload
+    CreateDeliveryProofPayload {
+        envelope_declaration: overrides
+            .envelope_declaration
+            .unwrap_or_else(|| build_key_agreement_declaration(Default::default())),
+        pairing_declaration: overrides
+            .pairing_declaration
+            .unwrap_or_else(|| build_pairing_declaration(Default::default())),
+    }
 }
 
 #[derive(Default)]
-pub struct ConsumeDeliveryProofPayloadOverrides;
+pub struct ConsumeDeliveryProofPayloadOverrides {
+    pub declaration: Option<DeliveryProofDeclaration>,
+}
 
 pub fn build_consume_delivery_proof_payload<D: IDeliveryProofAdapter>(
     adapter: D,
-    _overrides: ConsumeDeliveryProofPayloadOverrides,
+    overrides: ConsumeDeliveryProofPayloadOverrides,
 ) -> ConsumeDeliveryProofPayload<D> {
-    ConsumeDeliveryProofPayload { adapter }
+    ConsumeDeliveryProofPayload {
+        adapter,
+        declaration: overrides
+            .declaration
+            .unwrap_or(MOCK_I_DELIVERY_PROOF_ADAPTER_DECLARATION),
+    }
 }
 
 #[derive(Default)]
-pub struct CreateDeliveryProofDepsOverrides;
+pub struct CreateDeliveryProofDepsOverrides {
+    pub lookup_proof_declaration: Option<LookupProofDeclarationFn>,
+    pub admit_proof_composition: Option<AdmitProofCompositionFn>,
+    pub admit_proof_composition_deps: Option<AdmitProofCompositionDeps>,
+}
 
 pub fn build_create_delivery_proof_deps<'a, P: IPairingArithmetic, E: IEncoderAdapter, C>(
     pairing: &'a P,
@@ -2665,13 +2730,22 @@ pub fn build_create_delivery_proof_deps<'a, P: IPairingArithmetic, E: IEncoderAd
     encoder: &'a E,
     random: &'a dyn IRandomSourceAdapter,
     consumer: C,
-    _overrides: CreateDeliveryProofDepsOverrides,
+    overrides: CreateDeliveryProofDepsOverrides,
 ) -> CreateDeliveryProofDeps<'a, P, E, C> {
     CreateDeliveryProofDeps {
         pairing,
         hash_to_scalar,
         encoder,
         random,
+        lookup_proof_declaration: overrides
+            .lookup_proof_declaration
+            .unwrap_or(mock_lookup_proof_declaration),
+        admit_proof_composition: overrides
+            .admit_proof_composition
+            .unwrap_or(mock_admit_proof_composition),
+        admit_proof_composition_deps: overrides.admit_proof_composition_deps.unwrap_or_else(|| {
+            build_admit_proof_composition_deps(mock_lookup_proof_declaration, Default::default())
+        }),
         consumer,
     }
 }
@@ -2689,8 +2763,7 @@ pub fn build_create_delivery_proof_success_return<O>(
 #[derive(Default)]
 pub struct CreateDeliveryProofParamsOverrides {
     pub concrete: Option<DeliveryProofConcrete>,
-    pub algebra: Option<EnvelopeAlgebra>,
-    pub statement_version: Option<u16>,
+    pub statement_version: Option<DeliveryStatementVersionIdentifier>,
 }
 
 pub fn build_create_delivery_proof_params(
@@ -2700,52 +2773,10 @@ pub fn build_create_delivery_proof_params(
         concrete: overrides.concrete.unwrap_or(DeliveryProofConcrete::Mock(
             MockIDeliveryProofAdapterFailureMode::NoFailure,
         )),
-        algebra: overrides.algebra.unwrap_or(EnvelopeAlgebra::PairingElGamal),
         statement_version: overrides
             .statement_version
             .unwrap_or(DELIVERY_STATEMENT_VERSION_ONE),
     }
-}
-
-#[derive(Default)]
-pub struct CreateDeliveryProofParamsCorruptions {
-    pub concrete: Option<Value>,
-    pub algebra: Option<Value>,
-    pub statement_version: Option<Value>,
-}
-
-pub fn invalidate_create_delivery_proof_params(
-    corruptions: CreateDeliveryProofParamsCorruptions,
-) -> Value {
-    let params = build_create_delivery_proof_params(Default::default());
-    let mut fields = Map::new();
-    fields.insert(
-        "concrete".to_string(),
-        Value::from(match params.concrete {
-            DeliveryProofConcrete::SchnorrFs => "SchnorrFs",
-            DeliveryProofConcrete::Mock(_) => "Mock",
-        }),
-    );
-    fields.insert(
-        "algebra".to_string(),
-        Value::from(match params.algebra {
-            EnvelopeAlgebra::PairingElGamal => "PairingElGamal",
-        }),
-    );
-    fields.insert(
-        "statement_version".to_string(),
-        Value::from(params.statement_version),
-    );
-    if let Some(concrete) = corruptions.concrete {
-        fields.insert("concrete".to_string(), concrete);
-    }
-    if let Some(algebra) = corruptions.algebra {
-        fields.insert("algebra".to_string(), algebra);
-    }
-    if let Some(statement_version) = corruptions.statement_version {
-        fields.insert("statement_version".to_string(), statement_version);
-    }
-    Value::Object(fields)
 }
 
 pub fn mock_create_delivery_proof<
@@ -2802,11 +2833,26 @@ pub fn build_create_delivery_proof_case_success_return<O>(
 }
 
 #[derive(Default)]
+pub struct CreateDeliveryProofChainFormsCaseParamsOverrides {
+    pub concrete: Option<ChainFormsConcrete>,
+    pub identifier: Option<ChainFormsIdentifier>,
+}
+
+pub fn build_create_delivery_proof_chain_forms_case_params(
+    overrides: CreateDeliveryProofChainFormsCaseParamsOverrides,
+) -> CreateDeliveryProofChainFormsCaseParams {
+    CreateDeliveryProofChainFormsCaseParams {
+        concrete: overrides.concrete.unwrap_or(ChainFormsConcrete::Mock),
+        identifier: overrides.identifier.unwrap_or(ChainFormsIdentifier::EvmV1),
+    }
+}
+
+#[derive(Default)]
 pub struct CreateDeliveryProofCaseParamsOverrides {
     pub pairing: Option<CreatePairingParams>,
     pub hash_to_scalar: Option<CreateHashToScalarParams>,
     pub encoding: Option<CreateEncodingParams>,
-    pub chain_forms: Option<CreateChainFormsParams>,
+    pub chain_forms: Option<CreateDeliveryProofChainFormsCaseParams>,
     pub kem: Option<CreateKemParams>,
     pub key_agreement: Option<CreateKeyAgreementParams>,
     pub random_source: Option<CreateRandomSourceParams>,
@@ -2825,9 +2871,9 @@ pub fn build_create_delivery_proof_case_params(
         encoding: overrides
             .encoding
             .unwrap_or_else(|| build_create_encoding_params(Default::default())),
-        chain_forms: overrides
-            .chain_forms
-            .unwrap_or_else(|| build_create_chain_forms_params(Default::default())),
+        chain_forms: overrides.chain_forms.unwrap_or_else(|| {
+            build_create_delivery_proof_chain_forms_case_params(Default::default())
+        }),
         kem: overrides
             .kem
             .unwrap_or_else(|| build_create_kem_params(Default::default())),
@@ -2867,6 +2913,8 @@ pub fn build_create_delivery_proof_case_consume_payload<
     forms: &'a F,
     kem: &'a K,
     key_agreement: &'a A,
+    envelope_declaration: KeyAgreementDeclaration,
+    pairing_declaration: PairingDeclaration,
     _overrides: CreateDeliveryProofCaseConsumePayloadOverrides,
 ) -> CreateDeliveryProofCaseConsumePayload<'a, P, E, F, K, A> {
     CreateDeliveryProofCaseConsumePayload {
@@ -2877,17 +2925,19 @@ pub fn build_create_delivery_proof_case_consume_payload<
         forms,
         kem,
         key_agreement,
+        envelope_declaration,
+        pairing_declaration,
     }
 }
 
 struct CaseAtPairing<'a, C: ICreateDeliveryProofCaseConsumer> {
     pub consumer: &'a C,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
-    pub kem: CreateKemParams,
-    pub key_agreement: CreateKeyAgreementParams,
+    pub chain_forms: CreateDeliveryProofChainFormsCaseParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub random_source: CreateRandomSourceParams,
+    pub kem: CreateKemParams,
+    pub key_agreement: CreateKeyAgreementParams,
 }
 
 impl<C: ICreateDeliveryProofCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
@@ -2898,43 +2948,30 @@ impl<C: ICreateDeliveryProofCaseConsumer> IPairingConsumer for CaseAtPairing<'_,
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let hash_to_scalar = match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
-            self.hash_to_scalar,
-            build_create_hash_to_scalar_payload(Default::default()),
-        ) {
-            Ok(success) => success,
-            Err(error) => {
-                return Err(CreateDeliveryProofCaseErrorReturn::HashToScalar(error));
-            }
-        };
-        let random = match create_random_source(
-            &CreateRandomSourceDeps,
-            build_create_random_source_params(CreateRandomSourceParamsOverrides {
-                kind: Some(self.random_source.kind),
-            }),
-            CreateRandomSourcePayload,
-        ) {
-            Ok(success) => success,
-            Err(error) => {
-                return Err(CreateDeliveryProofCaseErrorReturn::RandomSource(error));
-            }
-        };
-        let encoding_deps = build_create_encoding_deps(CaseAtEncoding {
-            consumer: self.consumer,
-            pairing: &payload.adapter,
-            hash_to_scalar: &*hash_to_scalar.adapter,
-            random: &*random.adapter,
-            chain_forms: self.chain_forms,
-            kem: self.kem,
-            key_agreement: self.key_agreement,
-        });
+        let encoding_deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                consumer: self.consumer,
+                pairing: &payload.adapter,
+                pairing_declaration: payload.declaration,
+                chain_forms: self.chain_forms,
+                hash_to_scalar: self.hash_to_scalar,
+                random_source: CreateRandomSourceParams {
+                    kind: self.random_source.kind,
+                },
+                kem: self.kem,
+                key_agreement: CreateKeyAgreementParams {
+                    concrete: self.key_agreement.concrete,
+                },
+            },
+            CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
         match create_encoding(
             &encoding_deps,
-            build_create_encoding_params(CreateEncodingParamsOverrides {
-                concrete: Some(self.encoding.concrete),
-                identifier: Some(self.encoding.identifier),
-            }),
+            CreateEncodingParams {
+                selection: self.encoding.selection,
+            },
             build_create_encoding_payload(Default::default()),
         ) {
             Ok(success) => success.output,
@@ -2945,23 +2982,21 @@ impl<C: ICreateDeliveryProofCaseConsumer> IPairingConsumer for CaseAtPairing<'_,
 
 struct CaseAtEncoding<
     'a,
-    'p,
-    'h,
-    'r,
     C: ICreateDeliveryProofCaseConsumer,
     P: IPairingArithmetic + IPairingReference,
 > {
     pub consumer: &'a C,
-    pub pairing: &'p P,
-    pub hash_to_scalar: &'h dyn IHashToScalarAdapter<P::Scalar>,
-    pub random: &'r dyn IRandomSourceAdapter,
-    pub chain_forms: CreateChainFormsParams,
+    pub pairing: &'a P,
+    pub pairing_declaration: PairingDeclaration,
+    pub chain_forms: CreateDeliveryProofChainFormsCaseParams,
+    pub hash_to_scalar: CreateHashToScalarParams,
+    pub random_source: CreateRandomSourceParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
 }
 
 impl<C: ICreateDeliveryProofCaseConsumer, P: IPairingArithmetic + IPairingReference>
-    IEncodingConsumer for CaseAtEncoding<'_, '_, '_, '_, C, P>
+    IEncodingConsumer for CaseAtEncoding<'_, C, P>
 {
     type Output = CreateDeliveryProofCaseReturn<C::Output>;
 
@@ -2974,18 +3009,31 @@ impl<C: ICreateDeliveryProofCaseConsumer, P: IPairingArithmetic + IPairingRefere
             CaseAtChainForms {
                 consumer: self.consumer,
                 pairing: self.pairing,
-                hash_to_scalar: self.hash_to_scalar,
+                pairing_declaration: self.pairing_declaration,
                 encoder: &payload.adapter,
-                random: self.random,
+                hash_to_scalar: self.hash_to_scalar,
+                random_source: CreateRandomSourceParams {
+                    kind: self.random_source.kind,
+                },
                 kem: self.kem,
-                key_agreement: self.key_agreement,
+                key_agreement: CreateKeyAgreementParams {
+                    concrete: self.key_agreement.concrete,
+                },
             },
             &payload.adapter,
-            Default::default(),
+            CreateChainFormsDepsOverrides {
+                lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+            },
         );
         match create_chain_forms(
             &chain_forms_deps,
-            self.chain_forms,
+            build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                concrete: Some(self.chain_forms.concrete),
+                identifier: Some(self.chain_forms.identifier),
+                encoder: Some(payload.declaration.concrete),
+            }),
             build_create_chain_forms_payload(Default::default()),
         ) {
             Ok(success) => success.output,
@@ -2996,19 +3044,16 @@ impl<C: ICreateDeliveryProofCaseConsumer, P: IPairingArithmetic + IPairingRefere
 
 struct CaseAtChainForms<
     'a,
-    'p,
-    'h,
-    'e,
-    'r,
     C: ICreateDeliveryProofCaseConsumer,
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter + IDecoderAdapter,
 > {
     pub consumer: &'a C,
-    pub pairing: &'p P,
-    pub hash_to_scalar: &'h dyn IHashToScalarAdapter<P::Scalar>,
-    pub encoder: &'e E,
-    pub random: &'r dyn IRandomSourceAdapter,
+    pub pairing: &'a P,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoder: &'a E,
+    pub hash_to_scalar: CreateHashToScalarParams,
+    pub random_source: CreateRandomSourceParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
 }
@@ -3017,7 +3062,7 @@ impl<
     C: ICreateDeliveryProofCaseConsumer,
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter + IDecoderAdapter,
-> IChainFormsConsumer for CaseAtChainForms<'_, '_, '_, '_, '_, C, P, E>
+> IChainFormsConsumer for CaseAtChainForms<'_, C, P, E>
 {
     type Output = CreateDeliveryProofCaseReturn<C::Output>;
 
@@ -3026,19 +3071,145 @@ impl<
         _params: ConsumeChainFormsParams,
         payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
+        let hash_to_scalar_deps = build_create_hash_to_scalar_deps(
+            CaseAtHashToScalar {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                encoder: self.encoder,
+                forms: &payload.forms,
+                random_source: CreateRandomSourceParams {
+                    kind: self.random_source.kind,
+                },
+                kem: self.kem,
+                key_agreement: CreateKeyAgreementParams {
+                    concrete: self.key_agreement.concrete,
+                },
+            },
+            CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar(
+            &hash_to_scalar_deps,
+            self.hash_to_scalar,
+            build_create_hash_to_scalar_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(CreateDeliveryProofCaseErrorReturn::HashToScalar(error)),
+        }
+    }
+}
+
+struct CaseAtHashToScalar<
+    'a,
+    C: ICreateDeliveryProofCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+> {
+    pub consumer: &'a C,
+    pub pairing: &'a P,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoder: &'a E,
+    pub forms: &'a F,
+    pub random_source: CreateRandomSourceParams,
+    pub kem: CreateKemParams,
+    pub key_agreement: CreateKeyAgreementParams,
+}
+
+impl<
+    C: ICreateDeliveryProofCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+> IHashToScalarConsumer<P::Scalar> for CaseAtHashToScalar<'_, C, P, E, F>
+{
+    type Output = CreateDeliveryProofCaseReturn<C::Output>;
+
+    fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
+        &self,
+        _params: ConsumeHashToScalarParams,
+        payload: ConsumeHashToScalarPayload<P::Scalar, K>,
+    ) -> Self::Output {
+        let random_deps = build_create_random_source_deps(
+            CaseAtRandomSource {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                encoder: self.encoder,
+                forms: self.forms,
+                hash_to_scalar: &payload.adapter,
+                kem: self.kem,
+                key_agreement: CreateKeyAgreementParams {
+                    concrete: self.key_agreement.concrete,
+                },
+            },
+            Default::default(),
+        );
+        match create_random_source(
+            &random_deps,
+            CreateRandomSourceParams {
+                kind: self.random_source.kind,
+            },
+            CreateRandomSourcePayload,
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(CreateDeliveryProofCaseErrorReturn::RandomSource(error)),
+        }
+    }
+}
+
+struct CaseAtRandomSource<
+    'a,
+    C: ICreateDeliveryProofCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+> {
+    pub consumer: &'a C,
+    pub pairing: &'a P,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoder: &'a E,
+    pub forms: &'a F,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub kem: CreateKemParams,
+    pub key_agreement: CreateKeyAgreementParams,
+}
+
+impl<
+    C: ICreateDeliveryProofCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+> IRandomSourceConsumer for CaseAtRandomSource<'_, C, P, E, F>
+{
+    type Output = CreateDeliveryProofCaseReturn<C::Output>;
+
+    fn consume_random_source<K: IRandomSourceAdapter>(
+        &self,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<K>,
+    ) -> Self::Output {
         let kem_deps = build_create_kem_deps(
             self.pairing,
             self.hash_to_scalar,
             CaseAtKem {
                 consumer: self.consumer,
                 pairing: self.pairing,
-                hash_to_scalar: self.hash_to_scalar,
+                pairing_declaration: self.pairing_declaration,
                 encoder: self.encoder,
-                random: self.random,
-                forms: &payload.forms,
-                key_agreement: self.key_agreement,
+                forms: self.forms,
+                hash_to_scalar: self.hash_to_scalar,
+                random: &payload.source,
+                key_agreement: CreateKeyAgreementParams {
+                    concrete: self.key_agreement.concrete,
+                },
             },
-            Default::default(),
+            CreateKemDepsOverrides {
+                admit_kem_composition: Some(admit_kem_composition),
+                lookup_kem_declaration: Some(lookup_kem_declaration),
+            },
         );
         match create_kem(
             &kem_deps,
@@ -3053,22 +3224,18 @@ impl<
 
 struct CaseAtKem<
     'a,
-    'p,
-    'h,
-    'e,
-    'r,
-    'f,
     C: ICreateDeliveryProofCaseConsumer,
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter + IDecoderAdapter,
     F: IChainForms,
 > {
     pub consumer: &'a C,
-    pub pairing: &'p P,
-    pub hash_to_scalar: &'h dyn IHashToScalarAdapter<P::Scalar>,
-    pub encoder: &'e E,
-    pub random: &'r dyn IRandomSourceAdapter,
-    pub forms: &'f F,
+    pub pairing: &'a P,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoder: &'a E,
+    pub forms: &'a F,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub random: &'a dyn IRandomSourceAdapter,
     pub key_agreement: CreateKeyAgreementParams,
 }
 
@@ -3077,7 +3244,7 @@ impl<
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter + IDecoderAdapter,
     F: IChainForms,
-> IKemConsumer<P> for CaseAtKem<'_, '_, '_, '_, '_, '_, C, P, E, F>
+> IKemConsumer<P> for CaseAtKem<'_, C, P, E, F>
 {
     type Output = CreateDeliveryProofCaseReturn<C::Output>;
 
@@ -3094,17 +3261,23 @@ impl<
             CaseAtKeyAgreement {
                 consumer: self.consumer,
                 pairing: self.pairing,
-                hash_to_scalar: self.hash_to_scalar,
+                pairing_declaration: self.pairing_declaration,
                 encoder: self.encoder,
-                random: self.random,
                 forms: self.forms,
+                hash_to_scalar: self.hash_to_scalar,
+                random: self.random,
                 kem: &payload.adapter,
+                key_agreement: CreateKeyAgreementParams {
+                    concrete: self.key_agreement.concrete,
+                },
             },
             Default::default(),
         );
         match create_key_agreement(
             &key_agreement_deps,
-            self.key_agreement,
+            CreateKeyAgreementParams {
+                concrete: self.key_agreement.concrete,
+            },
             build_create_key_agreement_payload(Default::default()),
         ) {
             Ok(success) => success.output,
@@ -3115,12 +3288,6 @@ impl<
 
 struct CaseAtKeyAgreement<
     'a,
-    'p,
-    'h,
-    'e,
-    'r,
-    'f,
-    'k,
     C: ICreateDeliveryProofCaseConsumer,
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter + IDecoderAdapter,
@@ -3128,12 +3295,14 @@ struct CaseAtKeyAgreement<
     K: ICredentialKemAdapter<Pairing = P>,
 > {
     pub consumer: &'a C,
-    pub pairing: &'p P,
-    pub hash_to_scalar: &'h dyn IHashToScalarAdapter<P::Scalar>,
-    pub encoder: &'e E,
-    pub random: &'r dyn IRandomSourceAdapter,
-    pub forms: &'f F,
-    pub kem: &'k K,
+    pub pairing: &'a P,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoder: &'a E,
+    pub forms: &'a F,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub random: &'a dyn IRandomSourceAdapter,
+    pub kem: &'a K,
+    pub key_agreement: CreateKeyAgreementParams,
 }
 
 impl<
@@ -3142,7 +3311,7 @@ impl<
     E: IEncoderAdapter + IDecoderAdapter,
     F: IChainForms,
     K: ICredentialKemAdapter<Pairing = P>,
-> IKeyAgreementConsumer<P> for CaseAtKeyAgreement<'_, '_, '_, '_, '_, '_, '_, C, P, E, F, K>
+> IKeyAgreementConsumer<P> for CaseAtKeyAgreement<'_, C, P, E, F, K>
 {
     type Output = CreateDeliveryProofCaseReturn<C::Output>;
 
@@ -3151,6 +3320,13 @@ impl<
         _params: ConsumeKeyAgreementParams,
         payload: ConsumeKeyAgreementPayload<A>,
     ) -> Self::Output {
+        let Ok(looked_up) = lookup_envelope_declaration(
+            &build_lookup_envelope_declaration_deps(Default::default()),
+            build_lookup_envelope_declaration_params(LookupEnvelopeDeclarationParamsOverrides {
+                concrete: Some(self.key_agreement.concrete),
+            }),
+            build_lookup_envelope_declaration_payload(Default::default()),
+        );
         let output = self.consumer.consume_create_delivery_proof_case(
             build_create_delivery_proof_case_consume_params(Default::default()),
             build_create_delivery_proof_case_consume_payload(
@@ -3161,6 +3337,8 @@ impl<
                 self.forms,
                 self.kem,
                 &payload.adapter,
+                looked_up.declaration,
+                self.pairing_declaration,
                 Default::default(),
             ),
         );
@@ -3179,11 +3357,14 @@ pub fn run_create_delivery_proof_case<C: ICreateDeliveryProofCaseConsumer>(
             consumer: &deps.consumer,
             encoding: params.encoding,
             chain_forms: params.chain_forms,
-            kem: params.kem,
-            key_agreement: params.key_agreement,
             hash_to_scalar: params.hash_to_scalar,
             random_source: params.random_source,
+            kem: params.kem,
+            key_agreement: params.key_agreement,
         },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
         Default::default(),
     );
     match create_pairing(

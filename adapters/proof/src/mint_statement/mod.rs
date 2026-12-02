@@ -5,7 +5,7 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use core::marker::PhantomData;
 use domain::{
     ParameterSetIdentifier, ParameterSetIdentifierConstructorParams, SuiteIdentifier,
@@ -209,9 +209,9 @@ impl<P: IPairingAdapter, F: IChainForms> IEncodingContract for MintStatementDesc
         let purpose = match MintPurpose::try_from(code) {
             Ok(purpose) => purpose,
             Err(refusal) => {
-                return Err(MintStatementFromFieldsErrorReturn::PurposeCode {
+                return Err(MintStatementFromFieldsErrorReturn::Purpose {
                     index: 10,
-                    code: refusal.code,
+                    error: refusal,
                 });
             }
         };

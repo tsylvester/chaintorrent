@@ -2,10 +2,11 @@
 
 use super::challenge;
 use super::provides::{
-    ChallengeCaseParamsOverrides, ChallengeCasePayload, ChallengeErrorReturn, ChallengeTranscript,
-    IChallengeCaseConsumer, SCHNORR_FS_CHALLENGE_TAG, build_challenge_case_deps,
-    build_challenge_case_params, build_challenge_case_payload, build_challenge_deps,
-    build_challenge_params, build_challenge_payload, run_challenge_case,
+    ChallengeCaseParamsOverrides, ChallengeErrorReturn, ChallengeTranscript,
+    ConsumeChallengeCaseParams, ConsumeChallengeCasePayload, IChallengeCaseConsumer,
+    SCHNORR_FS_CHALLENGE_TAG, build_challenge_case_deps, build_challenge_case_params,
+    build_challenge_case_payload, build_challenge_deps, build_challenge_params,
+    build_challenge_payload, run_challenge_case,
 };
 use crate::mint_statement::provides::{
     MintStatementOverrides, build_mint_statement, build_mint_statement_description,
@@ -13,11 +14,11 @@ use crate::mint_statement::provides::{
 use crate::transfer_statement::provides::{
     TransferStatementOverrides, build_transfer_statement, build_transfer_statement_description,
 };
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{EncodeParams, IDecoderAdapter, IEncoderAdapter};
 use hash_to_scalar::{
     CreateHashToScalarParamsOverrides, DomainTagConstructorParamsOverrides, HashToScalarConcrete,
-    HashToScalarErrorReturn, HashToScalarParams, HashToScalarPayload, IHashToScalarAdapter,
+    HashToScalarErrorReturn, HashToScalarParams, HashToScalarPayload,
     MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_params, build_domain_tag,
 };
 use pairing::{
@@ -62,12 +63,13 @@ fn challenge_hashes_the_encoding_of_a_mint_transcript_under_the_tag() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _payload: &ChallengeCasePayload,
+            _params: ConsumeChallengeCaseParams,
+            payload: ConsumeChallengeCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
             // Arrange
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
                 bytes: Some(SCHNORR_FS_CHALLENGE_TAG.to_vec()),
@@ -126,7 +128,7 @@ fn challenge_hashes_the_encoding_of_a_mint_transcript_under_the_tag() {
         }
     }
 
-    run_challenge_case(
+    let () = run_challenge_case(
         &build_challenge_case_deps(Consumer, Default::default()),
         build_challenge_case_params(ChallengeCaseParamsOverrides {
             hash_to_scalar: Some(build_create_hash_to_scalar_params(Default::default())),
@@ -134,7 +136,8 @@ fn challenge_hashes_the_encoding_of_a_mint_transcript_under_the_tag() {
         }),
         build_challenge_case_payload(Default::default()),
     )
-    .expect("the case runner ran the consumer");
+    .expect("the case runner ran the consumer")
+    .output;
 }
 
 /// Contract: `challenge`, encoding of a transfer transcript:
@@ -175,12 +178,13 @@ fn challenge_hashes_the_encoding_of_a_transfer_transcript_under_the_tag() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _payload: &ChallengeCasePayload,
+            _params: ConsumeChallengeCaseParams,
+            payload: ConsumeChallengeCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
             // Arrange
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
                 bytes: Some(SCHNORR_FS_CHALLENGE_TAG.to_vec()),
@@ -287,12 +291,13 @@ fn challenge_returns_the_hash_to_scalar_refusal_unchanged() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _payload: &ChallengeCasePayload,
+            _params: ConsumeChallengeCaseParams,
+            payload: ConsumeChallengeCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
             // Arrange
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
                 bytes: Some(SCHNORR_FS_CHALLENGE_TAG.to_vec()),
@@ -331,7 +336,6 @@ fn challenge_returns_the_hash_to_scalar_refusal_unchanged() {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             ..Default::default()

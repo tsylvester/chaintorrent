@@ -1,12 +1,14 @@
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use domain::{SecretConstructorParamsOverrides, build_secret};
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::{EnvelopeAlgebra, EnvelopeComponents, PublicKeysComponents};
 use hash_to_scalar::{
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarDepsOverrides,
     CreateHashToScalarParamsOverrides, DomainTagConstructorParamsOverrides, HashToScalarConcrete,
-    HashToScalarErrorReturn, IHashToScalarAdapter, MockIHashToScalarAdapterFailureMode,
-    build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
-    build_create_hash_to_scalar_payload, build_domain_tag, create_hash_to_scalar,
+    HashToScalarErrorReturn, IHashToScalarAdapter, IHashToScalarConsumer,
+    MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_deps,
+    build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, build_domain_tag,
+    create_hash_to_scalar, mock_lookup_hash_to_scalar_declaration,
 };
 use pairing::{
     AddScalarParams, AddScalarPayload, ConsumePairingParams, ConsumePairingPayload,
@@ -17,12 +19,14 @@ use pairing::{
     MsmG2Params, MsmG2Payload, MsmG2Term, MulG1Params, MulG1Payload, MulG2Params, MulG2Payload,
     MulScalarParams, MulScalarPayload, NegScalarParams, NegScalarPayload, PairingConcrete,
     SampleUniformScalarErrorReturn, SampleUniformScalarParams, SampleUniformScalarPayload,
-    VerifierGroupArithmetic, build_create_pairing_deps, build_create_pairing_params,
-    build_create_pairing_payload, create_pairing,
+    VerifierGroupArithmetic, build_admit_pairing_composition_deps, build_create_pairing_deps,
+    build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    mock_admit_pairing_composition, mock_lookup_pairing_declaration,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, CreateRandomSourcePayload, FillBytesErrorReturn,
-    FillBytesParams, FillBytesPayload, IRandomSourceAdapter, MockIRandomSourceAdapterFailureMode,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParamsOverrides,
+    CreateRandomSourcePayload, FillBytesErrorReturn, FillBytesParams, FillBytesPayload,
+    IRandomSourceAdapter, IRandomSourceConsumer, MockIRandomSourceAdapterFailureMode,
     RandomSourceKind, build_create_random_source_deps, build_create_random_source_params,
     create_random_source,
 };
@@ -32,26 +36,27 @@ use super::challenge::provides::{
     SCHNORR_FS_CHALLENGE_TAG, challenge,
 };
 use super::provides::{
-    ISchnorrFsCaseConsumer, SCHNORR_FS_WEIGHT_TAG, SchnorrFsCaseParamsOverrides,
-    SchnorrFsCasePayload, SchnorrFsCaseSuccessReturn, SchnorrFsDeliveryProof,
-    SchnorrFsDeliveryProofConstructorParams, SchnorrFsMintProofOverrides, SchnorrFsProof,
-    SchnorrFsProveMintErrorReturn, SchnorrFsProveTransferErrorReturn,
+    ConsumeSchnorrFsCaseParams, ConsumeSchnorrFsCasePayload, ISchnorrFsCaseConsumer,
+    SCHNORR_FS_WEIGHT_TAG, SchnorrFsCaseParamsOverrides, SchnorrFsCaseSuccessReturn,
+    SchnorrFsDeliveryProof, SchnorrFsDeliveryProofConstructorParams, SchnorrFsMintProofOverrides,
+    SchnorrFsProof, SchnorrFsProveMintErrorReturn, SchnorrFsProveTransferErrorReturn,
     SchnorrFsTransferProofOverrides, SchnorrFsVerifyErrorReturn, build_schnorr_fs_case_deps,
     build_schnorr_fs_case_params, build_schnorr_fs_case_payload, build_schnorr_fs_delivery_proof,
     build_schnorr_fs_delivery_proof_constructor_params, build_schnorr_fs_mint_proof,
     build_schnorr_fs_transfer_proof, run_schnorr_fs_case,
 };
 use crate::factory::provides::{
-    AlgebraicStatement, AlgebraicTransferStatementOverrides, DeliveryContextOverrides,
-    DeliveryProofComponents, IDeliveryProofAdapter, MintResponsesOverrides,
-    MintSecondGroupFirstMessagesOverrides, ProofComponentsParams, ProofFromComponentsErrorReturn,
-    ProofFromComponentsParams, ProveMintErrorReturn, ProveMintParams, ProveTransferErrorReturn,
-    ProveTransferParams, TransferResponsesOverrides, TransferSecondGroupFirstMessagesOverrides,
-    VerifyErrorReturn, VerifyParams, build_algebraic_mint_statement,
-    build_algebraic_transfer_statement, build_delivery_context, build_mint_responses,
-    build_mint_second_group_first_messages, build_proof_components_payload,
-    build_proof_from_components_payload, build_prove_mint_payload, build_prove_transfer_payload,
-    build_transfer_responses, build_transfer_second_group_first_messages, build_verify_payload,
+    AlgebraicStatement, AlgebraicTransferStatementOverrides, DELIVERY_STATEMENT_VERSION_ONE,
+    DeliveryContextOverrides, DeliveryProofComponents, DeliveryProofConcrete,
+    IDeliveryProofAdapter, MintResponsesOverrides, MintSecondGroupFirstMessagesOverrides,
+    ProofComponentsParams, ProofFromComponentsErrorReturn, ProofFromComponentsParams,
+    ProveMintErrorReturn, ProveMintParams, ProveTransferErrorReturn, ProveTransferParams,
+    TransferResponsesOverrides, TransferSecondGroupFirstMessagesOverrides, VerifyErrorReturn,
+    VerifyParams, build_algebraic_mint_statement, build_algebraic_transfer_statement,
+    build_delivery_context, build_mint_responses, build_mint_second_group_first_messages,
+    build_proof_components_payload, build_proof_from_components_payload, build_prove_mint_payload,
+    build_prove_transfer_payload, build_transfer_responses,
+    build_transfer_second_group_first_messages, build_verify_payload,
 };
 use crate::mint_statement::provides::{
     MintFirstMessages, MintStatementOverrides, TransferPurpose, build_mint_statement,
@@ -85,13 +90,19 @@ fn try_new_holds_the_params_borrows() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let params = build_schnorr_fs_delivery_proof_constructor_params(
                 pairing,
@@ -120,6 +131,7 @@ fn try_new_holds_the_params_borrows() {
     );
 
     assert!(matches!(result, Ok(SchnorrFsCaseSuccessReturn { .. })));
+    assert_eq!(result.map(|success| success.output), Ok(()));
 }
 
 /// Contract: `try_new`, admitted: the adapter holds the params' verifier form.
@@ -142,13 +154,19 @@ fn try_new_holds_the_both_groups_form() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let params = SchnorrFsDeliveryProofConstructorParams {
                 pairing,
@@ -201,13 +219,19 @@ fn try_new_holds_the_first_group_only_form() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let params = SchnorrFsDeliveryProofConstructorParams {
                 pairing,
@@ -261,13 +285,19 @@ fn try_new_holds_the_challenge_tag() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let params = build_schnorr_fs_delivery_proof_constructor_params(
                 pairing,
@@ -317,13 +347,19 @@ fn try_new_holds_the_weight_tag() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let params = build_schnorr_fs_delivery_proof_constructor_params(
                 pairing,
@@ -372,16 +408,21 @@ fn the_declaration_lists_the_pairing_elgamal_algebra() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            _pairing: &P,
-            _forms: &F,
-            _encoder: &E,
-            _hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Act
-            let declaration =
-                <SchnorrFsDeliveryProof<'_, P, E, F> as IDeliveryProofAdapter>::DECLARATION;
+            let declaration = SchnorrFsDeliveryProof::<'_, P, E, F>::DECLARATION;
 
             // Assert
             assert!(matches!(
@@ -423,16 +464,21 @@ fn the_declaration_lists_both_verifier_forms() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            _pairing: &P,
-            _forms: &F,
-            _encoder: &E,
-            _hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Act
-            let declaration =
-                <SchnorrFsDeliveryProof<'_, P, E, F> as IDeliveryProofAdapter>::DECLARATION;
+            let declaration = SchnorrFsDeliveryProof::<'_, P, E, F>::DECLARATION;
 
             // Assert
             assert!(matches!(
@@ -454,11 +500,61 @@ fn the_declaration_lists_both_verifier_forms() {
     assert!(matches!(result, Ok(SchnorrFsCaseSuccessReturn { .. })));
 }
 
+/// Contract: `DECLARATION`: `concrete` is `DeliveryProofConcrete::SchnorrFs`.
+/// Arrange: as above.
+/// Act:     reading `DECLARATION` inside the consumer's method.
+/// Assert:  `assert_eq!(DECLARATION.concrete, DeliveryProofConcrete::SchnorrFs)`;
+///   outside, the case return is `Ok`.
+/// Collaborators: all five families' mock concretes through the case runner at
+///   the default params.
+#[test]
+fn the_declaration_names_the_schnorr_fs_concrete() {
+    struct Consumer;
+
+    impl ISchnorrFsCaseConsumer for Consumer {
+        type Output = ();
+
+        fn consume_schnorr_fs_case<
+            P: IPairingArithmetic + IPairingReference,
+            F: IChainForms,
+            E: IEncoderAdapter + IDecoderAdapter,
+        >(
+            &self,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
+        ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
+            // Act
+            let declaration = SchnorrFsDeliveryProof::<'_, P, E, F>::DECLARATION;
+
+            // Assert
+            assert_eq!(declaration.concrete, DeliveryProofConcrete::SchnorrFs);
+        }
+    }
+
+    let result = run_schnorr_fs_case(
+        &build_schnorr_fs_case_deps(Consumer, Default::default()),
+        build_schnorr_fs_case_params(SchnorrFsCaseParamsOverrides::default()),
+        build_schnorr_fs_case_payload(Default::default()),
+    );
+
+    assert!(matches!(result, Ok(SchnorrFsCaseSuccessReturn { .. })));
+}
+
 /// Contract: `DECLARATION`: `statement_versions` is `&[1]`.
 /// Arrange: as above.
 /// Act:     reading `DECLARATION` inside the consumer's method.
-/// Assert:  `assert_eq!(DECLARATION.statement_versions, &[1u16])`; outside,
-///   the case return is `Ok`.
+/// Assert:  `assert_eq!(DECLARATION.statement_versions,
+///   &[DELIVERY_STATEMENT_VERSION_ONE])`; outside, the case return is `Ok`.
 /// Collaborators: all five families' mock concretes through the case runner at
 ///   the default params.
 #[test]
@@ -474,19 +570,27 @@ fn the_declaration_lists_the_delivery_statement_version_one() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            _pairing: &P,
-            _forms: &F,
-            _encoder: &E,
-            _hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Act
-            let declaration =
-                <SchnorrFsDeliveryProof<'_, P, E, F> as IDeliveryProofAdapter>::DECLARATION;
+            let declaration = SchnorrFsDeliveryProof::<'_, P, E, F>::DECLARATION;
 
             // Assert
-            assert_eq!(declaration.statement_versions, &[1u16]);
+            assert_eq!(
+                declaration.statement_versions,
+                &[DELIVERY_STATEMENT_VERSION_ONE]
+            );
         }
     }
 
@@ -521,16 +625,21 @@ fn the_declaration_names_the_challenge_and_weight_tags() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            _pairing: &P,
-            _forms: &F,
-            _encoder: &E,
-            _hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Act
-            let declaration =
-                <SchnorrFsDeliveryProof<'_, P, E, F> as IDeliveryProofAdapter>::DECLARATION;
+            let declaration = SchnorrFsDeliveryProof::<'_, P, E, F>::DECLARATION;
 
             // Assert
             assert_eq!(declaration.challenge_tag, SCHNORR_FS_CHALLENGE_TAG);
@@ -569,16 +678,21 @@ fn the_declaration_names_its_adapter_and_interface_versions() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            _pairing: &P,
-            _forms: &F,
-            _encoder: &E,
-            _hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Act
-            let declaration =
-                <SchnorrFsDeliveryProof<'_, P, E, F> as IDeliveryProofAdapter>::DECLARATION;
+            let declaration = SchnorrFsDeliveryProof::<'_, P, E, F>::DECLARATION;
 
             // Assert
             assert_eq!(declaration.adapter_version, 1);
@@ -626,13 +740,19 @@ fn prove_mint_returns_the_nonce_draw_refusal_unchanged() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -712,13 +832,19 @@ fn prove_mint_returns_the_nonce_sampling_refusal_unchanged() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             struct ArmingConsumer;
 
@@ -743,7 +869,16 @@ fn prove_mint_returns_the_nonce_sampling_refusal_unchanged() {
                 Default::default(),
             );
             let armed = create_pairing(
-                &build_create_pairing_deps(ArmingConsumer, Default::default()),
+                &build_create_pairing_deps(
+                    ArmingConsumer,
+                    mock_lookup_pairing_declaration,
+                    mock_admit_pairing_composition,
+                    build_admit_pairing_composition_deps(
+                        mock_lookup_pairing_declaration,
+                        Default::default(),
+                    ),
+                    Default::default(),
+                ),
                 build_create_pairing_params(CreatePairingParamsOverrides {
                     concrete: Some(PairingConcrete::Mock(
                         MockIPairingAdapterFailureMode::SampleScalarWrongLength,
@@ -814,13 +949,19 @@ fn prove_mint_returns_the_challenge_refusal_unchanged() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -860,7 +1001,6 @@ fn prove_mint_returns_the_challenge_refusal_unchanged() {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             ..Default::default()
@@ -903,13 +1043,19 @@ fn prove_mint_returns_the_challenge_over_the_transcript_of_the_relations_first_m
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -958,29 +1104,56 @@ fn prove_mint_returns_the_challenge_over_the_transcript_of_the_relations_first_m
                 random,
                 Default::default(),
             );
+            struct SecondSourceConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for SecondSourceConsumer {
+                type Output = Vec<Vec<u8>>;
+
+                fn consume_random_source<K: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<K>,
+                ) -> Self::Output {
+                    (0..5)
+                        .map(|_| {
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    FillBytesPayload {
+                                        length: self.length,
+                                    },
+                                )
+                                .expect("the second source fills")
+                                .bytes
+                                .expose()
+                                .clone()
+                        })
+                        .collect()
+                }
+            }
+
             let second = create_random_source(
-                &build_create_random_source_deps(Default::default()),
+                &build_create_random_source_deps(
+                    SecondSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the second source is admitted");
-            let next_nonce = || -> P::Scalar {
-                let filled = second
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        FillBytesPayload {
-                            length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                        },
-                    )
-                    .expect("the second source fills");
+            .expect("the second source is admitted")
+            .output;
+            let mut fills = second.into_iter();
+            let mut next_nonce = || -> P::Scalar {
+                let uniform = fills.next().expect("the second source drew enough bytes");
                 P::Scalar::sample_from_uniform_bytes(
                     SampleUniformScalarParams,
                     SampleUniformScalarPayload {
-                        uniform: build_secret(
-                            filled.bytes.expose().clone(),
-                            SecretConstructorParamsOverrides,
-                        ),
+                        uniform: build_secret(uniform, SecretConstructorParamsOverrides),
                     },
                 )
                 .expect("sampling from uniform bytes of the declared length always succeeds")
@@ -1108,13 +1281,19 @@ fn prove_mint_returns_the_responses_the_nonces_and_witnesses_define() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -1149,29 +1328,56 @@ fn prove_mint_returns_the_responses_the_nonces_and_witnesses_define() {
                 random,
                 Default::default(),
             );
+            struct SecondSourceConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for SecondSourceConsumer {
+                type Output = Vec<Vec<u8>>;
+
+                fn consume_random_source<K: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<K>,
+                ) -> Self::Output {
+                    (0..5)
+                        .map(|_| {
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    FillBytesPayload {
+                                        length: self.length,
+                                    },
+                                )
+                                .expect("the second source fills")
+                                .bytes
+                                .expose()
+                                .clone()
+                        })
+                        .collect()
+                }
+            }
+
             let second = create_random_source(
-                &build_create_random_source_deps(Default::default()),
+                &build_create_random_source_deps(
+                    SecondSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the second source is admitted");
-            let next_nonce = || -> P::Scalar {
-                let filled = second
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        FillBytesPayload {
-                            length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                        },
-                    )
-                    .expect("the second source fills");
+            .expect("the second source is admitted")
+            .output;
+            let mut fills = second.into_iter();
+            let mut next_nonce = || -> P::Scalar {
+                let uniform = fills.next().expect("the second source drew enough bytes");
                 P::Scalar::sample_from_uniform_bytes(
                     SampleUniformScalarParams,
                     SampleUniformScalarPayload {
-                        uniform: build_secret(
-                            filled.bytes.expose().clone(),
-                            SecretConstructorParamsOverrides,
-                        ),
+                        uniform: build_secret(uniform, SecretConstructorParamsOverrides),
                     },
                 )
                 .expect("sampling from uniform bytes of the declared length always succeeds")
@@ -1249,13 +1455,19 @@ fn prove_mint_carries_the_second_group_first_messages_in_the_first_group_only_fo
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_g2 = |point: P::G2| -> Vec<u8> {
                 let Ok(encoded) = pairing.encode_g2(EncodeG2Params, EncodeG2Payload { point });
                 encoded.bytes.as_ref().to_vec()
@@ -1274,29 +1486,56 @@ fn prove_mint_carries_the_second_group_first_messages_in_the_first_group_only_fo
                 },
             )
             .expect("the tags are admitted by the domain tag type");
+            struct SecondSourceConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for SecondSourceConsumer {
+                type Output = Vec<Vec<u8>>;
+
+                fn consume_random_source<K: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<K>,
+                ) -> Self::Output {
+                    (0..5)
+                        .map(|_| {
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    FillBytesPayload {
+                                        length: self.length,
+                                    },
+                                )
+                                .expect("the second source fills")
+                                .bytes
+                                .expose()
+                                .clone()
+                        })
+                        .collect()
+                }
+            }
+
             let second = create_random_source(
-                &build_create_random_source_deps(Default::default()),
+                &build_create_random_source_deps(
+                    SecondSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the second source is admitted");
-            let next_nonce = || -> P::Scalar {
-                let filled = second
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        FillBytesPayload {
-                            length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                        },
-                    )
-                    .expect("the second source fills");
+            .expect("the second source is admitted")
+            .output;
+            let mut fills = second.into_iter();
+            let mut next_nonce = || -> P::Scalar {
+                let uniform = fills.next().expect("the second source drew enough bytes");
                 P::Scalar::sample_from_uniform_bytes(
                     SampleUniformScalarParams,
                     SampleUniformScalarPayload {
-                        uniform: build_secret(
-                            filled.bytes.expose().clone(),
-                            SecretConstructorParamsOverrides,
-                        ),
+                        uniform: build_secret(uniform, SecretConstructorParamsOverrides),
                     },
                 )
                 .expect("sampling from uniform bytes of the declared length always succeeds")
@@ -1385,13 +1624,19 @@ fn prove_mint_carries_no_first_messages_in_the_both_groups_form() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -1457,13 +1702,19 @@ fn prove_transfer_returns_the_nonce_draw_refusal_unchanged() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let payload = build_prove_transfer_payload(pairing, &statement, Default::default());
@@ -1543,13 +1794,19 @@ fn prove_transfer_returns_the_nonce_sampling_refusal_unchanged() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             struct ArmingConsumer;
 
@@ -1574,7 +1831,16 @@ fn prove_transfer_returns_the_nonce_sampling_refusal_unchanged() {
                 Default::default(),
             );
             let armed = create_pairing(
-                &build_create_pairing_deps(ArmingConsumer, Default::default()),
+                &build_create_pairing_deps(
+                    ArmingConsumer,
+                    mock_lookup_pairing_declaration,
+                    mock_admit_pairing_composition,
+                    build_admit_pairing_composition_deps(
+                        mock_lookup_pairing_declaration,
+                        Default::default(),
+                    ),
+                    Default::default(),
+                ),
                 build_create_pairing_params(CreatePairingParamsOverrides {
                     concrete: Some(PairingConcrete::Mock(
                         MockIPairingAdapterFailureMode::SampleScalarWrongLength,
@@ -1645,13 +1911,19 @@ fn prove_transfer_returns_the_challenge_refusal_unchanged() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let payload = build_prove_transfer_payload(pairing, &statement, Default::default());
@@ -1691,7 +1963,6 @@ fn prove_transfer_returns_the_challenge_refusal_unchanged() {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             ..Default::default()
@@ -1734,13 +2005,19 @@ fn prove_transfer_returns_the_challenge_over_the_transcript_of_the_relations_fir
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -1802,29 +2079,56 @@ fn prove_transfer_returns_the_challenge_over_the_transcript_of_the_relations_fir
                 random,
                 Default::default(),
             );
+            struct SecondSourceConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for SecondSourceConsumer {
+                type Output = Vec<Vec<u8>>;
+
+                fn consume_random_source<K: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<K>,
+                ) -> Self::Output {
+                    (0..5)
+                        .map(|_| {
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    FillBytesPayload {
+                                        length: self.length,
+                                    },
+                                )
+                                .expect("the second source fills")
+                                .bytes
+                                .expose()
+                                .clone()
+                        })
+                        .collect()
+                }
+            }
+
             let second = create_random_source(
-                &build_create_random_source_deps(Default::default()),
+                &build_create_random_source_deps(
+                    SecondSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the second source is admitted");
-            let next_nonce = || -> P::Scalar {
-                let filled = second
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        FillBytesPayload {
-                            length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                        },
-                    )
-                    .expect("the second source fills");
+            .expect("the second source is admitted")
+            .output;
+            let mut fills = second.into_iter();
+            let mut next_nonce = || -> P::Scalar {
+                let uniform = fills.next().expect("the second source drew enough bytes");
                 P::Scalar::sample_from_uniform_bytes(
                     SampleUniformScalarParams,
                     SampleUniformScalarPayload {
-                        uniform: build_secret(
-                            filled.bytes.expose().clone(),
-                            SecretConstructorParamsOverrides,
-                        ),
+                        uniform: build_secret(uniform, SecretConstructorParamsOverrides),
                     },
                 )
                 .expect("sampling from uniform bytes of the declared length always succeeds")
@@ -1964,13 +2268,19 @@ fn prove_transfer_returns_the_responses_the_nonces_and_witnesses_define() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -2005,29 +2315,56 @@ fn prove_transfer_returns_the_responses_the_nonces_and_witnesses_define() {
                 random,
                 Default::default(),
             );
+            struct SecondSourceConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for SecondSourceConsumer {
+                type Output = Vec<Vec<u8>>;
+
+                fn consume_random_source<K: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<K>,
+                ) -> Self::Output {
+                    (0..5)
+                        .map(|_| {
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    FillBytesPayload {
+                                        length: self.length,
+                                    },
+                                )
+                                .expect("the second source fills")
+                                .bytes
+                                .expose()
+                                .clone()
+                        })
+                        .collect()
+                }
+            }
+
             let second = create_random_source(
-                &build_create_random_source_deps(Default::default()),
+                &build_create_random_source_deps(
+                    SecondSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the second source is admitted");
-            let next_nonce = || -> P::Scalar {
-                let filled = second
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        FillBytesPayload {
-                            length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                        },
-                    )
-                    .expect("the second source fills");
+            .expect("the second source is admitted")
+            .output;
+            let mut fills = second.into_iter();
+            let mut next_nonce = || -> P::Scalar {
+                let uniform = fills.next().expect("the second source drew enough bytes");
                 P::Scalar::sample_from_uniform_bytes(
                     SampleUniformScalarParams,
                     SampleUniformScalarPayload {
-                        uniform: build_secret(
-                            filled.bytes.expose().clone(),
-                            SecretConstructorParamsOverrides,
-                        ),
+                        uniform: build_secret(uniform, SecretConstructorParamsOverrides),
                     },
                 )
                 .expect("sampling from uniform bytes of the declared length always succeeds")
@@ -2112,13 +2449,19 @@ fn prove_transfer_carries_the_second_group_first_messages_in_the_first_group_onl
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_g2 = |point: P::G2| -> Vec<u8> {
                 let Ok(encoded) = pairing.encode_g2(EncodeG2Params, EncodeG2Payload { point });
                 encoded.bytes.as_ref().to_vec()
@@ -2141,29 +2484,56 @@ fn prove_transfer_carries_the_second_group_first_messages_in_the_first_group_onl
                 },
             )
             .expect("the tags are admitted by the domain tag type");
+            struct SecondSourceConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for SecondSourceConsumer {
+                type Output = Vec<Vec<u8>>;
+
+                fn consume_random_source<K: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<K>,
+                ) -> Self::Output {
+                    (0..5)
+                        .map(|_| {
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    FillBytesPayload {
+                                        length: self.length,
+                                    },
+                                )
+                                .expect("the second source fills")
+                                .bytes
+                                .expose()
+                                .clone()
+                        })
+                        .collect()
+                }
+            }
+
             let second = create_random_source(
-                &build_create_random_source_deps(Default::default()),
+                &build_create_random_source_deps(
+                    SecondSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the second source is admitted");
-            let next_nonce = || -> P::Scalar {
-                let filled = second
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        FillBytesPayload {
-                            length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                        },
-                    )
-                    .expect("the second source fills");
+            .expect("the second source is admitted")
+            .output;
+            let mut fills = second.into_iter();
+            let mut next_nonce = || -> P::Scalar {
+                let uniform = fills.next().expect("the second source drew enough bytes");
                 P::Scalar::sample_from_uniform_bytes(
                     SampleUniformScalarParams,
                     SampleUniformScalarPayload {
-                        uniform: build_secret(
-                            filled.bytes.expose().clone(),
-                            SecretConstructorParamsOverrides,
-                        ),
+                        uniform: build_secret(uniform, SecretConstructorParamsOverrides),
                     },
                 )
                 .expect("sampling from uniform bytes of the declared length always succeeds")
@@ -2257,13 +2627,19 @@ fn prove_transfer_carries_no_first_messages_in_the_both_groups_form() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let payload = build_prove_transfer_payload(pairing, &statement, Default::default());
@@ -2320,13 +2696,19 @@ fn verify_returns_false_for_a_proof_of_the_other_relation() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let transfer_statement =
                 build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
@@ -2394,13 +2776,19 @@ fn verify_returns_false_for_a_proof_of_the_other_form() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let subject = SchnorrFsDeliveryProof::<P, E, F>::try_new(
                 SchnorrFsDeliveryProofConstructorParams {
@@ -2470,13 +2858,19 @@ fn verify_accepts_a_both_groups_mint_proof() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let prove_payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -2532,13 +2926,19 @@ fn verify_rejects_a_both_groups_mint_proof_with_a_changed_response() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let prove_payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -2605,13 +3005,19 @@ fn verify_accepts_a_both_groups_transfer_proof() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let prove_payload =
@@ -2668,13 +3074,19 @@ fn verify_rejects_a_both_groups_transfer_proof_with_a_changed_response() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let prove_payload =
@@ -2741,13 +3153,19 @@ fn verify_accepts_a_first_group_only_mint_proof() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let prove_payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -2806,13 +3224,19 @@ fn verify_rejects_a_first_group_only_mint_proof_with_a_changed_challenge() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let prove_payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -2875,13 +3299,19 @@ fn verify_rejects_a_first_group_only_mint_proof_with_a_changed_second_group_firs
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
             let prove_payload = build_prove_mint_payload(pairing, &statement, Default::default());
@@ -2955,13 +3385,19 @@ fn verify_accepts_a_first_group_only_transfer_proof() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let prove_payload =
@@ -3021,13 +3457,19 @@ fn verify_rejects_a_first_group_only_transfer_proof_with_a_changed_challenge() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let prove_payload =
@@ -3091,13 +3533,19 @@ fn verify_rejects_a_first_group_only_transfer_proof_with_a_changed_second_group_
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
             let prove_payload =
@@ -3176,76 +3624,118 @@ fn verify_returns_the_challenge_refusal_unchanged_in_the_both_groups_form() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
-            let armed = create_hash_to_scalar::<P::Scalar>(
-                &build_create_hash_to_scalar_deps(Default::default()),
+            struct ArmingConsumer<'a, P: IPairingArithmetic, E, F> {
+                pairing: &'a P,
+                hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+                encoder: &'a E,
+                random: &'a dyn IRandomSourceAdapter,
+                forms: core::marker::PhantomData<F>,
+            }
+
+            impl<'a, P, E, F> IHashToScalarConsumer<P::Scalar> for ArmingConsumer<'a, P, E, F>
+            where
+                P: IPairingArithmetic,
+                E: IEncoderAdapter,
+                F: IChainForms,
+            {
+                type Output = ();
+
+                fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
+                    &self,
+                    _params: ConsumeHashToScalarParams,
+                    payload: ConsumeHashToScalarPayload<P::Scalar, K>,
+                ) -> Self::Output {
+                    let proving = build_schnorr_fs_delivery_proof::<P, E, F>(
+                        self.pairing,
+                        self.hash_to_scalar,
+                        self.encoder,
+                        self.random,
+                        Default::default(),
+                    );
+                    let subject = SchnorrFsDeliveryProof::<P, E, F>::try_new(
+                        SchnorrFsDeliveryProofConstructorParams {
+                            pairing: self.pairing,
+                            hash_to_scalar: &payload.adapter,
+                            encoder: self.encoder,
+                            random: self.random,
+                            verifier_form: VerifierGroupArithmetic::BothGroups,
+                        },
+                    )
+                    .expect("the tags are admitted by the domain tag type");
+                    let statement =
+                        build_algebraic_mint_statement::<P, F>(self.pairing, Default::default());
+                    let prove_payload =
+                        build_prove_mint_payload(self.pairing, &statement, Default::default());
+                    let proof = build_schnorr_fs_mint_proof(
+                        &proving,
+                        &prove_payload,
+                        SchnorrFsMintProofOverrides::default(),
+                    );
+
+                    // Act
+                    let result = subject.verify(
+                        VerifyParams,
+                        build_verify_payload(
+                            AlgebraicStatement::Mint(&statement),
+                            &proof,
+                            Default::default(),
+                        ),
+                    );
+
+                    // Assert
+                    assert_eq!(
+                        result.err(),
+                        Some(VerifyErrorReturn::SchnorrFs(
+                            SchnorrFsVerifyErrorReturn::Challenge(
+                                ChallengeErrorReturn::HashToScalar(
+                                    HashToScalarErrorReturn::Sampling(
+                                        SampleUniformScalarErrorReturn::WrongLength {
+                                            expected: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                                            actual: 0,
+                                        }
+                                    )
+                                )
+                            )
+                        ))
+                    );
+                }
+            }
+
+            let armed = create_hash_to_scalar::<P::Scalar, _>(
+                &build_create_hash_to_scalar_deps(
+                    ArmingConsumer {
+                        pairing,
+                        hash_to_scalar,
+                        encoder,
+                        random,
+                        forms: core::marker::PhantomData::<F>,
+                    },
+                    CreateHashToScalarDepsOverrides {
+                        lookup: Some(mock_lookup_hash_to_scalar_declaration),
+                    },
+                ),
                 build_create_hash_to_scalar_params(CreateHashToScalarParamsOverrides {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 }),
                 build_create_hash_to_scalar_payload(Default::default()),
             );
-            let Ok(armed) = armed else {
-                panic!("the armed adapter is admitted")
-            };
-            let proving = build_schnorr_fs_delivery_proof(
-                pairing,
-                hash_to_scalar,
-                encoder,
-                random,
-                Default::default(),
-            );
-            let subject = SchnorrFsDeliveryProof::<P, E, F>::try_new(
-                SchnorrFsDeliveryProofConstructorParams {
-                    pairing,
-                    hash_to_scalar: &*armed.adapter,
-                    encoder,
-                    random,
-                    verifier_form: VerifierGroupArithmetic::BothGroups,
-                },
-            )
-            .expect("the tags are admitted by the domain tag type");
-            let statement = build_algebraic_mint_statement::<P, F>(pairing, Default::default());
-            let prove_payload = build_prove_mint_payload(pairing, &statement, Default::default());
-            let proof = build_schnorr_fs_mint_proof(
-                &proving,
-                &prove_payload,
-                SchnorrFsMintProofOverrides::default(),
-            );
-
-            // Act
-            let result = subject.verify(
-                VerifyParams,
-                build_verify_payload(
-                    AlgebraicStatement::Mint(&statement),
-                    &proof,
-                    Default::default(),
-                ),
-            );
-
-            // Assert
-            assert_eq!(
-                result.err(),
-                Some(VerifyErrorReturn::SchnorrFs(
-                    SchnorrFsVerifyErrorReturn::Challenge(ChallengeErrorReturn::HashToScalar(
-                        HashToScalarErrorReturn::Sampling(
-                            SampleUniformScalarErrorReturn::WrongLength {
-                                expected: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                                actual: 0,
-                            }
-                        )
-                    ))
-                ))
-            );
+            assert!(armed.is_ok());
         }
     }
 
@@ -3277,80 +3767,123 @@ fn verify_returns_the_challenge_refusal_unchanged_in_the_first_group_only_form()
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
-            let armed = create_hash_to_scalar::<P::Scalar>(
-                &build_create_hash_to_scalar_deps(Default::default()),
+            struct ArmingConsumer<'a, P: IPairingArithmetic, E, F> {
+                pairing: &'a P,
+                hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+                encoder: &'a E,
+                random: &'a dyn IRandomSourceAdapter,
+                forms: core::marker::PhantomData<F>,
+            }
+
+            impl<'a, P, E, F> IHashToScalarConsumer<P::Scalar> for ArmingConsumer<'a, P, E, F>
+            where
+                P: IPairingArithmetic,
+                E: IEncoderAdapter,
+                F: IChainForms,
+            {
+                type Output = ();
+
+                fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
+                    &self,
+                    _params: ConsumeHashToScalarParams,
+                    payload: ConsumeHashToScalarPayload<P::Scalar, K>,
+                ) -> Self::Output {
+                    let proving = SchnorrFsDeliveryProof::<P, E, F>::try_new(
+                        SchnorrFsDeliveryProofConstructorParams {
+                            pairing: self.pairing,
+                            hash_to_scalar: self.hash_to_scalar,
+                            encoder: self.encoder,
+                            random: self.random,
+                            verifier_form: VerifierGroupArithmetic::FirstGroupOnly,
+                        },
+                    )
+                    .expect("the tags are admitted by the domain tag type");
+                    let subject = SchnorrFsDeliveryProof::<P, E, F>::try_new(
+                        SchnorrFsDeliveryProofConstructorParams {
+                            pairing: self.pairing,
+                            hash_to_scalar: &payload.adapter,
+                            encoder: self.encoder,
+                            random: self.random,
+                            verifier_form: VerifierGroupArithmetic::FirstGroupOnly,
+                        },
+                    )
+                    .expect("the tags are admitted by the domain tag type");
+                    let statement = build_algebraic_transfer_statement::<P, F>(
+                        self.pairing,
+                        Default::default(),
+                    );
+                    let prove_payload =
+                        build_prove_transfer_payload(self.pairing, &statement, Default::default());
+                    let proof = build_schnorr_fs_transfer_proof(
+                        &proving,
+                        &prove_payload,
+                        SchnorrFsTransferProofOverrides::default(),
+                    );
+
+                    // Act
+                    let result = subject.verify(
+                        VerifyParams,
+                        build_verify_payload(
+                            AlgebraicStatement::Transfer(&statement),
+                            &proof,
+                            Default::default(),
+                        ),
+                    );
+
+                    // Assert
+                    assert_eq!(
+                        result.err(),
+                        Some(VerifyErrorReturn::SchnorrFs(
+                            SchnorrFsVerifyErrorReturn::Challenge(
+                                ChallengeErrorReturn::HashToScalar(
+                                    HashToScalarErrorReturn::Sampling(
+                                        SampleUniformScalarErrorReturn::WrongLength {
+                                            expected: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                                            actual: 0,
+                                        }
+                                    )
+                                )
+                            )
+                        ))
+                    );
+                }
+            }
+
+            let armed = create_hash_to_scalar::<P::Scalar, _>(
+                &build_create_hash_to_scalar_deps(
+                    ArmingConsumer {
+                        pairing,
+                        hash_to_scalar,
+                        encoder,
+                        random,
+                        forms: core::marker::PhantomData::<F>,
+                    },
+                    CreateHashToScalarDepsOverrides {
+                        lookup: Some(mock_lookup_hash_to_scalar_declaration),
+                    },
+                ),
                 build_create_hash_to_scalar_params(CreateHashToScalarParamsOverrides {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 }),
                 build_create_hash_to_scalar_payload(Default::default()),
             );
-            let Ok(armed) = armed else {
-                panic!("the armed adapter is admitted")
-            };
-            let proving = SchnorrFsDeliveryProof::<P, E, F>::try_new(
-                SchnorrFsDeliveryProofConstructorParams {
-                    pairing,
-                    hash_to_scalar,
-                    encoder,
-                    random,
-                    verifier_form: VerifierGroupArithmetic::FirstGroupOnly,
-                },
-            )
-            .expect("the tags are admitted by the domain tag type");
-            let subject = SchnorrFsDeliveryProof::<P, E, F>::try_new(
-                SchnorrFsDeliveryProofConstructorParams {
-                    pairing,
-                    hash_to_scalar: &*armed.adapter,
-                    encoder,
-                    random,
-                    verifier_form: VerifierGroupArithmetic::FirstGroupOnly,
-                },
-            )
-            .expect("the tags are admitted by the domain tag type");
-            let statement = build_algebraic_transfer_statement::<P, F>(pairing, Default::default());
-            let prove_payload =
-                build_prove_transfer_payload(pairing, &statement, Default::default());
-            let proof = build_schnorr_fs_transfer_proof(
-                &proving,
-                &prove_payload,
-                SchnorrFsTransferProofOverrides::default(),
-            );
-
-            // Act
-            let result = subject.verify(
-                VerifyParams,
-                build_verify_payload(
-                    AlgebraicStatement::Transfer(&statement),
-                    &proof,
-                    Default::default(),
-                ),
-            );
-
-            // Assert
-            assert_eq!(
-                result.err(),
-                Some(VerifyErrorReturn::SchnorrFs(
-                    SchnorrFsVerifyErrorReturn::Challenge(ChallengeErrorReturn::HashToScalar(
-                        HashToScalarErrorReturn::Sampling(
-                            SampleUniformScalarErrorReturn::WrongLength {
-                                expected: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
-                                actual: 0,
-                            }
-                        )
-                    ))
-                ))
-            );
+            assert!(armed.is_ok());
         }
     }
 
@@ -3382,13 +3915,19 @@ fn proof_components_returns_the_mint_both_groups_components() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -3472,13 +4011,19 @@ fn proof_components_returns_the_mint_first_group_only_components() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -3595,13 +4140,19 @@ fn proof_components_returns_the_transfer_both_groups_components() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -3684,13 +4235,19 @@ fn proof_components_returns_the_transfer_first_group_only_components() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -3811,13 +4368,19 @@ fn proof_from_components_moves_the_mint_both_groups_components_into_the_proof() 
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -3898,13 +4461,19 @@ fn proof_from_components_moves_the_mint_first_group_only_components_into_the_pro
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -4007,13 +4576,19 @@ fn proof_from_components_moves_the_transfer_both_groups_components_into_the_proo
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -4092,13 +4667,19 @@ fn proof_from_components_moves_the_transfer_first_group_only_components_into_the
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -4202,13 +4783,19 @@ fn proof_from_components_refuses_first_group_only_components_under_a_both_groups
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let adapter = build_schnorr_fs_delivery_proof::<P, E, F>(
                 pairing,
@@ -4264,13 +4851,19 @@ fn proof_from_components_refuses_both_groups_components_under_a_first_group_only
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _pairing = pairing;
+            let forms = payload.forms;
+            let _forms = forms;
+            let encoder = payload.encoder;
+            let _encoder = encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let _hash_to_scalar = hash_to_scalar;
+            let random = payload.random;
+            let _random = random;
             // Arrange
             let adapter = SchnorrFsDeliveryProof::<P, E, F>::try_new(
                 SchnorrFsDeliveryProofConstructorParams {

@@ -1,8 +1,7 @@
 #![allow(clippy::expect_used)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, ChainFormsIdentifier, IChainForms, build_chain_forms_concrete,
 };
 use domain::{
     PARAMETER_SET_IDENTIFIER_LENGTH, ParameterSetIdentifierConstructorParamsOverrides,
@@ -10,15 +9,19 @@ use domain::{
     build_parameter_set_identifier, build_secret, build_suite_identifier,
 };
 use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, CreateEncodingParamsOverrides,
-    DECLARED_ENCODING_SELECTIONS, EncodeParams, ICanonicalField, IDecoderAdapter, IEncoderAdapter,
-    build_create_encoding_params, build_from_field_params,
+    CanonicalFieldKind, CanonicalFieldValue, CreateEncodingParamsOverrides, ENCODING_CONCRETES,
+    EncodeParams, EncodingIdentifier, ICanonicalField, IDecoderAdapter, IEncoderAdapter,
+    LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, build_create_encoding_params, build_encoding_concrete,
+    build_from_field_params, lookup_encoding_declaration,
 };
 use envelope::{EnvelopeCoins, KeyPairComponents, build_envelope_coins, build_key_pair_components};
 use hash_to_scalar::{
-    CreateHashToScalarParams, DECLARED_HASH_TO_SCALAR_SELECTIONS, DomainTag,
-    DomainTagConstructorParamsOverrides, HashToScalarIdentifier, IHashToScalarAdapter,
-    build_domain_tag, expected_uniform_bytes,
+    CreateHashToScalarParamsOverrides, DomainTag, DomainTagConstructorParamsOverrides,
+    HASH_TO_SCALAR_CONCRETES, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    build_create_hash_to_scalar_params, build_domain_tag, build_hash_to_scalar_concrete,
+    expected_uniform_bytes, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::MasterScalarComponents;
@@ -34,16 +37,17 @@ use pairing::{
     build_create_pairing_params,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS,
-    build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, build_create_random_source_params,
 };
 
 use super::challenge::provides::SCHNORR_FS_CHALLENGE_TAG;
 use super::provides::{
-    ISchnorrFsCaseConsumer, SchnorrFsCaseParamsOverrides, SchnorrFsCasePayload,
-    SchnorrFsCaseSuccessReturn, SchnorrFsDeliveryProof, SchnorrFsDeliveryProofConstructorParams,
-    SchnorrFsMintProofOverrides, SchnorrFsProof, SchnorrFsTransferProofOverrides,
-    build_schnorr_fs_case_deps, build_schnorr_fs_case_params, build_schnorr_fs_case_payload,
+    ConsumeSchnorrFsCaseParams, ConsumeSchnorrFsCasePayload, ISchnorrFsCaseConsumer,
+    SchnorrFsCaseParamsOverrides, SchnorrFsCaseSuccessReturn,
+    SchnorrFsChainFormsCaseParamsOverrides, SchnorrFsDeliveryProof,
+    SchnorrFsDeliveryProofConstructorParams, SchnorrFsMintProofOverrides, SchnorrFsProof,
+    SchnorrFsTransferProofOverrides, build_schnorr_fs_case_deps, build_schnorr_fs_case_params,
+    build_schnorr_fs_case_payload, build_schnorr_fs_chain_forms_case_params,
     build_schnorr_fs_mint_proof, build_schnorr_fs_transfer_proof, run_schnorr_fs_case,
 };
 use crate::factory::provides::{
@@ -95,13 +99,14 @@ fn a_mint_proof_verifies_in_both_forms() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             for verifier_form in [
                 VerifierGroupArithmetic::BothGroups,
                 VerifierGroupArithmetic::FirstGroupOnly,
@@ -145,15 +150,34 @@ fn a_mint_proof_verifies_in_both_forms() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -164,19 +188,31 @@ fn a_mint_proof_verifies_in_both_forms() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -223,13 +259,14 @@ fn a_transfer_proof_verifies_in_both_forms() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             for verifier_form in [
                 VerifierGroupArithmetic::BothGroups,
                 VerifierGroupArithmetic::FirstGroupOnly,
@@ -274,15 +311,34 @@ fn a_transfer_proof_verifies_in_both_forms() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -293,19 +349,31 @@ fn a_transfer_proof_verifies_in_both_forms() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -348,13 +416,14 @@ fn a_proof_rebuilt_from_its_components_verifies() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             for verifier_form in [
                 VerifierGroupArithmetic::BothGroups,
                 VerifierGroupArithmetic::FirstGroupOnly,
@@ -436,15 +505,34 @@ fn a_proof_rebuilt_from_its_components_verifies() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -455,19 +543,31 @@ fn a_proof_rebuilt_from_its_components_verifies() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -520,13 +620,14 @@ fn a_mint_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -714,15 +815,34 @@ fn a_mint_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -733,19 +853,31 @@ fn a_mint_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -792,13 +924,14 @@ fn a_transfer_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding() 
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             let encode_scalar = |scalar: P::Scalar| -> Vec<u8> {
                 let Ok(encoded) =
                     pairing.encode_scalar(EncodeScalarParams, EncodeScalarPayload { scalar });
@@ -1041,15 +1174,34 @@ fn a_transfer_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding() 
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -1060,19 +1212,31 @@ fn a_transfer_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding() 
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -1120,13 +1284,14 @@ fn a_proof_fails_against_a_statement_differing_in_one_field() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             let distinct_value = |kind: CanonicalFieldKind| -> CanonicalFieldValue {
                 match kind {
                     CanonicalFieldKind::FixedBytes32 => {
@@ -1523,15 +1688,34 @@ fn a_proof_fails_against_a_statement_differing_in_one_field() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -1542,19 +1726,31 @@ fn a_proof_fails_against_a_statement_differing_in_one_field() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -1597,13 +1793,14 @@ fn a_proof_with_a_changed_response_or_challenge_fails() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             for verifier_form in [
                 VerifierGroupArithmetic::BothGroups,
                 VerifierGroupArithmetic::FirstGroupOnly,
@@ -1767,15 +1964,34 @@ fn a_proof_with_a_changed_response_or_challenge_fails() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -1786,19 +2002,31 @@ fn a_proof_with_a_changed_response_or_challenge_fails() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -1844,13 +2072,14 @@ fn a_first_group_only_proof_with_a_changed_second_group_first_message_fails() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             let neg_g2 = |point: P::G2| -> P::G2 {
                 let Ok(negated) = pairing.neg_g2(NegG2Params, NegG2Payload { point });
                 negated.negation
@@ -1977,15 +2206,34 @@ fn a_first_group_only_proof_with_a_changed_second_group_first_message_fails() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -1996,19 +2244,31 @@ fn a_first_group_only_proof_with_a_changed_second_group_first_message_fails() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -2053,13 +2313,14 @@ fn a_proof_from_a_witness_the_statement_does_not_hold_fails() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             for verifier_form in [
                 VerifierGroupArithmetic::BothGroups,
                 VerifierGroupArithmetic::FirstGroupOnly,
@@ -2237,15 +2498,34 @@ fn a_proof_from_a_witness_the_statement_does_not_hold_fails() {
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -2256,19 +2536,31 @@ fn a_proof_from_a_witness_the_statement_does_not_hold_fails() {
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),
@@ -2317,13 +2609,14 @@ fn a_proof_whose_second_group_errors_cancel_unweighted_fails_the_weighted_produc
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &SchnorrFsCasePayload,
+            _params: ConsumeSchnorrFsCaseParams,
+            payload: ConsumeSchnorrFsCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
+            let random = payload.random;
             let neg_g1 = |point: P::G1| -> P::G1 {
                 let Ok(negated) = pairing.neg_g1(NegG1Params, NegG1Payload { point });
                 negated.negation
@@ -2572,15 +2865,34 @@ fn a_proof_whose_second_group_errors_cancel_unweighted_fails_the_weighted_produc
         }
     }
 
-    let keccak_cases: Vec<CreateHashToScalarParams> = DECLARED_HASH_TO_SCALAR_SELECTIONS
-        .iter()
-        .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-        .cloned()
-        .collect();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar in &keccak_cases {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     for random_kind in RANDOM_SOURCE_KINDS {
                         let result = run_schnorr_fs_case(
                             &build_schnorr_fs_case_deps(Consumer, Default::default()),
@@ -2591,19 +2903,31 @@ fn a_proof_whose_second_group_errors_cancel_unweighted_fails_the_weighted_produc
                                         ..Default::default()
                                     },
                                 )),
-                                chain_forms: Some(build_create_chain_forms_params(
-                                    CreateChainFormsParamsOverrides {
-                                        concrete: Some(*chain_forms_concrete),
-                                        ..Default::default()
+                                chain_forms: Some(build_schnorr_fs_chain_forms_case_params(
+                                    SchnorrFsChainFormsCaseParamsOverrides {
+                                        concrete: Some(build_chain_forms_concrete(
+                                            *chain_forms_concrete,
+                                            Default::default(),
+                                        )),
+                                        identifier: Some(ChainFormsIdentifier::EvmV1),
                                     },
                                 )),
                                 encoding: Some(build_create_encoding_params(
                                     CreateEncodingParamsOverrides {
-                                        concrete: Some(encoding.concrete),
-                                        identifier: Some(encoding.identifier),
+                                        selection: Some(build_encoding_concrete(
+                                            *encoding_concrete,
+                                            Default::default(),
+                                        )),
                                     },
                                 )),
-                                hash_to_scalar: Some(*hash_to_scalar),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            Default::default(),
+                                        )),
+                                    },
+                                )),
                                 random_source: Some(build_create_random_source_params(
                                     CreateRandomSourceParamsOverrides {
                                         kind: Some(*random_kind),

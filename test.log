@@ -3,170 +3,286 @@ help: Check that the patched package version and available features are compatib
       with the dependency requirements. If the patch has a different version from
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
-   Compiling alloy-sol-type-parser v1.7.3
-   Compiling domain v0.0.0 (C:\Users\Tim\ChainTorrent\crates\domain)
-   Compiling sha2 v0.10.9
-   Compiling random v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\random)
+   Compiling arrayvec v0.7.8
+   Compiling ark-std v0.6.0
+   Compiling elliptic-curve v0.13.8
+   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
+   Compiling ark-serialize v0.6.0
+   Compiling alloy-rlp v0.3.16
+   Compiling blake3 v1.8.7
+   Compiling ecdsa v0.16.9
+   Compiling ruint v1.20.1
+   Compiling bao v0.13.1
+   Compiling ark-ff v0.6.0
+   Compiling hashing v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\hashing)
    Compiling k256 v0.13.4
-   Compiling ed25519-dalek v2.2.0
+   Compiling nybbles v0.4.8
    Compiling alloy-primitives v1.7.3
-   Compiling alloy-serde v2.5.0
    Compiling alloy-eip8141 v0.1.1
    Compiling alloy-eip7702 v0.6.3
-   Compiling alloy-eip7928 v0.4.11
+   Compiling alloy-serde v2.5.0
    Compiling alloy-eip2124 v0.2.0
    Compiling alloy-eip2930 v0.2.4
+   Compiling alloy-eip7928 v0.4.11
    Compiling alloy-sol-types v1.7.3
    Compiling alloy-trie v0.9.8
-   Compiling alloy-json-abi v1.7.3
    Compiling alloy-signer v2.5.0
+   Compiling alloy-json-abi v1.7.3
    Compiling alloy-eips v2.5.0
    Compiling alloy-consensus v2.5.0
    Compiling alloy-json-rpc v2.5.0
    Compiling alloy-dyn-abi v1.7.3
    Compiling alloy-core v1.7.3
+   Compiling ark-poly v0.6.0
+   Compiling ark-ec v0.6.0
    Compiling alloy-consensus-any v2.5.0
    Compiling alloy-network-primitives v2.5.0
    Compiling alloy-rpc-types-eth v2.5.0
+   Compiling ark-bls12-381 v0.6.0
+   Compiling ark-bn254 v0.6.0
+   Compiling pairing v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\pairing)
    Compiling alloy-rpc-types-any v2.5.0
    Compiling alloy-network v2.5.0
    Compiling alloy-signer-local v2.5.0
    Compiling alloy v2.5.0
    Compiling encoding v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\encoding)
    Compiling signature v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\signature)
+   Compiling hash-to-scalar v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\hash-to-scalar)
    Compiling chain-forms v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\chain-forms)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.66s
-     Running unittests src\lib.rs (target\debug\deps\chain_forms-ffba933977d1d3b5.exe)
+   Compiling kem v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\kem)
+   Compiling envelope v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\envelope)
+   Compiling proof v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\proof)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.64s
+     Running unittests src\lib.rs (target\debug\deps\proof-06a30377fb785c58.exe)
 
-running 86 tests
-test admit_chain_forms_selection::test::a_null_document_selects_the_params_member ... ok
-test admit_chain_forms_composition::test::the_declared_member_is_admitted_against_its_required_forms_and_encoder ... ok
-test admit_chain_forms_selection::test::a_boolean_is_refused_naming_the_member ... ok
-test admit_chain_forms_composition::test::the_mock_member_is_admitted_against_its_required_forms_and_encoder ... ok
-test admit_chain_forms_selection::test::a_number_is_refused_naming_the_mock_member ... ok
-test admit_chain_forms_selection::test::a_null_document_selects_the_mock_member ... ok
-test admit_chain_forms_selection::test::a_nonempty_object_is_refused_naming_the_member ... ok
-test admit_chain_forms_selection::test::a_scalar_is_refused_naming_the_member ... ok
-test admit_chain_forms_selection::test::a_string_is_refused_naming_the_member ... ok
-test admit_chain_forms_selection::test::an_array_is_refused_naming_the_member ... ok
-test admit_chain_forms_selection::test::an_empty_object_selects_the_params_member ... ok
-test evm::integration_test::evm_chain_identifier_form_survives_its_field_round_trip ... ok
-test evm::integration_test::evm_entitlement_form_survives_its_field_round_trip ... ok
-test evm::test::evm_chain_identifier_form_yields_its_bytes_as_a_256_bit_unsigned_field ... ok
-test evm::integration_test::evm_interval_form_survives_its_field_round_trip ... ok
-test evm::integration_test::evm_identity_form_survives_its_field_round_trip ... ok
-test evm::test::evm_chain_identifier_form_is_rebuilt_from_a_256_bit_unsigned_field ... ok
-test evm::test::evm_chain_identifier_form_refuses_a_field_of_another_kind ... ok
-test evm::test::evm_chain_identifier_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
-test evm::integration_test::evm_key_identifier_derived_through_the_identity_form_survives_its_field_round_trip ... ok
-test evm::test::evm_entitlement_form_refuses_a_field_of_another_kind ... ok
-test evm::test::evm_entitlement_form_is_rebuilt_from_a_256_bit_unsigned_field ... ok
-test evm::test::evm_entitlement_form_yields_its_bytes_as_a_256_bit_unsigned_field ... ok
-test evm::test::evm_forms_bind_the_interval_to_the_64_bit_unsigned_kind ... ok
-test evm::test::evm_forms_bind_the_chain_identifier_to_the_256_bit_unsigned_kind ... ok
-test evm::test::evm_forms_bind_the_entitlement_to_the_256_bit_unsigned_kind ... ok
-test evm::test::evm_forms_bind_the_identity_to_the_fixed_twenty_byte_kind ... ok
-test evm::test::evm_forms_bind_the_signed_intent_to_the_fixed_32_byte_kind ... ok
-test evm::test::evm_forms_bind_the_key_identifier_to_the_fixed_32_byte_kind ... ok
-test evm::test::evm_entitlement_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
-test evm::test::evm_forms_declares_its_identifier_versions_and_intent_values ... ok
-test evm::integration_test::evm_signed_intent_survives_its_field_round_trip ... ok
-test evm::test::evm_forms_implement_the_chain_forms_interface_with_their_declaration ... ok
-test evm::test::evm_forms_signed_intent_refuses_a_field_name_that_is_not_an_identifier ... ok
-test evm::test::evm_forms_signed_intent_decides_the_operation_before_the_fields_and_the_fields_before_the_nonce ... ok
-test evm::test::evm_forms_signed_intent_refuses_a_nonce_of_another_kind ... ok
-test evm::test::evm_forms_signed_intent_refuses_a_repeated_field_name ... ok
-test evm::test::evm_forms_signed_intent_refuses_an_expiry_of_another_kind ... ok
-test evm::test::evm_forms_signed_intent_refuses_an_operation_beginning_with_a_digit ... ok
-test evm::test::evm_forms_signed_intent_refuses_an_operation_named_as_the_struct ... ok
-test evm::test::evm_forms_signed_intent_refuses_an_operation_that_is_not_an_identifier ... ok
-test evm::test::evm_forms_try_new_reads_the_type_name_of_every_kind_from_its_encoder ... ok
-test evm::test::evm_forms_try_new_returns_the_forms ... ok
-test evm::test::evm_identity_form_derives_another_key_identifier_for_another_key ... ok
-test evm::test::evm_identity_form_derives_another_key_identifier_under_another_scheme ... ok
-test evm::test::evm_identity_form_derives_the_keccak_digest_of_the_tag_the_scheme_byte_and_the_key ... ok
-test evm::test::evm_identity_form_derives_the_same_key_identifier_for_the_same_key_and_scheme ... ok
-test evm::test::evm_identity_form_is_rebuilt_from_a_fixed_twenty_byte_field ... ok
-test evm::test::evm_forms_signed_intent_changes_with_a_call_field_name ... ok
-test evm::test::evm_forms_signed_intent_changes_with_a_call_field_value ... ok
-test evm::test::evm_forms_signed_intent_changes_with_the_acting_identity ... ok
-test evm::test::evm_identity_form_refuses_a_field_of_another_kind ... ok
-test evm::test::evm_forms_signed_intent_changes_with_the_expiry ... ok
-test evm::test::evm_identity_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
-test evm::test::evm_forms_signed_intent_changes_with_the_contract ... ok
-test evm::test::evm_identity_form_yields_its_bytes_as_a_fixed_twenty_byte_field ... ok
-test evm::test::evm_interval_form_is_rebuilt_from_a_64_bit_unsigned_field ... ok
-test evm::test::evm_forms_signed_intent_changes_with_the_chain ... ok
-test evm::test::evm_forms_signed_intent_changes_with_the_nonce ... ok
-test evm::test::evm_forms_signed_intent_changes_with_the_operation ... ok
-test evm::test::evm_interval_form_refuses_a_field_of_another_kind ... ok
-test evm::test::evm_interval_form_try_new_moves_the_value_of_its_params_into_the_form ... ok
-test evm::integration_test::evm_signed_intent_types_its_members_by_the_names_its_encoder_returns ... ok
-test evm::test::evm_interval_form_yields_its_value_as_a_64_bit_unsigned_field ... ok
-test evm::test::evm_key_identifier_form_is_rebuilt_from_a_fixed_32_byte_field ... ok
-test evm::test::evm_key_identifier_form_refuses_a_field_of_another_kind ... ok
-test evm::test::evm_key_identifier_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
-test evm::test::evm_key_identifier_form_yields_its_bytes_as_a_fixed_32_byte_field ... ok
-test evm::test::evm_signed_intent_form_is_rebuilt_from_a_fixed_32_byte_field ... ok
-test evm::test::evm_signed_intent_form_refuses_a_field_of_another_kind ... ok
-test evm::test::evm_forms_signed_intent_returns_the_eip712_digest_of_its_inputs ... ok
-test evm::test::evm_signed_intent_form_try_new_moves_the_bytes_of_its_params_into_the_form ... ok
-test evm::test::evm_signed_intent_form_yields_its_bytes_as_a_fixed_32_byte_field ... ok
-test factory::integration_test::chain_forms_chain_identifier_survives_its_field_round_trip ... ok
-test factory::integration_test::chain_forms_entitlement_survives_its_field_round_trip ... ok
-test factory::integration_test::chain_forms_handed_to_the_consumer_carry_the_required_declaration ... ok
-test factory::integration_test::chain_forms_identity_survives_its_field_round_trip ... ok
-test factory::integration_test::chain_forms_interval_survives_its_field_round_trip ... ok
-test factory::test::a_composition_refusal_is_carried_whole_before_construction ... ok
-test factory::integration_test::chain_forms_key_identifier_survives_its_field_round_trip ... ok
-test factory::test::create_chain_forms_admits_and_constructs_the_evm_forms_through_the_case ... ok
-test factory::test::create_chain_forms_admits_and_constructs_the_mock_concrete_through_the_case ... ok
-test factory::test::the_consumer_receives_the_declaration_the_lookup_returned_for_the_selected_member ... ok
-test lookup_chain_forms_declaration::test::the_evm_member_returns_the_declaration_its_member_owns ... ok
-test lookup_chain_forms_declaration::test::the_mock_member_returns_the_declaration_its_member_owns ... ok
-test factory::integration_test::chain_forms_signed_intent_survives_its_field_round_trip ... ok
+running 169 tests
+test admit_proof_composition::test::a_compatible_composition_is_admitted ... ok
+test admit_proof_composition::test::an_algebra_disagreement_is_returned_before_later_disagreements ... ok
+test admit_proof_composition::test::an_unsupported_delivery_statement_version_is_refused_as_incompatible ... ok
+test admit_proof_composition::test::a_verifier_form_disagreement_is_returned_before_a_statement_version_disagreement ... ok
+test admit_proof_composition::test::an_unsupported_verifier_form_is_refused_as_incompatible ... ok
+test admit_proof_composition::test::an_unsupported_envelope_algebra_is_refused_as_incompatible ... ok
+test admit_proof_composition::integration_test::every_declared_member_is_admitted_over_every_declared_algebra_form_and_version ... ok
+test admit_proof_selection::integration_test::a_non_object_document_is_refused_with_the_members_error ... ok
+test admit_proof_selection::integration_test::a_mock_member_document_supplying_any_setting_is_refused_with_the_members_error ... ok
+test admit_proof_selection::integration_test::a_real_member_document_supplying_any_setting_is_refused_with_the_members_error ... ok
+test admit_proof_selection::integration_test::each_declared_real_member_returns_its_selection ... ok
+test admit_proof_selection::integration_test::each_mock_failure_mode_returns_its_selection ... ok
+test admit_proof_selection::test::a_mock_member_document_supplying_any_setting_is_refused_with_the_members_error ... ok
+test admit_proof_selection::test::a_non_object_document_is_refused_with_the_members_error ... ok
+test admit_proof_selection::test::each_declared_real_member_returns_its_selection ... ok
+test admit_proof_selection::test::each_mock_failure_mode_returns_its_selection ... ok
+test admit_proof_selection::test::a_real_member_document_supplying_any_setting_is_refused_with_the_members_error ... ok
+test factory::test::wire_components_check_the_response_count_before_the_first_message_count ... ok
+test factory::test::wire_components_refuse_a_transfer_response_count_other_than_the_relations ... ok
+test factory::test::wire_components_refuse_a_response_count_other_than_the_relations ... ok
+test factory::test::wire_components_of_the_mint_relation_in_the_both_groups_form_convert_to_the_matching_variant ... ok
+test factory::test::wire_components_of_the_transfer_relation_in_the_first_group_only_form_convert_to_the_matching_variant ... ok
+test factory::test::wire_components_of_the_transfer_relation_in_the_both_groups_form_convert_to_the_matching_variant ... ok
+test factory::test::wire_components_of_the_mint_relation_in_the_first_group_only_form_convert_to_the_matching_variant ... ok
+test factory::test::a_composition_refusal_is_carried_whole_before_lookup_construction_or_consumer ... ok
+test factory::test::create_delivery_proof_returns_the_consumers_output_for_the_mock_selection ... ok
+test factory::test::create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selection ... ok
+test factory::test::wire_components_refuse_first_messages_the_both_groups_form_does_not_carry ... ok
+test factory::test::wire_components_refuse_missing_first_messages_in_the_first_group_only_form ... ok
+test lookup_proof_declaration::test::each_declared_real_member_is_looked_up_to_the_declaration_it_owns ... ok
+test lookup_proof_declaration::test::the_mock_member_is_looked_up_to_the_declaration_the_mock_concrete_owns ... ok
+test mint_statement::test::delivery_purpose_derives_the_grant_code ... ok
+test mint_statement::test::delivery_purpose_derives_the_mint_code ... ok
+test mint_statement::test::delivery_purpose_derives_the_replacement_code ... ok
+test mint_statement::test::delivery_purpose_derives_the_transfer_code ... ok
+test mint_statement::test::delivery_purpose_grant_proves_the_transfer_relation ... ok
+test mint_statement::test::delivery_purpose_mint_proves_the_mint_relation ... ok
+test factory::integration_test::an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version ... ok
+test mint_statement::test::delivery_purpose_replacement_proves_the_mint_relation ... ok
+test mint_statement::test::delivery_purpose_transfer_proves_the_transfer_relation ... ok
+test mint_statement::test::delivery_purpose_spellings_are_distinct_and_total ... ok
+test mint_statement::test::delivery_relation_spellings_are_distinct_and_total ... ok
+test mint_statement::test::fields_to_value_carries_a_second_group_decoders_refusal_with_its_index ... ok
+test mint_statement::test::fields_to_value_carries_a_first_group_decoders_refusal_with_its_index ... ok
+test mint_statement::test::fields_to_value_admits_a_mint_purpose ... ok
+test mint_statement::test::fields_to_value_admits_a_replacement_purpose ... ok
+test mint_statement::test::fields_to_value_carries_the_asset_roots_refusal ... ok
+test mint_statement::test::fields_to_value_carries_the_readers_refusal ... ok
+test mint_statement::test::fields_to_value_carries_the_parameter_set_digests_refusal ... ok
+test mint_statement::test::fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal ... ok
+test mint_statement::test::fields_to_value_carries_the_suite_identifiers_zero_version_refusal ... ok
+test mint_statement::test::fields_to_value_constructs_the_suite_identifier_before_reading_a_later_form ... ok
+test mint_statement::test::fields_to_value_decodes_the_group_fields_only_after_every_other_check ... ok
+test mint_statement::test::fields_to_value_decodes_through_the_pairing_the_description_was_built_over ... ok
+test mint_statement::test::fields_to_value_rejects_a_grant_purpose_code ... ok
+test mint_statement::test::fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries ... ok
+test mint_statement::test::fields_to_value_rejects_a_transfer_purpose_code ... ok
+test mint_statement::test::fields_to_value_reports_the_lowest_refused_group_field ... ok
+test mint_statement::test::mint_purpose_spellings_match_delivery_purpose ... ok
+test mint_statement::test::fields_to_value_returns_the_transcript_the_reference_fields_describe ... ok
+test mint_statement::test::mint_statement_description_declares_its_field_kinds_in_transcript_order ... ok
+test mint_statement::test::to_fields_encodes_a_mint_purpose_by_its_code ... ok
+test mint_statement::test::to_fields_encodes_a_replacement_purpose_by_its_code ... ok
+test mint_statement::test::to_fields_flattens_each_group_field_through_the_pairing ... ok
+test mint_statement::test::to_fields_lists_the_non_group_fields_in_transcript_order ... ok
+test mint_statement::test::transfer_purpose_admits_the_grant_code ... ok
+test mint_statement::test::transfer_purpose_admits_the_transfer_code ... ok
+test mint_statement::test::transfer_purpose_derives_the_grant_code ... ok
+test mint_statement::test::transfer_purpose_derives_the_transfer_code ... ok
+test mint_statement::test::transfer_purpose_refuses_a_code_no_declared_purpose_carries ... ok
+test mint_statement::test::transfer_purpose_refuses_a_mint_relation_code ... ok
+test mint_statement::test::transfer_purpose_spellings_match_delivery_purpose ... ok
+test schnorr_fs::challenge::integration_test::the_challenge_tag_is_admitted_as_a_domain_tag ... ok
+test schnorr_fs::challenge::test::challenge_hashes_the_encoding_of_a_mint_transcript_under_the_tag ... ok
+test schnorr_fs::challenge::test::challenge_returns_the_hash_to_scalar_refusal_unchanged ... ok
+test schnorr_fs::challenge::test::challenge_hashes_the_encoding_of_a_transfer_transcript_under_the_tag ... ok
+test schnorr_fs::test::proof_components_returns_the_transfer_both_groups_components ... ok
+test schnorr_fs::test::proof_components_returns_the_mint_first_group_only_components ... ok
+test schnorr_fs::test::proof_components_returns_the_transfer_first_group_only_components ... ok
+test schnorr_fs::test::proof_from_components_moves_the_mint_first_group_only_components_into_the_proof ... ok
+test schnorr_fs::test::proof_from_components_moves_the_transfer_both_groups_components_into_the_proof ... ok
+test schnorr_fs::test::prove_mint_carries_no_first_messages_in_the_both_groups_form ... ok
+test schnorr_fs::test::proof_from_components_moves_the_mint_both_groups_components_into_the_proof ... ok
+test schnorr_fs::test::proof_components_returns_the_mint_both_groups_components ... ok
+test schnorr_fs::test::proof_from_components_refuses_first_group_only_components_under_a_both_groups_adapter ... ok
+test schnorr_fs::test::proof_from_components_refuses_both_groups_components_under_a_first_group_only_adapter ... ok
+test schnorr_fs::test::proof_from_components_moves_the_transfer_first_group_only_components_into_the_proof ... ok
+test schnorr_fs::test::prove_mint_returns_the_challenge_refusal_unchanged ... ok
+test schnorr_fs::test::prove_mint_carries_the_second_group_first_messages_in_the_first_group_only_form ... ok
+test schnorr_fs::test::prove_mint_returns_the_nonce_draw_refusal_unchanged ... ok
+test schnorr_fs::test::prove_mint_returns_the_nonce_sampling_refusal_unchanged ... ok
+test schnorr_fs::test::prove_mint_returns_the_challenge_over_the_transcript_of_the_relations_first_messages ... ok
+test schnorr_fs::test::prove_transfer_carries_no_first_messages_in_the_both_groups_form ... ok
+test schnorr_fs::test::prove_mint_returns_the_responses_the_nonces_and_witnesses_define ... ok
+test schnorr_fs::test::the_declaration_lists_both_verifier_forms ... ok
+test schnorr_fs::test::prove_transfer_returns_the_nonce_sampling_refusal_unchanged ... ok
+test schnorr_fs::test::prove_transfer_returns_the_nonce_draw_refusal_unchanged ... ok
+test schnorr_fs::test::the_declaration_lists_the_delivery_statement_version_one ... ok
+test schnorr_fs::test::prove_transfer_returns_the_challenge_over_the_transcript_of_the_relations_first_messages ... ok
+test schnorr_fs::test::prove_transfer_returns_the_responses_the_nonces_and_witnesses_define ... ok
+test schnorr_fs::test::prove_transfer_carries_the_second_group_first_messages_in_the_first_group_only_form ... ok
+test schnorr_fs::test::prove_transfer_returns_the_challenge_refusal_unchanged ... ok
+test schnorr_fs::test::the_declaration_names_the_challenge_and_weight_tags ... ok
+test schnorr_fs::test::the_declaration_lists_the_pairing_elgamal_algebra ... ok
+test schnorr_fs::test::the_declaration_names_the_schnorr_fs_concrete ... ok
+test schnorr_fs::test::the_declaration_names_its_adapter_and_interface_versions ... ok
+test schnorr_fs::test::try_new_holds_the_both_groups_form ... ok
+test schnorr_fs::test::try_new_holds_the_challenge_tag ... ok
+test schnorr_fs::test::try_new_holds_the_first_group_only_form ... ok
+test schnorr_fs::test::try_new_holds_the_params_borrows ... ok
+test schnorr_fs::test::try_new_holds_the_weight_tag ... ok
+test schnorr_fs::test::verify_accepts_a_both_groups_mint_proof ... ok
+test schnorr_fs::test::verify_accepts_a_both_groups_transfer_proof ... ok
+test schnorr_fs::test::verify_accepts_a_first_group_only_transfer_proof ... ok
+test schnorr_fs::test::verify_accepts_a_first_group_only_mint_proof ... ok
+test schnorr_fs::test::verify_rejects_a_first_group_only_transfer_proof_with_a_changed_challenge ... ok
+test schnorr_fs::test::verify_rejects_a_first_group_only_mint_proof_with_a_changed_second_group_first_message ... ok
+test schnorr_fs::test::verify_returns_false_for_a_proof_of_the_other_form ... ok
+test schnorr_fs::test::verify_rejects_a_both_groups_mint_proof_with_a_changed_response ... ok
+test schnorr_fs::test::verify_rejects_a_both_groups_transfer_proof_with_a_changed_response ... ok
+test schnorr_fs::test::verify_returns_false_for_a_proof_of_the_other_relation ... ok
+test schnorr_fs::test::verify_rejects_a_first_group_only_mint_proof_with_a_changed_challenge ... ok
+test schnorr_fs::test::verify_rejects_a_first_group_only_transfer_proof_with_a_changed_second_group_first_message ... ok
+test transfer_statement::test::fields_to_value_admits_a_transfer_purpose ... ok
+test transfer_statement::test::fields_to_value_admits_a_grant_purpose ... ok
+test schnorr_fs::test::verify_returns_the_challenge_refusal_unchanged_in_the_first_group_only_form ... ok
+test schnorr_fs::test::verify_returns_the_challenge_refusal_unchanged_in_the_both_groups_form ... ok
+test transfer_statement::test::fields_to_value_carries_a_second_group_decoders_refusal_with_its_index ... ok
+test transfer_statement::test::fields_to_value_carries_the_asset_roots_refusal ... ok
+test transfer_statement::test::fields_to_value_carries_the_parameter_set_digests_refusal ... ok
+test transfer_statement::test::fields_to_value_carries_the_readers_refusal ... ok
+test transfer_statement::test::fields_to_value_carries_the_suite_identifiers_zero_version_refusal ... ok
+test transfer_statement::test::fields_to_value_carries_a_first_group_decoders_refusal_with_its_index ... ok
+test transfer_statement::test::fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal ... ok
+test transfer_statement::test::fields_to_value_constructs_the_suite_identifier_before_reading_a_later_form ... ok
+test transfer_statement::test::fields_to_value_decodes_the_group_fields_only_after_every_other_check ... ok
+test transfer_statement::test::fields_to_value_rejects_a_mint_purpose_code ... ok
+test transfer_statement::test::fields_to_value_decodes_through_the_pairing_the_description_was_built_over ... ok
+test transfer_statement::test::fields_to_value_rejects_a_replacement_purpose_code ... ok
+test transfer_statement::test::to_fields_encodes_a_grant_purpose_by_its_code ... ok
+test transfer_statement::test::fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries ... ok
+test transfer_statement::test::fields_to_value_reports_the_lowest_refused_group_field ... ok
+test transfer_statement::test::to_fields_encodes_a_transfer_purpose_by_its_code ... ok
+test transfer_statement::test::transfer_statement_description_declares_its_field_kinds_in_transcript_order ... ok
+test transfer_statement::test::fields_to_value_returns_the_transcript_the_reference_fields_describe ... ok
+test transfer_statement::test::to_fields_lists_the_non_group_fields_in_transcript_order ... ok
+test transfer_statement::test::to_fields_flattens_each_group_field_through_the_pairing ... ok
+test factory::integration_test::components_of_the_other_verifier_form_are_refused_by_the_adapter ... ok
+test schnorr_fs::challenge::integration_test::the_mint_challenge_is_the_tagged_hash_of_the_mint_transcripts_encoding ... ok
+test factory::integration_test::a_refused_nonce_draw_is_returned_by_each_prover ... ok
+test schnorr_fs::challenge::integration_test::the_transfer_challenge_is_the_tagged_hash_of_the_transfer_transcripts_encoding ... ok
+test factory::integration_test::a_proof_of_another_relation_is_refused_by_verify ... ok
+test schnorr_fs::integration_test::a_mint_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding ... ok
+test schnorr_fs::integration_test::a_mint_proof_verifies_in_both_forms ... ok
+test schnorr_fs::integration_test::a_proof_whose_second_group_errors_cancel_unweighted_fails_the_weighted_product ... ok
+test factory::integration_test::a_mint_proof_the_adapter_returns_verifies ... ok
+test schnorr_fs::integration_test::a_transfer_proofs_challenge_is_the_tagged_hash_of_its_transcripts_encoding ... ok
+test factory::integration_test::a_proof_the_adapter_rebuilds_from_its_components_verifies ... ok
+test schnorr_fs::integration_test::a_proof_rebuilt_from_its_components_verifies ... ok
+test factory::integration_test::a_transfer_proof_the_adapter_returns_verifies ... ok
+test schnorr_fs::integration_test::a_transfer_proof_verifies_in_both_forms ... ok
+test factory::integration_test::a_proof_with_a_changed_response_or_challenge_is_refused ... ok
+test schnorr_fs::integration_test::a_first_group_only_proof_with_a_changed_second_group_first_message_fails ... ok
+test factory::integration_test::a_proof_from_a_witness_the_statement_does_not_hold_is_refused ... ok
+test schnorr_fs::integration_test::a_proof_with_a_changed_response_or_challenge_fails ... ok
+test schnorr_fs::challenge::integration_test::a_transcript_differing_in_one_field_yields_another_challenge ... ok
+test schnorr_fs::integration_test::a_proof_from_a_witness_the_statement_does_not_hold_fails ... ok
+test schnorr_fs::integration_test::a_proof_fails_against_a_statement_differing_in_one_field ... ok
+test factory::integration_test::a_proof_against_a_statement_differing_in_one_field_is_refused ... ok
 
-test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 169 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.27s
 
-     Running tests\admit_chain_forms_composition_integration_test.rs (target\debug\deps\admit_chain_forms_composition_integration_test-7e736d57d351cf17.exe)
+     Running tests\admit_proof_composition_integration_test.rs (target\debug\deps\admit_proof_composition_integration_test-8725c0a8f0ff4044.exe)
 
-running 2 tests
-test admit_chain_forms_composition_admits_each_declared_member_against_its_required_forms_and_encoder_for_an_outside_caller ... ok
-test admit_chain_forms_composition_admits_the_mock_member_against_its_required_forms_and_the_mock_encoder ... ok
+running 1 test
+test every_declared_member_is_admitted_over_every_declared_algebra_form_and_version ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\admit_chain_forms_selection_integration_test.rs (target\debug\deps\admit_chain_forms_selection_integration_test-ed79db4e30bdde7b.exe)
+     Running tests\admit_proof_selection_integration_test.rs (target\debug\deps\admit_proof_selection_integration_test-9f00d1dda0e424e9.exe)
 
-running 3 tests
-test admit_chain_forms_selection_selects_each_declared_member_under_no_setting_for_an_outside_caller ... ok
-test admit_chain_forms_selection_selects_the_mock_member_under_no_setting_for_an_outside_caller ... ok
-test admit_chain_forms_selection_refuses_each_supplied_document_kind_naming_the_member ... ok
+running 5 tests
+test a_non_object_document_is_refused_with_the_members_error ... ok
+test each_declared_real_member_returns_its_selection ... ok
+test a_mock_member_document_supplying_any_setting_is_refused_with_the_members_error ... ok
+test a_real_member_document_supplying_any_setting_is_refused_with_the_members_error ... ok
+test each_mock_failure_mode_returns_its_selection ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\factory_integration_test.rs (target\debug\deps\factory_integration_test-16fe695e20c1ba5e.exe)
+     Running tests\factory_integration_test.rs (target\debug\deps\factory_integration_test-e152b214a0bd9dd7.exe)
+
+running 4 tests
+test an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version ... ok
+test a_credential_issued_and_wrapped_through_the_families_is_proved_by_a_mint_proof_that_verifies ... ok
+test a_credential_rerandomized_and_wrapped_to_the_buyer_is_proved_by_a_transfer_proof_that_verifies_and_opens ... ok
+test a_transfer_proof_fails_against_a_statement_with_another_expiry ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.01s
+
+     Running tests\mint_statement_integration_test.rs (target\debug\deps\mint_statement_integration_test-a3c5247389b91143.exe)
 
 running 7 tests
-test create_chain_forms_hands_an_outside_consumer_an_interval_form_that_survives_its_field_round_trip ... ok
-test create_chain_forms_hands_an_outside_consumer_an_identity_form_that_survives_its_field_round_trip ... ok
-test create_chain_forms_hands_an_outside_consumer_a_chain_identifier_form_that_survives_its_field_round_trip ... ok
-test create_chain_forms_hands_an_outside_consumer_an_entitlement_form_that_survives_its_field_round_trip ... ok
-test create_chain_forms_hands_an_outside_consumer_a_key_identifier_that_survives_its_field_round_trip ... ok
-test create_chain_forms_hands_forms_carrying_the_required_declaration_to_an_outside_consumer ... ok
-test create_chain_forms_hands_an_outside_consumer_forms_that_produce_a_signed_intent_that_survives_its_field_round_trip ... ok
+test chain_forms_chain_identifier_survives_its_field_round_trip ... ok
+test chain_forms_interval_survives_its_field_round_trip ... ok
+test a_mint_statement_survives_the_encoding_round_trip ... ok
+test chain_forms_identity_survives_its_field_round_trip ... ok
+test chain_forms_entitlement_survives_its_field_round_trip ... ok
+test each_first_group_decoder_refuses_the_first_group_reference_encoding_where_one_exists ... ok
+test each_second_group_decoder_refuses_the_second_group_reference_encoding ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
 
-     Running tests\lookup_chain_forms_declaration_integration_test.rs (target\debug\deps\lookup_chain_forms_declaration_integration_test-e5e85bf3bb1a8680.exe)
+     Running tests\transfer_statement_integration_test.rs (target\debug\deps\transfer_statement_integration_test-b722404685786210.exe)
 
-running 2 tests
-test lookup_chain_forms_declaration_returns_each_declared_member_its_own_declaration_for_an_outside_caller ... ok
-test lookup_chain_forms_declaration_returns_the_mock_member_its_own_declaration_for_an_outside_caller ... ok
+running 7 tests
+test chain_forms_chain_identifier_survives_its_field_round_trip ... ok
+test chain_forms_identity_survives_its_field_round_trip ... ok
+test chain_forms_entitlement_survives_its_field_round_trip ... ok
+test chain_forms_interval_survives_its_field_round_trip ... ok
+test each_first_group_decoder_refuses_the_first_group_reference_encoding_where_one_exists ... ok
+test each_second_group_decoder_refuses_the_second_group_reference_encoding ... ok
+test a_transfer_statement_survives_the_encoding_round_trip ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
 
-   Doc-tests chain_forms
+   Doc-tests proof
 
 running 0 tests
 

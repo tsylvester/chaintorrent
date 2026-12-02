@@ -7,16 +7,10 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::IEncoderAdapter;
 use pairing::IPairingArithmetic;
 
-use crate::schnorr_fs::provides::{
-    SchnorrFsDeliveryProof, SchnorrFsDeliveryProofConstructorParams,
-};
-
-#[cfg(any(test, feature = "mocks"))]
-use self::interface::IDeliveryProofAdapter;
 use self::interface::{
     ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload, CreateDeliveryProofDeps,
     CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, CreateDeliveryProofPayload,
@@ -25,6 +19,15 @@ use self::interface::{
 };
 #[cfg(any(test, feature = "mocks"))]
 use self::mock::{MockIDeliveryProofAdapter, MockIDeliveryProofAdapterConstructorParams};
+use crate::admit_proof_composition::provides::{
+    AdmitProofCompositionParams, AdmitProofCompositionPayload,
+};
+use crate::lookup_proof_declaration::provides::{
+    LookupProofDeclarationDeps, LookupProofDeclarationParams, LookupProofDeclarationPayload,
+};
+use crate::schnorr_fs::provides::{
+    SchnorrFsDeliveryProof, SchnorrFsDeliveryProofConstructorParams,
+};
 
 pub fn create_delivery_proof<
     'a,
@@ -35,36 +38,39 @@ pub fn create_delivery_proof<
 >(
     deps: &CreateDeliveryProofDeps<'a, P, E, C>,
     params: CreateDeliveryProofParams,
-    _payload: CreateDeliveryProofPayload,
+    payload: CreateDeliveryProofPayload,
 ) -> CreateDeliveryProofReturn<C::Output> {
-    let form = P::DECLARATION.verifier_group_arithmetic;
+    let verifier_form = payload.pairing_declaration.verifier_group_arithmetic;
+    if let Err(error) = (deps.admit_proof_composition)(
+        &deps.admit_proof_composition_deps,
+        AdmitProofCompositionParams {
+            identifier: params.concrete,
+            statement_version: params.statement_version,
+        },
+        AdmitProofCompositionPayload {
+            envelope_declaration: payload.envelope_declaration,
+            pairing_declaration: payload.pairing_declaration,
+        },
+    ) {
+        return Err(CreateDeliveryProofErrorReturn::Composition(error));
+    }
+    let Ok(looked_up) = (deps.lookup_proof_declaration)(
+        &LookupProofDeclarationDeps,
+        LookupProofDeclarationParams {
+            identifier: params.concrete,
+        },
+        LookupProofDeclarationPayload,
+    );
+    let declaration = looked_up.declaration;
     match params.concrete {
         DeliveryProofConcrete::SchnorrFs => {
-            if !SchnorrFsDeliveryProof::<'a, P, E, F>::DECLARATION
-                .algebras
-                .contains(&params.algebra)
-            {
-                return Err(CreateDeliveryProofErrorReturn::UnsupportedEnvelopeAlgebra);
-            }
-            if !SchnorrFsDeliveryProof::<'a, P, E, F>::DECLARATION
-                .verifier_forms
-                .contains(&form)
-            {
-                return Err(CreateDeliveryProofErrorReturn::UnsupportedVerifierForm { form });
-            }
-            if !SchnorrFsDeliveryProof::<'a, P, E, F>::DECLARATION
-                .statement_versions
-                .contains(&params.statement_version)
-            {
-                return Err(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion);
-            }
             let adapter = match SchnorrFsDeliveryProof::<'a, P, E, F>::try_new(
                 SchnorrFsDeliveryProofConstructorParams {
                     pairing: deps.pairing,
                     hash_to_scalar: deps.hash_to_scalar,
                     encoder: deps.encoder,
                     random: deps.random,
-                    verifier_form: form,
+                    verifier_form,
                 },
             ) {
                 Ok(adapter) => adapter,
@@ -72,39 +78,28 @@ pub fn create_delivery_proof<
             };
             let output = deps.consumer.consume_delivery_proof(
                 ConsumeDeliveryProofParams,
-                ConsumeDeliveryProofPayload { adapter },
+                ConsumeDeliveryProofPayload {
+                    adapter,
+                    declaration,
+                },
             );
             Ok(CreateDeliveryProofSuccessReturn { output })
         }
         #[cfg(any(test, feature = "mocks"))]
         DeliveryProofConcrete::Mock(failure_mode) => {
-            if !MockIDeliveryProofAdapter::<'a, P, F>::DECLARATION
-                .algebras
-                .contains(&params.algebra)
-            {
-                return Err(CreateDeliveryProofErrorReturn::UnsupportedEnvelopeAlgebra);
-            }
-            if !MockIDeliveryProofAdapter::<'a, P, F>::DECLARATION
-                .verifier_forms
-                .contains(&form)
-            {
-                return Err(CreateDeliveryProofErrorReturn::UnsupportedVerifierForm { form });
-            }
-            if !MockIDeliveryProofAdapter::<'a, P, F>::DECLARATION
-                .statement_versions
-                .contains(&params.statement_version)
-            {
-                return Err(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion);
-            }
-            let Ok(adapter) =
-                MockIDeliveryProofAdapter::try_new(MockIDeliveryProofAdapterConstructorParams {
+            let Ok(adapter) = MockIDeliveryProofAdapter::<'a, P, F>::try_new(
+                MockIDeliveryProofAdapterConstructorParams {
                     pairing: deps.pairing,
-                    verifier_form: form,
+                    verifier_form,
                     failure_mode,
-                });
+                },
+            );
             let output = deps.consumer.consume_delivery_proof(
                 ConsumeDeliveryProofParams,
-                ConsumeDeliveryProofPayload { adapter },
+                ConsumeDeliveryProofPayload {
+                    adapter,
+                    declaration,
+                },
             );
             Ok(CreateDeliveryProofSuccessReturn { output })
         }

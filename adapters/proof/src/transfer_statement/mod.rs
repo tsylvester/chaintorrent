@@ -6,7 +6,7 @@ pub mod provides;
 mod test;
 
 use crate::mint_statement::provides::TransferPurpose;
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use core::marker::PhantomData;
 use domain::{
     ParameterSetIdentifier, ParameterSetIdentifierConstructorParams, SuiteIdentifier,
@@ -226,9 +226,9 @@ impl<P: IPairingAdapter, F: IChainForms> IEncodingContract
         let purpose = match TransferPurpose::try_from(code) {
             Ok(purpose) => purpose,
             Err(refusal) => {
-                return Err(TransferStatementFromFieldsErrorReturn::PurposeCode {
+                return Err(TransferStatementFromFieldsErrorReturn::Purpose {
                     index: 10,
-                    code: refusal.code,
+                    error: refusal,
                 });
             }
         };

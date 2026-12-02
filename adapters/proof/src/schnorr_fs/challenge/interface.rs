@@ -1,16 +1,16 @@
 use crate::mint_statement::provides::MintStatement;
 use crate::transfer_statement::provides::TransferStatement;
-use chain::IChainForms;
-#[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
-#[cfg(any(test, feature = "mocks"))]
+use chain_forms::IChainForms;
+#[cfg(test)]
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
+#[cfg(test)]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
 use encoding::{EncodeErrorReturn, IEncoderAdapter};
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 use hash_to_scalar::{DomainTag, HashToScalarErrorReturn, IHashToScalarAdapter};
 use pairing::IPairingAdapter;
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
 };
@@ -47,11 +47,11 @@ pub enum ChallengeErrorReturn {
 
 pub type ChallengeReturn<S> = Result<ChallengeSuccessReturn<S>, ChallengeErrorReturn>;
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub type ChallengeFn<S, E, P, F> =
     fn(&ChallengeDeps<'_, P, E>, ChallengeParams, ChallengePayload<'_, P, F>) -> ChallengeReturn<S>;
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub trait IChallengeCaseConsumer {
     type Output;
 
@@ -61,36 +61,51 @@ pub trait IChallengeCaseConsumer {
         E: IEncoderAdapter + IDecoderAdapter,
     >(
         &self,
-        pairing: &P,
-        forms: &F,
-        encoder: &E,
-        hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-        payload: &ChallengeCasePayload,
+        params: ConsumeChallengeCaseParams,
+        payload: ConsumeChallengeCasePayload<'_, P, F, E>,
     ) -> Self::Output;
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
+pub struct ConsumeChallengeCaseParams;
+
+#[cfg(test)]
+pub struct ConsumeChallengeCasePayload<'a, P: IPairingAdapter, F: IChainForms, E: IEncoderAdapter> {
+    pub pairing: &'a P,
+    pub forms: &'a F,
+    pub encoder: &'a E,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+}
+
+#[cfg(test)]
 pub struct ChallengeCaseDeps<C: IChallengeCaseConsumer> {
     pub consumer: C,
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct ChallengeCaseParams {
     pub pairing: CreatePairingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: ChallengeChainFormsCaseParams,
     pub encoding: CreateEncodingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChallengeChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
+}
+
+#[cfg(test)]
 pub struct ChallengeCasePayload;
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct ChallengeCaseSuccessReturn<O> {
     pub output: O,
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 #[derive(Debug, PartialEq, Eq)]
 pub enum ChallengeCaseErrorReturn {
     Pairing(CreatePairingErrorReturn),
@@ -99,10 +114,10 @@ pub enum ChallengeCaseErrorReturn {
     HashToScalar(CreateHashToScalarErrorReturn),
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub type ChallengeCaseReturn<O> = Result<ChallengeCaseSuccessReturn<O>, ChallengeCaseErrorReturn>;
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub type RunChallengeCaseFn<C> = fn(
     &ChallengeCaseDeps<C>,
     ChallengeCaseParams,

@@ -1,7 +1,7 @@
-use crate::mint_statement::provides::TransferPurpose;
-use chain::IChainForms;
+use crate::mint_statement::provides::{TransferPurpose, UndeclaredDeliveryPurposeCode};
+use chain_forms::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
 use core::marker::PhantomData;
 use domain::{
@@ -67,9 +67,9 @@ pub enum TransferStatementFromFieldsErrorReturn {
     SuiteIdentifier(SuiteIdentifierTryNewErrorReturn),
     AssetRoot(RootTryNewErrorReturn),
     ParameterSetIdentifier(ParameterSetIdentifierTryNewErrorReturn),
-    PurposeCode {
+    Purpose {
         index: usize,
-        code: u16,
+        error: UndeclaredDeliveryPurposeCode,
     },
     InvalidG1 {
         index: usize,
@@ -91,11 +91,24 @@ pub trait ITransferStatementCaseConsumer {
         F: IChainForms,
     >(
         &self,
-        pairing: &P,
-        encoder: &E,
-        forms: &F,
-        payload: &TransferStatementCasePayload,
+        params: ConsumeTransferStatementCaseParams,
+        payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
     ) -> Self::Output;
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeTransferStatementCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeTransferStatementCasePayload<
+    'a,
+    P: IPairingAdapter,
+    E: IEncoderAdapter,
+    F: IChainForms,
+> {
+    pub pairing: &'a P,
+    pub encoder: &'a E,
+    pub forms: &'a F,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -107,7 +120,14 @@ pub struct TransferStatementCaseDeps<C: ITransferStatementCaseConsumer> {
 pub struct TransferStatementCaseParams {
     pub pairing: CreatePairingParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: TransferStatementChainFormsCaseParams,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TransferStatementChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -121,9 +141,9 @@ pub struct TransferStatementCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum TransferStatementCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]

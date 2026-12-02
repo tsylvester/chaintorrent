@@ -1,6 +1,6 @@
-use chain::IChainForms;
+use chain_forms::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
 use core::marker::PhantomData;
 use domain::{
@@ -18,15 +18,23 @@ use pairing::{
 };
 use pairing::{DecodeG1ErrorReturn, DecodeG2ErrorReturn, IPairingAdapter};
 
-pub const DELIVERY_STATEMENT_VERSION_ONE: u16 = 1;
-
-pub const MINT_STATEMENT_FIELD_COUNT: usize = 25;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeliveryRelation {
     Mint,
     Transfer,
 }
+
+impl DeliveryRelation {
+    pub const fn name(self) -> &'static str {
+        match self {
+            DeliveryRelation::Mint => "mint",
+            DeliveryRelation::Transfer => "transfer",
+        }
+    }
+}
+
+pub const DELIVERY_RELATIONS: [DeliveryRelation; 2] =
+    [DeliveryRelation::Mint, DeliveryRelation::Transfer];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeliveryPurpose {
@@ -37,6 +45,15 @@ pub enum DeliveryPurpose {
 }
 
 impl DeliveryPurpose {
+    pub const fn name(self) -> &'static str {
+        match self {
+            DeliveryPurpose::Mint => "mint",
+            DeliveryPurpose::Transfer => "transfer",
+            DeliveryPurpose::Grant => "grant",
+            DeliveryPurpose::Replacement => "replacement",
+        }
+    }
+
     pub fn code(&self) -> u16 {
         match self {
             DeliveryPurpose::Mint => 1,
@@ -73,6 +90,13 @@ pub enum MintPurpose {
 }
 
 impl MintPurpose {
+    pub const fn name(self) -> &'static str {
+        match self {
+            MintPurpose::Mint => DeliveryPurpose::Mint.name(),
+            MintPurpose::Replacement => DeliveryPurpose::Replacement.name(),
+        }
+    }
+
     pub fn code(&self) -> u16 {
         match self {
             MintPurpose::Mint => DeliveryPurpose::Mint.code(),
@@ -100,6 +124,13 @@ pub enum TransferPurpose {
 }
 
 impl TransferPurpose {
+    pub const fn name(self) -> &'static str {
+        match self {
+            TransferPurpose::Transfer => DeliveryPurpose::Transfer.name(),
+            TransferPurpose::Grant => DeliveryPurpose::Grant.name(),
+        }
+    }
+
     pub fn code(&self) -> u16 {
         match self {
             TransferPurpose::Transfer => DeliveryPurpose::Transfer.code(),
@@ -124,6 +155,10 @@ pub const DELIVERY_PURPOSE_MINT: MintPurpose = MintPurpose::Mint;
 pub const DELIVERY_PURPOSE_TRANSFER: TransferPurpose = TransferPurpose::Transfer;
 pub const DELIVERY_PURPOSE_GRANT: TransferPurpose = TransferPurpose::Grant;
 pub const DELIVERY_PURPOSE_REPLACEMENT: MintPurpose = MintPurpose::Replacement;
+
+pub const MINT_PURPOSES: [MintPurpose; 2] = [MintPurpose::Mint, MintPurpose::Replacement];
+pub const TRANSFER_PURPOSES: [TransferPurpose; 2] =
+    [TransferPurpose::Transfer, TransferPurpose::Grant];
 
 pub struct MintFirstMessages<G1, G2> {
     pub hpub: G2,
@@ -170,9 +205,9 @@ pub enum MintStatementFromFieldsErrorReturn {
     SuiteIdentifier(SuiteIdentifierTryNewErrorReturn),
     AssetRoot(RootTryNewErrorReturn),
     ParameterSetIdentifier(ParameterSetIdentifierTryNewErrorReturn),
-    PurposeCode {
+    Purpose {
         index: usize,
-        code: u16,
+        error: UndeclaredDeliveryPurposeCode,
     },
     InvalidG1 {
         index: usize,
@@ -194,11 +229,24 @@ pub trait IMintStatementCaseConsumer {
         F: IChainForms,
     >(
         &self,
-        pairing: &P,
-        encoder: &E,
-        forms: &F,
-        payload: &MintStatementCasePayload,
+        params: ConsumeMintStatementCaseParams,
+        payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
     ) -> Self::Output;
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeMintStatementCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeMintStatementCasePayload<
+    'a,
+    P: IPairingAdapter,
+    E: IEncoderAdapter,
+    F: IChainForms,
+> {
+    pub pairing: &'a P,
+    pub encoder: &'a E,
+    pub forms: &'a F,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -210,7 +258,14 @@ pub struct MintStatementCaseDeps<C: IMintStatementCaseConsumer> {
 pub struct MintStatementCaseParams {
     pub pairing: CreatePairingParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: MintStatementChainFormsCaseParams,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MintStatementChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -224,9 +279,9 @@ pub struct MintStatementCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum MintStatementCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]

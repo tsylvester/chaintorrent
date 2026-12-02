@@ -1,15 +1,16 @@
 #![allow(clippy::expect_used)]
 
 use super::provides::{
-    DeliveryPurpose, DeliveryRelation, IMintStatementCaseConsumer, MintPurpose,
-    MintStatementCaseParamsOverrides, MintStatementCasePayload, MintStatementCorruptions,
+    ConsumeMintStatementCaseParams, ConsumeMintStatementCasePayload, DELIVERY_PURPOSES,
+    DELIVERY_RELATIONS, DeliveryPurpose, DeliveryRelation, IMintStatementCaseConsumer,
+    MINT_PURPOSES, MintPurpose, MintStatementCaseParamsOverrides, MintStatementCorruptions,
     MintStatementDescription, MintStatementFromFieldsErrorReturn, MintStatementOverrides,
-    TransferPurpose, UndeclaredDeliveryPurposeCode, build_mint_statement,
+    TRANSFER_PURPOSES, TransferPurpose, UndeclaredDeliveryPurposeCode, build_mint_statement,
     build_mint_statement_case_deps, build_mint_statement_case_params,
     build_mint_statement_case_payload, build_mint_statement_description, invalidate_mint_statement,
     run_mint_statement_case,
 };
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use domain::{ParameterSetIdentifierTryNewErrorReturn, SuiteIdentifierTryNewErrorReturn};
 use encoding::{
     CanonicalFieldKind, CanonicalFieldReaderErrorReturn, CanonicalFieldValue, CanonicalFields,
@@ -50,10 +51,8 @@ fn mint_statement_description_declares_its_field_kinds_in_transcript_order() {
             F: IChainForms,
         >(
             &self,
-            _pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            _payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             assert_eq!(
                 <MintStatementDescription<'_, P, F> as IEncodingContract>::FIELDS,
@@ -129,11 +128,10 @@ fn to_fields_lists_the_non_group_fields_in_transcript_order() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_mint_statement::<P, F>(
                 pairing,
                 MintStatementOverrides {
@@ -271,7 +269,7 @@ fn to_fields_lists_the_non_group_fields_in_transcript_order() {
 ///   `first_messages.d1`, `first_messages.d2`, each encoding read through
 ///   the received pairing with params and payload from its official
 ///   builders; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn to_fields_flattens_each_group_field_through_the_pairing() {
@@ -286,11 +284,10 @@ fn to_fields_flattens_each_group_field_through_the_pairing() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_mint_statement::<P, F>(pairing, Default::default());
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
@@ -386,7 +383,7 @@ fn to_fields_flattens_each_group_field_through_the_pairing() {
 ///   subject's return naming no received type.
 /// Assert:  the value at `10` is `Unsigned16(1)`, the mint code the
 ///   delivery purposes declare.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn to_fields_encodes_a_mint_purpose_by_its_code() {
@@ -401,11 +398,10 @@ fn to_fields_encodes_a_mint_purpose_by_its_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_mint_statement::<P, F>(pairing, Default::default());
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
@@ -436,7 +432,7 @@ fn to_fields_encodes_a_mint_purpose_by_its_code() {
 ///   inner consumer's method; the field list is returned whole.
 /// Assert:  the value at `10` is `Unsigned16(4)`, the replacement code the
 ///   delivery purposes declare.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn to_fields_encodes_a_replacement_purpose_by_its_code() {
@@ -451,11 +447,10 @@ fn to_fields_encodes_a_replacement_purpose_by_its_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_mint_statement::<P, F>(
                 pairing,
                 MintStatementOverrides {
@@ -496,7 +491,7 @@ fn to_fields_encodes_a_replacement_purpose_by_its_code() {
 ///   ::Fields(CanonicalFieldReaderErrorReturn::Count { expected: n, actual:
 ///   n - 1 })))`, `n` the length of `FIELDS`, the whole error; outside, the
 ///   case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_readers_refusal() {
@@ -511,11 +506,10 @@ fn fields_to_value_carries_the_readers_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -564,7 +558,7 @@ fn fields_to_value_carries_the_readers_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `SuiteIdentifier(SuiteIdentifierTryNewErrorReturn
 ///   ::AllZeroIdentifier)`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal() {
@@ -579,11 +573,10 @@ fn fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -629,7 +622,7 @@ fn fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `SuiteIdentifier(SuiteIdentifierTryNewErrorReturn::ZeroVersion)`;
 ///   outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_suite_identifiers_zero_version_refusal() {
@@ -644,11 +637,10 @@ fn fields_to_value_carries_the_suite_identifiers_zero_version_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -692,7 +684,7 @@ fn fields_to_value_carries_the_suite_identifiers_zero_version_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `AssetRoot(RootTryNewErrorReturn
 ///   ::AllZero)`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_asset_roots_refusal() {
@@ -707,11 +699,10 @@ fn fields_to_value_carries_the_asset_roots_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -753,7 +744,7 @@ fn fields_to_value_carries_the_asset_roots_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `ParameterSetIdentifier(ParameterSetIdentifierTryNewErrorReturn
 ///   ::AllZero)`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_parameter_set_digests_refusal() {
@@ -768,11 +759,10 @@ fn fields_to_value_carries_the_parameter_set_digests_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -807,13 +797,13 @@ fn fields_to_value_carries_the_parameter_set_digests_refusal() {
 // fields_to_value_carries_the_parameter_set_digests_refusal
 
 /// Contract: purpose refused: `MintPurpose::try_from(code)` rejects any
-///   code except mint or replacement with `PurposeCode { index: 10, code }`.
+///   code except mint or replacement with `Purpose { index: 10, error }`.
 /// Arrange: corruption `purpose: Some(vec![Unsigned16(2)])`, the transfer
 ///   code, against the grant and undeclared blocks.
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
-/// Assert:  `PurposeCode { index: 10, code: 2 }`; outside, both factories'
-///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Assert:  `Purpose { index: 10, error: UndeclaredDeliveryPurposeCode { code: 2 } }`; outside, the case runner's
+///   `Ok` arm.
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_rejects_a_transfer_purpose_code() {
@@ -828,11 +818,10 @@ fn fields_to_value_rejects_a_transfer_purpose_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -848,7 +837,10 @@ fn fields_to_value_rejects_a_transfer_purpose_code() {
 
             assert_eq!(
                 result.err(),
-                Some(MintStatementFromFieldsErrorReturn::PurposeCode { index: 10, code: 2 })
+                Some(MintStatementFromFieldsErrorReturn::Purpose {
+                    index: 10,
+                    error: UndeclaredDeliveryPurposeCode { code: 2 },
+                })
             );
         }
     }
@@ -863,13 +855,13 @@ fn fields_to_value_rejects_a_transfer_purpose_code() {
 // fields_to_value_rejects_a_transfer_purpose_code
 
 /// Contract: purpose refused: `MintPurpose::try_from(code)` rejects any
-///   code except mint or replacement with `PurposeCode { index: 10, code }`.
+///   code except mint or replacement with `Purpose { index: 10, error }`.
 /// Arrange: corruption `purpose: Some(vec![Unsigned16(3)])`, the grant
 ///   code, against the transfer and undeclared blocks.
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
-/// Assert:  `PurposeCode { index: 10, code: 3 }`; outside, both factories'
-///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Assert:  `Purpose { index: 10, error: UndeclaredDeliveryPurposeCode { code: 3 } }`; outside, the case runner's
+///   `Ok` arm.
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_rejects_a_grant_purpose_code() {
@@ -884,11 +876,10 @@ fn fields_to_value_rejects_a_grant_purpose_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -904,7 +895,10 @@ fn fields_to_value_rejects_a_grant_purpose_code() {
 
             assert_eq!(
                 result.err(),
-                Some(MintStatementFromFieldsErrorReturn::PurposeCode { index: 10, code: 3 })
+                Some(MintStatementFromFieldsErrorReturn::Purpose {
+                    index: 10,
+                    error: UndeclaredDeliveryPurposeCode { code: 3 },
+                })
             );
         }
     }
@@ -919,13 +913,13 @@ fn fields_to_value_rejects_a_grant_purpose_code() {
 // fields_to_value_rejects_a_grant_purpose_code
 
 /// Contract: purpose refused: `MintPurpose::try_from(code)` rejects any
-///   code except mint or replacement with `PurposeCode { index: 10, code }`.
+///   code except mint or replacement with `Purpose { index: 10, error }`.
 /// Arrange: corruption `purpose: Some(vec![Unsigned16(5)])`, a code no
 ///   declared purpose carries.
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
-/// Assert:  `PurposeCode { index: 10, code: 5 }`; outside, both factories'
-///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Assert:  `Purpose { index: 10, error: UndeclaredDeliveryPurposeCode { code: 5 } }`; outside, the case runner's
+///   `Ok` arm.
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
@@ -940,11 +934,10 @@ fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -960,7 +953,10 @@ fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
 
             assert_eq!(
                 result.err(),
-                Some(MintStatementFromFieldsErrorReturn::PurposeCode { index: 10, code: 5 })
+                Some(MintStatementFromFieldsErrorReturn::Purpose {
+                    index: 10,
+                    error: UndeclaredDeliveryPurposeCode { code: 5 },
+                })
             );
         }
     }
@@ -988,7 +984,7 @@ fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
 /// Assert:  `InvalidG1 { index: 13, error: DecodeG1ErrorReturn::WrongLength
 ///   { expected: valid1.len(), actual: valid1.len() - 1 } }`; outside, both
 ///   factories' `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_a_first_group_decoders_refusal_with_its_index() {
@@ -1003,11 +999,10 @@ fn fields_to_value_carries_a_first_group_decoders_refusal_with_its_index() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_mint_statement::<P, F>(pairing, Default::default());
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
@@ -1082,7 +1077,7 @@ fn fields_to_value_carries_a_first_group_decoders_refusal_with_its_index() {
 /// Assert:  `InvalidG2 { index: 14, error: DecodeG2ErrorReturn::WrongLength
 ///   { expected: valid2.len(), actual: valid2.len() - 1 } }`; outside, both
 ///   factories' `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_a_second_group_decoders_refusal_with_its_index() {
@@ -1097,11 +1092,10 @@ fn fields_to_value_carries_a_second_group_decoders_refusal_with_its_index() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_mint_statement::<P, F>(pairing, Default::default());
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
@@ -1175,7 +1169,7 @@ fn fields_to_value_carries_a_second_group_decoders_refusal_with_its_index() {
 /// Assert:  `InvalidG1 { index: 13, error: DecodeG1ErrorReturn::WrongLength
 ///   { expected: valid1.len(), actual: valid1.len() - 1 } }`, the field at
 ///   the lower index deciding; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_reports_the_lowest_refused_group_field() {
@@ -1190,11 +1184,10 @@ fn fields_to_value_reports_the_lowest_refused_group_field() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_mint_statement::<P, F>(pairing, Default::default());
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
@@ -1275,7 +1268,7 @@ fn fields_to_value_reports_the_lowest_refused_group_field() {
 /// Assert:  `InvalidG1 { index: 13, error: DecodeG1ErrorReturn::NotOnCurve
 ///   }`, the whole error; outside, the case runner's `Ok` arm.
 /// Collaborators: the pairing family's mock concrete selected by
-///   `DecodeG1NotOnCurve` and the chain family's mock concrete, reached
+///   `DecodeG1NotOnCurve` and the chain-forms family's mock concrete, reached
 ///   through the case runner.
 #[test]
 fn fields_to_value_decodes_through_the_pairing_the_description_was_built_over() {
@@ -1290,11 +1283,10 @@ fn fields_to_value_decodes_through_the_pairing_the_description_was_built_over() 
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload =
@@ -1348,7 +1340,7 @@ fn fields_to_value_decodes_through_the_pairing_the_description_was_built_over() 
 ///   received pairing's `encode_g1` or `encode_g2` of it with that of the
 ///   corresponding point of `expected`; outside, both factories' `Ok`
 ///   arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_returns_the_transcript_the_reference_fields_describe() {
@@ -1363,11 +1355,10 @@ fn fields_to_value_returns_the_transcript_the_reference_fields_describe() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload =
@@ -1484,7 +1475,7 @@ fn fields_to_value_returns_the_transcript_the_reference_fields_describe() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  in place, the success arm's statement has `purpose` equal to
 ///   `MintPurpose::Mint`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_admits_a_mint_purpose() {
@@ -1499,11 +1490,10 @@ fn fields_to_value_admits_a_mint_purpose() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -1542,7 +1532,7 @@ fn fields_to_value_admits_a_mint_purpose() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  in place, the success arm's statement has `purpose` equal to
 ///   `MintPurpose::Replacement`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_admits_a_replacement_purpose() {
@@ -1557,11 +1547,10 @@ fn fields_to_value_admits_a_replacement_purpose() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -1600,7 +1589,7 @@ fn fields_to_value_admits_a_replacement_purpose() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `SuiteIdentifier(SuiteIdentifierTryNewErrorReturn
 ///   ::AllZeroIdentifier)`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_constructs_the_suite_identifier_before_reading_a_later_form() {
@@ -1615,11 +1604,10 @@ fn fields_to_value_constructs_the_suite_identifier_before_reading_a_later_form()
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let payload = invalidate_mint_statement::<P, F>(
@@ -1871,6 +1859,106 @@ fn transfer_purpose_refuses_a_code_no_declared_purpose_carries() {
 }
 // transfer_purpose_refuses_a_code_no_declared_purpose_carries
 
+/// Contract: `DeliveryRelation::name`: `mint` for `Mint` and `transfer` for
+///   `Transfer`, the spellings distinct and total over `DELIVERY_RELATIONS`.
+/// Arrange: `DELIVERY_RELATIONS`.
+/// Act:     `name()` over each member.
+/// Assert:  the declared order, spellings, distinctness, and totality.
+/// Collaborators: none; the block calls the relation's own method and
+///   receives no family type.
+#[test]
+fn delivery_relation_spellings_are_distinct_and_total() {
+    assert_eq!(
+        DELIVERY_RELATIONS,
+        [DeliveryRelation::Mint, DeliveryRelation::Transfer]
+    );
+    let spellings = DELIVERY_RELATIONS.map(|relation| relation.name());
+
+    assert_eq!(spellings, ["mint", "transfer"]);
+    assert_ne!(spellings[0], spellings[1]);
+}
+// delivery_relation_spellings_are_distinct_and_total
+
+/// Contract: `DeliveryPurpose::name`: `mint`, `transfer`, `grant`, and
+///   `replacement`, the spellings distinct and total over
+///   `DELIVERY_PURPOSES`.
+/// Arrange: `DELIVERY_PURPOSES`.
+/// Act:     `name()` over each member.
+/// Assert:  the declared order, spellings, distinctness, and totality.
+/// Collaborators: none; the block calls the purpose's own method and
+///   receives no family type.
+#[test]
+fn delivery_purpose_spellings_are_distinct_and_total() {
+    assert_eq!(
+        DELIVERY_PURPOSES,
+        [
+            DeliveryPurpose::Mint,
+            DeliveryPurpose::Transfer,
+            DeliveryPurpose::Grant,
+            DeliveryPurpose::Replacement,
+        ]
+    );
+    let spellings = DELIVERY_PURPOSES.map(|purpose| purpose.name());
+
+    assert_eq!(spellings, ["mint", "transfer", "grant", "replacement"]);
+    assert_ne!(spellings[0], spellings[1]);
+    assert_ne!(spellings[0], spellings[2]);
+    assert_ne!(spellings[0], spellings[3]);
+    assert_ne!(spellings[1], spellings[2]);
+    assert_ne!(spellings[1], spellings[3]);
+    assert_ne!(spellings[2], spellings[3]);
+}
+// delivery_purpose_spellings_are_distinct_and_total
+
+/// Contract: `MintPurpose::name` delegates to the `DeliveryPurpose`
+///   spelling of the variant each names.
+/// Arrange: `MINT_PURPOSES`.
+/// Act:     `name()` over each member and `DeliveryPurpose::name()` over
+///   the corresponding variant.
+/// Assert:  the declared order and matching `mint` and `replacement`
+///   spellings.
+/// Collaborators: none; the block calls the purpose's own method and
+///   receives no family type.
+#[test]
+fn mint_purpose_spellings_match_delivery_purpose() {
+    assert_eq!(MINT_PURPOSES, [MintPurpose::Mint, MintPurpose::Replacement]);
+
+    assert_eq!(MintPurpose::Mint.name(), DeliveryPurpose::Mint.name());
+    assert_eq!(MintPurpose::Mint.name(), "mint");
+    assert_eq!(
+        MintPurpose::Replacement.name(),
+        DeliveryPurpose::Replacement.name()
+    );
+    assert_eq!(MintPurpose::Replacement.name(), "replacement");
+}
+// mint_purpose_spellings_match_delivery_purpose
+
+/// Contract: `TransferPurpose::name` delegates to the `DeliveryPurpose`
+///   spelling of the variant each names.
+/// Arrange: `TRANSFER_PURPOSES`.
+/// Act:     `name()` over each member and `DeliveryPurpose::name()` over
+///   the corresponding variant.
+/// Assert:  the declared order and matching `transfer` and `grant`
+///   spellings.
+/// Collaborators: none; the block calls the purpose's own method and
+///   receives no family type.
+#[test]
+fn transfer_purpose_spellings_match_delivery_purpose() {
+    assert_eq!(
+        TRANSFER_PURPOSES,
+        [TransferPurpose::Transfer, TransferPurpose::Grant]
+    );
+
+    assert_eq!(
+        TransferPurpose::Transfer.name(),
+        DeliveryPurpose::Transfer.name()
+    );
+    assert_eq!(TransferPurpose::Transfer.name(), "transfer");
+    assert_eq!(TransferPurpose::Grant.name(), DeliveryPurpose::Grant.name());
+    assert_eq!(TransferPurpose::Grant.name(), "grant");
+}
+// transfer_purpose_spellings_match_delivery_purpose
+
 /// Contract: ordering: group decoding begins only after every field is
 ///   read.
 /// Arrange: corruptions `buyer_keys: Some(vec![Bytes(vec![0; 1]),
@@ -1883,7 +1971,7 @@ fn transfer_purpose_refuses_a_code_no_declared_purpose_carries() {
 ///   expected: CanonicalFieldKind::Bytes, actual:
 ///   CanonicalFieldKind::Unsigned16 })`, not `InvalidG1`; outside, the case
 ///   runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_decodes_the_group_fields_only_after_every_other_check() {
@@ -1898,11 +1986,10 @@ fn fields_to_value_decodes_the_group_fields_only_after_every_other_check() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &MintStatementCasePayload,
+            _params: ConsumeMintStatementCaseParams,
+            payload: ConsumeMintStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: MintStatementDescription<'_, P, F> =
                 build_mint_statement_description(pairing, Default::default());
             let baseline = invalidate_mint_statement::<P, F>(pairing, Default::default());

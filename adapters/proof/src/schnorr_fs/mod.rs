@@ -10,10 +10,10 @@ mod test;
 
 use core::marker::PhantomData;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use domain::Secret;
 use encoding::IEncoderAdapter;
-use envelope::{EnvelopeAlgebra, EnvelopeComponents, PublicKeysComponents};
+use envelope::{EnvelopeComponents, PublicKeysComponents};
 use hash_to_scalar::{
     DomainTag, DomainTagConstructorParams, HashToScalarParams, HashToScalarPayload,
 };
@@ -33,43 +33,34 @@ use self::challenge::provides::{
     ChallengeDeps, ChallengeParams, ChallengePayload, ChallengeTranscript,
     SCHNORR_FS_CHALLENGE_TAG, challenge,
 };
+#[cfg(test)]
+use self::interface::SCHNORR_FS_DELIVERY_PROOF_DECLARATION;
 use self::interface::{
     SCHNORR_FS_WEIGHT_TAG, SchnorrFsDeliveryProof, SchnorrFsDeliveryProofConstructorParams,
     SchnorrFsDeliveryProofTryNewErrorReturn, SchnorrFsDeliveryProofTryNewReturn, SchnorrFsProof,
     SchnorrFsProveMintErrorReturn, SchnorrFsProveTransferErrorReturn, SchnorrFsVerifyErrorReturn,
 };
+#[cfg(test)]
+use crate::factory::provides::DeliveryProofDeclaration;
 use crate::factory::provides::{
-    AlgebraicStatement, DELIVERY_PROOF_INTERFACE_VERSION, DeliveryProofComponents,
-    DeliveryProofDeclaration, IDeliveryProofAdapter, MintResponses, MintSecondGroupFirstMessages,
-    ProofComponentsParams, ProofComponentsPayload, ProofComponentsReturn,
-    ProofComponentsSuccessReturn, ProofFromComponentsErrorReturn, ProofFromComponentsParams,
-    ProofFromComponentsPayload, ProofFromComponentsReturn, ProofFromComponentsSuccessReturn,
-    ProveMintErrorReturn, ProveMintParams, ProveMintPayload, ProveMintReturn,
-    ProveMintSuccessReturn, ProveTransferErrorReturn, ProveTransferParams, ProveTransferPayload,
-    ProveTransferReturn, ProveTransferSuccessReturn, TransferResponses,
+    AlgebraicStatement, DeliveryProofComponents, IDeliveryProofAdapter, MintResponses,
+    MintSecondGroupFirstMessages, ProofComponentsParams, ProofComponentsPayload,
+    ProofComponentsReturn, ProofComponentsSuccessReturn, ProofFromComponentsErrorReturn,
+    ProofFromComponentsParams, ProofFromComponentsPayload, ProofFromComponentsReturn,
+    ProofFromComponentsSuccessReturn, ProveMintErrorReturn, ProveMintParams, ProveMintPayload,
+    ProveMintReturn, ProveMintSuccessReturn, ProveTransferErrorReturn, ProveTransferParams,
+    ProveTransferPayload, ProveTransferReturn, ProveTransferSuccessReturn, TransferResponses,
     TransferSecondGroupFirstMessages, VerifyErrorReturn, VerifyParams, VerifyPayload, VerifyReturn,
     VerifySuccessReturn,
 };
-use crate::mint_statement::provides::{
-    DELIVERY_STATEMENT_VERSION_ONE, MintFirstMessages, MintStatement,
-};
+use crate::mint_statement::provides::{MintFirstMessages, MintStatement};
 use crate::transfer_statement::provides::{TransferFirstMessages, TransferStatement};
 
 impl<'a, P: IPairingArithmetic, E: IEncoderAdapter, F: IChainForms>
     SchnorrFsDeliveryProof<'a, P, E, F>
 {
-    pub const DECLARATION: DeliveryProofDeclaration = DeliveryProofDeclaration {
-        algebras: &[EnvelopeAlgebra::PairingElGamal],
-        verifier_forms: &[
-            VerifierGroupArithmetic::BothGroups,
-            VerifierGroupArithmetic::FirstGroupOnly,
-        ],
-        statement_versions: &[DELIVERY_STATEMENT_VERSION_ONE],
-        challenge_tag: SCHNORR_FS_CHALLENGE_TAG,
-        weight_tag: SCHNORR_FS_WEIGHT_TAG,
-        adapter_version: 1,
-        interface_version: DELIVERY_PROOF_INTERFACE_VERSION,
-    };
+    #[cfg(test)]
+    pub const DECLARATION: DeliveryProofDeclaration = SCHNORR_FS_DELIVERY_PROOF_DECLARATION;
 
     pub fn try_new(
         params: SchnorrFsDeliveryProofConstructorParams<'a, P, E>,
@@ -106,8 +97,6 @@ impl<'a, P: IPairingArithmetic, E: IEncoderAdapter, F: IChainForms>
 impl<'a, P: IPairingArithmetic, E: IEncoderAdapter, F: IChainForms> IDeliveryProofAdapter
     for SchnorrFsDeliveryProof<'a, P, E, F>
 {
-    const DECLARATION: DeliveryProofDeclaration = SchnorrFsDeliveryProof::<P, E, F>::DECLARATION;
-
     type Pairing = P;
 
     type Forms = F;

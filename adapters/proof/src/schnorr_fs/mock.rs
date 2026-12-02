@@ -1,26 +1,30 @@
 #![allow(dead_code, clippy::expect_used, clippy::too_many_arguments)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 #[cfg(test)]
-use chain::{
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsParams, IChainFormsConsumer,
-    build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, create_chain_forms,
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ChainFormsConcrete, ChainFormsIdentifier,
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsDepsOverrides,
+    CreateChainFormsParams, IChainFormsConsumer, admit_chain_forms_composition,
+    build_create_chain_forms_deps, build_create_chain_forms_payload, create_chain_forms,
+    lookup_chain_forms_declaration,
 };
 use domain::{Secret, SecretConstructorParamsOverrides, build_secret};
 use encoding::IEncoderAdapter;
 #[cfg(test)]
 use encoding::{
-    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingParams,
-    CreateEncodingParamsOverrides, IDecoderAdapter, IEncodingConsumer, build_create_encoding_deps,
+    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDepsOverrides,
+    CreateEncodingParams, IDecoderAdapter, IEncodingConsumer, build_create_encoding_deps,
     build_create_encoding_params, build_create_encoding_payload, create_encoding,
+    lookup_encoding_declaration,
 };
 use envelope::{EnvelopeComponents, PublicKeysComponents};
 use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(test)]
 use hash_to_scalar::{
-    CreateHashToScalarParams, build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
-    build_create_hash_to_scalar_payload, create_hash_to_scalar,
+    CreateHashToScalarDepsOverrides, CreateHashToScalarParams, IHashToScalarConsumer,
+    build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
+    build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
 use pairing::{
     AddScalarParams, AddScalarPayload, G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams,
@@ -33,13 +37,14 @@ use pairing::{
 #[cfg(test)]
 use pairing::{
     ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingConsumer,
-    IPairingReference, build_create_pairing_deps, build_create_pairing_params,
-    build_create_pairing_payload, create_pairing,
+    IPairingReference, admit_pairing_composition, build_admit_pairing_composition_deps,
+    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
+    create_pairing, lookup_pairing_declaration,
 };
 use random::IRandomSourceAdapter;
 #[cfg(test)]
 use random::{
-    CreateRandomSourceParams, CreateRandomSourceParamsOverrides, CreateRandomSourcePayload,
+    CreateRandomSourceParams, CreateRandomSourcePayload, IRandomSourceConsumer,
     build_create_random_source_deps, build_create_random_source_params, create_random_source,
 };
 
@@ -48,8 +53,10 @@ use super::challenge::provides::{
 };
 #[cfg(test)]
 use super::interface::{
-    ISchnorrFsCaseConsumer, RunSchnorrFsCaseFn, SchnorrFsCaseDeps, SchnorrFsCaseErrorReturn,
-    SchnorrFsCaseParams, SchnorrFsCasePayload, SchnorrFsCaseReturn, SchnorrFsCaseSuccessReturn,
+    ConsumeSchnorrFsCaseParams, ConsumeSchnorrFsCasePayload, ISchnorrFsCaseConsumer,
+    RunSchnorrFsCaseFn, SchnorrFsCaseDeps, SchnorrFsCaseErrorReturn, SchnorrFsCaseParams,
+    SchnorrFsCasePayload, SchnorrFsCaseReturn, SchnorrFsCaseSuccessReturn,
+    SchnorrFsChainFormsCaseParams,
 };
 use super::interface::{
     SchnorrFsDeliveryProof, SchnorrFsDeliveryProofConstructorParams, SchnorrFsProof,
@@ -589,9 +596,26 @@ pub fn build_schnorr_fs_case_deps<C: ISchnorrFsCaseConsumer>(
 
 #[cfg(test)]
 #[derive(Default)]
+pub struct SchnorrFsChainFormsCaseParamsOverrides {
+    pub concrete: Option<ChainFormsConcrete>,
+    pub identifier: Option<ChainFormsIdentifier>,
+}
+
+#[cfg(test)]
+pub fn build_schnorr_fs_chain_forms_case_params(
+    overrides: SchnorrFsChainFormsCaseParamsOverrides,
+) -> SchnorrFsChainFormsCaseParams {
+    SchnorrFsChainFormsCaseParams {
+        concrete: overrides.concrete.unwrap_or(ChainFormsConcrete::Mock),
+        identifier: overrides.identifier.unwrap_or(ChainFormsIdentifier::EvmV1),
+    }
+}
+
+#[cfg(test)]
+#[derive(Default)]
 pub struct SchnorrFsCaseParamsOverrides {
     pub pairing: Option<CreatePairingParams>,
-    pub chain_forms: Option<CreateChainFormsParams>,
+    pub chain_forms: Option<SchnorrFsChainFormsCaseParams>,
     pub encoding: Option<CreateEncodingParams>,
     pub hash_to_scalar: Option<CreateHashToScalarParams>,
     pub random_source: Option<CreateRandomSourceParams>,
@@ -607,7 +631,7 @@ pub fn build_schnorr_fs_case_params(
             .unwrap_or_else(|| build_create_pairing_params(Default::default())),
         chain_forms: overrides
             .chain_forms
-            .unwrap_or_else(|| build_create_chain_forms_params(Default::default())),
+            .unwrap_or_else(|| build_schnorr_fs_chain_forms_case_params(Default::default())),
         encoding: overrides
             .encoding
             .unwrap_or_else(|| build_create_encoding_params(Default::default())),
@@ -617,6 +641,44 @@ pub fn build_schnorr_fs_case_params(
         random_source: overrides
             .random_source
             .unwrap_or_else(|| build_create_random_source_params(Default::default())),
+    }
+}
+
+#[cfg(test)]
+#[derive(Default)]
+pub struct ConsumeSchnorrFsCaseParamsOverrides;
+
+#[cfg(test)]
+pub fn build_consume_schnorr_fs_case_params(
+    _overrides: ConsumeSchnorrFsCaseParamsOverrides,
+) -> ConsumeSchnorrFsCaseParams {
+    ConsumeSchnorrFsCaseParams
+}
+
+#[cfg(test)]
+#[derive(Default)]
+pub struct ConsumeSchnorrFsCasePayloadOverrides;
+
+#[cfg(test)]
+pub fn build_consume_schnorr_fs_case_payload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    F: IChainForms,
+    E: IEncoderAdapter + IDecoderAdapter,
+>(
+    pairing: &'a P,
+    forms: &'a F,
+    encoder: &'a E,
+    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    random: &'a dyn IRandomSourceAdapter,
+    _overrides: ConsumeSchnorrFsCasePayloadOverrides,
+) -> ConsumeSchnorrFsCasePayload<'a, P, F, E> {
+    ConsumeSchnorrFsCasePayload {
+        pairing,
+        forms,
+        encoder,
+        hash_to_scalar,
+        random,
     }
 }
 
@@ -646,7 +708,7 @@ pub fn build_schnorr_fs_case_success_return<O>(
 #[cfg(test)]
 struct CaseAtPairing<'a, C: ISchnorrFsCaseConsumer> {
     pub consumer: &'a C,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: SchnorrFsChainFormsCaseParams,
     pub encoding: CreateEncodingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub random_source: CreateRandomSourceParams,
@@ -661,21 +723,25 @@ impl<C: ISchnorrFsCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let encoding_deps = build_create_encoding_deps(CaseAtEncoding {
-            consumer: self.consumer,
-            pairing: &payload.adapter,
-            chain_forms: self.chain_forms,
-            hash_to_scalar: self.hash_to_scalar,
-            random_source: build_create_random_source_params(CreateRandomSourceParamsOverrides {
-                kind: Some(self.random_source.kind),
-            }),
-        });
+        let encoding_deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                consumer: self.consumer,
+                pairing: &payload.adapter,
+                chain_forms: self.chain_forms,
+                hash_to_scalar: self.hash_to_scalar,
+                random_source: CreateRandomSourceParams {
+                    kind: self.random_source.kind,
+                },
+            },
+            CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
         match create_encoding(
             &encoding_deps,
-            build_create_encoding_params(CreateEncodingParamsOverrides {
-                concrete: Some(self.encoding.concrete),
-                identifier: Some(self.encoding.identifier),
-            }),
+            CreateEncodingParams {
+                selection: self.encoding.selection,
+            },
             build_create_encoding_payload(Default::default()),
         ) {
             Ok(success) => success.output,
@@ -689,7 +755,7 @@ struct CaseAtEncoding<'a, 'p, C: ISchnorrFsCaseConsumer, P: IPairingArithmetic +
 {
     pub consumer: &'a C,
     pub pairing: &'p P,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: SchnorrFsChainFormsCaseParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub random_source: CreateRandomSourceParams,
 }
@@ -711,18 +777,24 @@ impl<C: ISchnorrFsCaseConsumer, P: IPairingArithmetic + IPairingReference> IEnco
                 pairing: self.pairing,
                 encoder: &payload.adapter,
                 hash_to_scalar: self.hash_to_scalar,
-                random_source: build_create_random_source_params(
-                    CreateRandomSourceParamsOverrides {
-                        kind: Some(self.random_source.kind),
-                    },
-                ),
+                random_source: CreateRandomSourceParams {
+                    kind: self.random_source.kind,
+                },
             },
             &payload.adapter,
-            Default::default(),
+            CreateChainFormsDepsOverrides {
+                lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+            },
         );
         match create_chain_forms(
             &chain_forms_deps,
-            self.chain_forms,
+            CreateChainFormsParams {
+                concrete: self.chain_forms.concrete,
+                identifier: self.chain_forms.identifier,
+                encoder: payload.declaration.concrete,
+            },
             build_create_chain_forms_payload(Default::default()),
         ) {
             Ok(success) => success.output,
@@ -735,14 +807,13 @@ impl<C: ISchnorrFsCaseConsumer, P: IPairingArithmetic + IPairingReference> IEnco
 struct CaseAtChainForms<
     'a,
     'p,
-    'e,
     C: ISchnorrFsCaseConsumer,
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter + IDecoderAdapter,
 > {
     pub consumer: &'a C,
     pub pairing: &'p P,
-    pub encoder: &'e E,
+    pub encoder: &'a E,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub random_source: CreateRandomSourceParams,
 }
@@ -752,7 +823,7 @@ impl<
     C: ISchnorrFsCaseConsumer,
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter + IDecoderAdapter,
-> IChainFormsConsumer for CaseAtChainForms<'_, '_, '_, C, P, E>
+> IChainFormsConsumer for CaseAtChainForms<'_, '_, C, P, E>
 {
     type Output = SchnorrFsCaseReturn<C::Output>;
 
@@ -761,31 +832,126 @@ impl<
         _params: ConsumeChainFormsParams,
         payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
-        let hash_to_scalar = match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
+        let hash_to_scalar_deps = build_create_hash_to_scalar_deps(
+            CaseAtHashToScalar {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                forms: &payload.forms,
+                encoder: self.encoder,
+                random_source: CreateRandomSourceParams {
+                    kind: self.random_source.kind,
+                },
+            },
+            CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar(
+            &hash_to_scalar_deps,
             self.hash_to_scalar,
             build_create_hash_to_scalar_payload(Default::default()),
         ) {
-            Ok(success) => success,
-            Err(error) => return Err(SchnorrFsCaseErrorReturn::HashToScalar(error)),
-        };
-        let random = match create_random_source(
-            &build_create_random_source_deps(Default::default()),
-            build_create_random_source_params(CreateRandomSourceParamsOverrides {
-                kind: Some(self.random_source.kind),
-            }),
+            Ok(success) => success.output,
+            Err(error) => Err(SchnorrFsCaseErrorReturn::HashToScalar(error)),
+        }
+    }
+}
+
+#[cfg(test)]
+struct CaseAtHashToScalar<
+    'a,
+    'p,
+    C: ISchnorrFsCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    F: IChainForms,
+    E: IEncoderAdapter + IDecoderAdapter,
+> {
+    pub consumer: &'a C,
+    pub pairing: &'p P,
+    pub forms: &'a F,
+    pub encoder: &'a E,
+    pub random_source: CreateRandomSourceParams,
+}
+
+#[cfg(test)]
+impl<
+    C: ISchnorrFsCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    F: IChainForms,
+    E: IEncoderAdapter + IDecoderAdapter,
+> IHashToScalarConsumer<P::Scalar> for CaseAtHashToScalar<'_, '_, C, P, F, E>
+{
+    type Output = SchnorrFsCaseReturn<C::Output>;
+
+    fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
+        &self,
+        _params: hash_to_scalar::ConsumeHashToScalarParams,
+        payload: hash_to_scalar::ConsumeHashToScalarPayload<P::Scalar, K>,
+    ) -> Self::Output {
+        let random_deps = build_create_random_source_deps(
+            CaseAtRandomSource {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                forms: self.forms,
+                encoder: self.encoder,
+                hash_to_scalar: &payload.adapter,
+            },
+            Default::default(),
+        );
+        match create_random_source(
+            &random_deps,
+            CreateRandomSourceParams {
+                kind: self.random_source.kind,
+            },
             CreateRandomSourcePayload,
         ) {
-            Ok(success) => success,
-            Err(error) => return Err(SchnorrFsCaseErrorReturn::RandomSource(error)),
-        };
+            Ok(success) => success.output,
+            Err(error) => Err(SchnorrFsCaseErrorReturn::RandomSource(error)),
+        }
+    }
+}
+
+#[cfg(test)]
+struct CaseAtRandomSource<
+    'a,
+    'p,
+    C: ISchnorrFsCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    F: IChainForms,
+    E: IEncoderAdapter + IDecoderAdapter,
+> {
+    pub consumer: &'a C,
+    pub pairing: &'p P,
+    pub forms: &'a F,
+    pub encoder: &'a E,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+}
+
+#[cfg(test)]
+impl<
+    C: ISchnorrFsCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+    F: IChainForms,
+    E: IEncoderAdapter + IDecoderAdapter,
+> IRandomSourceConsumer for CaseAtRandomSource<'_, '_, C, P, F, E>
+{
+    type Output = SchnorrFsCaseReturn<C::Output>;
+
+    fn consume_random_source<K: IRandomSourceAdapter>(
+        &self,
+        _params: random::ConsumeRandomSourceParams,
+        payload: random::ConsumeRandomSourcePayload<K>,
+    ) -> Self::Output {
         let output = self.consumer.consume_schnorr_fs_case(
-            self.pairing,
-            &payload.forms,
-            self.encoder,
-            &*hash_to_scalar.adapter,
-            &*random.adapter,
-            &SchnorrFsCasePayload,
+            build_consume_schnorr_fs_case_params(Default::default()),
+            build_consume_schnorr_fs_case_payload(
+                self.pairing,
+                self.forms,
+                self.encoder,
+                self.hash_to_scalar,
+                &payload.source,
+                Default::default(),
+            ),
         );
         Ok(SchnorrFsCaseSuccessReturn { output })
     }
@@ -806,6 +972,9 @@ pub fn run_schnorr_fs_case<C: ISchnorrFsCaseConsumer>(
             hash_to_scalar: params.hash_to_scalar,
             random_source: params.random_source,
         },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
         Default::default(),
     );
     match create_pairing(
@@ -813,10 +982,7 @@ pub fn run_schnorr_fs_case<C: ISchnorrFsCaseConsumer>(
         params.pairing,
         build_create_pairing_payload(Default::default()),
     ) {
-        Ok(success) => match success.output {
-            Ok(SchnorrFsCaseSuccessReturn { output }) => Ok(SchnorrFsCaseSuccessReturn { output }),
-            Err(error) => Err(error),
-        },
+        Ok(success) => success.output,
         Err(error) => Err(SchnorrFsCaseErrorReturn::Pairing(error)),
     }
 }

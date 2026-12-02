@@ -2,28 +2,40 @@
 
 use super::provides::{
     CreateDeliveryProofCaseConsumeParams, CreateDeliveryProofCaseConsumePayload,
-    CreateDeliveryProofErrorReturn, CreateDeliveryProofParamsOverrides, CreateDeliveryProofReturn,
-    DeliveryProofComponents, DeliveryProofConcrete, DeliveryProofShapeErrorReturn,
-    DeliveryProofWireComponents, DeliveryProofWireComponentsOverrides,
-    ICreateDeliveryProofCaseConsumer, MockIDeliveryProofConsumer,
+    CreateDeliveryProofDepsOverrides, CreateDeliveryProofErrorReturn,
+    CreateDeliveryProofParamsOverrides, CreateDeliveryProofPayloadOverrides,
+    CreateDeliveryProofReturn, CreateDeliveryProofSuccessReturn, DELIVERY_STATEMENT_VERSION_ONE,
+    DeliveryProofComponents, DeliveryProofConcrete, DeliveryProofDeclaration,
+    DeliveryProofDeclarationOverrides, DeliveryProofShapeErrorReturn, DeliveryProofWireComponents,
+    DeliveryProofWireComponentsOverrides, ICreateDeliveryProofCaseConsumer,
+    MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofConsumer,
     build_create_delivery_proof_case_deps, build_create_delivery_proof_case_params,
     build_create_delivery_proof_case_payload, build_create_delivery_proof_deps,
     build_create_delivery_proof_params, build_create_delivery_proof_payload,
-    build_delivery_proof_wire_components, build_mint_responses,
+    build_delivery_proof_declaration, build_delivery_proof_wire_components, build_mint_responses,
     build_mint_second_group_first_messages, build_transfer_responses,
     build_transfer_second_group_first_messages, create_delivery_proof,
     run_create_delivery_proof_case,
 };
-use crate::mint_statement::provides::{DELIVERY_STATEMENT_VERSION_ONE, DeliveryRelation};
-use chain::IChainForms;
+use crate::admit_proof_composition::provides::{
+    AdmitProofCompositionDeps, AdmitProofCompositionErrorReturn, AdmitProofCompositionIncompatible,
+    AdmitProofCompositionParams, AdmitProofCompositionPayload, AdmitProofCompositionReturn,
+};
+use crate::lookup_proof_declaration::provides::{
+    LookupProofDeclarationDeps, LookupProofDeclarationParams, LookupProofDeclarationPayload,
+    LookupProofDeclarationReturn, LookupProofDeclarationSuccessReturn,
+};
+use crate::mint_statement::provides::DeliveryRelation;
+use chain_forms::IChainForms;
 use encoding::IEncoderAdapter;
 use envelope::IKeyAgreementAdapter;
 use kem::ICredentialKemAdapter;
 use pairing::{
     ConsumePairingParams, ConsumePairingPayload, CreatePairingPayload, EncodeG2Params,
     EncodeG2Payload, EncodeScalarParams, EncodeScalarPayload, IPairingArithmetic, IPairingConsumer,
-    IPairingReference, VerifierGroupArithmetic, build_create_pairing_deps,
-    build_create_pairing_params, create_pairing,
+    IPairingReference, VerifierGroupArithmetic, admit_pairing_composition,
+    build_admit_pairing_composition_deps, build_create_pairing_deps, build_create_pairing_params,
+    create_pairing, lookup_pairing_declaration,
 };
 
 /// Contract: wire conversion, admitted: both counts match → `Ok(components)`
@@ -113,7 +125,13 @@ fn wire_components_of_the_mint_relation_in_the_both_groups_form_convert_to_the_m
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -237,7 +255,13 @@ fn wire_components_of_the_mint_relation_in_the_first_group_only_form_convert_to_
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -330,7 +354,13 @@ fn wire_components_of_the_transfer_relation_in_the_both_groups_form_convert_to_t
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -454,7 +484,13 @@ fn wire_components_of_the_transfer_relation_in_the_first_group_only_form_convert
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -518,7 +554,13 @@ fn wire_components_refuse_a_response_count_other_than_the_relations() {
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -588,7 +630,13 @@ fn wire_components_refuse_a_transfer_response_count_other_than_the_relations() {
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -669,7 +717,13 @@ fn wire_components_refuse_first_messages_the_both_groups_form_does_not_carry() {
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -744,7 +798,13 @@ fn wire_components_refuse_missing_first_messages_in_the_first_group_only_form() 
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -816,7 +876,13 @@ fn wire_components_check_the_response_count_before_the_first_message_count() {
     }
 
     let created = create_pairing(
-        &build_create_pairing_deps(Consumer, Default::default()),
+        &build_create_pairing_deps(
+            Consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         CreatePairingPayload,
     );
@@ -824,18 +890,23 @@ fn wire_components_check_the_response_count_before_the_first_message_count() {
     assert!(created.is_ok());
 }
 
-/// Contract: `create_delivery_proof`, admitted: every requirement is
-///   declared and `try_new` returns `Ok(adapter)` → the consumer is called
-///   once with the adapter and the subject returns
+/// Contract: admitted: the composition admission succeeds, the declaration
+///   lookup returns the concrete's declaration, and `try_new` returns
+///   `Ok(adapter)` → the consumer is called once with the adapter and
+///   declaration and the subject returns
 ///   `Ok(CreateDeliveryProofSuccessReturn { output })` holding the
 ///   consumer's output.
 /// Arrange: params from `build_create_delivery_proof_params` overridden to
-///   `concrete` `DeliveryProofConcrete::SchnorrFs`, the other fields at the
-///   defaults the concrete's declaration lists.
-/// Act:     `create_delivery_proof`, called in the case consumer's
-///   method.
-/// Assert:  `assert!(result.is_ok())`; the output, the unit value of
-///   `MockIDeliveryProofConsumer`, is not asserted.
+///   `concrete` `DeliveryProofConcrete::SchnorrFs`, `statement_version` at
+///   the default; the injected `LookupProofDeclarationFn` returns a
+///   declaration with `concrete` `DeliveryProofConcrete::SchnorrFs` and
+///   `adapter_version` 17, its other fields at the defaults its overrides
+///   list; the admission handle at `mock_admit_proof_composition`.
+/// Act:     `create_delivery_proof`, called in the case consumer's method.
+/// Assert:  `assert_eq!` on the whole `Ok(CreateDeliveryProofSuccessReturn {
+///   output })`, `output` the `DeliveryProofDeclaration`
+///   `MockIDeliveryProofConsumer` returned through `payload.declaration`,
+///   equal to the declaration the injected lookup supplied.
 /// Collaborators: every family's mock concrete, reached through
 ///   `run_create_delivery_proof_case` at the defaults of
 ///   `build_create_delivery_proof_case_params` and named nowhere;
@@ -845,7 +916,7 @@ fn create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selecti
     struct CaseConsumer;
 
     impl ICreateDeliveryProofCaseConsumer for CaseConsumer {
-        type Output = CreateDeliveryProofReturn<()>;
+        type Output = CreateDeliveryProofReturn<DeliveryProofDeclaration>;
 
         fn consume_create_delivery_proof_case<
             P: IPairingArithmetic,
@@ -858,6 +929,22 @@ fn create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selecti
             _params: CreateDeliveryProofCaseConsumeParams,
             payload: CreateDeliveryProofCaseConsumePayload<'_, P, E, F, K, A>,
         ) -> Self::Output {
+            fn supply_the_schnorr_fs_declaration(
+                _deps: &LookupProofDeclarationDeps,
+                _params: LookupProofDeclarationParams,
+                _payload: LookupProofDeclarationPayload,
+            ) -> LookupProofDeclarationReturn {
+                Ok(LookupProofDeclarationSuccessReturn {
+                    declaration: build_delivery_proof_declaration(
+                        DeliveryProofDeclarationOverrides {
+                            concrete: Some(DeliveryProofConcrete::SchnorrFs),
+                            adapter_version: Some(17),
+                            ..Default::default()
+                        },
+                    ),
+                })
+            }
+
             // Act
             create_delivery_proof::<P, E, F, MockIDeliveryProofConsumer>(
                 &build_create_delivery_proof_deps(
@@ -866,80 +953,19 @@ fn create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selecti
                     payload.encoder,
                     payload.random,
                     MockIDeliveryProofConsumer,
-                    Default::default(),
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(supply_the_schnorr_fs_declaration),
+                        ..Default::default()
+                    },
                 ),
                 build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
                     concrete: Some(DeliveryProofConcrete::SchnorrFs),
                     ..Default::default()
                 }),
-                build_create_delivery_proof_payload(Default::default()),
-            )
-        }
-    }
-
-    let result = run_create_delivery_proof_case(
-        &build_create_delivery_proof_case_deps(CaseConsumer, Default::default()),
-        build_create_delivery_proof_case_params(Default::default()),
-        build_create_delivery_proof_case_payload(Default::default()),
-    )
-    .expect("the default selections construct");
-
-    // Assert
-    assert!(result.output.is_ok());
-}
-
-/// Contract: `create_delivery_proof`, unsupported statement version: the
-///   algebra and form are declared and `DECLARATION.statement_versions` does
-///   not contain `params.statement_version` →
-///   `Err(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion)`,
-///   nothing constructed and the consumer not called.
-/// Arrange: params from `build_create_delivery_proof_params` overridden to
-///   `concrete` `DeliveryProofConcrete::SchnorrFs` and `statement_version`
-///   `DELIVERY_STATEMENT_VERSION_ONE + 1`, a version no entry of the
-///   declaration's slice holds, the algebra and form at the defaults the
-///   concrete's declaration lists.
-/// Act:     `create_delivery_proof`, called in the case consumer's
-///   method.
-/// Assert:  `assert_eq!(result.err(),
-///   Some(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion))`.
-/// Collaborators: as
-///   `create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selection`;
-///   the refusal is decided from the selected concrete's declaration
-///   constant, before any construction, so no real concrete's function runs.
-#[test]
-fn create_delivery_proof_refuses_a_statement_version_the_schnorr_fs_concrete_does_not_declare() {
-    struct CaseConsumer;
-
-    impl ICreateDeliveryProofCaseConsumer for CaseConsumer {
-        type Output = CreateDeliveryProofReturn<()>;
-
-        fn consume_create_delivery_proof_case<
-            P: IPairingArithmetic,
-            E: IEncoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-        >(
-            &self,
-            _params: CreateDeliveryProofCaseConsumeParams,
-            payload: CreateDeliveryProofCaseConsumePayload<'_, P, E, F, K, A>,
-        ) -> Self::Output {
-            // Act
-            create_delivery_proof::<P, E, F, MockIDeliveryProofConsumer>(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    MockIDeliveryProofConsumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                    concrete: Some(DeliveryProofConcrete::SchnorrFs),
-                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE + 1),
-                    ..Default::default()
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(payload.envelope_declaration),
+                    pairing_declaration: Some(payload.pairing_declaration),
                 }),
-                build_create_delivery_proof_payload(Default::default()),
             )
         }
     }
@@ -953,32 +979,146 @@ fn create_delivery_proof_refuses_a_statement_version_the_schnorr_fs_concrete_doe
 
     // Assert
     assert_eq!(
-        result.output.err(),
-        Some(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion)
+        result.output,
+        Ok(CreateDeliveryProofSuccessReturn {
+            output: build_delivery_proof_declaration(DeliveryProofDeclarationOverrides {
+                concrete: Some(DeliveryProofConcrete::SchnorrFs),
+                adapter_version: Some(17),
+                ..Default::default()
+            }),
+        })
     );
 }
+// create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selection
 
-/// Contract: `create_delivery_proof`, mock selection, admitted:
-///   `params.concrete` is `Mock` and every requirement is declared → the
-///   consumer is called once with the mock concrete and the subject returns
-///   `Ok(CreateDeliveryProofSuccessReturn { output })` holding the
-///   consumer's output.
+/// Contract: composition refused: the injected admission returns
+///   `Err(error)` → `Err(CreateDeliveryProofErrorReturn::Composition(error))`,
+///   the refusal carried unchanged in the factory's `Composition` variant.
+/// Arrange: params at the defaults; the admission handle a production-typed
+///   `AdmitProofCompositionFn` declared inside the block, returning
+///   `Err(AdmitProofCompositionErrorReturn::Incompatible(
+///   AdmitProofCompositionIncompatible::StatementVersion { concrete:
+///   DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
+///   supported: &[], required: DELIVERY_STATEMENT_VERSION_ONE }))`; the lookup
+///   handle at `mock_lookup_proof_declaration` and the consumer
+///   `MockIDeliveryProofConsumer`.
+/// Act:     `create_delivery_proof`, called in the case consumer's method.
+/// Assert:  `assert_eq!` on the whole `Err(CreateDeliveryProofErrorReturn::
+///   Composition(...))` with the independently stated refusal, so a factory
+///   that discards the refusal, converts it, or continues to the consumer's
+///   `Ok` fails.
+/// Collaborators: every family's mock concrete, reached through
+///   `run_create_delivery_proof_case` at the defaults of
+///   `build_create_delivery_proof_case_params` and named nowhere;
+///   `MockIDeliveryProofConsumer` in the deps.
+#[test]
+fn a_composition_refusal_is_carried_whole_before_lookup_construction_or_consumer() {
+    struct CaseConsumer;
+
+    impl ICreateDeliveryProofCaseConsumer for CaseConsumer {
+        type Output = CreateDeliveryProofReturn<DeliveryProofDeclaration>;
+
+        fn consume_create_delivery_proof_case<
+            P: IPairingArithmetic,
+            E: IEncoderAdapter,
+            F: IChainForms,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+        >(
+            &self,
+            _params: CreateDeliveryProofCaseConsumeParams,
+            payload: CreateDeliveryProofCaseConsumePayload<'_, P, E, F, K, A>,
+        ) -> Self::Output {
+            fn refuse_the_composition(
+                _deps: &AdmitProofCompositionDeps,
+                _params: AdmitProofCompositionParams,
+                _payload: AdmitProofCompositionPayload,
+            ) -> AdmitProofCompositionReturn {
+                Err(AdmitProofCompositionErrorReturn::Incompatible(
+                    AdmitProofCompositionIncompatible::StatementVersion {
+                        concrete: DeliveryProofConcrete::Mock(
+                            MockIDeliveryProofAdapterFailureMode::NoFailure,
+                        ),
+                        supported: &[],
+                        required: DELIVERY_STATEMENT_VERSION_ONE,
+                    },
+                ))
+            }
+
+            // Act
+            create_delivery_proof::<P, E, F, MockIDeliveryProofConsumer>(
+                &build_create_delivery_proof_deps(
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.encoder,
+                    payload.random,
+                    MockIDeliveryProofConsumer,
+                    CreateDeliveryProofDepsOverrides {
+                        admit_proof_composition: Some(refuse_the_composition),
+                        ..Default::default()
+                    },
+                ),
+                build_create_delivery_proof_params(Default::default()),
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(payload.envelope_declaration),
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
+            )
+        }
+    }
+
+    let result = run_create_delivery_proof_case(
+        &build_create_delivery_proof_case_deps(CaseConsumer, Default::default()),
+        build_create_delivery_proof_case_params(Default::default()),
+        build_create_delivery_proof_case_payload(Default::default()),
+    )
+    .expect("the default selections construct");
+
+    // Assert
+    assert_eq!(
+        result.output,
+        Err(CreateDeliveryProofErrorReturn::Composition(
+            AdmitProofCompositionErrorReturn::Incompatible(
+                AdmitProofCompositionIncompatible::StatementVersion {
+                    concrete: DeliveryProofConcrete::Mock(
+                        MockIDeliveryProofAdapterFailureMode::NoFailure
+                    ),
+                    supported: &[],
+                    required: DELIVERY_STATEMENT_VERSION_ONE,
+                }
+            )
+        ))
+    );
+}
+// a_composition_refusal_is_carried_whole_before_lookup_construction_or_consumer
+
+/// Contract: mock selection, admitted: the composition admission succeeds
+///   and the declaration lookup returns the mock concrete's declaration →
+///   the consumer is called once with the mock concrete and declaration and
+///   the subject returns `Ok(CreateDeliveryProofSuccessReturn { output })`
+///   holding the consumer's output.
 /// Arrange: params from `build_create_delivery_proof_params` at the
-///   defaults, which select the mock concrete under `NoFailure` and admit it.
-/// Act:     `create_delivery_proof`, called in the case consumer's
-///   method.
-/// Assert:  `assert!(result.is_ok())`; the output, the unit value of
-///   `MockIDeliveryProofConsumer`, is not asserted.
-/// Collaborators: as
-///   `create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selection`;
-///   the concrete is the family's mock concrete the `Mock` selection
-///   constructs.
+///   defaults, which select the mock concrete under `NoFailure` at the
+///   required version; the injected `LookupProofDeclarationFn` returns a
+///   declaration with `concrete`
+///   `DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure)`
+///   and `adapter_version` 17, its other fields at the defaults its
+///   overrides list; the admission handle at `mock_admit_proof_composition`.
+/// Act:     `create_delivery_proof`, called in the case consumer's method.
+/// Assert:  `assert_eq!` on the whole `Ok(CreateDeliveryProofSuccessReturn {
+///   output })`, `output` the `DeliveryProofDeclaration`
+///   `MockIDeliveryProofConsumer` returned through `payload.declaration`,
+///   equal to the declaration the injected lookup supplied.
+/// Collaborators: every family's mock concrete, reached through
+///   `run_create_delivery_proof_case` at the defaults of
+///   `build_create_delivery_proof_case_params` and named nowhere;
+///   `MockIDeliveryProofConsumer` in the deps.
 #[test]
 fn create_delivery_proof_returns_the_consumers_output_for_the_mock_selection() {
     struct CaseConsumer;
 
     impl ICreateDeliveryProofCaseConsumer for CaseConsumer {
-        type Output = CreateDeliveryProofReturn<()>;
+        type Output = CreateDeliveryProofReturn<DeliveryProofDeclaration>;
 
         fn consume_create_delivery_proof_case<
             P: IPairingArithmetic,
@@ -991,6 +1131,24 @@ fn create_delivery_proof_returns_the_consumers_output_for_the_mock_selection() {
             _params: CreateDeliveryProofCaseConsumeParams,
             payload: CreateDeliveryProofCaseConsumePayload<'_, P, E, F, K, A>,
         ) -> Self::Output {
+            fn supply_the_mock_declaration(
+                _deps: &LookupProofDeclarationDeps,
+                _params: LookupProofDeclarationParams,
+                _payload: LookupProofDeclarationPayload,
+            ) -> LookupProofDeclarationReturn {
+                Ok(LookupProofDeclarationSuccessReturn {
+                    declaration: build_delivery_proof_declaration(
+                        DeliveryProofDeclarationOverrides {
+                            concrete: Some(DeliveryProofConcrete::Mock(
+                                MockIDeliveryProofAdapterFailureMode::NoFailure,
+                            )),
+                            adapter_version: Some(17),
+                            ..Default::default()
+                        },
+                    ),
+                })
+            }
+
             // Act
             create_delivery_proof::<P, E, F, MockIDeliveryProofConsumer>(
                 &build_create_delivery_proof_deps(
@@ -999,73 +1157,16 @@ fn create_delivery_proof_returns_the_consumers_output_for_the_mock_selection() {
                     payload.encoder,
                     payload.random,
                     MockIDeliveryProofConsumer,
-                    Default::default(),
+                    CreateDeliveryProofDepsOverrides {
+                        lookup_proof_declaration: Some(supply_the_mock_declaration),
+                        ..Default::default()
+                    },
                 ),
                 build_create_delivery_proof_params(Default::default()),
-                build_create_delivery_proof_payload(Default::default()),
-            )
-        }
-    }
-
-    let result = run_create_delivery_proof_case(
-        &build_create_delivery_proof_case_deps(CaseConsumer, Default::default()),
-        build_create_delivery_proof_case_params(Default::default()),
-        build_create_delivery_proof_case_payload(Default::default()),
-    )
-    .expect("the default selections construct");
-
-    // Assert
-    assert!(result.output.is_ok());
-}
-
-/// Contract: `create_delivery_proof`, mock selection, unsupported statement
-///   version: `params.concrete` is `Mock` and `DECLARATION.statement_versions`
-///   does not contain `params.statement_version` →
-///   `Err(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion)`,
-///   nothing constructed and the consumer not called.
-/// Arrange: params at the defaults with `statement_version` overridden to
-///   `DELIVERY_STATEMENT_VERSION_ONE + 1`.
-/// Act:     `create_delivery_proof`, called in the case consumer's
-///   method.
-/// Assert:  `assert_eq!(result.err(),
-///   Some(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion))`.
-/// Collaborators: as
-///   `create_delivery_proof_returns_the_consumers_output_for_the_schnorr_fs_selection`;
-///   the refusal is decided from the mock concrete's declaration constant,
-///   before any construction.
-#[test]
-fn create_delivery_proof_refuses_a_statement_version_the_mock_concrete_does_not_declare() {
-    struct CaseConsumer;
-
-    impl ICreateDeliveryProofCaseConsumer for CaseConsumer {
-        type Output = CreateDeliveryProofReturn<()>;
-
-        fn consume_create_delivery_proof_case<
-            P: IPairingArithmetic,
-            E: IEncoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-        >(
-            &self,
-            _params: CreateDeliveryProofCaseConsumeParams,
-            payload: CreateDeliveryProofCaseConsumePayload<'_, P, E, F, K, A>,
-        ) -> Self::Output {
-            // Act
-            create_delivery_proof::<P, E, F, MockIDeliveryProofConsumer>(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    MockIDeliveryProofConsumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE + 1),
-                    ..Default::default()
+                build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                    envelope_declaration: Some(payload.envelope_declaration),
+                    pairing_declaration: Some(payload.pairing_declaration),
                 }),
-                build_create_delivery_proof_payload(Default::default()),
             )
         }
     }
@@ -1079,7 +1180,16 @@ fn create_delivery_proof_refuses_a_statement_version_the_mock_concrete_does_not_
 
     // Assert
     assert_eq!(
-        result.output.err(),
-        Some(CreateDeliveryProofErrorReturn::UnsupportedStatementVersion)
+        result.output,
+        Ok(CreateDeliveryProofSuccessReturn {
+            output: build_delivery_proof_declaration(DeliveryProofDeclarationOverrides {
+                concrete: Some(DeliveryProofConcrete::Mock(
+                    MockIDeliveryProofAdapterFailureMode::NoFailure
+                )),
+                adapter_version: Some(17),
+                ..Default::default()
+            }),
+        })
     );
 }
+// create_delivery_proof_returns_the_consumers_output_for_the_mock_selection

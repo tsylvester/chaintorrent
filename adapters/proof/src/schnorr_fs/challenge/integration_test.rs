@@ -2,22 +2,23 @@
 
 use super::challenge;
 use super::provides::{
-    ChallengeCaseParamsOverrides, ChallengeCasePayload, ChallengeTranscript,
-    IChallengeCaseConsumer, SCHNORR_FS_CHALLENGE_TAG, build_challenge_case_deps,
-    build_challenge_case_params, build_challenge_case_payload, build_challenge_deps,
+    ChallengeCaseParamsOverrides, ChallengeChainFormsCaseParamsOverrides, ChallengeTranscript,
+    ConsumeChallengeCaseParams, ConsumeChallengeCasePayload, IChallengeCaseConsumer,
+    SCHNORR_FS_CHALLENGE_TAG, build_challenge_case_deps, build_challenge_case_params,
+    build_challenge_case_payload, build_challenge_chain_forms_case_params, build_challenge_deps,
     build_challenge_params, build_challenge_payload, run_challenge_case,
 };
 use crate::mint_statement::provides::{
-    MintFirstMessagesOverrides, MintPurpose, MintStatementOverrides, TransferPurpose,
-    build_mint_first_messages, build_mint_statement, build_mint_statement_description,
+    MINT_PURPOSES, MintFirstMessagesOverrides, MintPurpose, MintStatementOverrides,
+    TRANSFER_PURPOSES, TransferPurpose, build_mint_first_messages, build_mint_statement,
+    build_mint_statement_description,
 };
 use crate::transfer_statement::provides::{
     TransferFirstMessagesOverrides, TransferStatementOverrides, build_transfer_first_messages,
     build_transfer_statement, build_transfer_statement_description,
 };
-use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, ChainFormsIdentifier, IChainForms, build_chain_forms_concrete,
 };
 use domain::{
     PARAMETER_SET_IDENTIFIER_LENGTH, ParameterSetIdentifierConstructorParamsOverrides,
@@ -25,19 +26,22 @@ use domain::{
     build_parameter_set_identifier, build_secret, build_suite_identifier,
 };
 use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, CreateEncodingParamsOverrides,
-    DECLARED_ENCODING_SELECTIONS, EncodeParams, FromFieldParamsOverrides, ICanonicalField,
-    IDecoderAdapter, IEncoderAdapter, build_create_encoding_params, build_from_field_params,
+    CanonicalFieldKind, CanonicalFieldValue, CreateEncodingParamsOverrides, ENCODING_CONCRETES,
+    EncodeParams, EncodingIdentifier, FromFieldParamsOverrides, ICanonicalField, IDecoderAdapter,
+    IEncoderAdapter, LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, build_create_encoding_params, build_encoding_concrete,
+    build_from_field_params, lookup_encoding_declaration,
 };
 use envelope::{
     EnvelopeComponentsOverrides, PublicKeysComponentsOverrides, build_envelope_components,
     build_public_keys_components,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS, DomainTag,
-    DomainTagConstructorParamsOverrides, HashToScalarIdentifier, IHashToScalarAdapter,
+    CreateHashToScalarParamsOverrides, DomainTag, DomainTagConstructorParamsOverrides,
+    HASH_TO_SCALAR_CONCRETES, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
     build_create_hash_to_scalar_params, build_domain_tag, build_domain_tag_constructor_params,
-    expected_uniform_bytes,
+    build_hash_to_scalar_concrete, expected_uniform_bytes, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use pairing::{
@@ -51,11 +55,12 @@ use pairing::{
 ///   `Ok(ChallengeSuccessReturn { challenge })` whose encoding equals the
 ///   encoding of the oracle scalar of the encoder's bytes for the statement
 ///   under the proof's tag.
-/// Arrange: every member of `DECLARED_ENCODING_SELECTIONS`, each over every
-///   member of `PAIRING_CONCRETES`, of `CHAIN_FORMS_CONCRETES`, and of
-///   `keccak_cases` — the members of `DECLARED_HASH_TO_SCALAR_SELECTIONS`
-///   whose `identifier` is `HashToScalarIdentifier::Keccak256V1`; for each
-///   of `MintPurpose::Mint` and `MintPurpose::Replacement` the statement
+/// Arrange: every member of `ENCODING_CONCRETES` whose looked-up declaration
+///   carries `EncodingIdentifier::EthereumAbiV1`, each over every member of
+///   `PAIRING_CONCRETES`, of `CHAIN_FORMS_CONCRETES`, and of the members of
+///   `HASH_TO_SCALAR_CONCRETES` whose looked-up declaration carries
+///   `HashToScalarIdentifier::Keccak256V1`; for each purpose of
+///   `MINT_PURPOSES` the statement
 ///   `build_mint_statement(pairing, MintStatementOverrides { purpose:
 ///   Some(purpose), ..Default::default() })`, its values distinct at every
 ///   position so that a swap of same-kind fields fails; the bytes from the
@@ -71,9 +76,12 @@ use pairing::{
 ///   encoding of the oracle scalar by `assert_eq!`; the `Ok` arm of each
 ///   runner call proves every factory ran.
 /// Boundary: the private call `challenge` and the route `run_challenge_case`,
-///   `create_pairing`, `consume_pairing`, `create_chain_forms`,
-///   `consume_chain_forms`, `create_encoding`, `consume_encoding`,
-///   `create_hash_to_scalar`, `DomainTag::try_new`, the description's
+///   `create_pairing`, `admit_pairing_composition`, `lookup_pairing_declaration`,
+///   `consume_pairing`, `create_encoding`, `lookup_encoding_declaration`,
+///   `consume_encoding`, `create_chain_forms`, `admit_chain_forms_composition`,
+///   `lookup_chain_forms_declaration`, `consume_chain_forms`,
+///   `create_hash_to_scalar`, `lookup_hash_to_scalar_declaration`,
+///   `consume_hash_to_scalar`, `DomainTag::try_new`, the description's
 ///   `try_new` and `to_fields`, the encoder's `encode`, and the adapter's
 ///   `hash_to_scalar`.
 /// Mocked:  nothing; the block proves the composition of every function on
@@ -91,12 +99,13 @@ fn the_mint_challenge_is_the_tagged_hash_of_the_mint_transcripts_encoding() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _payload: &ChallengeCasePayload,
+            _params: ConsumeChallengeCaseParams,
+            payload: ConsumeChallengeCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
             // Arrange
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
                 bytes: Some(SCHNORR_FS_CHALLENGE_TAG.to_vec()),
@@ -104,7 +113,7 @@ fn the_mint_challenge_is_the_tagged_hash_of_the_mint_transcripts_encoding() {
             let description = build_mint_statement_description::<P, F>(pairing, Default::default());
             let deps =
                 build_challenge_deps(pairing, encoder, &tag, hash_to_scalar, Default::default());
-            for purpose in [MintPurpose::Mint, MintPurpose::Replacement] {
+            for purpose in MINT_PURPOSES {
                 let statement = build_mint_statement::<P, F>(
                     pairing,
                     MintStatementOverrides {
@@ -177,11 +186,32 @@ fn the_mint_challenge_is_the_tagged_hash_of_the_mint_transcripts_encoding() {
 
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
-                    .iter()
-                    .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-                {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     run_challenge_case(
                         &build_challenge_case_deps(Consumer, Default::default()),
                         build_challenge_case_params(ChallengeCaseParamsOverrides {
@@ -191,22 +221,29 @@ fn the_mint_challenge_is_the_tagged_hash_of_the_mint_transcripts_encoding() {
                                     ..Default::default()
                                 },
                             )),
-                            chain_forms: Some(build_create_chain_forms_params(
-                                CreateChainFormsParamsOverrides {
-                                    concrete: Some(*chain_forms_concrete),
-                                    ..Default::default()
+                            chain_forms: Some(build_challenge_chain_forms_case_params(
+                                ChallengeChainFormsCaseParamsOverrides {
+                                    concrete: Some(build_chain_forms_concrete(
+                                        *chain_forms_concrete,
+                                        Default::default(),
+                                    )),
+                                    identifier: Some(ChainFormsIdentifier::EvmV1),
                                 },
                             )),
                             encoding: Some(build_create_encoding_params(
                                 CreateEncodingParamsOverrides {
-                                    concrete: Some(encoding_selection.concrete),
-                                    identifier: Some(encoding_selection.identifier),
+                                    selection: Some(build_encoding_concrete(
+                                        *encoding_concrete,
+                                        Default::default(),
+                                    )),
                                 },
                             )),
                             hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                 CreateHashToScalarParamsOverrides {
-                                    concrete: Some(hash_to_scalar_selection.concrete),
-                                    identifier: Some(hash_to_scalar_selection.identifier),
+                                    concrete: Some(build_hash_to_scalar_concrete(
+                                        *hash_to_scalar_concrete,
+                                        Default::default(),
+                                    )),
                                 },
                             )),
                         }),
@@ -224,8 +261,8 @@ fn the_mint_challenge_is_the_tagged_hash_of_the_mint_transcripts_encoding() {
 ///   `Ok(ChallengeSuccessReturn { challenge })` whose encoding equals the
 ///   encoding of the oracle scalar of the encoder's bytes for the statement
 ///   under the proof's tag.
-/// Arrange: the declared sets of the mint block, and for each of
-///   `TransferPurpose::Transfer` and `TransferPurpose::Grant` the statement
+/// Arrange: the declared sets of the mint block, and for each purpose of
+///   `TRANSFER_PURPOSES` the statement
 ///   `build_transfer_statement(pairing, TransferStatementOverrides { purpose:
 ///   Some(purpose), ..Default::default() })`, its values distinct at every
 ///   position; the bytes from the received encoder's `encode` over
@@ -256,12 +293,13 @@ fn the_transfer_challenge_is_the_tagged_hash_of_the_transfer_transcripts_encodin
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _payload: &ChallengeCasePayload,
+            _params: ConsumeChallengeCaseParams,
+            payload: ConsumeChallengeCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
             // Arrange
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
                 bytes: Some(SCHNORR_FS_CHALLENGE_TAG.to_vec()),
@@ -270,7 +308,7 @@ fn the_transfer_challenge_is_the_tagged_hash_of_the_transfer_transcripts_encodin
                 build_transfer_statement_description::<P, F>(pairing, Default::default());
             let deps =
                 build_challenge_deps(pairing, encoder, &tag, hash_to_scalar, Default::default());
-            for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+            for purpose in TRANSFER_PURPOSES {
                 let statement = build_transfer_statement::<P, F>(
                     pairing,
                     TransferStatementOverrides {
@@ -343,11 +381,32 @@ fn the_transfer_challenge_is_the_tagged_hash_of_the_transfer_transcripts_encodin
 
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
-                    .iter()
-                    .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-                {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     run_challenge_case(
                         &build_challenge_case_deps(Consumer, Default::default()),
                         build_challenge_case_params(ChallengeCaseParamsOverrides {
@@ -357,22 +416,29 @@ fn the_transfer_challenge_is_the_tagged_hash_of_the_transfer_transcripts_encodin
                                     ..Default::default()
                                 },
                             )),
-                            chain_forms: Some(build_create_chain_forms_params(
-                                CreateChainFormsParamsOverrides {
-                                    concrete: Some(*chain_forms_concrete),
-                                    ..Default::default()
+                            chain_forms: Some(build_challenge_chain_forms_case_params(
+                                ChallengeChainFormsCaseParamsOverrides {
+                                    concrete: Some(build_chain_forms_concrete(
+                                        *chain_forms_concrete,
+                                        Default::default(),
+                                    )),
+                                    identifier: Some(ChainFormsIdentifier::EvmV1),
                                 },
                             )),
                             encoding: Some(build_create_encoding_params(
                                 CreateEncodingParamsOverrides {
-                                    concrete: Some(encoding_selection.concrete),
-                                    identifier: Some(encoding_selection.identifier),
+                                    selection: Some(build_encoding_concrete(
+                                        *encoding_concrete,
+                                        Default::default(),
+                                    )),
                                 },
                             )),
                             hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                 CreateHashToScalarParamsOverrides {
-                                    concrete: Some(hash_to_scalar_selection.concrete),
-                                    identifier: Some(hash_to_scalar_selection.identifier),
+                                    concrete: Some(build_hash_to_scalar_concrete(
+                                        *hash_to_scalar_concrete,
+                                        Default::default(),
+                                    )),
                                 },
                             )),
                         }),
@@ -420,12 +486,13 @@ fn a_transcript_differing_in_one_field_yields_another_challenge() {
             E: IEncoderAdapter + IDecoderAdapter,
         >(
             &self,
-            pairing: &P,
-            _forms: &F,
-            encoder: &E,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            _payload: &ChallengeCasePayload,
+            _params: ConsumeChallengeCaseParams,
+            payload: ConsumeChallengeCasePayload<'_, P, F, E>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+            let _forms = payload.forms;
+            let encoder = payload.encoder;
+            let hash_to_scalar = payload.hash_to_scalar;
             fn variant_form<T: ICanonicalField>(seed: u8) -> T {
                 T::from_field(
                     build_from_field_params(FromFieldParamsOverrides),
@@ -938,11 +1005,32 @@ fn a_transcript_differing_in_one_field_yields_another_challenge() {
 
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
-                    .iter()
-                    .filter(|case| case.identifier == HashToScalarIdentifier::Keccak256V1)
-                {
+            for encoding_concrete in ENCODING_CONCRETES.iter().filter(|concrete| {
+                lookup_encoding_declaration(
+                    &LookupEncodingDeclarationDeps,
+                    LookupEncodingDeclarationParams {
+                        concrete: **concrete,
+                    },
+                    LookupEncodingDeclarationPayload,
+                )
+                .expect("every declared encoding concrete has a declaration")
+                .declaration
+                .identifier
+                    == EncodingIdentifier::EthereumAbiV1
+            }) {
+                for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES.iter().filter(|concrete| {
+                    lookup_hash_to_scalar_declaration(
+                        &LookupHashToScalarDeclarationDeps,
+                        LookupHashToScalarDeclarationParams {
+                            concrete: **concrete,
+                        },
+                        LookupHashToScalarDeclarationPayload,
+                    )
+                    .expect("every declared hash-to-scalar concrete has a declaration")
+                    .declaration
+                    .identifier
+                        == HashToScalarIdentifier::Keccak256V1
+                }) {
                     run_challenge_case(
                         &build_challenge_case_deps(Consumer, Default::default()),
                         build_challenge_case_params(ChallengeCaseParamsOverrides {
@@ -952,22 +1040,29 @@ fn a_transcript_differing_in_one_field_yields_another_challenge() {
                                     ..Default::default()
                                 },
                             )),
-                            chain_forms: Some(build_create_chain_forms_params(
-                                CreateChainFormsParamsOverrides {
-                                    concrete: Some(*chain_forms_concrete),
-                                    ..Default::default()
+                            chain_forms: Some(build_challenge_chain_forms_case_params(
+                                ChallengeChainFormsCaseParamsOverrides {
+                                    concrete: Some(build_chain_forms_concrete(
+                                        *chain_forms_concrete,
+                                        Default::default(),
+                                    )),
+                                    identifier: Some(ChainFormsIdentifier::EvmV1),
                                 },
                             )),
                             encoding: Some(build_create_encoding_params(
                                 CreateEncodingParamsOverrides {
-                                    concrete: Some(encoding_selection.concrete),
-                                    identifier: Some(encoding_selection.identifier),
+                                    selection: Some(build_encoding_concrete(
+                                        *encoding_concrete,
+                                        Default::default(),
+                                    )),
                                 },
                             )),
                             hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                 CreateHashToScalarParamsOverrides {
-                                    concrete: Some(hash_to_scalar_selection.concrete),
-                                    identifier: Some(hash_to_scalar_selection.identifier),
+                                    concrete: Some(build_hash_to_scalar_concrete(
+                                        *hash_to_scalar_concrete,
+                                        Default::default(),
+                                    )),
                                 },
                             )),
                         }),

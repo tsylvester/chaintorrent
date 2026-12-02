@@ -1,15 +1,16 @@
 #![allow(clippy::expect_used)]
 
 use super::provides::{
+    ConsumeTransferStatementCaseParams, ConsumeTransferStatementCasePayload,
     ITransferStatementCaseConsumer, TransferStatementCaseParamsOverrides,
-    TransferStatementCasePayload, TransferStatementCorruptions, TransferStatementDescription,
+    TransferStatementCorruptions, TransferStatementDescription,
     TransferStatementFromFieldsErrorReturn, TransferStatementOverrides, build_transfer_statement,
     build_transfer_statement_case_deps, build_transfer_statement_case_params,
     build_transfer_statement_case_payload, build_transfer_statement_description,
     invalidate_transfer_statement, run_transfer_statement_case,
 };
-use crate::mint_statement::provides::TransferPurpose;
-use chain::IChainForms;
+use crate::mint_statement::provides::{TransferPurpose, UndeclaredDeliveryPurposeCode};
+use chain_forms::IChainForms;
 use domain::{ParameterSetIdentifierTryNewErrorReturn, SuiteIdentifierTryNewErrorReturn};
 use encoding::{
     CanonicalFieldKind, CanonicalFieldReaderErrorReturn, CanonicalFieldValue, CanonicalFields,
@@ -42,7 +43,7 @@ use pairing::{
 /// Assert:  in place, `assert_eq!` against the kinds stated in the contract
 ///   as a literal list, the form positions read as
 ///   `<F::… as ICanonicalField>::KIND`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn transfer_statement_description_declares_its_field_kinds_in_transcript_order() {
@@ -57,12 +58,9 @@ fn transfer_statement_description_declares_its_field_kinds_in_transcript_order()
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            _payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
-            _ = pairing;
             assert_eq!(
                 <TransferStatementDescription<'_, P, F> as IEncodingContract>::FIELDS,
                 [
@@ -136,7 +134,7 @@ fn transfer_statement_description_declares_its_field_kinds_in_transcript_order()
 ///   `entitlement_contract`, `source_entitlement`, `target_entitlement`,
 ///   `old_interval`, `new_interval`, `seller`, and `buyer`; outside, both
 ///   factories' `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn to_fields_lists_the_non_group_fields_in_transcript_order() {
@@ -151,11 +149,10 @@ fn to_fields_lists_the_non_group_fields_in_transcript_order() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_transfer_statement::<P, F>(
                 pairing,
                 TransferStatementOverrides {
@@ -298,7 +295,7 @@ fn to_fields_lists_the_non_group_fields_in_transcript_order() {
 /// Assert:  in place, each of the positions above equals
 ///   `CanonicalFieldValue::Bytes` of the expected encoding of its point, by
 ///   `assert_eq!`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn to_fields_flattens_each_group_field_through_the_pairing() {
@@ -313,11 +310,10 @@ fn to_fields_flattens_each_group_field_through_the_pairing() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_transfer_statement::<P, F>(
                 pairing,
                 TransferStatementOverrides {
@@ -448,7 +444,7 @@ fn to_fields_flattens_each_group_field_through_the_pairing() {
 ///   subject's return naming no received type.
 /// Assert:  the value at `10` is `Unsigned16(2)`; outside, both factories'
 ///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn to_fields_encodes_a_transfer_purpose_by_its_code() {
@@ -463,11 +459,10 @@ fn to_fields_encodes_a_transfer_purpose_by_its_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_transfer_statement::<P, F>(
                 pairing,
                 TransferStatementOverrides {
@@ -506,7 +501,7 @@ fn to_fields_encodes_a_transfer_purpose_by_its_code() {
 ///   inner consumer's method; the field list is returned whole.
 /// Assert:  the value at `10` is `Unsigned16(3)`; outside, both factories'
 ///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn to_fields_encodes_a_grant_purpose_by_its_code() {
@@ -521,11 +516,10 @@ fn to_fields_encodes_a_grant_purpose_by_its_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let statement = build_transfer_statement::<P, F>(
                 pairing,
                 TransferStatementOverrides {
@@ -564,7 +558,7 @@ fn to_fields_encodes_a_grant_purpose_by_its_code() {
 /// Assert:  `Fields(CanonicalFieldReaderErrorReturn::Count { expected: n,
 ///   actual: n - 1 })`, `n` the length of `FIELDS`, the whole error;
 ///   outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_readers_refusal() {
@@ -579,11 +573,10 @@ fn fields_to_value_carries_the_readers_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -633,7 +626,7 @@ fn fields_to_value_carries_the_readers_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `SuiteIdentifier(SuiteIdentifierTryNewErrorReturn
 ///   ::AllZeroIdentifier)`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal() {
@@ -648,11 +641,10 @@ fn fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let baseline = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -698,7 +690,7 @@ fn fields_to_value_carries_the_suite_identifiers_all_zero_identifier_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `SuiteIdentifier(SuiteIdentifierTryNewErrorReturn::ZeroVersion)`;
 ///   outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_suite_identifiers_zero_version_refusal() {
@@ -713,11 +705,10 @@ fn fields_to_value_carries_the_suite_identifiers_zero_version_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let baseline = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -761,7 +752,7 @@ fn fields_to_value_carries_the_suite_identifiers_zero_version_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `AssetRoot(RootTryNewErrorReturn::AllZero)`; outside, the case
 ///   runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_asset_roots_refusal() {
@@ -776,11 +767,10 @@ fn fields_to_value_carries_the_asset_roots_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -821,7 +811,7 @@ fn fields_to_value_carries_the_asset_roots_refusal() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `ParameterSetIdentifier(ParameterSetIdentifierTryNewErrorReturn
 ///   ::AllZero)`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_the_parameter_set_digests_refusal() {
@@ -836,11 +826,10 @@ fn fields_to_value_carries_the_parameter_set_digests_refusal() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -878,13 +867,13 @@ fn fields_to_value_carries_the_parameter_set_digests_refusal() {
 
 /// Contract: `fields_to_value`, purpose refused:
 ///   `TransferPurpose::try_from(code)` rejects any code except transfer or
-///   grant with `PurposeCode { index: 10, code }`.
+///   grant with `Purpose { index: 10, error }`.
 /// Arrange: corruption `purpose: Some(vec![Unsigned16(1)])`, the mint code,
 ///   against the replacement and undeclared blocks.
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
-/// Assert:  `PurposeCode { index: 10, code: 1 }`; outside, both factories'
+/// Assert:  `Purpose { index: 10, error: UndeclaredDeliveryPurposeCode { code: 1 } }`; outside, both factories'
 ///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_rejects_a_mint_purpose_code() {
@@ -899,11 +888,10 @@ fn fields_to_value_rejects_a_mint_purpose_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -919,7 +907,10 @@ fn fields_to_value_rejects_a_mint_purpose_code() {
 
             assert_eq!(
                 result.err(),
-                Some(TransferStatementFromFieldsErrorReturn::PurposeCode { index: 10, code: 1 })
+                Some(TransferStatementFromFieldsErrorReturn::Purpose {
+                    index: 10,
+                    error: UndeclaredDeliveryPurposeCode { code: 1 },
+                })
             );
         }
     }
@@ -935,13 +926,13 @@ fn fields_to_value_rejects_a_mint_purpose_code() {
 
 /// Contract: `fields_to_value`, purpose refused:
 ///   `TransferPurpose::try_from(code)` rejects any code except transfer or
-///   grant with `PurposeCode { index: 10, code }`.
+///   grant with `Purpose { index: 10, error }`.
 /// Arrange: corruption `purpose: Some(vec![Unsigned16(4)])`, the
 ///   replacement code, against the mint and undeclared blocks.
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
-/// Assert:  `PurposeCode { index: 10, code: 4 }`; outside, both factories'
+/// Assert:  `Purpose { index: 10, error: UndeclaredDeliveryPurposeCode { code: 4 } }`; outside, both factories'
 ///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_rejects_a_replacement_purpose_code() {
@@ -956,11 +947,10 @@ fn fields_to_value_rejects_a_replacement_purpose_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -976,7 +966,10 @@ fn fields_to_value_rejects_a_replacement_purpose_code() {
 
             assert_eq!(
                 result.err(),
-                Some(TransferStatementFromFieldsErrorReturn::PurposeCode { index: 10, code: 4 })
+                Some(TransferStatementFromFieldsErrorReturn::Purpose {
+                    index: 10,
+                    error: UndeclaredDeliveryPurposeCode { code: 4 },
+                })
             );
         }
     }
@@ -992,13 +985,13 @@ fn fields_to_value_rejects_a_replacement_purpose_code() {
 
 /// Contract: `fields_to_value`, purpose refused:
 ///   `TransferPurpose::try_from(code)` rejects any code except transfer or
-///   grant with `PurposeCode { index: 10, code }`.
+///   grant with `Purpose { index: 10, error }`.
 /// Arrange: corruption `purpose: Some(vec![Unsigned16(5)])`, a code no
 ///   declared purpose carries.
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
-/// Assert:  `PurposeCode { index: 10, code: 5 }`; outside, both factories'
+/// Assert:  `Purpose { index: 10, error: UndeclaredDeliveryPurposeCode { code: 5 } }`; outside, both factories'
 ///   `Ok` arms.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
@@ -1013,11 +1006,10 @@ fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -1033,7 +1025,10 @@ fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
 
             assert_eq!(
                 result.err(),
-                Some(TransferStatementFromFieldsErrorReturn::PurposeCode { index: 10, code: 5 })
+                Some(TransferStatementFromFieldsErrorReturn::Purpose {
+                    index: 10,
+                    error: UndeclaredDeliveryPurposeCode { code: 5 },
+                })
             );
         }
     }
@@ -1054,7 +1049,7 @@ fn fields_to_value_rejects_a_purpose_code_no_declared_purpose_carries() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  in place, the success arm's statement has `purpose` equal to
 ///   `TransferPurpose::Transfer`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_admits_a_transfer_purpose() {
@@ -1069,11 +1064,10 @@ fn fields_to_value_admits_a_transfer_purpose() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -1111,7 +1105,7 @@ fn fields_to_value_admits_a_transfer_purpose() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  in place, the success arm's statement has `purpose` equal to
 ///   `TransferPurpose::Grant`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_admits_a_grant_purpose() {
@@ -1126,11 +1120,10 @@ fn fields_to_value_admits_a_grant_purpose() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
@@ -1170,7 +1163,7 @@ fn fields_to_value_admits_a_grant_purpose() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `InvalidG1 { index: 15, error: DecodeG1ErrorReturn::WrongLength
 ///   { expected, actual: 1 } }`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_a_first_group_decoders_refusal_with_its_index() {
@@ -1185,11 +1178,10 @@ fn fields_to_value_carries_a_first_group_decoders_refusal_with_its_index() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let baseline = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -1245,7 +1237,7 @@ fn fields_to_value_carries_a_first_group_decoders_refusal_with_its_index() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `InvalidG2 { index: 23, error: DecodeG2ErrorReturn::WrongLength
 ///   { expected, actual: 1 } }`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_carries_a_second_group_decoders_refusal_with_its_index() {
@@ -1260,11 +1252,10 @@ fn fields_to_value_carries_a_second_group_decoders_refusal_with_its_index() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let baseline = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -1322,7 +1313,7 @@ fn fields_to_value_carries_a_second_group_decoders_refusal_with_its_index() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `InvalidG2 { index: 14, error: DecodeG2ErrorReturn::WrongLength
 ///   { expected, actual: 1 } }`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_reports_the_lowest_refused_group_field() {
@@ -1337,11 +1328,10 @@ fn fields_to_value_reports_the_lowest_refused_group_field() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let baseline = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -1403,7 +1393,7 @@ fn fields_to_value_reports_the_lowest_refused_group_field() {
 /// Assert:  `InvalidG1 { index: 13, error: DecodeG1ErrorReturn::NotOnCurve
 ///   }`; outside, the case runner's `Ok` arm.
 /// Collaborators: the pairing family's mock concrete selected by
-///   `DecodeG1NotOnCurve` and the chain family's mock concrete, reached
+///   `DecodeG1NotOnCurve` and the chain-forms family's mock concrete, reached
 ///   through the case runner.
 #[test]
 fn fields_to_value_decodes_through_the_pairing_the_description_was_built_over() {
@@ -1418,11 +1408,10 @@ fn fields_to_value_decodes_through_the_pairing_the_description_was_built_over() 
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -1469,7 +1458,7 @@ fn fields_to_value_decodes_through_the_pairing_the_description_was_built_over() 
 ///   expected: CanonicalFieldKind::Bytes, actual:
 ///   CanonicalFieldKind::Unsigned16 })`, not `InvalidG1`; outside, the case
 ///   runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_decodes_the_group_fields_only_after_every_other_check() {
@@ -1484,11 +1473,10 @@ fn fields_to_value_decodes_the_group_fields_only_after_every_other_check() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let baseline = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -1545,7 +1533,7 @@ fn fields_to_value_decodes_the_group_fields_only_after_every_other_check() {
 /// Act:     `description.fields_to_value(FromFieldsParams, payload)`.
 /// Assert:  `SuiteIdentifier(SuiteIdentifierTryNewErrorReturn::
 ///   AllZeroIdentifier)`; outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_constructs_the_suite_identifier_before_reading_a_later_form() {
@@ -1560,11 +1548,10 @@ fn fields_to_value_constructs_the_suite_identifier_before_reading_a_later_form()
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let baseline = invalidate_transfer_statement::<P, F>(pairing, Default::default());
@@ -1620,7 +1607,7 @@ fn fields_to_value_constructs_the_suite_identifier_before_reading_a_later_form()
 ///   first messages encoding through the received pairing's `encode_g1` or
 ///   `encode_g2` to the encoding of `expected`'s point at that position;
 ///   outside, the case runner's `Ok` arm.
-/// Collaborators: the pairing family's and the chain family's mock concretes
+/// Collaborators: the pairing family's and the chain-forms family's mock concretes
 ///   reached through the case runner under the default selections.
 #[test]
 fn fields_to_value_returns_the_transcript_the_reference_fields_describe() {
@@ -1635,11 +1622,10 @@ fn fields_to_value_returns_the_transcript_the_reference_fields_describe() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            _encoder: &E,
-            _forms: &F,
-            _payload: &TransferStatementCasePayload,
+            _params: ConsumeTransferStatementCaseParams,
+            payload: ConsumeTransferStatementCasePayload<'_, P, E, F>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
             let description: TransferStatementDescription<'_, P, F> =
                 build_transfer_statement_description(pairing, Default::default());
             let payload = invalidate_transfer_statement::<P, F>(
