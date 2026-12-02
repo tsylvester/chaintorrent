@@ -60,24 +60,19 @@ Branch contract for the `render` module of the `solidity` module of the `generat
 
 ## `SolidityAbiType::try_new`
 
-`try_new(params: SolidityAbiTypeConstructorParams) -> SolidityAbiTypeTryNewReturn`, decided over `params.name.as_bytes()`:
+`try_new(params: SolidityAbiTypeConstructorParams) -> SolidityAbiTypeTryNewReturn`: one infallible branch; outcome `Ok(SolidityAbiType { name })`, the identifier moved from the params; no byte review, no dependency call, and no table.
 
-| Branch | Condition | Decision | Dependency call | Outcome |
-|---|---|---|---|---|
-| empty | `params.name` has no byte | none | none | `Err(SolidityAbiTypeTryNewErrorReturn::Empty)` |
-| leading byte | the byte at index `0` is outside `b'A'..=b'Z'` and `b'a'..=b'z'` | the leading byte | none | `Err(SolidityAbiTypeTryNewErrorReturn::LeadingCharacter { byte })` |
-| later byte | the lowest index `i` from `1` whose byte is outside `b'A'..=b'Z'`, `b'a'..=b'z'`, and `b'0'..=b'9'` | that byte | none | `Err(SolidityAbiTypeTryNewErrorReturn::InvalidCharacter { index: i, byte })` |
-| admitted | the leading byte and every later byte are in their sets | none | none | `Ok(SolidityAbiType { text })`, the name moved from the params |
+## `SolidityAbiType::name`
 
-No dependency call and no table: the module holds no mapping from a canonical field kind to an ABI type name; the caller supplies the name.
+`name(&self) -> &'static str`: one branch; outcome `self.name.name()`, the identifier's declared spelling rendered only into the output source.
 
 ## `SolidityAbiType::as_str`
 
-`as_str(&self) -> &str`: one branch; outcome the held text.
+`as_str(&self) -> &'static str`: one branch; outcome `self.name()`, the identifier's declared spelling rendered into the output source.
 
 ## `SolidityRecordMember::decodes_into_memory`
 
-`decodes_into_memory(&self) -> bool`: an exhaustive `match` on `self.kind`, `CanonicalFieldKind::Text` and `CanonicalFieldKind::Bytes` to `true` and every other kind to `false`.
+`decodes_into_memory(&self) -> bool`: `matches!(self.kind, CanonicalFieldKind::Text | CanonicalFieldKind::Bytes)`, naming no other kind.
 
 ## `SolidityRecordMembers::try_new`
 
@@ -113,7 +108,7 @@ No dependency call and no table: the module holds no mapping from a canonical fi
 | Branch | Condition | Decision | Dependency call | Outcome |
 |---|---|---|---|---|
 | constants | `payload.body` is `SolidityLibraryBody::Constants(entries)` | an exhaustive `match` on the body | none | `Ok(RenderSuccessReturn { source: SoliditySourceText { text } })`, the body being one line per entry in payload order |
-| records | `payload.body` is `SolidityLibraryBody::Records(declarations)` | the same `match` | none | `Ok(RenderSuccessReturn { source: SoliditySourceText { text } })`, the body being each declaration's block in payload order, every block after the first preceded by `\n` |
+| records | `payload.body` is `SolidityLibraryBody::Records(declarations)` | the same `match` | none | `Ok(RenderSuccessReturn { source: SoliditySourceText { text } })`, the body being the typed-admission prelude and then each declaration's block in payload order, every block after the first preceded by `\n` |
 
 ### An entry's line
 
@@ -126,9 +121,18 @@ Four spaces, the Solidity type, ` internal constant `, the constant name's text,
 - `Bool(value)`: type `bool`, literal `true` or `false`
 - `String(literal)`: type `string`, literal `"`, the literal's text, and `"`
 
+### The typed-admission prelude
+
+Emitted before the first declaration's block: `enum PrecompileEncoding { Eip196Eip197, Eip2537 }`, `enum DecodeTarget { G1, G2, Scalar }`, `error UnknownPrecompileEncoding(string text)`, `error UnknownDecodeTarget(string text)`, and the spelling constants `EIP196_EIP197_NAME = "eip196_eip197"`, `EIP2537_NAME = "eip2537"`, `G1_NAME = "G1"`, `G2_NAME = "G2"`, and `SCALAR_NAME = "Scalar"`.
+
+- `precompileEncodingName(PrecompileEncoding value) internal pure returns (string memory)` returns `EIP196_EIP197_NAME` for `Eip196Eip197` and `EIP2537_NAME` for `Eip2537`.
+- `admitPrecompileEncoding(string memory text) internal pure returns (PrecompileEncoding)` compares `keccak256(bytes(text))` with each constant's hash in declaration order and returns the matching variant, otherwise `revert UnknownPrecompileEncoding(text)`.
+- `decodeTargetName(DecodeTarget value) internal pure returns (string memory)` returns `G1_NAME`, `G2_NAME`, or `SCALAR_NAME` for the corresponding variant.
+- `admitDecodeTarget(string memory text) internal pure returns (DecodeTarget)` performs the same ordered comparisons and returns the matching target, otherwise `revert UnknownDecodeTarget(text)`.
+
 ### A declaration's block
 
-Each member's ABI type is the `as_str()` of the `abi_type` the member carries, and `decodes_into_memory()` is read from the member:
+Each member's ABI type is the `name()` of the `abi_type` identifier the member carries, and `decodes_into_memory()` is read from the member:
 
 - `    struct `, the struct name, and ` {\n`
 - per member in order, eight spaces, the ABI type, a space, the member name, and `;\n`
@@ -147,23 +151,25 @@ The header, the body, the closing brace; `deps` is not read; equal params and pa
 
 ## Integration: callee dispositions
 
-No `encoding/factory` entry and no other dependency entry has a route that reaches a function this node authors or its tests run; the module reads `encoding`'s `CanonicalFieldKind` as a closed enum and calls no dependency function.
+`encoding/canonical_field_reader` has no integration entry to disposition; rendering calls `EncodingTypeName::name` at the output boundary, and no statement claims the module calls no dependency function.
 
 ## Integration: own entries
 
 Each entry is proven by the private integration block of the same name in `integration_test.rs`.
 
-- `render_produces_the_exact_source_of_a_reference_record_library`: condition `render` is called with `SolidityLibraryBody::Records` over one declaration whose members are `Text`, `FixedBytes32`, and `Unsigned64`, each carrying the ABI type the arrangement supplies; outcome the source is the header, the declaration's block of struct, path constant, and decode function in that order, and the closing brace; variation each slot of the declaration carries a different value, so a swap of struct name, decode function name, path constant name, and path fails; edge that must survive the composition: the block is one text assembled from the ABI type each member carries.
-- `render_declares_the_struct_with_one_member_line_per_member_in_order`: condition `render` is called with a declaration whose members cover every `CanonicalFieldKind` under distinct unsorted names, each carrying a distinct ABI type; outcome the struct has one line per member in member order, eight spaces, the text of the member's `abi_type`, a space, the member name, and `;`; variation the members are unsorted, cover every kind, and carry types that differ from one another, so a type taken from the kind, a type swapped between members, or a reordered member fails; edge that must survive the composition: the type written is the type the member carries and no other, whatever its kind.
+- `render_produces_the_exact_source_of_a_reference_record_library`: condition `render` is called with `SolidityLibraryBody::Records` over one declaration whose members are `Text`, `FixedBytes32`, and `Unsigned64`, each carrying the ABI type the arrangement supplies; outcome the source is the header, the typed-admission prelude, the declaration's block of struct, path constant, and decode function in that order, and the closing brace; variation each slot of the declaration carries a different value, so a swap of struct name, decode function name, path constant name, and path fails; edge that must survive the composition: the block is one text assembled from the ABI type each member carries.
+- `render_declares_the_struct_with_one_member_line_per_member_in_order`: condition `render` is called with a declaration whose members are `zeta`, `alpha`, and `mid` of the kinds `Text`, `FixedBytes32`, and `Unsigned64`, carrying `EncodingTypeName::{Bytes32, String, Uint64}` respectively; outcome the struct has one member line per member in member order, eight spaces, the identifier's declared spelling, a space, the member name, and `;`, the member lines reading `bytes32 zeta`, `string alpha`, and `uint64 mid`, each independently stated; variation the members are unsorted and carry spellings kind-mismatched with their kinds, so deriving a type from the kind, swapping types between members, or reordering a member fails; edge that must survive the composition: the type written is the declared spelling of the identifier the member carries and no other, whatever its kind.
 - `render_writes_the_path_constant_as_a_string_internal_constant`: condition `render` is called with a declaration whose path constant name and path differ; outcome the block holds `    string internal constant `, the path constant name, ` = "`, the path's text, and `";` with a newline; variation the name and the path are different texts, so a swap fails; edge that must survive the composition: the line is the same whatever the members' kinds.
 - `render_declares_the_decode_function_over_a_bytes_memory_line`: condition `render` is called with a declaration whose decode function name and struct name differ; outcome the block holds `    function `, the decode function name, `(bytes memory line) internal pure returns (`, the struct name, and ` memory) {` with a newline; variation the two names are different texts, so a swap fails; edge that must survive the composition: the signature is the same whatever the members' kinds.
-- `render_marks_only_bytes_and_string_locals_as_memory`: condition `render` is called with a declaration whose members cover every `CanonicalFieldKind`, each carrying a type the arrangement supplies; outcome the destructuring line has one local per member in order, the member's ABI type, ` memory` where `SolidityRecordMember::decodes_into_memory` returns `true`, a space, and the member name; variation every kind is present, so a kind marked memory that is not `Text` or `Bytes`, or one that is and is not marked, fails; edge that must survive the composition: the marking comes from the member's kind and the type from the member's `abi_type`.
-- `render_decodes_the_line_over_the_members_abi_types_in_member_order`: condition `render` is called with a declaration whose members cover every `CanonicalFieldKind` under unsorted names, each carrying a distinct type; outcome the destructuring line ends in `) = abi.decode(line, (` the members' ABI types joined by `, ` and `));`; variation unsorted members of every kind, so a reordered or mis-assigned list fails; edge that must survive the composition: the list and the locals name the same type for each member.
+- `render_marks_only_bytes_and_string_locals_as_memory`: condition `render` is called with a declaration whose members are `zeta`, `alpha`, and `mid` of the kinds `Text`, `Bytes`, and `FixedBytes32`, carrying `EncodingTypeName::{String, Bytes, Bytes32}`; outcome the destructuring line has one local per member in order, the identifier's declared spelling, ` memory` where `SolidityRecordMember::decodes_into_memory` returns `true`, a space, and the member name, the locals reading `(string memory zeta, bytes memory alpha, bytes32 mid)`, independently stated; variation the arrangement proves both memory kinds and one non-memory kind, so a kind marked memory that is not `Text` or `Bytes`, or one that is and is not marked, fails; edge that must survive the composition: the marking comes from the member's kind and the rendered type is the `abi_type` identifier's spelling.
+- `render_decodes_the_line_over_the_members_abi_types_in_member_order`: condition `render` is called with a declaration whose members are `zeta`, `alpha`, and `mid` of the kinds `Text`, `FixedBytes32`, and `Unsigned64`, carrying `EncodingTypeName::{Bytes32, String, Uint64}`; outcome the destructuring line ends in `) = abi.decode(line, (bytes32, string, uint64));`, independently stated; variation the members are unsorted and kind-mismatched with their spellings, so a reordered list, a swapped type, or a type derived from a kind fails; edge that must survive the composition: the list and the locals name the same identifier's spelling for each member.
 - `render_returns_the_struct_built_with_named_arguments`: condition `render` is called with a declaration whose members are named `zeta`, `alpha`, and `mid`; outcome the block ends with eight spaces, `return `, the struct name, `({`, each member as its name, `: `, and its name joined by `, `, and `});` with a newline; variation unsorted member names, so a reordered or mismatched argument fails; edge that must survive the composition: the arguments follow the members whatever their kinds.
-- `render_writes_the_first_record_block_without_a_leading_separator`: condition `render` is called with one declaration; outcome the library declaration's line is immediately followed by `    struct `; variation one declaration, so a separator written before the first block fails; edge that must survive the composition: the separator is written between blocks only.
+- `render_writes_the_first_record_block_without_a_leading_separator`: condition `render` is called with one declaration; outcome the library declaration's line is followed by the typed-admission prelude and then the first `    struct `, with no separator before the first block; variation one declaration, so a separator written before the first block fails; edge that must survive the composition: the separator is written between blocks only.
 - `render_separates_record_declarations_by_one_empty_line`: condition `render` is called with two declarations; outcome the first block's closing `    }` and newline, one empty line, and the second block's `    struct ` follow in that order, with no second empty line; variation two declarations with different struct names, so a missing or doubled separator fails; edge that must survive the composition: the second block is written exactly as the first.
 - `render_writes_record_declarations_in_payload_order`: condition `render` is called with two declarations whose struct names are not in sorted order; outcome the first declaration's block precedes the second's; variation `Beta` then `Alpha`, so a sorted output fails; edge that must survive the composition: the order is the payload's.
+- `render_declares_typed_precompile_encoding_and_decode_target_admissions`: condition `render` is called with `SolidityLibraryBody::Records`; outcome both enums, both unknown-text errors, all five spelling constants, and all four admission functions appear before the first record struct; variation a different record declaration, so a prelude placed after the first block, repeated per block, or missing a member fails; edge that must survive the composition: the prelude is emitted once, ahead of every record declaration.
+- `render_admits_each_declared_spelling_by_its_owned_comparison_and_refuses_unknown_text`: condition `render` is called with `SolidityLibraryBody::Records`; outcome each emitted admission function compares `keccak256(bytes(text))` with each declared spelling constant in declaration order, returns the matching variant, and ends with its typed unknown-text refusal carrying the supplied text; variation each declared spelling admitted and an unknown text refused, so a comparison out of declaration order, a missing comparison, or an untyped refusal fails; edge that must survive the composition: the admission compares against the schema's own constants and no configured name.
 
 ## Integration: private surface
 
-The chain of real functions `render` over `SolidityLibraryBody::Records`, `SolidityAbiType::as_str`, and `SolidityRecordMember::decodes_into_memory`; no outer-edge collaborator is mocked; the observable result is the `RenderReturn` and its source text; the entries proven are the own entries above.
+The chain of real functions `render` over `SolidityLibraryBody::Records`, `SolidityAbiType::as_str`, `EncodingTypeName::name`, and `SolidityRecordMember::decodes_into_memory`; no outer-edge collaborator is mocked; the observable result is the `RenderReturn` and its source text; the entries proven are the own entries above, `render_declares_typed_precompile_encoding_and_decode_target_admissions` and `render_admits_each_declared_spelling_by_its_owned_comparison_and_refuses_unknown_text` each by its own full-header block.

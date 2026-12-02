@@ -1,11 +1,11 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use encoding::CanonicalFieldKind;
+use encoding::{CANONICAL_FIELD_KINDS, CanonicalFieldKind, EncodingTypeName};
 
 use super::interface::{
-    SolidityAbiType, SolidityAbiTypeTryNewErrorReturn, SolidityConstantName,
-    SolidityConstantNameTryNewErrorReturn, SolidityConstantValue, SolidityLibraryBody,
-    SolidityLibraryEntries, SolidityLibraryEntriesTryNewErrorReturn, SolidityLibraryName,
+    SolidityAbiType, SolidityConstantName, SolidityConstantNameTryNewErrorReturn,
+    SolidityConstantValue, SolidityLibraryBody, SolidityLibraryEntries,
+    SolidityLibraryEntriesTryNewErrorReturn, SolidityLibraryName,
     SolidityLibraryNameTryNewErrorReturn, SolidityMemberName, SolidityMemberNameTryNewErrorReturn,
     SolidityRecordDeclarations, SolidityRecordDeclarationsTryNewErrorReturn, SolidityRecordMembers,
     SolidityRecordMembersTryNewErrorReturn, SolidityStringLiteral,
@@ -981,94 +981,20 @@ fn solidity_library_entries_admits_distinct_names_and_keeps_their_order() {
 }
 // solidity_library_entries_admits_distinct_names_and_keeps_their_order
 
-/// Contract: empty text returns `Err(Empty)`.
+/// Contract: `try_new` returns `Ok` holding the identifier moved from the
+///   params and `as_str` returns the identifier's declared spelling.
 /// Arrange: `build_solidity_abi_type_constructor_params` overriding `name`
-///   with the empty string.
-/// Act:    `SolidityAbiType::try_new` over it.
-/// Assert: the result equals `Err(SolidityAbiTypeTryNewErrorReturn::Empty)`.
+///   with `EncodingTypeName::Bytes32`.
+/// Act:    `SolidityAbiType::try_new` over it, then `as_str` on the result.
+/// Assert: the result is `Ok`, its held `name` equals
+///   `EncodingTypeName::Bytes32`, and `as_str` equals the independently stated
+///   literal `bytes32`.
 #[test]
-fn solidity_abi_type_refuses_empty_text() {
+fn solidity_abi_type_holds_the_identifier_and_renders_its_spelling() {
     // Arrange
     let params =
         build_solidity_abi_type_constructor_params(SolidityAbiTypeConstructorParamsOverrides {
-            name: Some(String::new()),
-        });
-
-    // Act
-    let result = SolidityAbiType::try_new(params);
-
-    // Assert
-    assert_eq!(result, Err(SolidityAbiTypeTryNewErrorReturn::Empty));
-}
-// solidity_abi_type_refuses_empty_text
-
-/// Contract: a leading byte outside `b'A'..=b'Z'` and `b'a'..=b'z'` returns
-///   `LeadingCharacter { byte }`, decided before the later bytes.
-/// Arrange: params overriding `name` with a digit `1` followed by `-`, a
-///   leading byte the later set admits and a later byte it refuses.
-/// Act:    `try_new` over it.
-/// Assert: the result equals
-///   `Err(SolidityAbiTypeTryNewErrorReturn::LeadingCharacter { byte: b'1' })`.
-#[test]
-fn solidity_abi_type_refuses_a_leading_byte_outside_letters() {
-    // Arrange
-    let params =
-        build_solidity_abi_type_constructor_params(SolidityAbiTypeConstructorParamsOverrides {
-            name: Some("1-".to_string()),
-        });
-
-    // Act
-    let result = SolidityAbiType::try_new(params);
-
-    // Assert
-    assert_eq!(
-        result,
-        Err(SolidityAbiTypeTryNewErrorReturn::LeadingCharacter { byte: b'1' })
-    );
-}
-// solidity_abi_type_refuses_a_leading_byte_outside_letters
-
-/// Contract: the lowest later index whose byte is outside `b'A'..=b'Z'`,
-///   `b'a'..=b'z'`, and `b'0'..=b'9'` returns `InvalidCharacter { index, byte }`.
-/// Arrange: params overriding `name` with `ab_c-d`, whose `_` at index `2` is
-///   refused and a later `-` is also refused.
-/// Act:    `try_new` over it.
-/// Assert: the result equals `Err(SolidityAbiTypeTryNewErrorReturn::
-///   InvalidCharacter { index: 2, byte: b'_' })`.
-#[test]
-fn solidity_abi_type_refuses_the_lowest_later_byte_outside_letters_and_digits() {
-    // Arrange
-    let params =
-        build_solidity_abi_type_constructor_params(SolidityAbiTypeConstructorParamsOverrides {
-            name: Some("ab_c-d".to_string()),
-        });
-
-    // Act
-    let result = SolidityAbiType::try_new(params);
-
-    // Assert
-    assert_eq!(
-        result,
-        Err(SolidityAbiTypeTryNewErrorReturn::InvalidCharacter {
-            index: 2,
-            byte: b'_'
-        })
-    );
-}
-// solidity_abi_type_refuses_the_lowest_later_byte_outside_letters_and_digits
-
-/// Contract: an admitted name returns `Ok` holding the text moved from the
-///   params, letters of both cases and digits included.
-/// Arrange: params overriding `name` with `azAZ09`, the inclusive ends of
-///   every range, which differs from the builder default.
-/// Act:    `try_new` over it.
-/// Assert: the result is `Ok` and `as_str` on it equals `azAZ09`.
-#[test]
-fn solidity_abi_type_holds_the_name_moved_from_the_params() {
-    // Arrange
-    let params =
-        build_solidity_abi_type_constructor_params(SolidityAbiTypeConstructorParamsOverrides {
-            name: Some("azAZ09".to_string()),
+            name: Some(EncodingTypeName::Bytes32),
         });
 
     // Act
@@ -1076,11 +1002,12 @@ fn solidity_abi_type_holds_the_name_moved_from_the_params() {
 
     // Assert
     let Ok(abi_type) = result else {
-        panic!("the name admits")
+        panic!("the identifier admits")
     };
-    assert_eq!(abi_type.as_str(), "azAZ09");
+    assert_eq!(abi_type.name, EncodingTypeName::Bytes32);
+    assert_eq!(abi_type.as_str(), "bytes32");
 }
-// solidity_abi_type_holds_the_name_moved_from_the_params
+// solidity_abi_type_holds_the_identifier_and_renders_its_spelling
 
 /// Contract: `Text` returns `true`.
 /// Arrange: `build_solidity_record_member` overriding `kind` with
@@ -1124,131 +1051,33 @@ fn solidity_record_member_decodes_bytes_into_memory() {
 }
 // solidity_record_member_decodes_bytes_into_memory
 
-/// Contract: every kind other than `Text` and `Bytes` returns `false`.
-/// Arrange: `build_solidity_record_member` overriding `kind` with
-///   `CanonicalFieldKind::FixedBytes32`.
-/// Act:    `decodes_into_memory` on it.
-/// Assert: the result is `false`.
+/// Contract: every declared kind other than `Text` and `Bytes` returns
+///   `false`.
+/// Arrange: for each member of `CANONICAL_FIELD_KINDS` other than `Text` and
+///   `Bytes`, `build_solidity_record_member` overriding `kind` with it.
+/// Act:    `decodes_into_memory` on each.
+/// Assert: the result is `false` for every remaining declared kind.
 #[test]
-fn solidity_record_member_does_not_decode_fixed_bytes_32_into_memory() {
-    // Arrange
-    let member = build_solidity_record_member(SolidityRecordMemberOverrides {
-        kind: Some(CanonicalFieldKind::FixedBytes32),
-        ..Default::default()
-    });
+fn solidity_record_member_decodes_no_other_declared_kind_into_memory() {
+    for kind in CANONICAL_FIELD_KINDS
+        .iter()
+        .copied()
+        .filter(|kind| !matches!(kind, CanonicalFieldKind::Text | CanonicalFieldKind::Bytes))
+    {
+        // Arrange
+        let member = build_solidity_record_member(SolidityRecordMemberOverrides {
+            kind: Some(kind),
+            ..Default::default()
+        });
 
-    // Act
-    let result = member.decodes_into_memory();
+        // Act
+        let result = member.decodes_into_memory();
 
-    // Assert
-    assert!(!result);
+        // Assert
+        assert!(!result);
+    }
 }
-// solidity_record_member_does_not_decode_fixed_bytes_32_into_memory
-
-/// Contract: `Unsigned16` returns `false`.
-/// Arrange: `build_solidity_record_member` overriding `kind` with
-///   `CanonicalFieldKind::Unsigned16`.
-/// Act:    `decodes_into_memory` on it.
-/// Assert: the result is `false`.
-#[test]
-fn solidity_record_member_does_not_decode_unsigned_16_into_memory() {
-    // Arrange
-    let member = build_solidity_record_member(SolidityRecordMemberOverrides {
-        kind: Some(CanonicalFieldKind::Unsigned16),
-        ..Default::default()
-    });
-
-    // Act
-    let result = member.decodes_into_memory();
-
-    // Assert
-    assert!(!result);
-}
-// solidity_record_member_does_not_decode_unsigned_16_into_memory
-
-/// Contract: `Unsigned32` returns `false`.
-/// Arrange: `build_solidity_record_member` overriding `kind` with
-///   `CanonicalFieldKind::Unsigned32`.
-/// Act:    `decodes_into_memory` on it.
-/// Assert: the result is `false`.
-#[test]
-fn solidity_record_member_does_not_decode_unsigned_32_into_memory() {
-    // Arrange
-    let member = build_solidity_record_member(SolidityRecordMemberOverrides {
-        kind: Some(CanonicalFieldKind::Unsigned32),
-        ..Default::default()
-    });
-
-    // Act
-    let result = member.decodes_into_memory();
-
-    // Assert
-    assert!(!result);
-}
-// solidity_record_member_does_not_decode_unsigned_32_into_memory
-
-/// Contract: `Unsigned64` returns `false`.
-/// Arrange: `build_solidity_record_member` overriding `kind` with
-///   `CanonicalFieldKind::Unsigned64`.
-/// Act:    `decodes_into_memory` on it.
-/// Assert: the result is `false`.
-#[test]
-fn solidity_record_member_does_not_decode_unsigned_64_into_memory() {
-    // Arrange
-    let member = build_solidity_record_member(SolidityRecordMemberOverrides {
-        kind: Some(CanonicalFieldKind::Unsigned64),
-        ..Default::default()
-    });
-
-    // Act
-    let result = member.decodes_into_memory();
-
-    // Assert
-    assert!(!result);
-}
-// solidity_record_member_does_not_decode_unsigned_64_into_memory
-
-/// Contract: `FixedBytes20` returns `false`.
-/// Arrange: `build_solidity_record_member` overriding `kind` with
-///   `CanonicalFieldKind::FixedBytes20`.
-/// Act:    `decodes_into_memory` on it.
-/// Assert: the result is `false`.
-#[test]
-fn solidity_record_member_does_not_decode_fixed_bytes_20_into_memory() {
-    // Arrange
-    let member = build_solidity_record_member(SolidityRecordMemberOverrides {
-        kind: Some(CanonicalFieldKind::FixedBytes20),
-        ..Default::default()
-    });
-
-    // Act
-    let result = member.decodes_into_memory();
-
-    // Assert
-    assert!(!result);
-}
-// solidity_record_member_does_not_decode_fixed_bytes_20_into_memory
-
-/// Contract: `Unsigned256` returns `false`.
-/// Arrange: `build_solidity_record_member` overriding `kind` with
-///   `CanonicalFieldKind::Unsigned256`.
-/// Act:    `decodes_into_memory` on it.
-/// Assert: the result is `false`.
-#[test]
-fn solidity_record_member_does_not_decode_unsigned_256_into_memory() {
-    // Arrange
-    let member = build_solidity_record_member(SolidityRecordMemberOverrides {
-        kind: Some(CanonicalFieldKind::Unsigned256),
-        ..Default::default()
-    });
-
-    // Act
-    let result = member.decodes_into_memory();
-
-    // Assert
-    assert!(!result);
-}
-// solidity_record_member_does_not_decode_unsigned_256_into_memory
+// solidity_record_member_decodes_no_other_declared_kind_into_memory
 
 /// Contract: fewer than two members returns `TooFew { actual }` with the length.
 /// Arrange: `build_solidity_record_members_constructor_params` overriding

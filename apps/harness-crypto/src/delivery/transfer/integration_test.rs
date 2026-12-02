@@ -1,11 +1,12 @@
 #![allow(clippy::expect_used)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
-};
+use chain_forms::{CHAIN_FORMS_CONCRETES, ChainFormsConcrete, IChainForms};
 use domain::{Secret, SecretConstructorParams};
-use encoding::{CreateEncodingParams, DECLARED_ENCODING_SELECTIONS};
+use encoding::{
+    CreateEncodingParams, CreateEncodingParamsOverrides, DECLARED_ENCODING_SELECTIONS,
+    EncodingIdentifier, LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, build_create_encoding_params, lookup_encoding_declaration,
+};
 use envelope::{
     CreateKeyAgreementParams, CreateKeyAgreementParamsOverrides, DECLARED_KEY_AGREEMENT_SELECTIONS,
     EnvelopeComponentsParams, EnvelopeComponentsPayload, EnvelopeFromComponentsParams,
@@ -19,12 +20,19 @@ use envelope::{
     PublicKeysFromComponentsParams, PublicKeysFromComponentsPayload, UnwrapParams, UnwrapPayload,
     WrapToErrorReturn, build_create_key_agreement_params,
 };
-use hash_to_scalar::{CreateHashToScalarParams, DECLARED_HASH_TO_SCALAR_SELECTIONS};
+use hash_to_scalar::{
+    CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params,
+    lookup_hash_to_scalar_declaration,
+};
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    CreateKemParams, CredentialComponentsParams, CredentialComponentsPayload,
-    CredentialFromComponentsParams, CredentialFromComponentsPayload, DECLARED_KEM_SELECTIONS,
-    ICredentialKemAdapter, IsValidParams, IsValidPayload,
+    CreateKemParams, CreateKemParamsOverrides, CredentialComponentsParams,
+    CredentialComponentsPayload, CredentialFromComponentsParams, CredentialFromComponentsPayload,
+    ICredentialKemAdapter, IsValidParams, IsValidPayload, KEM_CONCRETES, LookupKemDeclarationDeps,
+    LookupKemDeclarationParams, LookupKemDeclarationPayload, build_create_kem_params,
+    lookup_kem_declaration,
 };
 use pairing::{
     AddG1Params, AddG1Payload, AddG2Params, AddG2Payload, CreatePairingParamsOverrides,
@@ -36,14 +44,13 @@ use pairing::{
 };
 use proof::{
     AlgebraicStatement, CreateDeliveryProofParamsOverrides, DELIVERY_PROOF_CONCRETES,
-    DeliveryProofConcrete, IDeliveryProofAdapter, MintPurpose,
+    DeliveryProofConcrete, DeliveryStatementVersionIdentifier, IDeliveryProofAdapter, MintPurpose,
     MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveTransferErrorReturn,
-    ProveTransferErrorReturn, TransferPurpose, VerifyParams, VerifyPayload,
+    ProveTransferErrorReturn, TRANSFER_PURPOSES, TransferPurpose, VerifyParams, VerifyPayload,
     build_create_delivery_proof_params, build_delivery_context,
 };
 use random::{
-    CreateRandomSourceParams, CreateRandomSourceParamsOverrides, RandomSourceKind,
-    build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, RandomSourceKind, build_create_random_source_params,
 };
 
 use super::interface::{
@@ -57,9 +64,55 @@ use super::mock::{
 };
 use super::transfer;
 use crate::delivery::mint::provides::{
-    MintCaseParamsOverrides, MintPayloadOverrides, build_delivery_holder, build_mint_case_params,
+    MintCaseParamsOverrides, MintChainFormsCaseParamsOverrides, MintPayloadOverrides,
+    build_delivery_holder, build_mint_case_params, build_mint_chain_forms_case_params,
     build_mint_deps, build_mint_params, build_mint_payload, mint,
 };
+
+fn hash_selection_declares_keccak(concrete: &&HashToScalarConcrete) -> bool {
+    match lookup_hash_to_scalar_declaration(
+        &LookupHashToScalarDeclarationDeps,
+        LookupHashToScalarDeclarationParams {
+            concrete: **concrete,
+        },
+        LookupHashToScalarDeclarationPayload,
+    ) {
+        Ok(success) => success.declaration.identifier == HashToScalarIdentifier::Keccak256V1,
+        Err(_) => false,
+    }
+}
+
+fn encoding_selection_declares_ethereum_abi(selection: &&CreateEncodingParams) -> bool {
+    let Ok(success) = lookup_encoding_declaration(
+        &LookupEncodingDeclarationDeps,
+        LookupEncodingDeclarationParams {
+            concrete: selection.selection,
+        },
+        LookupEncodingDeclarationPayload,
+    );
+    success.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+}
+
+fn declared_kem_selections() -> Vec<CreateKemParams> {
+    let mut selections = Vec::new();
+    for concrete in KEM_CONCRETES {
+        let success = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: *concrete,
+            },
+            LookupKemDeclarationPayload,
+        )
+        .expect("the real lookup returns the concrete's declaration");
+        for scope in success.declaration.identity_scopes {
+            selections.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(*concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
+    selections
+}
 
 /// Contract: `delivery/mint` entry
 ///   `the_recipient_opens_its_envelope_to_a_credential_valid_for_the_identity`,
@@ -223,12 +276,18 @@ fn the_recipient_opens_its_envelope_to_a_credential_valid_for_the_identity() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -236,62 +295,15 @@ fn the_recipient_opens_its_envelope_to_a_credential_valid_for_the_identity() {
                                             Consumer { purpose },
                                             Default::default(),
                                         ),
-                                        build_transfer_case_params(TransferCaseParamsOverrides {
-                                            mint: Some(build_mint_case_params(
-                                                MintCaseParamsOverrides {
-                                                    pairing: Some(build_create_pairing_params(
-                                                        CreatePairingParamsOverrides {
-                                                            concrete: Some(*pairing_concrete),
-                                                            ..Default::default()
-                                                        },
-                                                    )),
-                                                    hash_to_scalar: Some(*h2s_selection),
-                                                    encoding: Some(CreateEncodingParams {
-                                                        concrete: encoding_selection.concrete,
-                                                        identifier: encoding_selection.identifier,
-                                                    }),
-                                                    chain_forms: Some(
-                                                        build_create_chain_forms_params(
-                                                            CreateChainFormsParamsOverrides {
-                                                                concrete: Some(*forms_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    kem: Some(*kem_selection),
-                                                    key_agreement: Some(*key_agreement_selection),
-                                                    delivery_proof: Some(
-                                                        build_create_delivery_proof_params(
-                                                            CreateDeliveryProofParamsOverrides {
-                                                                concrete: Some(*proof_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    random_source: Some(
-                                                        build_create_random_source_params(
-                                                            CreateRandomSourceParamsOverrides {
-                                                                kind: Some(
-                                                                    RandomSourceKind::OperatingSystem,
-                                                                ),
-                                                            },
-                                                        ),
-                                                    ),
-                                                },
-                                            )),
-                                            key_agreement: Some(*key_agreement_selection),
-                                            delivery_proof: Some(
-                                                build_create_delivery_proof_params(
-                                                    CreateDeliveryProofParamsOverrides {
-                                                        concrete: Some(*proof_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                ),
-                                            ),
-                                            random_source: Some(CreateRandomSourceParams {
-                                                kind: RandomSourceKind::OperatingSystem,
-                                            }),
-                                        }),
+                                        build_transfer_case_params(success_overrides(
+                                            *pairing_concrete,
+                                            *h2s_concrete,
+                                            encoding_selection,
+                                            *forms_concrete,
+                                            kem_selection,
+                                            key_agreement_selection,
+                                            *proof_concrete,
+                                        )),
                                         build_transfer_case_payload(
                                             b"pkg@1.0.0#1",
                                             &root,
@@ -400,12 +412,18 @@ fn a_source_from_the_factory_draws_random_bytes_through_the_family_trait() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -413,62 +431,15 @@ fn a_source_from_the_factory_draws_random_bytes_through_the_family_trait() {
                                             Consumer { purpose },
                                             Default::default(),
                                         ),
-                                        build_transfer_case_params(TransferCaseParamsOverrides {
-                                            mint: Some(build_mint_case_params(
-                                                MintCaseParamsOverrides {
-                                                    pairing: Some(build_create_pairing_params(
-                                                        CreatePairingParamsOverrides {
-                                                            concrete: Some(*pairing_concrete),
-                                                            ..Default::default()
-                                                        },
-                                                    )),
-                                                    hash_to_scalar: Some(*h2s_selection),
-                                                    encoding: Some(CreateEncodingParams {
-                                                        concrete: encoding_selection.concrete,
-                                                        identifier: encoding_selection.identifier,
-                                                    }),
-                                                    chain_forms: Some(
-                                                        build_create_chain_forms_params(
-                                                            CreateChainFormsParamsOverrides {
-                                                                concrete: Some(*forms_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    kem: Some(*kem_selection),
-                                                    key_agreement: Some(*key_agreement_selection),
-                                                    delivery_proof: Some(
-                                                        build_create_delivery_proof_params(
-                                                            CreateDeliveryProofParamsOverrides {
-                                                                concrete: Some(*proof_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    random_source: Some(
-                                                        build_create_random_source_params(
-                                                            CreateRandomSourceParamsOverrides {
-                                                                kind: Some(
-                                                                    RandomSourceKind::OperatingSystem,
-                                                                ),
-                                                            },
-                                                        ),
-                                                    ),
-                                                },
-                                            )),
-                                            key_agreement: Some(*key_agreement_selection),
-                                            delivery_proof: Some(
-                                                build_create_delivery_proof_params(
-                                                    CreateDeliveryProofParamsOverrides {
-                                                        concrete: Some(*proof_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                ),
-                                            ),
-                                            random_source: Some(CreateRandomSourceParams {
-                                                kind: RandomSourceKind::OperatingSystem,
-                                            }),
-                                        }),
+                                        build_transfer_case_params(success_overrides(
+                                            *pairing_concrete,
+                                            *h2s_concrete,
+                                            encoding_selection,
+                                            *forms_concrete,
+                                            kem_selection,
+                                            key_agreement_selection,
+                                            *proof_concrete,
+                                        )),
                                         build_transfer_case_payload(
                                             b"pkg@1.0.0#1",
                                             &root,
@@ -596,12 +567,18 @@ fn a_sampled_scalar_encodes_through_secret() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -609,62 +586,15 @@ fn a_sampled_scalar_encodes_through_secret() {
                                             Consumer { purpose },
                                             Default::default(),
                                         ),
-                                        build_transfer_case_params(TransferCaseParamsOverrides {
-                                            mint: Some(build_mint_case_params(
-                                                MintCaseParamsOverrides {
-                                                    pairing: Some(build_create_pairing_params(
-                                                        CreatePairingParamsOverrides {
-                                                            concrete: Some(*pairing_concrete),
-                                                            ..Default::default()
-                                                        },
-                                                    )),
-                                                    hash_to_scalar: Some(*h2s_selection),
-                                                    encoding: Some(CreateEncodingParams {
-                                                        concrete: encoding_selection.concrete,
-                                                        identifier: encoding_selection.identifier,
-                                                    }),
-                                                    chain_forms: Some(
-                                                        build_create_chain_forms_params(
-                                                            CreateChainFormsParamsOverrides {
-                                                                concrete: Some(*forms_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    kem: Some(*kem_selection),
-                                                    key_agreement: Some(*key_agreement_selection),
-                                                    delivery_proof: Some(
-                                                        build_create_delivery_proof_params(
-                                                            CreateDeliveryProofParamsOverrides {
-                                                                concrete: Some(*proof_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    random_source: Some(
-                                                        build_create_random_source_params(
-                                                            CreateRandomSourceParamsOverrides {
-                                                                kind: Some(
-                                                                    RandomSourceKind::OperatingSystem,
-                                                                ),
-                                                            },
-                                                        ),
-                                                    ),
-                                                },
-                                            )),
-                                            key_agreement: Some(*key_agreement_selection),
-                                            delivery_proof: Some(
-                                                build_create_delivery_proof_params(
-                                                    CreateDeliveryProofParamsOverrides {
-                                                        concrete: Some(*proof_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                ),
-                                            ),
-                                            random_source: Some(CreateRandomSourceParams {
-                                                kind: RandomSourceKind::OperatingSystem,
-                                            }),
-                                        }),
+                                        build_transfer_case_params(success_overrides(
+                                            *pairing_concrete,
+                                            *h2s_concrete,
+                                            encoding_selection,
+                                            *forms_concrete,
+                                            kem_selection,
+                                            key_agreement_selection,
+                                            *proof_concrete,
+                                        )),
                                         build_transfer_case_payload(
                                             b"pkg@1.0.0#1",
                                             &root,
@@ -809,12 +739,18 @@ fn the_consumer_receives_the_concrete_the_params_name() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -822,62 +758,15 @@ fn the_consumer_receives_the_concrete_the_params_name() {
                                             Consumer { purpose },
                                             Default::default(),
                                         ),
-                                        build_transfer_case_params(TransferCaseParamsOverrides {
-                                            mint: Some(build_mint_case_params(
-                                                MintCaseParamsOverrides {
-                                                    pairing: Some(build_create_pairing_params(
-                                                        CreatePairingParamsOverrides {
-                                                            concrete: Some(*pairing_concrete),
-                                                            ..Default::default()
-                                                        },
-                                                    )),
-                                                    hash_to_scalar: Some(*h2s_selection),
-                                                    encoding: Some(CreateEncodingParams {
-                                                        concrete: encoding_selection.concrete,
-                                                        identifier: encoding_selection.identifier,
-                                                    }),
-                                                    chain_forms: Some(
-                                                        build_create_chain_forms_params(
-                                                            CreateChainFormsParamsOverrides {
-                                                                concrete: Some(*forms_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    kem: Some(*kem_selection),
-                                                    key_agreement: Some(*key_agreement_selection),
-                                                    delivery_proof: Some(
-                                                        build_create_delivery_proof_params(
-                                                            CreateDeliveryProofParamsOverrides {
-                                                                concrete: Some(*proof_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    random_source: Some(
-                                                        build_create_random_source_params(
-                                                            CreateRandomSourceParamsOverrides {
-                                                                kind: Some(
-                                                                    RandomSourceKind::OperatingSystem,
-                                                                ),
-                                                            },
-                                                        ),
-                                                    ),
-                                                },
-                                            )),
-                                            key_agreement: Some(*key_agreement_selection),
-                                            delivery_proof: Some(
-                                                build_create_delivery_proof_params(
-                                                    CreateDeliveryProofParamsOverrides {
-                                                        concrete: Some(*proof_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                ),
-                                            ),
-                                            random_source: Some(CreateRandomSourceParams {
-                                                kind: RandomSourceKind::OperatingSystem,
-                                            }),
-                                        }),
+                                        build_transfer_case_params(success_overrides(
+                                            *pairing_concrete,
+                                            *h2s_concrete,
+                                            encoding_selection,
+                                            *forms_concrete,
+                                            kem_selection,
+                                            key_agreement_selection,
+                                            *proof_concrete,
+                                        )),
                                         build_transfer_case_payload(
                                             b"pkg@1.0.0#1",
                                             &root,
@@ -1007,12 +896,18 @@ fn every_concrete_rerandomizes_a_credential_to_one_valid_for_its_identity() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -1020,62 +915,15 @@ fn every_concrete_rerandomizes_a_credential_to_one_valid_for_its_identity() {
                                             Consumer { purpose },
                                             Default::default(),
                                         ),
-                                        build_transfer_case_params(TransferCaseParamsOverrides {
-                                            mint: Some(build_mint_case_params(
-                                                MintCaseParamsOverrides {
-                                                    pairing: Some(build_create_pairing_params(
-                                                        CreatePairingParamsOverrides {
-                                                            concrete: Some(*pairing_concrete),
-                                                            ..Default::default()
-                                                        },
-                                                    )),
-                                                    hash_to_scalar: Some(*h2s_selection),
-                                                    encoding: Some(CreateEncodingParams {
-                                                        concrete: encoding_selection.concrete,
-                                                        identifier: encoding_selection.identifier,
-                                                    }),
-                                                    chain_forms: Some(
-                                                        build_create_chain_forms_params(
-                                                            CreateChainFormsParamsOverrides {
-                                                                concrete: Some(*forms_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    kem: Some(*kem_selection),
-                                                    key_agreement: Some(*key_agreement_selection),
-                                                    delivery_proof: Some(
-                                                        build_create_delivery_proof_params(
-                                                            CreateDeliveryProofParamsOverrides {
-                                                                concrete: Some(*proof_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    random_source: Some(
-                                                        build_create_random_source_params(
-                                                            CreateRandomSourceParamsOverrides {
-                                                                kind: Some(
-                                                                    RandomSourceKind::OperatingSystem,
-                                                                ),
-                                                            },
-                                                        ),
-                                                    ),
-                                                },
-                                            )),
-                                            key_agreement: Some(*key_agreement_selection),
-                                            delivery_proof: Some(
-                                                build_create_delivery_proof_params(
-                                                    CreateDeliveryProofParamsOverrides {
-                                                        concrete: Some(*proof_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                ),
-                                            ),
-                                            random_source: Some(CreateRandomSourceParams {
-                                                kind: RandomSourceKind::OperatingSystem,
-                                            }),
-                                        }),
+                                        build_transfer_case_params(success_overrides(
+                                            *pairing_concrete,
+                                            *h2s_concrete,
+                                            encoding_selection,
+                                            *forms_concrete,
+                                            kem_selection,
+                                            key_agreement_selection,
+                                            *proof_concrete,
+                                        )),
                                         build_transfer_case_payload(
                                             b"pkg@1.0.0#1",
                                             &root,
@@ -1220,12 +1068,18 @@ fn every_concrete_returns_the_offset_it_applied_under_rerandomization() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -1233,62 +1087,15 @@ fn every_concrete_returns_the_offset_it_applied_under_rerandomization() {
                                             Consumer { purpose },
                                             Default::default(),
                                         ),
-                                        build_transfer_case_params(TransferCaseParamsOverrides {
-                                            mint: Some(build_mint_case_params(
-                                                MintCaseParamsOverrides {
-                                                    pairing: Some(build_create_pairing_params(
-                                                        CreatePairingParamsOverrides {
-                                                            concrete: Some(*pairing_concrete),
-                                                            ..Default::default()
-                                                        },
-                                                    )),
-                                                    hash_to_scalar: Some(*h2s_selection),
-                                                    encoding: Some(CreateEncodingParams {
-                                                        concrete: encoding_selection.concrete,
-                                                        identifier: encoding_selection.identifier,
-                                                    }),
-                                                    chain_forms: Some(
-                                                        build_create_chain_forms_params(
-                                                            CreateChainFormsParamsOverrides {
-                                                                concrete: Some(*forms_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    kem: Some(*kem_selection),
-                                                    key_agreement: Some(*key_agreement_selection),
-                                                    delivery_proof: Some(
-                                                        build_create_delivery_proof_params(
-                                                            CreateDeliveryProofParamsOverrides {
-                                                                concrete: Some(*proof_concrete),
-                                                                ..Default::default()
-                                                            },
-                                                        ),
-                                                    ),
-                                                    random_source: Some(
-                                                        build_create_random_source_params(
-                                                            CreateRandomSourceParamsOverrides {
-                                                                kind: Some(
-                                                                    RandomSourceKind::OperatingSystem,
-                                                                ),
-                                                            },
-                                                        ),
-                                                    ),
-                                                },
-                                            )),
-                                            key_agreement: Some(*key_agreement_selection),
-                                            delivery_proof: Some(
-                                                build_create_delivery_proof_params(
-                                                    CreateDeliveryProofParamsOverrides {
-                                                        concrete: Some(*proof_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                ),
-                                            ),
-                                            random_source: Some(CreateRandomSourceParams {
-                                                kind: RandomSourceKind::OperatingSystem,
-                                            }),
-                                        }),
+                                        build_transfer_case_params(success_overrides(
+                                            *pairing_concrete,
+                                            *h2s_concrete,
+                                            encoding_selection,
+                                            *forms_concrete,
+                                            kem_selection,
+                                            key_agreement_selection,
+                                            *proof_concrete,
+                                        )),
                                         build_transfer_case_payload(
                                             b"pkg@1.0.0#1",
                                             &root,
@@ -1309,11 +1116,11 @@ fn every_concrete_returns_the_offset_it_applied_under_rerandomization() {
 
 fn success_overrides(
     pairing_concrete: PairingConcrete,
-    h2s_selection: CreateHashToScalarParams,
+    h2s_concrete: HashToScalarConcrete,
     encoding_selection: &CreateEncodingParams,
     forms_concrete: ChainFormsConcrete,
     kem_selection: CreateKemParams,
-    key_agreement_selection: CreateKeyAgreementParams,
+    key_agreement_selection: &CreateKeyAgreementParams,
     proof_concrete: DeliveryProofConcrete,
 ) -> TransferCaseParamsOverrides {
     TransferCaseParamsOverrides {
@@ -1322,39 +1129,56 @@ fn success_overrides(
                 concrete: Some(pairing_concrete),
                 ..Default::default()
             })),
-            hash_to_scalar: Some(h2s_selection),
-            encoding: Some(CreateEncodingParams {
-                concrete: encoding_selection.concrete,
-                identifier: encoding_selection.identifier,
-            }),
-            chain_forms: Some(build_create_chain_forms_params(
-                CreateChainFormsParamsOverrides {
+            hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                CreateHashToScalarParamsOverrides {
+                    concrete: Some(h2s_concrete),
+                },
+            )),
+            encoding: Some(build_create_encoding_params(
+                CreateEncodingParamsOverrides {
+                    selection: Some(encoding_selection.selection),
+                },
+            )),
+            chain_forms: Some(build_mint_chain_forms_case_params(
+                MintChainFormsCaseParamsOverrides {
                     concrete: Some(forms_concrete),
                     ..Default::default()
                 },
             )),
             kem: Some(kem_selection),
-            key_agreement: Some(key_agreement_selection),
+            key_agreement: Some(build_create_key_agreement_params(
+                CreateKeyAgreementParamsOverrides {
+                    concrete: Some(key_agreement_selection.concrete),
+                },
+            )),
             delivery_proof: Some(build_create_delivery_proof_params(
                 CreateDeliveryProofParamsOverrides {
                     concrete: Some(proof_concrete),
                     ..Default::default()
                 },
             )),
-            random_source: Some(CreateRandomSourceParams {
-                kind: RandomSourceKind::OperatingSystem,
-            }),
+            random_source: Some(build_create_random_source_params(
+                CreateRandomSourceParamsOverrides {
+                    kind: Some(RandomSourceKind::OperatingSystem),
+                },
+            )),
         })),
-        key_agreement: Some(key_agreement_selection),
+        key_agreement: Some(build_create_key_agreement_params(
+            CreateKeyAgreementParamsOverrides {
+                concrete: Some(key_agreement_selection.concrete),
+            },
+        )),
         delivery_proof: Some(build_create_delivery_proof_params(
             CreateDeliveryProofParamsOverrides {
                 concrete: Some(proof_concrete),
                 ..Default::default()
             },
         )),
-        random_source: Some(CreateRandomSourceParams {
-            kind: RandomSourceKind::OperatingSystem,
-        }),
+        random_source: Some(build_create_random_source_params(
+            CreateRandomSourceParamsOverrides {
+                kind: Some(RandomSourceKind::OperatingSystem),
+            },
+        )),
     }
 }
 
@@ -1545,12 +1369,18 @@ fn every_key_agreement_forms_the_public_keys_its_secrets_form() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -1560,11 +1390,11 @@ fn every_key_agreement_forms_the_public_keys_its_secrets_form() {
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -1703,12 +1533,18 @@ fn public_keys_are_admitted_with_their_own_proof_of_possession() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -1718,11 +1554,11 @@ fn public_keys_are_admitted_with_their_own_proof_of_possession() {
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -1904,12 +1740,18 @@ fn every_envelope_opens_under_its_key_pair_to_the_components_it_wrapped() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -1919,11 +1761,11 @@ fn every_envelope_opens_under_its_key_pair_to_the_components_it_wrapped() {
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -2138,12 +1980,18 @@ fn every_wrap_returns_the_coins_its_envelope_was_formed_with() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -2153,11 +2001,11 @@ fn every_wrap_returns_the_coins_its_envelope_was_formed_with() {
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -2303,12 +2151,18 @@ fn a_delivered_credential_opens_valid_for_its_recipient_and_invalid_for_another_
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -2318,11 +2172,11 @@ fn a_delivered_credential_opens_valid_for_its_recipient_and_invalid_for_another_
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -2347,7 +2201,7 @@ fn a_delivered_credential_opens_valid_for_its_recipient_and_invalid_for_another_
 ///   absorbed: `transfer` over a case whose key agreement is the family's mock
 ///   concrete under `NonceDrawRefused`, a holder rebuilt on it from a mint
 ///   delivery formed under the case's own key agreement, returns
-///   `Err(TransferErrorReturn::GenerateKeys(GenerateKeysErrorReturn::Mock(
+///   `Err(TransferErrorReturn::KeyAgreementKeys(GenerateKeysErrorReturn::Mock(
 ///   MockIKeyAgreementAdapterGenerateKeysErrorReturn::NonceDrawRefused)))`;
 ///   within it `a_key_pair_restored_from_its_components_opens_the_envelope`,
 ///   `an_envelope_rebuilt_from_its_components_opens`, and
@@ -2528,7 +2382,7 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
                 &build_transfer_deps(
                     kem,
                     transfer_key_agreement,
-                    delivery_proof,
+                    payload.transfer_delivery_proof,
                     transfer_source,
                     Default::default(),
                 ),
@@ -2543,7 +2397,7 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
             );
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::GenerateKeys(
+                Some(TransferErrorReturn::KeyAgreementKeys(
                     GenerateKeysErrorReturn::Mock(
                         MockIKeyAgreementAdapterGenerateKeysErrorReturn::NonceDrawRefused
                     )
@@ -2555,37 +2409,58 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            let returned = run_transfer_case(
-                &build_transfer_case_deps(
-                    Consumer {
-                        purpose: TransferPurpose::Transfer,
-                    },
-                    Default::default(),
-                ),
-                build_transfer_case_params(TransferCaseParamsOverrides {
-                    mint: Some(build_mint_case_params(MintCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        kem: Some(*kem_selection),
-                        ..Default::default()
-                    })),
-                    key_agreement: Some(build_create_key_agreement_params(
-                        CreateKeyAgreementParamsOverrides {
-                            concrete: Some(KeyAgreementConcrete::Mock(
-                                MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
-                            )),
-                            ..Default::default()
-                        },
-                    )),
-                    ..Default::default()
-                }),
-                build_transfer_case_payload(b"pkg@1.0.0#1", &root, Default::default()),
-            );
-            assert!(returned.is_ok());
+    for purpose in TRANSFER_PURPOSES {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
+                    for forms_concrete in CHAIN_FORMS_CONCRETES {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                                for proof_concrete in DELIVERY_PROOF_CONCRETES {
+                                    let mut overrides = success_overrides(
+                                        *pairing_concrete,
+                                        *h2s_concrete,
+                                        encoding_selection,
+                                        *forms_concrete,
+                                        kem_selection,
+                                        key_agreement_selection,
+                                        *proof_concrete,
+                                    );
+                                    overrides.key_agreement = Some(
+                                        build_create_key_agreement_params(
+                                            CreateKeyAgreementParamsOverrides {
+                                                concrete: Some(KeyAgreementConcrete::Mock(
+                                                    MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
+                                                )),
+                                                ..Default::default()
+                                            },
+                                        ),
+                                    );
+                                    let returned = run_transfer_case(
+                                        &build_transfer_case_deps(
+                                            Consumer { purpose },
+                                            Default::default(),
+                                        ),
+                                        build_transfer_case_params(overrides),
+                                        build_transfer_case_payload(
+                                            b"pkg@1.0.0#1",
+                                            &root,
+                                            Default::default(),
+                                        ),
+                                    );
+                                    assert!(returned.is_ok());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     // a_refused_nonce_draw_returns_the_mock_error_whole
@@ -2593,7 +2468,7 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
 
 /// Contract: `envelope/factory` entry `a_refused_coin_draw_returns_the_mock_error_whole`,
 ///   absorbed: as the nonce block under `CoinDrawRefused`, returns
-///   `Err(TransferErrorReturn::WrapTo(WrapToErrorReturn::Mock(
+///   `Err(TransferErrorReturn::KeyAgreementEnvelope(WrapToErrorReturn::Mock(
 ///   MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused)))`; the same
 ///   rebuild entries are proven within it.
 #[test]
@@ -2772,7 +2647,7 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
                 &build_transfer_deps(
                     kem,
                     transfer_key_agreement,
-                    delivery_proof,
+                    payload.transfer_delivery_proof,
                     transfer_source,
                     Default::default(),
                 ),
@@ -2787,9 +2662,11 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
             );
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::WrapTo(WrapToErrorReturn::Mock(
-                    MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused
-                )))
+                Some(TransferErrorReturn::KeyAgreementEnvelope(
+                    WrapToErrorReturn::Mock(
+                        MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused
+                    )
+                ))
             );
         }
     }
@@ -2797,37 +2674,58 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            let returned = run_transfer_case(
-                &build_transfer_case_deps(
-                    Consumer {
-                        purpose: TransferPurpose::Transfer,
-                    },
-                    Default::default(),
-                ),
-                build_transfer_case_params(TransferCaseParamsOverrides {
-                    mint: Some(build_mint_case_params(MintCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        kem: Some(*kem_selection),
-                        ..Default::default()
-                    })),
-                    key_agreement: Some(build_create_key_agreement_params(
-                        CreateKeyAgreementParamsOverrides {
-                            concrete: Some(KeyAgreementConcrete::Mock(
-                                MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
-                            )),
-                            ..Default::default()
-                        },
-                    )),
-                    ..Default::default()
-                }),
-                build_transfer_case_payload(b"pkg@1.0.0#1", &root, Default::default()),
-            );
-            assert!(returned.is_ok());
+    for purpose in TRANSFER_PURPOSES {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
+                    for forms_concrete in CHAIN_FORMS_CONCRETES {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                                for proof_concrete in DELIVERY_PROOF_CONCRETES {
+                                    let mut overrides = success_overrides(
+                                        *pairing_concrete,
+                                        *h2s_concrete,
+                                        encoding_selection,
+                                        *forms_concrete,
+                                        kem_selection,
+                                        key_agreement_selection,
+                                        *proof_concrete,
+                                    );
+                                    overrides.key_agreement = Some(
+                                        build_create_key_agreement_params(
+                                            CreateKeyAgreementParamsOverrides {
+                                                concrete: Some(KeyAgreementConcrete::Mock(
+                                                    MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
+                                                )),
+                                                ..Default::default()
+                                            },
+                                        ),
+                                    );
+                                    let returned = run_transfer_case(
+                                        &build_transfer_case_deps(
+                                            Consumer { purpose },
+                                            Default::default(),
+                                        ),
+                                        build_transfer_case_params(overrides),
+                                        build_transfer_case_payload(
+                                            b"pkg@1.0.0#1",
+                                            &root,
+                                            Default::default(),
+                                        ),
+                                    );
+                                    assert!(returned.is_ok());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     // a_refused_coin_draw_returns_the_mock_error_whole
@@ -2835,16 +2733,17 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
 
 /// Contract: `proof/factory` entry
 ///   `an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version`,
-///   absorbed: inside the consumer `transfer` runs in, `D::DECLARATION.algebras`
-///   holds `A::DECLARATION.algebra`, `D::DECLARATION.verifier_forms` holds the
-///   verifier form the case's pairing declares, and
-///   `D::DECLARATION.statement_versions` holds the version the case's selection
-///   names, and the delivery's statement and proof `verify` accepts.
+///   absorbed: inside the consumer `transfer` runs in, the payload's
+///   `transfer_proof_declaration.algebras` holds `transfer_envelope_declaration.algebra`,
+///   `transfer_proof_declaration.verifier_forms` holds the verifier form
+///   `pairing_declaration` declares, and `transfer_proof_declaration.statement_versions`
+///   holds the version the case's selection names, and the delivery's statement
+///   and proof `verify` accepts.
 #[test]
 fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version() {
     struct Consumer {
         purpose: TransferPurpose,
-        statement_version: u16,
+        statement_version: DeliveryStatementVersionIdentifier,
     }
 
     impl ITransferCaseConsumer for Consumer {
@@ -2910,14 +2809,21 @@ fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_vers
                 ),
             );
             let delivery = returned.expect("the subject's calls succeed").delivery;
-            assert!(D2::DECLARATION.algebras.contains(&A2::DECLARATION.algebra));
             assert!(
-                D2::DECLARATION
-                    .verifier_forms
-                    .contains(&P::DECLARATION.verifier_group_arithmetic)
+                payload
+                    .transfer_proof_declaration
+                    .algebras
+                    .contains(&payload.transfer_envelope_declaration.algebra)
             );
             assert!(
-                D2::DECLARATION
+                payload
+                    .transfer_proof_declaration
+                    .verifier_forms
+                    .contains(&payload.pairing_declaration.verifier_group_arithmetic)
+            );
+            assert!(
+                payload
+                    .transfer_proof_declaration
                     .statement_versions
                     .contains(&self.statement_version)
             );
@@ -2937,12 +2843,18 @@ fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_vers
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let statement_version = build_create_delivery_proof_params(
@@ -2962,11 +2874,11 @@ fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_vers
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -3076,12 +2988,18 @@ fn a_transfer_proof_the_adapter_returns_verifies() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -3091,11 +3009,11 @@ fn a_transfer_proof_the_adapter_returns_verifies() {
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -3230,12 +3148,18 @@ fn a_credential_rerandomized_and_wrapped_to_the_buyer_is_proved_by_a_transfer_pr
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
                             for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let returned = run_transfer_case(
@@ -3245,11 +3169,11 @@ fn a_credential_rerandomized_and_wrapped_to_the_buyer_is_proved_by_a_transfer_pr
                                         ),
                                         build_transfer_case_params(success_overrides(
                                             *pairing_concrete,
-                                            *h2s_selection,
+                                            *h2s_concrete,
                                             encoding_selection,
                                             *forms_concrete,
-                                            *kem_selection,
-                                            *key_agreement_selection,
+                                            kem_selection,
+                                            key_agreement_selection,
                                             *proof_concrete,
                                         )),
                                         build_transfer_case_payload(
@@ -3273,7 +3197,7 @@ fn a_credential_rerandomized_and_wrapped_to_the_buyer_is_proved_by_a_transfer_pr
 /// Contract: `proof/factory` entry `a_refused_nonce_draw_is_returned_by_each_prover`,
 ///   absorbed: `transfer` over a case whose delivery proof is the family's mock
 ///   concrete under `NonceDrawRefused`, a holder from a mint over the case's own
-///   delivery proof, returns `Err(TransferErrorReturn::ProveTransfer(
+///   delivery proof, returns `Err(TransferErrorReturn::DeliveryProof(
 ///   ProveTransferErrorReturn::Mock(
 ///   MockIDeliveryProofAdapterProveTransferErrorReturn::NonceDrawRefused)))`.
 #[test]
@@ -3346,7 +3270,7 @@ fn a_refused_nonce_draw_is_returned_by_each_prover() {
             );
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::ProveTransfer(
+                Some(TransferErrorReturn::DeliveryProof(
                     ProveTransferErrorReturn::Mock(
                         MockIDeliveryProofAdapterProveTransferErrorReturn::NonceDrawRefused
                     )
@@ -3358,37 +3282,58 @@ fn a_refused_nonce_draw_is_returned_by_each_prover() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            let returned = run_transfer_case(
-                &build_transfer_case_deps(
-                    Consumer {
-                        purpose: TransferPurpose::Transfer,
-                    },
-                    Default::default(),
-                ),
-                build_transfer_case_params(TransferCaseParamsOverrides {
-                    mint: Some(build_mint_case_params(MintCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        kem: Some(*kem_selection),
-                        ..Default::default()
-                    })),
-                    delivery_proof: Some(build_create_delivery_proof_params(
-                        CreateDeliveryProofParamsOverrides {
-                            concrete: Some(DeliveryProofConcrete::Mock(
-                                MockIDeliveryProofAdapterFailureMode::NonceDrawRefused,
-                            )),
-                            ..Default::default()
-                        },
-                    )),
-                    ..Default::default()
-                }),
-                build_transfer_case_payload(b"pkg@1.0.0#1", &root, Default::default()),
-            );
-            assert!(returned.is_ok());
+    for purpose in TRANSFER_PURPOSES {
+        for pairing_concrete in PAIRING_CONCRETES {
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+                .iter()
+                .filter(hash_selection_declares_keccak)
+            {
+                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
+                    for forms_concrete in CHAIN_FORMS_CONCRETES {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                                for proof_concrete in DELIVERY_PROOF_CONCRETES {
+                                    let mut overrides = success_overrides(
+                                        *pairing_concrete,
+                                        *h2s_concrete,
+                                        encoding_selection,
+                                        *forms_concrete,
+                                        kem_selection,
+                                        key_agreement_selection,
+                                        *proof_concrete,
+                                    );
+                                    overrides.delivery_proof = Some(
+                                        build_create_delivery_proof_params(
+                                            CreateDeliveryProofParamsOverrides {
+                                                concrete: Some(DeliveryProofConcrete::Mock(
+                                                    MockIDeliveryProofAdapterFailureMode::NonceDrawRefused,
+                                                )),
+                                                ..Default::default()
+                                            },
+                                        ),
+                                    );
+                                    let returned = run_transfer_case(
+                                        &build_transfer_case_deps(
+                                            Consumer { purpose },
+                                            Default::default(),
+                                        ),
+                                        build_transfer_case_params(overrides),
+                                        build_transfer_case_payload(
+                                            b"pkg@1.0.0#1",
+                                            &root,
+                                            Default::default(),
+                                        ),
+                                    );
+                                    assert!(returned.is_ok());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     // a_refused_nonce_draw_is_returned_by_each_prover

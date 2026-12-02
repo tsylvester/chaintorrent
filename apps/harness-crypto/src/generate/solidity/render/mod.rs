@@ -7,14 +7,15 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use encoding::CanonicalFieldKind;
+use core::convert::Infallible;
+use encoding::{CanonicalFieldKind, EncodingTypeName};
 
 use self::interface::{
     RenderDeps, RenderParams, RenderPayload, RenderReturn, RenderSuccessReturn, SolidityAbiType,
-    SolidityAbiTypeConstructorParams, SolidityAbiTypeTryNewErrorReturn,
-    SolidityAbiTypeTryNewReturn, SolidityConstantName, SolidityConstantNameConstructorParams,
-    SolidityConstantNameTryNewErrorReturn, SolidityConstantNameTryNewReturn, SolidityConstantValue,
-    SolidityLibraryBody, SolidityLibraryEntries, SolidityLibraryEntriesConstructorParams,
+    SolidityAbiTypeConstructorParams, SolidityAbiTypeTryNewReturn, SolidityConstantName,
+    SolidityConstantNameConstructorParams, SolidityConstantNameTryNewErrorReturn,
+    SolidityConstantNameTryNewReturn, SolidityConstantValue, SolidityLibraryBody,
+    SolidityLibraryEntries, SolidityLibraryEntriesConstructorParams,
     SolidityLibraryEntriesTryNewErrorReturn, SolidityLibraryEntriesTryNewReturn,
     SolidityLibraryName, SolidityLibraryNameConstructorParams,
     SolidityLibraryNameTryNewErrorReturn, SolidityLibraryNameTryNewReturn, SolidityMemberName,
@@ -201,37 +202,20 @@ impl SolidityMemberName {
 
 impl SolidityAbiType {
     pub fn try_new(params: SolidityAbiTypeConstructorParams) -> SolidityAbiTypeTryNewReturn {
-        let bytes = params.name.as_bytes();
-        let Some(&first) = bytes.first() else {
-            return Err(SolidityAbiTypeTryNewErrorReturn::Empty);
-        };
-        if !first.is_ascii_alphabetic() {
-            return Err(SolidityAbiTypeTryNewErrorReturn::LeadingCharacter { byte: first });
-        }
-        for (index, &byte) in bytes.iter().enumerate().skip(1) {
-            if !byte.is_ascii_alphanumeric() {
-                return Err(SolidityAbiTypeTryNewErrorReturn::InvalidCharacter { index, byte });
-            }
-        }
-        Ok(SolidityAbiType { text: params.name })
+        Ok::<SolidityAbiType, Infallible>(SolidityAbiType { name: params.name })
     }
 
-    pub fn as_str(&self) -> &str {
-        &self.text
+    pub fn as_str(&self) -> &'static str {
+        EncodingTypeName::name(self.name)
     }
 }
 
 impl SolidityRecordMember {
     pub fn decodes_into_memory(&self) -> bool {
-        match self.kind {
-            CanonicalFieldKind::Text | CanonicalFieldKind::Bytes => true,
-            CanonicalFieldKind::FixedBytes20
-            | CanonicalFieldKind::FixedBytes32
-            | CanonicalFieldKind::Unsigned16
-            | CanonicalFieldKind::Unsigned32
-            | CanonicalFieldKind::Unsigned64
-            | CanonicalFieldKind::Unsigned256 => false,
-        }
+        matches!(
+            self.kind,
+            CanonicalFieldKind::Text | CanonicalFieldKind::Bytes
+        )
     }
 }
 
@@ -325,9 +309,9 @@ pub fn render(_deps: &RenderDeps, params: RenderParams, payload: RenderPayload) 
     text.push_str(&params.license.text);
     text.push_str("\npragma solidity ");
     text.push_str(&params.compiler_version.major.to_string());
-    text.push('.');
+    text.push_str(".");
     text.push_str(&params.compiler_version.minor.to_string());
-    text.push('.');
+    text.push_str(".");
     text.push_str(&params.compiler_version.patch.to_string());
     text.push_str(";\n\nlibrary ");
     text.push_str(&payload.library_name.text);
@@ -387,9 +371,72 @@ pub fn render(_deps: &RenderDeps, params: RenderParams, payload: RenderPayload) 
             }
         }
         SolidityLibraryBody::Records(declarations) => {
+            text.push_str(concat!(
+                "    enum PrecompileEncoding { Eip196Eip197, Eip2537 }\n",
+                "\n",
+                "    enum DecodeTarget { G1, G2, Scalar }\n",
+                "\n",
+                "    error UnknownPrecompileEncoding(string text);\n",
+                "\n",
+                "    error UnknownDecodeTarget(string text);\n",
+                "\n",
+                "    string internal constant EIP196_EIP197_NAME = \"eip196_eip197\";\n",
+                "    string internal constant EIP2537_NAME = \"eip2537\";\n",
+                "    string internal constant G1_NAME = \"G1\";\n",
+                "    string internal constant G2_NAME = \"G2\";\n",
+                "    string internal constant SCALAR_NAME = \"Scalar\";\n",
+                "\n",
+                "    function precompileEncodingName(PrecompileEncoding value) internal pure returns (string memory) {\n",
+                "        if (value == PrecompileEncoding.Eip196Eip197) {\n",
+                "            return EIP196_EIP197_NAME;\n",
+                "        }\n",
+                "        if (value == PrecompileEncoding.Eip2537) {\n",
+                "            return EIP2537_NAME;\n",
+                "        }\n",
+                "        revert();\n",
+                "    }\n",
+                "\n",
+                "    function admitPrecompileEncoding(string memory text) internal pure returns (PrecompileEncoding) {\n",
+                "        bytes32 spelling = keccak256(bytes(text));\n",
+                "        if (spelling == keccak256(bytes(EIP196_EIP197_NAME))) {\n",
+                "            return PrecompileEncoding.Eip196Eip197;\n",
+                "        }\n",
+                "        if (spelling == keccak256(bytes(EIP2537_NAME))) {\n",
+                "            return PrecompileEncoding.Eip2537;\n",
+                "        }\n",
+                "        revert UnknownPrecompileEncoding(text);\n",
+                "    }\n",
+                "\n",
+                "    function decodeTargetName(DecodeTarget value) internal pure returns (string memory) {\n",
+                "        if (value == DecodeTarget.G1) {\n",
+                "            return G1_NAME;\n",
+                "        }\n",
+                "        if (value == DecodeTarget.G2) {\n",
+                "            return G2_NAME;\n",
+                "        }\n",
+                "        if (value == DecodeTarget.Scalar) {\n",
+                "            return SCALAR_NAME;\n",
+                "        }\n",
+                "        revert();\n",
+                "    }\n",
+                "\n",
+                "    function admitDecodeTarget(string memory text) internal pure returns (DecodeTarget) {\n",
+                "        bytes32 spelling = keccak256(bytes(text));\n",
+                "        if (spelling == keccak256(bytes(G1_NAME))) {\n",
+                "            return DecodeTarget.G1;\n",
+                "        }\n",
+                "        if (spelling == keccak256(bytes(G2_NAME))) {\n",
+                "            return DecodeTarget.G2;\n",
+                "        }\n",
+                "        if (spelling == keccak256(bytes(SCALAR_NAME))) {\n",
+                "            return DecodeTarget.Scalar;\n",
+                "        }\n",
+                "        revert UnknownDecodeTarget(text);\n",
+                "    }\n"
+            ));
             for (index, declaration) in declarations.declarations.iter().enumerate() {
                 if index > 0 {
-                    text.push('\n');
+                    text.push_str("\n");
                 }
                 text.push_str("    struct ");
                 text.push_str(&declaration.struct_name.text);
@@ -397,18 +444,18 @@ pub fn render(_deps: &RenderDeps, params: RenderParams, payload: RenderPayload) 
                 for member in &declaration.members.members {
                     text.push_str("        ");
                     text.push_str(member.abi_type.as_str());
-                    text.push(' ');
+                    text.push_str(" ");
                     text.push_str(&member.name.text);
                     text.push_str(";\n");
                 }
                 text.push_str("    }\n");
-                text.push('\n');
+                text.push_str("\n");
                 text.push_str("    string internal constant ");
                 text.push_str(&declaration.path_constant_name.text);
                 text.push_str(" = \"");
                 text.push_str(&declaration.path.text);
                 text.push_str("\";\n");
-                text.push('\n');
+                text.push_str("\n");
                 text.push_str("    function ");
                 text.push_str(&declaration.decode_function_name.text);
                 text.push_str("(bytes memory line) internal pure returns (");
@@ -423,7 +470,7 @@ pub fn render(_deps: &RenderDeps, params: RenderParams, payload: RenderPayload) 
                     if member.decodes_into_memory() {
                         text.push_str(" memory");
                     }
-                    text.push(' ');
+                    text.push_str(" ");
                     text.push_str(&member.name.text);
                 }
                 text.push_str(") = abi.decode(line, (");

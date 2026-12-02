@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use encoding::CanonicalFieldKind;
+use encoding::{CanonicalFieldKind, EncodingTypeName};
 
 use super::interface::SolidityLibraryBody;
 use super::mock::{
@@ -33,7 +33,7 @@ use super::render;
 ///   with `build_solidity_record_members` over `build_solidity_record_member`
 ///   values named `zeta`, `alpha`, and `mid` of the kinds `Text`,
 ///   `FixedBytes32`, and `Unsigned64`, carrying `build_solidity_abi_type`
-///   values over the names `string`, `bytes32`, and `uint64`,
+///   values over `EncodingTypeName::{String, Bytes32, Uint64}` respectively,
 ///   `decode_function_name` with `build_solidity_member_name` over
 ///   `decodeReading`, `path_constant_name` with `build_solidity_constant_name`
 ///   over `READING_PATH`, and `path` with `build_solidity_string_literal` over
@@ -62,7 +62,7 @@ fn render_produces_the_exact_source_of_a_reference_record_library() {
             },
         )),
     });
-    let member = |name: &str, kind: CanonicalFieldKind, abi: &str| {
+    let member = |name: &str, kind: CanonicalFieldKind, abi: EncodingTypeName| {
         build_solidity_record_member(SolidityRecordMemberOverrides {
             name: Some(build_solidity_member_name(
                 SolidityMemberNameConstructorParamsOverrides {
@@ -71,9 +71,7 @@ fn render_produces_the_exact_source_of_a_reference_record_library() {
             )),
             kind: Some(kind),
             abi_type: Some(build_solidity_abi_type(
-                SolidityAbiTypeConstructorParamsOverrides {
-                    name: Some(abi.to_string()),
-                },
+                SolidityAbiTypeConstructorParamsOverrides { name: Some(abi) },
             )),
         })
     };
@@ -86,9 +84,17 @@ fn render_produces_the_exact_source_of_a_reference_record_library() {
         members: Some(build_solidity_record_members(
             SolidityRecordMembersConstructorParamsOverrides {
                 members: Some(vec![
-                    member("zeta", CanonicalFieldKind::Text, "string"),
-                    member("alpha", CanonicalFieldKind::FixedBytes32, "bytes32"),
-                    member("mid", CanonicalFieldKind::Unsigned64, "uint64"),
+                    member("zeta", CanonicalFieldKind::Text, EncodingTypeName::String),
+                    member(
+                        "alpha",
+                        CanonicalFieldKind::FixedBytes32,
+                        EncodingTypeName::Bytes32,
+                    ),
+                    member(
+                        "mid",
+                        CanonicalFieldKind::Unsigned64,
+                        EncodingTypeName::Uint64,
+                    ),
                 ]),
             },
         )),
@@ -130,24 +136,87 @@ fn render_produces_the_exact_source_of_a_reference_record_library() {
     let expected = build_render_success_return(RenderSuccessReturnOverrides {
         source: Some(build_solidity_source_text(SoliditySourceTextOverrides {
             text: Some(
-                "// SPDX-License-Identifier: GPL-3.0+\n\
-                 pragma solidity 7.28.315;\n\
-                 \n\
-                 library ReferenceLib {\n\
-                 \x20   struct Reading {\n\
-                 \x20       string zeta;\n\
-                 \x20       bytes32 alpha;\n\
-                 \x20       uint64 mid;\n\
-                 \x20   }\n\
-                 \n\
-                 \x20   string internal constant READING_PATH = \"reading.vec\";\n\
-                 \n\
-                 \x20   function decodeReading(bytes memory line) internal pure returns (Reading memory) {\n\
-                 \x20       (string memory zeta, bytes32 alpha, uint64 mid) = abi.decode(line, (string, bytes32, uint64));\n\
-                 \x20       return Reading({zeta: zeta, alpha: alpha, mid: mid});\n\
-                 \x20   }\n\
-                 }\n"
-                    .to_string(),
+                concat!(
+                    "// SPDX-License-Identifier: GPL-3.0+\n",
+                    "pragma solidity 7.28.315;\n",
+                    "\n",
+                    "library ReferenceLib {\n",
+                    "    enum PrecompileEncoding { Eip196Eip197, Eip2537 }\n",
+                    "\n",
+                    "    enum DecodeTarget { G1, G2, Scalar }\n",
+                    "\n",
+                    "    error UnknownPrecompileEncoding(string text);\n",
+                    "\n",
+                    "    error UnknownDecodeTarget(string text);\n",
+                    "\n",
+                    "    string internal constant EIP196_EIP197_NAME = \"eip196_eip197\";\n",
+                    "    string internal constant EIP2537_NAME = \"eip2537\";\n",
+                    "    string internal constant G1_NAME = \"G1\";\n",
+                    "    string internal constant G2_NAME = \"G2\";\n",
+                    "    string internal constant SCALAR_NAME = \"Scalar\";\n",
+                    "\n",
+                    "    function precompileEncodingName(PrecompileEncoding value) internal pure returns (string memory) {\n",
+                    "        if (value == PrecompileEncoding.Eip196Eip197) {\n",
+                    "            return EIP196_EIP197_NAME;\n",
+                    "        }\n",
+                    "        if (value == PrecompileEncoding.Eip2537) {\n",
+                    "            return EIP2537_NAME;\n",
+                    "        }\n",
+                    "        revert();\n",
+                    "    }\n",
+                    "\n",
+                    "    function admitPrecompileEncoding(string memory text) internal pure returns (PrecompileEncoding) {\n",
+                    "        bytes32 spelling = keccak256(bytes(text));\n",
+                    "        if (spelling == keccak256(bytes(EIP196_EIP197_NAME))) {\n",
+                    "            return PrecompileEncoding.Eip196Eip197;\n",
+                    "        }\n",
+                    "        if (spelling == keccak256(bytes(EIP2537_NAME))) {\n",
+                    "            return PrecompileEncoding.Eip2537;\n",
+                    "        }\n",
+                    "        revert UnknownPrecompileEncoding(text);\n",
+                    "    }\n",
+                    "\n",
+                    "    function decodeTargetName(DecodeTarget value) internal pure returns (string memory) {\n",
+                    "        if (value == DecodeTarget.G1) {\n",
+                    "            return G1_NAME;\n",
+                    "        }\n",
+                    "        if (value == DecodeTarget.G2) {\n",
+                    "            return G2_NAME;\n",
+                    "        }\n",
+                    "        if (value == DecodeTarget.Scalar) {\n",
+                    "            return SCALAR_NAME;\n",
+                    "        }\n",
+                    "        revert();\n",
+                    "    }\n",
+                    "\n",
+                    "    function admitDecodeTarget(string memory text) internal pure returns (DecodeTarget) {\n",
+                    "        bytes32 spelling = keccak256(bytes(text));\n",
+                    "        if (spelling == keccak256(bytes(G1_NAME))) {\n",
+                    "            return DecodeTarget.G1;\n",
+                    "        }\n",
+                    "        if (spelling == keccak256(bytes(G2_NAME))) {\n",
+                    "            return DecodeTarget.G2;\n",
+                    "        }\n",
+                    "        if (spelling == keccak256(bytes(SCALAR_NAME))) {\n",
+                    "            return DecodeTarget.Scalar;\n",
+                    "        }\n",
+                    "        revert UnknownDecodeTarget(text);\n",
+                    "    }\n",
+                    "    struct Reading {\n",
+                    "        string zeta;\n",
+                    "        bytes32 alpha;\n",
+                    "        uint64 mid;\n",
+                    "    }\n",
+                    "\n",
+                    "    string internal constant READING_PATH = \"reading.vec\";\n",
+                    "\n",
+                    "    function decodeReading(bytes memory line) internal pure returns (Reading memory) {\n",
+                    "        (string memory zeta, bytes32 alpha, uint64 mid) = abi.decode(line, (string, bytes32, uint64));\n",
+                    "        return Reading({zeta: zeta, alpha: alpha, mid: mid});\n",
+                    "    }\n",
+                    "}\n"
+                )
+                .to_string(),
             ),
         })),
     });
@@ -155,27 +224,197 @@ fn render_produces_the_exact_source_of_a_reference_record_library() {
 }
 // render_produces_the_exact_source_of_a_reference_record_library
 
+/// Contract: the own entry
+///   `render_declares_typed_precompile_encoding_and_decode_target_admissions`.
+/// Arrange: `build_render_deps(Default::default())`;
+///   `build_render_params(Default::default())`; `build_render_payload`
+///   overriding `library_name` with `build_solidity_library_name` over
+///   `ReferenceLib` and `body` with `SolidityLibraryBody::Records` over
+///   `build_solidity_record_declarations` whose `declarations` is one
+///   `build_solidity_record_declaration(Default::default())`.
+/// Act:    `render` over them.
+/// Assert: the source `text` places the enums, unknown-text errors, spelling
+///   constants, and admission functions, each an independent literal, before
+///   the first `    struct `.
+/// Boundary: `render` over the records body, running the real
+///   `SolidityAbiType::as_str` for the default members.
+/// Mocked: nothing, because the chain has no outer-edge collaborator.
+#[test]
+fn render_declares_typed_precompile_encoding_and_decode_target_admissions() {
+    // Arrange
+    let deps = build_render_deps(Default::default());
+    let params = build_render_params(Default::default());
+    let payload = build_render_payload(RenderPayloadOverrides {
+        library_name: Some(build_solidity_library_name(
+            SolidityLibraryNameConstructorParamsOverrides {
+                text: Some("ReferenceLib".to_string()),
+            },
+        )),
+        body: Some(SolidityLibraryBody::Records(
+            build_solidity_record_declarations(
+                SolidityRecordDeclarationsConstructorParamsOverrides {
+                    declarations: Some(vec![build_solidity_record_declaration(Default::default())]),
+                },
+            ),
+        )),
+    });
+
+    // Act
+    let result = render(&deps, params, payload);
+
+    // Assert
+    let success = result.expect("the payload renders");
+    let text = success.source.as_str();
+    let Some(struct_offset) = text.find("    struct ") else {
+        panic!("the record block is written")
+    };
+    let mut preceding_offset = 0;
+    for literal in [
+        "    enum PrecompileEncoding { Eip196Eip197, Eip2537 }",
+        "    enum DecodeTarget { G1, G2, Scalar }",
+        "    error UnknownPrecompileEncoding(string text);",
+        "    error UnknownDecodeTarget(string text);",
+        "    string internal constant EIP196_EIP197_NAME = \"eip196_eip197\";",
+        "    string internal constant EIP2537_NAME = \"eip2537\";",
+        "    string internal constant G1_NAME = \"G1\";",
+        "    string internal constant G2_NAME = \"G2\";",
+        "    string internal constant SCALAR_NAME = \"Scalar\";",
+        "    function precompileEncodingName(PrecompileEncoding value) internal pure returns (string memory) {",
+        "    function admitPrecompileEncoding(string memory text) internal pure returns (PrecompileEncoding) {",
+        "    function decodeTargetName(DecodeTarget value) internal pure returns (string memory) {",
+        "    function admitDecodeTarget(string memory text) internal pure returns (DecodeTarget) {",
+    ] {
+        let Some(offset) = text.find(literal) else {
+            panic!("the typed-admission prelude member is written")
+        };
+        assert!(offset > preceding_offset);
+        assert!(offset < struct_offset);
+        preceding_offset = offset;
+    }
+}
+// render_declares_typed_precompile_encoding_and_decode_target_admissions
+
+/// Contract: the own entry
+///   `render_admits_each_declared_spelling_by_its_owned_comparison_and_refuses_unknown_text`.
+/// Arrange: the same `SolidityLibraryBody::Records` payload over
+///   `build_render_deps(Default::default())` and
+///   `build_render_params(Default::default())`.
+/// Act:    `render` over them.
+/// Assert: the source `text`'s `admitPrecompileEncoding` compares
+///   `keccak256(bytes(text))` with `EIP196_EIP197_NAME` then `EIP2537_NAME`
+///   in declaration order and ends in `revert UnknownPrecompileEncoding(text)`,
+///   and its `admitDecodeTarget` compares `keccak256(bytes(text))` with
+///   `G1_NAME`, `G2_NAME`, then `SCALAR_NAME` in declaration order and ends in
+///   `revert UnknownDecodeTarget(text)`, each an independent literal.
+/// Boundary: `render` over the records body, running the real
+///   `SolidityAbiType::as_str` for the default members.
+/// Mocked: nothing, because the chain has no outer-edge collaborator.
+#[test]
+fn render_admits_each_declared_spelling_by_its_owned_comparison_and_refuses_unknown_text() {
+    // Arrange
+    let deps = build_render_deps(Default::default());
+    let params = build_render_params(Default::default());
+    let payload = build_render_payload(RenderPayloadOverrides {
+        library_name: Some(build_solidity_library_name(
+            SolidityLibraryNameConstructorParamsOverrides {
+                text: Some("ReferenceLib".to_string()),
+            },
+        )),
+        body: Some(SolidityLibraryBody::Records(
+            build_solidity_record_declarations(
+                SolidityRecordDeclarationsConstructorParamsOverrides {
+                    declarations: Some(vec![build_solidity_record_declaration(Default::default())]),
+                },
+            ),
+        )),
+    });
+
+    // Act
+    let result = render(&deps, params, payload);
+
+    // Assert
+    let success = result.expect("the payload renders");
+    let text = success.source.as_str();
+    let Some(precompile_start) = text.find(
+        "    function admitPrecompileEncoding(string memory text) internal pure returns (PrecompileEncoding) {",
+    ) else {
+        panic!("the precompile-encoding admission is written")
+    };
+    let Some(decode_target_start) = text.find(
+        "    function decodeTargetName(DecodeTarget value) internal pure returns (string memory) {",
+    ) else {
+        panic!("the decode-target name function is written")
+    };
+    let precompile = &text[precompile_start..decode_target_start];
+    assert!(precompile.contains("        bytes32 spelling = keccak256(bytes(text));\n"));
+    let Some(precompile_first) =
+        precompile.find("        if (spelling == keccak256(bytes(EIP196_EIP197_NAME))) {\n")
+    else {
+        panic!("the first precompile-encoding comparison is written")
+    };
+    let Some(precompile_second) =
+        precompile.find("        if (spelling == keccak256(bytes(EIP2537_NAME))) {\n")
+    else {
+        panic!("the second precompile-encoding comparison is written")
+    };
+    let Some(precompile_refusal) =
+        precompile.find("        revert UnknownPrecompileEncoding(text);\n    }\n")
+    else {
+        panic!("the precompile-encoding refusal ends the admission")
+    };
+    assert!(precompile_first < precompile_second);
+    assert!(precompile_second < precompile_refusal);
+
+    let Some(decode_start) = text.find(
+        "    function admitDecodeTarget(string memory text) internal pure returns (DecodeTarget) {",
+    ) else {
+        panic!("the decode-target admission is written")
+    };
+    let decode = &text[decode_start..];
+    assert!(decode.contains("        bytes32 spelling = keccak256(bytes(text));\n"));
+    let Some(decode_first) = decode.find("        if (spelling == keccak256(bytes(G1_NAME))) {\n")
+    else {
+        panic!("the first decode-target comparison is written")
+    };
+    let Some(decode_second) = decode.find("        if (spelling == keccak256(bytes(G2_NAME))) {\n")
+    else {
+        panic!("the second decode-target comparison is written")
+    };
+    let Some(decode_third) =
+        decode.find("        if (spelling == keccak256(bytes(SCALAR_NAME))) {\n")
+    else {
+        panic!("the third decode-target comparison is written")
+    };
+    let Some(decode_refusal) = decode.find("        revert UnknownDecodeTarget(text);\n    }\n")
+    else {
+        panic!("the decode-target refusal ends the admission")
+    };
+    assert!(decode_first < decode_second);
+    assert!(decode_second < decode_third);
+    assert!(decode_third < decode_refusal);
+}
+// render_admits_each_declared_spelling_by_its_owned_comparison_and_refuses_unknown_text
+
 /// Contract: the own entry the struct declares one member line per member in
 ///   order with the ABI type the member carries.
-/// Arrange: `build_render_deps` and `build_render_params` over defaults;
-///   `build_render_payload` overriding `library_name` with
-///   `build_solidity_library_name` over `ReferenceLib` and `body` with
-///   `SolidityLibraryBody::Records` over `build_solidity_record_declarations`
-///   whose `declarations` is one `build_solidity_record_declaration` overriding
-///   `struct_name` with `build_solidity_type_name` over `Reading` and `members`
-///   with `build_solidity_record_members` over `build_solidity_record_member`
-///   values named `zeta` of `Text`, `alpha` of `FixedBytes32`, `mid` of
-///   `Unsigned64`, `omega` of `Bytes`, `beta` of `Unsigned16`, `gamma` of
-///   `FixedBytes20`, `delta` of `Unsigned32`, and `epsilon` of `Unsigned256`,
-///   carrying `build_solidity_abi_type` values over the names `string`,
-///   `bytes32`, `uint64`, `bytes`, `uint16`, `bytes20`, `uint32`, and
-///   `uint256`.
+/// Arrange: `build_render_deps(Default::default())`;
+///   `build_render_params(Default::default())`; `build_render_payload`
+///   overriding `library_name` with `build_solidity_library_name` over
+///   `ReferenceLib` and `body` with `SolidityLibraryBody::Records` over
+///   `build_solidity_record_declarations` whose `declarations` is one
+///   `build_solidity_record_declaration` overriding `struct_name` with
+///   `build_solidity_type_name` over `Reading` and `members` with
+///   `build_solidity_record_members` over `build_solidity_record_member` values
+///   named `zeta`, `alpha`, and `mid` of the kinds `Text`, `FixedBytes32`, and
+///   `Unsigned64`, carrying `build_solidity_abi_type` values over
+///   `EncodingTypeName::{Bytes32, String, Uint64}` respectively,
+///   kind-mismatched with their spellings.
 /// Act:    `render` over them.
-/// Assert: the source text contains `    struct Reading {` and a newline
-///   followed by the member lines `        string zeta;`,
-///   `        bytes32 alpha;`, `        uint64 mid;`, `        bytes omega;`,
-///   `        uint16 beta;`, `        bytes20 gamma;`, `        uint32 delta;`,
-///   and `        uint256 epsilon;` in that order, each followed by a newline.
+/// Assert: the source `text` contains `    struct Reading {` and a newline
+///   followed by the member lines `        bytes32 zeta;`,
+///   `        string alpha;`, and `        uint64 mid;` in payload order, each
+///   followed by a newline and each independently stated, so a type derived
+///   from the kind fails.
 /// Boundary: `render` over the records body, running the real
 ///   `SolidityAbiType::as_str`.
 /// Mocked: nothing, because the chain has no outer-edge collaborator.
@@ -184,7 +423,7 @@ fn render_declares_the_struct_with_one_member_line_per_member_in_order() {
     // Arrange
     let deps = build_render_deps(Default::default());
     let params = build_render_params(Default::default());
-    let member = |name: &str, kind: CanonicalFieldKind, abi: &str| {
+    let member = |name: &str, kind: CanonicalFieldKind, abi: EncodingTypeName| {
         build_solidity_record_member(SolidityRecordMemberOverrides {
             name: Some(build_solidity_member_name(
                 SolidityMemberNameConstructorParamsOverrides {
@@ -193,9 +432,7 @@ fn render_declares_the_struct_with_one_member_line_per_member_in_order() {
             )),
             kind: Some(kind),
             abi_type: Some(build_solidity_abi_type(
-                SolidityAbiTypeConstructorParamsOverrides {
-                    name: Some(abi.to_string()),
-                },
+                SolidityAbiTypeConstructorParamsOverrides { name: Some(abi) },
             )),
         })
     };
@@ -208,14 +445,17 @@ fn render_declares_the_struct_with_one_member_line_per_member_in_order() {
         members: Some(build_solidity_record_members(
             SolidityRecordMembersConstructorParamsOverrides {
                 members: Some(vec![
-                    member("zeta", CanonicalFieldKind::Text, "string"),
-                    member("alpha", CanonicalFieldKind::FixedBytes32, "bytes32"),
-                    member("mid", CanonicalFieldKind::Unsigned64, "uint64"),
-                    member("omega", CanonicalFieldKind::Bytes, "bytes"),
-                    member("beta", CanonicalFieldKind::Unsigned16, "uint16"),
-                    member("gamma", CanonicalFieldKind::FixedBytes20, "bytes20"),
-                    member("delta", CanonicalFieldKind::Unsigned32, "uint32"),
-                    member("epsilon", CanonicalFieldKind::Unsigned256, "uint256"),
+                    member("zeta", CanonicalFieldKind::Text, EncodingTypeName::Bytes32),
+                    member(
+                        "alpha",
+                        CanonicalFieldKind::FixedBytes32,
+                        EncodingTypeName::String,
+                    ),
+                    member(
+                        "mid",
+                        CanonicalFieldKind::Unsigned64,
+                        EncodingTypeName::Uint64,
+                    ),
                 ]),
             },
         )),
@@ -242,15 +482,7 @@ fn render_declares_the_struct_with_one_member_line_per_member_in_order() {
     // Assert
     let success = result.expect("the payload renders");
     assert!(success.source.as_str().contains(
-        "    struct Reading {\n\
-         \x20       string zeta;\n\
-         \x20       bytes32 alpha;\n\
-         \x20       uint64 mid;\n\
-         \x20       bytes omega;\n\
-         \x20       uint16 beta;\n\
-         \x20       bytes20 gamma;\n\
-         \x20       uint32 delta;\n\
-         \x20       uint256 epsilon;\n"
+        "    struct Reading {\n        bytes32 zeta;\n        string alpha;\n        uint64 mid;\n"
     ));
 }
 // render_declares_the_struct_with_one_member_line_per_member_in_order
@@ -378,21 +610,20 @@ fn render_declares_the_decode_function_over_a_bytes_memory_line() {
 // render_declares_the_decode_function_over_a_bytes_memory_line
 
 /// Contract: the own entry only bytes and string locals are marked memory.
-/// Arrange: `build_render_deps` and `build_render_params` over defaults;
-///   `build_render_payload` overriding `library_name` with
-///   `build_solidity_library_name` over `ReferenceLib` and `body` with
-///   `SolidityLibraryBody::Records` over `build_solidity_record_declarations`
-///   whose `declarations` is one `build_solidity_record_declaration` overriding
-///   `members` with `build_solidity_record_members` over
-///   `build_solidity_record_member` values named `zeta` of `Text`, `alpha` of
-///   `FixedBytes32`, `mid` of `Unsigned64`, `omega` of `Bytes`, `beta` of
-///   `Unsigned16`, `gamma` of `FixedBytes20`, `delta` of `Unsigned32`, and
-///   `epsilon` of `Unsigned256`, carrying `build_solidity_abi_type` values over
-///   the names `string`, `bytes32`, `uint64`, `bytes`, `uint16`, `bytes20`,
-///   `uint32`, and `uint256`.
+/// Arrange: `build_render_deps(Default::default())`;
+///   `build_render_params(Default::default())`; `build_render_payload`
+///   overriding `library_name` with `build_solidity_library_name` over
+///   `ReferenceLib` and `body` with `SolidityLibraryBody::Records` over
+///   `build_solidity_record_declarations` whose `declarations` is one
+///   `build_solidity_record_declaration` overriding `members` with
+///   `build_solidity_record_members` over `build_solidity_record_member` values
+///   named `zeta`, `alpha`, and `mid` of the kinds `Text`, `Bytes`, and
+///   `FixedBytes32`, carrying `build_solidity_abi_type` values over
+///   `EncodingTypeName::{String, Bytes, Bytes32}` respectively.
 /// Act:    `render` over them.
-/// Assert: the source text contains
-///   `(string memory zeta, bytes32 alpha, uint64 mid, bytes memory omega, uint16 beta, bytes20 gamma, uint32 delta, uint256 epsilon)`.
+/// Assert: the source `text` contains
+///   `(string memory zeta, bytes memory alpha, bytes32 mid)`, independently
+///   stated.
 /// Boundary: `render` over the records body, running the real
 ///   `SolidityAbiType::as_str` and `SolidityRecordMember::decodes_into_memory`.
 /// Mocked: nothing, because the chain has no outer-edge collaborator.
@@ -401,7 +632,7 @@ fn render_marks_only_bytes_and_string_locals_as_memory() {
     // Arrange
     let deps = build_render_deps(Default::default());
     let params = build_render_params(Default::default());
-    let member = |name: &str, kind: CanonicalFieldKind, abi: &str| {
+    let member = |name: &str, kind: CanonicalFieldKind, abi: EncodingTypeName| {
         build_solidity_record_member(SolidityRecordMemberOverrides {
             name: Some(build_solidity_member_name(
                 SolidityMemberNameConstructorParamsOverrides {
@@ -410,9 +641,7 @@ fn render_marks_only_bytes_and_string_locals_as_memory() {
             )),
             kind: Some(kind),
             abi_type: Some(build_solidity_abi_type(
-                SolidityAbiTypeConstructorParamsOverrides {
-                    name: Some(abi.to_string()),
-                },
+                SolidityAbiTypeConstructorParamsOverrides { name: Some(abi) },
             )),
         })
     };
@@ -420,14 +649,13 @@ fn render_marks_only_bytes_and_string_locals_as_memory() {
         members: Some(build_solidity_record_members(
             SolidityRecordMembersConstructorParamsOverrides {
                 members: Some(vec![
-                    member("zeta", CanonicalFieldKind::Text, "string"),
-                    member("alpha", CanonicalFieldKind::FixedBytes32, "bytes32"),
-                    member("mid", CanonicalFieldKind::Unsigned64, "uint64"),
-                    member("omega", CanonicalFieldKind::Bytes, "bytes"),
-                    member("beta", CanonicalFieldKind::Unsigned16, "uint16"),
-                    member("gamma", CanonicalFieldKind::FixedBytes20, "bytes20"),
-                    member("delta", CanonicalFieldKind::Unsigned32, "uint32"),
-                    member("epsilon", CanonicalFieldKind::Unsigned256, "uint256"),
+                    member("zeta", CanonicalFieldKind::Text, EncodingTypeName::String),
+                    member("alpha", CanonicalFieldKind::Bytes, EncodingTypeName::Bytes),
+                    member(
+                        "mid",
+                        CanonicalFieldKind::FixedBytes32,
+                        EncodingTypeName::Bytes32,
+                    ),
                 ]),
             },
         )),
@@ -453,30 +681,31 @@ fn render_marks_only_bytes_and_string_locals_as_memory() {
 
     // Assert
     let success = result.expect("the payload renders");
-    assert!(success.source.as_str().contains(
-        "(string memory zeta, bytes32 alpha, uint64 mid, bytes memory omega, uint16 beta, bytes20 gamma, uint32 delta, uint256 epsilon)"
-    ));
+    assert!(
+        success
+            .source
+            .as_str()
+            .contains("(string memory zeta, bytes memory alpha, bytes32 mid)")
+    );
 }
 // render_marks_only_bytes_and_string_locals_as_memory
 
 /// Contract: the own entry the decode call lists the members' ABI types in
 ///   member order.
-/// Arrange: `build_render_deps` and `build_render_params` over defaults;
-///   `build_render_payload` overriding `library_name` with
-///   `build_solidity_library_name` over `ReferenceLib` and `body` with
-///   `SolidityLibraryBody::Records` over `build_solidity_record_declarations`
-///   whose `declarations` is one `build_solidity_record_declaration` overriding
-///   `members` with `build_solidity_record_members` over
-///   `build_solidity_record_member` values named `zeta` of `Text`, `alpha` of
-///   `FixedBytes32`, `mid` of `Unsigned64`, `omega` of `Bytes`, `beta` of
-///   `Unsigned16`, `gamma` of `FixedBytes20`, `delta` of `Unsigned32`, and
-///   `epsilon` of `Unsigned256`, carrying `build_solidity_abi_type` values over
-///   the names `string`, `bytes32`, `uint64`, `bytes`, `uint16`, `bytes20`,
-///   `uint32`, and `uint256`.
+/// Arrange: `build_render_deps(Default::default())`;
+///   `build_render_params(Default::default())`; `build_render_payload`
+///   overriding `library_name` with `build_solidity_library_name` over
+///   `ReferenceLib` and `body` with `SolidityLibraryBody::Records` over
+///   `build_solidity_record_declarations` whose `declarations` is one
+///   `build_solidity_record_declaration` overriding `members` with
+///   `build_solidity_record_members` over `build_solidity_record_member` values
+///   named `zeta`, `alpha`, and `mid` of the kinds `Text`, `FixedBytes32`, and
+///   `Unsigned64`, carrying `build_solidity_abi_type` values over
+///   `EncodingTypeName::{Bytes32, String, Uint64}` respectively.
 /// Act:    `render` over them.
-/// Assert: the source text contains
-///   `) = abi.decode(line, (string, bytes32, uint64, bytes, uint16, bytes20, uint32, uint256));`
-///   and a newline.
+/// Assert: the source `text` contains
+///   `) = abi.decode(line, (bytes32, string, uint64));` and a newline,
+///   independently stated.
 /// Boundary: `render` over the records body, running the real
 ///   `SolidityAbiType::as_str`.
 /// Mocked: nothing, because the chain has no outer-edge collaborator.
@@ -485,7 +714,7 @@ fn render_decodes_the_line_over_the_members_abi_types_in_member_order() {
     // Arrange
     let deps = build_render_deps(Default::default());
     let params = build_render_params(Default::default());
-    let member = |name: &str, kind: CanonicalFieldKind, abi: &str| {
+    let member = |name: &str, kind: CanonicalFieldKind, abi: EncodingTypeName| {
         build_solidity_record_member(SolidityRecordMemberOverrides {
             name: Some(build_solidity_member_name(
                 SolidityMemberNameConstructorParamsOverrides {
@@ -494,9 +723,7 @@ fn render_decodes_the_line_over_the_members_abi_types_in_member_order() {
             )),
             kind: Some(kind),
             abi_type: Some(build_solidity_abi_type(
-                SolidityAbiTypeConstructorParamsOverrides {
-                    name: Some(abi.to_string()),
-                },
+                SolidityAbiTypeConstructorParamsOverrides { name: Some(abi) },
             )),
         })
     };
@@ -504,14 +731,17 @@ fn render_decodes_the_line_over_the_members_abi_types_in_member_order() {
         members: Some(build_solidity_record_members(
             SolidityRecordMembersConstructorParamsOverrides {
                 members: Some(vec![
-                    member("zeta", CanonicalFieldKind::Text, "string"),
-                    member("alpha", CanonicalFieldKind::FixedBytes32, "bytes32"),
-                    member("mid", CanonicalFieldKind::Unsigned64, "uint64"),
-                    member("omega", CanonicalFieldKind::Bytes, "bytes"),
-                    member("beta", CanonicalFieldKind::Unsigned16, "uint16"),
-                    member("gamma", CanonicalFieldKind::FixedBytes20, "bytes20"),
-                    member("delta", CanonicalFieldKind::Unsigned32, "uint32"),
-                    member("epsilon", CanonicalFieldKind::Unsigned256, "uint256"),
+                    member("zeta", CanonicalFieldKind::Text, EncodingTypeName::Bytes32),
+                    member(
+                        "alpha",
+                        CanonicalFieldKind::FixedBytes32,
+                        EncodingTypeName::String,
+                    ),
+                    member(
+                        "mid",
+                        CanonicalFieldKind::Unsigned64,
+                        EncodingTypeName::Uint64,
+                    ),
                 ]),
             },
         )),
@@ -537,9 +767,12 @@ fn render_decodes_the_line_over_the_members_abi_types_in_member_order() {
 
     // Assert
     let success = result.expect("the payload renders");
-    assert!(success.source.as_str().contains(
-        ") = abi.decode(line, (string, bytes32, uint64, bytes, uint16, bytes20, uint32, uint256));\n"
-    ));
+    assert!(
+        success
+            .source
+            .as_str()
+            .contains(") = abi.decode(line, (bytes32, string, uint64));\n")
+    );
 }
 // render_decodes_the_line_over_the_members_abi_types_in_member_order
 
@@ -623,15 +856,17 @@ fn render_returns_the_struct_built_with_named_arguments() {
 // render_returns_the_struct_built_with_named_arguments
 
 /// Contract: the own entry the first record block has no leading separator.
-/// Arrange: `build_render_deps` and `build_render_params` over defaults;
-///   `build_render_payload` overriding `library_name` with
-///   `build_solidity_library_name` over `ReferenceLib` and `body` with
-///   `SolidityLibraryBody::Records` over `build_solidity_record_declarations`
-///   whose `declarations` is one `build_solidity_record_declaration` over
-///   defaults.
+/// Arrange: `build_render_deps(Default::default())`;
+///   `build_render_params(Default::default())`; `build_render_payload`
+///   overriding `library_name` with `build_solidity_library_name` over
+///   `ReferenceLib` and `body` with `SolidityLibraryBody::Records` over
+///   `build_solidity_record_declarations` whose `declarations` is one
+///   `build_solidity_record_declaration(Default::default())`.
 /// Act:    `render` over them.
-/// Assert: the source text contains `library ReferenceLib {` and a newline
-///   immediately followed by `    struct `.
+/// Assert: the source `text` contains `library ReferenceLib {` and a newline
+///   followed by `    enum PrecompileEncoding { Eip196Eip197, Eip2537 }`, and
+///   the first `    struct ` follows the typed-admission prelude rather than
+///   the library line.
 /// Boundary: `render` over the records body, running the real
 ///   `SolidityAbiType::as_str` for the default members.
 /// Mocked: nothing, because the chain has no outer-edge collaborator.
@@ -660,12 +895,24 @@ fn render_writes_the_first_record_block_without_a_leading_separator() {
 
     // Assert
     let success = result.expect("the payload renders");
+    let text = success.source.as_str();
     assert!(
-        success
-            .source
-            .as_str()
-            .contains("library ReferenceLib {\n    struct ")
+        text.contains(
+            "library ReferenceLib {\n    enum PrecompileEncoding { Eip196Eip197, Eip2537 }"
+        )
     );
+    let Some(library_offset) = text.find("library ReferenceLib {\n") else {
+        panic!("the library declaration is written")
+    };
+    let Some(prelude_end_offset) = text.find("        revert UnknownDecodeTarget(text);\n    }\n")
+    else {
+        panic!("the typed-admission prelude is written")
+    };
+    let Some(struct_offset) = text.find("    struct ") else {
+        panic!("the first record block is written")
+    };
+    assert!(library_offset < prelude_end_offset);
+    assert!(prelude_end_offset < struct_offset);
 }
 // render_writes_the_first_record_block_without_a_leading_separator
 

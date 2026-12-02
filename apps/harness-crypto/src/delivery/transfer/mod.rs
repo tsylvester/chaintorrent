@@ -58,7 +58,7 @@ where
                 draws.extend_from_slice(success.bytes.expose());
                 success.bytes
             })
-            .map_err(TransferErrorReturn::FillBytes)
+            .map_err(TransferErrorReturn::RandomSource)
     };
     let copy_secret = |secret: &Secret<P::Scalar>| {
         let Ok(copied) = Secret::try_new(SecretConstructorParams {
@@ -88,7 +88,7 @@ where
                 y_uniform: draw(&mut draws)?,
             },
         )
-        .map_err(TransferErrorReturn::GenerateKeys)?;
+        .map_err(TransferErrorReturn::KeyAgreementKeys)?;
     let Ok(key_public_keys) = deps.key_agreement.key_pair_public_keys(
         KeyPairPublicKeysParams,
         KeyPairPublicKeysPayload {
@@ -104,7 +104,7 @@ where
                 possession: &generated.possession,
             },
         )
-        .map_err(TransferErrorReturn::PublicKeysFromComponents)?;
+        .map_err(TransferErrorReturn::KeyAgreementPublicKeys)?;
     let rerandomized = deps
         .kem
         .rerandomize(
@@ -116,7 +116,7 @@ where
                 uniform: draw(&mut draws)?,
             },
         )
-        .map_err(TransferErrorReturn::Rerandomize)?;
+        .map_err(TransferErrorReturn::KemRerandomization)?;
     let Ok(credential) = deps.kem.credential_components(
         CredentialComponentsParams,
         CredentialComponentsPayload {
@@ -132,7 +132,7 @@ where
                 credential: credential.components,
             },
         )
-        .map_err(TransferErrorReturn::WrapTo)?;
+        .map_err(TransferErrorReturn::KeyAgreementEnvelope)?;
     let Ok(identity_element_components) = deps.kem.identity_element_components(
         IdentityElementComponentsParams,
         IdentityElementComponentsPayload {
@@ -197,7 +197,7 @@ where
                 statement: &statement,
             },
         )
-        .map_err(TransferErrorReturn::ProveTransfer)?;
+        .map_err(TransferErrorReturn::DeliveryProof)?;
     Ok(TransferSuccessReturn {
         delivery: TransferDelivery {
             statement,

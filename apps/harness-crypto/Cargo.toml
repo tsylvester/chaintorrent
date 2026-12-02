@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 alloy = { version = "2.5.0", default-features = false, features = ["std", "sol-types", "json", "json-rpc", "provider-http", "reqwest-native-tls", "rpc-types-eth"] }
 chain = { path = "../../adapters/chain" }
+chain-forms = { path = "../../adapters/chain-forms" }
 clap = { version = "4.6.7", features = ["derive"] }
 domain = { path = "../../crates/domain" }
 encoding = { path = "../../adapters/encoding" }
@@ -27,6 +28,7 @@ workflows = { path = "../../crates/workflows" }
 
 [dev-dependencies]
 chain = { path = "../../adapters/chain", features = ["mocks"] }
+chain-forms = { path = "../../adapters/chain-forms", features = ["mocks"] }
 domain = { path = "../../crates/domain", features = ["mocks"] }
 encoding = { path = "../../adapters/encoding", features = ["mocks"] }
 envelope = { path = "../../adapters/envelope", features = ["mocks"] }
@@ -41,7 +43,7 @@ serde_json = { version = "1.0.151", features = ["raw_value"] }
 workflows = { path = "../../crates/workflows", features = ["mocks"] }
 
 [features]
-mocks = ["chain/mocks", "domain/mocks", "encoding/mocks", "envelope/mocks", "hash-to-scalar/mocks", "hashing/mocks", "kdf/mocks", "kem/mocks", "pairing/mocks", "proof/mocks", "random/mocks", "workflows/mocks"]
+mocks = ["chain/mocks", "chain-forms/mocks", "domain/mocks", "encoding/mocks", "envelope/mocks", "hash-to-scalar/mocks", "hashing/mocks", "kdf/mocks", "kem/mocks", "pairing/mocks", "proof/mocks", "random/mocks", "workflows/mocks"]
 
 [lints]
 workspace = true

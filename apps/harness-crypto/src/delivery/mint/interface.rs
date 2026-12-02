@@ -1,11 +1,11 @@
-use chain::IChainForms;
+use chain_forms::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use domain::Secret;
 #[cfg(any(test, feature = "mocks"))]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams};
 #[cfg(any(test, feature = "mocks"))]
-use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams};
+use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams, KeyAgreementDeclaration};
 use envelope::{
     EnvelopeCoins, GenerateKeysErrorReturn, IKeyAgreementAdapter,
     PublicKeysFromComponentsErrorReturn, WrapToErrorReturn,
@@ -15,7 +15,7 @@ use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 #[cfg(any(test, feature = "mocks"))]
 use hashing::Root;
 #[cfg(any(test, feature = "mocks"))]
-use kem::{CreateKemErrorReturn, CreateKemParams};
+use kem::{CreateKemErrorReturn, CreateKemParams, KemDeclaration};
 use kem::{
     DeriveIdentityErrorReturn, ICredentialKemAdapter, IssueErrorReturn, KemIdentity,
     MasterScalarComponents, SetupErrorReturn, SetupScope,
@@ -24,13 +24,14 @@ use pairing::IPairingAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
+    PairingDeclaration,
 };
 use proof::{
     AlgebraicMintStatement, DeliveryContext, IDeliveryProofAdapter, MintPurpose,
     ProveMintErrorReturn,
 };
 #[cfg(any(test, feature = "mocks"))]
-use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
+use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, DeliveryProofDeclaration};
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use random::{FillBytesErrorReturn, IRandomSourceAdapter};
@@ -99,14 +100,14 @@ pub struct MintSuccessReturn<
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum MintErrorReturn {
-    FillBytes(FillBytesErrorReturn),
-    Setup(SetupErrorReturn),
-    DeriveIdentity(DeriveIdentityErrorReturn),
-    Issue(IssueErrorReturn),
-    GenerateKeys(GenerateKeysErrorReturn),
-    PublicKeysFromComponents(PublicKeysFromComponentsErrorReturn),
-    WrapTo(WrapToErrorReturn),
-    ProveMint(ProveMintErrorReturn),
+    RandomSource(FillBytesErrorReturn),
+    KemSetup(SetupErrorReturn),
+    KemDerivation(DeriveIdentityErrorReturn),
+    KemIssuance(IssueErrorReturn),
+    KeyAgreementKeys(GenerateKeysErrorReturn),
+    KeyAgreementPublicKeys(PublicKeysFromComponentsErrorReturn),
+    KeyAgreementEnvelope(WrapToErrorReturn),
+    DeliveryProof(ProveMintErrorReturn),
 }
 
 pub type MintReturn<P, K, A, D> = Result<MintSuccessReturn<P, K, A, D>, MintErrorReturn>;
@@ -118,24 +119,37 @@ pub type MintFn<'a, P, K, A, D> = fn(
 ) -> MintReturn<P, K, A, D>;
 
 #[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeMintCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeMintCasePayload<'a, P, K, A, D, R> {
+    pub pairing: &'a P,
+    pub kem: &'a K,
+    pub key_agreement: &'a A,
+    pub delivery_proof: &'a D,
+    pub random: &'a R,
+    pub identity: AdmittedKemIdentity<'a>,
+    pub pairing_declaration: PairingDeclaration,
+    pub kem_declaration: KemDeclaration,
+    pub envelope_declaration: KeyAgreementDeclaration,
+    pub proof_declaration: DeliveryProofDeclaration,
+}
+
+#[cfg(any(test, feature = "mocks"))]
 pub trait IMintCaseConsumer {
     type Output;
 
-    fn consume_mint_case<P, F, K, A, D>(
+    fn consume_mint_case<P, K, A, D, R>(
         &self,
-        pairing: &P,
-        kem: &K,
-        key_agreement: &A,
-        delivery_proof: &D,
-        random: &dyn IRandomSourceAdapter,
-        identity: AdmittedKemIdentity<'_>,
+        params: ConsumeMintCaseParams,
+        payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
-        F: IChainForms,
         K: ICredentialKemAdapter<Pairing = P>,
         A: IKeyAgreementAdapter<Pairing = P>,
-        D: IDeliveryProofAdapter<Pairing = P, Forms = F>;
+        D: IDeliveryProofAdapter<Pairing = P>,
+        R: IRandomSourceAdapter;
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -148,7 +162,7 @@ pub struct MintCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: MintChainFormsCaseParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
     pub delivery_proof: CreateDeliveryProofParams,
@@ -156,9 +170,16 @@ pub struct MintCaseParams {
 }
 
 #[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MintChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
+}
+
+#[cfg(any(test, feature = "mocks"))]
 pub struct MintCasePayload<'a> {
     pub canonical: &'a [u8],
-    pub identity_hash: &'a Root,
+    pub root: &'a Root,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -169,14 +190,14 @@ pub struct MintCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum MintCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
-    CreateKem(CreateKemErrorReturn),
-    CreateKeyAgreement(CreateKeyAgreementErrorReturn),
-    CreateDeliveryProof(CreateDeliveryProofErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    Kem(CreateKemErrorReturn),
+    KeyAgreement(CreateKeyAgreementErrorReturn),
+    DeliveryProof(CreateDeliveryProofErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]

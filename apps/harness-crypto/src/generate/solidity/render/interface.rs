@@ -1,5 +1,5 @@
 use core::convert::Infallible;
-use encoding::CanonicalFieldKind;
+use encoding::{CanonicalFieldKind, EncodingTypeName};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SolidityLibraryName {
@@ -168,11 +168,11 @@ pub type SolidityMemberNameTryNewReturn =
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SolidityAbiType {
-    pub(super) text: String,
+    pub(super) name: EncodingTypeName,
 }
 
 pub struct SolidityAbiTypeConstructorParams {
-    pub name: String,
+    pub name: EncodingTypeName,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -182,7 +182,7 @@ pub enum SolidityAbiTypeTryNewErrorReturn {
     InvalidCharacter { index: usize, byte: u8 },
 }
 
-pub type SolidityAbiTypeTryNewReturn = Result<SolidityAbiType, SolidityAbiTypeTryNewErrorReturn>;
+pub type SolidityAbiTypeTryNewReturn = Result<SolidityAbiType, Infallible>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SolidityRecordMember {

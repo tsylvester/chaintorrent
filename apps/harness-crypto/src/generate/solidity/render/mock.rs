@@ -1,3 +1,4 @@
+#![cfg(any(test, feature = "mocks"))]
 #![allow(
     dead_code,
     clippy::unwrap_used,
@@ -6,7 +7,7 @@
     clippy::too_many_arguments
 )]
 
-use encoding::CanonicalFieldKind;
+use encoding::{CanonicalFieldKind, EncodingTypeName};
 
 use super::interface::{
     RenderDeps, RenderParams, RenderPayload, RenderReturn, RenderSuccessReturn, SolidityAbiType,
@@ -194,14 +195,14 @@ pub fn build_solidity_member_name(
 
 #[derive(Default)]
 pub struct SolidityAbiTypeConstructorParamsOverrides {
-    pub name: Option<String>,
+    pub name: Option<EncodingTypeName>,
 }
 
 pub fn build_solidity_abi_type_constructor_params(
     overrides: SolidityAbiTypeConstructorParamsOverrides,
 ) -> SolidityAbiTypeConstructorParams {
     SolidityAbiTypeConstructorParams {
-        name: overrides.name.unwrap_or_else(|| "bytes32".to_string()),
+        name: overrides.name.unwrap_or(EncodingTypeName::Bytes32),
     }
 }
 

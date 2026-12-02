@@ -1,6 +1,5 @@
 #![allow(clippy::expect_used)]
 
-use chain::IChainForms;
 use domain::build_secret;
 use envelope::{
     GenerateKeysPayloadOverrides, IKeyAgreementAdapter, build_envelope_components_params,
@@ -26,7 +25,7 @@ use pairing::{
 use proof::{IDeliveryProofAdapter, MintPurpose, build_delivery_context};
 use random::IRandomSourceAdapter;
 
-use super::interface::{AdmittedKemIdentity, IMintCaseConsumer};
+use super::interface::{ConsumeMintCaseParams, ConsumeMintCasePayload, IMintCaseConsumer};
 use super::mint;
 use super::mock::{
     MintCaseParamsOverrides, MintPayloadOverrides, build_mint_case_deps, build_mint_case_params,
@@ -59,25 +58,29 @@ fn mint_returns_a_statement_over_the_payloads_context_and_the_recipients_keys() 
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(
@@ -276,25 +279,29 @@ fn mint_draws_six_uniforms_in_order() {
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(
@@ -490,7 +497,7 @@ fn mint_draws_six_uniforms_in_order() {
 /// Contract: Setup and Derivation → `setup` receives the identity's setup
 ///   scope and `derive_identity` its identity.
 /// Arrange: an asset root from `build_root(Default::default())` handed to
-///   `build_mint_case_payload` as `identity_hash`; the KEM selection under
+///   `build_mint_case_payload` as `root`; the KEM selection under
 ///   `IdentityScope::Asset` through `CreateKemParamsOverrides`, so the runner
 ///   produces the identity `SetupScope::Asset` and `KemIdentity::Asset` form,
 ///   each over that hash.
@@ -509,25 +516,29 @@ fn mint_hands_the_admitted_identity_to_setup_and_derivation() {
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(
@@ -660,25 +671,29 @@ fn mint_returns_the_witnesses_the_objects_were_formed_with() {
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(

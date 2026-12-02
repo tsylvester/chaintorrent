@@ -1,20 +1,22 @@
+use chain_forms::ChainFormsDeclaration;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams, IChainForms};
+use chain_forms::{
+    ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn, IChainForms,
+};
 use core::convert::Infallible;
 use encoding::{CanonicalFieldKind, CanonicalFieldReaderErrorReturn, IEncoderAdapter};
 #[cfg(any(test, feature = "mocks"))]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
 use envelope::KeyAgreementDeclaration;
 use kem::KemDeclaration;
-use pairing::IPairingReference;
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic};
-use proof::DeliveryProofDeclaration;
+use pairing::{IPairingReference, PairingDeclaration};
+use proof::{DeliveryProofDeclaration, DeliveryStatementVersionIdentifier};
 
 use super::super::render::provides::{
-    SolidityAbiTypeTryNewErrorReturn, SolidityConstantNameTryNewErrorReturn, SolidityLibraryEntry,
-    SolidityMemberName, SolidityMemberNameTryNewErrorReturn,
-    SolidityStringLiteralTryNewErrorReturn,
+    SolidityConstantNameTryNewErrorReturn, SolidityLibraryEntry, SolidityMemberName,
+    SolidityMemberNameTryNewErrorReturn, SolidityStringLiteralTryNewErrorReturn,
 };
 
 pub struct ConstantsDeps<'a, P: IPairingReference, E: IEncoderAdapter> {
@@ -24,13 +26,15 @@ pub struct ConstantsDeps<'a, P: IPairingReference, E: IEncoderAdapter> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ConstantsParams {
-    pub statement_version: u16,
+    pub statement_version: DeliveryStatementVersionIdentifier,
 }
 
 pub struct ConstantsPayload<'a> {
     pub kem: &'a KemDeclaration,
     pub key_agreement: &'a KeyAgreementDeclaration,
     pub delivery_proof: &'a DeliveryProofDeclaration,
+    pub pairing_declaration: &'a PairingDeclaration,
+    pub chain_forms_declaration: &'a ChainFormsDeclaration,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,10 +95,8 @@ pub struct ConstantsSuccessReturn {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConstantsErrorReturn {
-    UnsupportedStatementVersion { version: u16 },
     ScalarFieldOrderLength { actual: usize },
     ConstantName(SolidityConstantNameTryNewErrorReturn),
-    AbiType(SolidityAbiTypeTryNewErrorReturn),
     StringLiteral(SolidityStringLiteralTryNewErrorReturn),
 }
 
@@ -113,11 +115,26 @@ pub trait IConstantsCaseConsumer {
         F: IChainForms,
     >(
         &self,
-        pairing: &P,
-        encoder: &E,
-        forms: &F,
-        payload: &ConstantsCasePayload,
+        params: ConsumeConstantsCaseParams,
+        payload: ConsumeConstantsCasePayload<'_, P, E, F>,
     ) -> Self::Output;
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeConstantsCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeConstantsCasePayload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+> {
+    pub pairing: &'a P,
+    pub encoder: &'a E,
+    pub forms: &'a F,
+    pub pairing_declaration: &'a PairingDeclaration,
+    pub chain_forms_declaration: &'a ChainFormsDeclaration,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -129,7 +146,13 @@ pub struct ConstantsCaseDeps<C: IConstantsCaseConsumer> {
 pub struct ConstantsCaseParams {
     pub pairing: CreatePairingParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: ConstantsChainFormsCaseParams,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConstantsChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -143,17 +166,18 @@ pub struct ConstantsCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum ConstantsCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
 pub type ConstantsCaseReturn<O> = Result<ConstantsCaseSuccessReturn<O>, ConstantsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunConstantsCaseFn<C> = fn(
-    &ConstantsCaseDeps<C>,
-    ConstantsCaseParams,
-    ConstantsCasePayload,
-) -> ConstantsCaseReturn<<C as IConstantsCaseConsumer>::Output>;
+pub type RunConstantsCaseFn<C: IConstantsCaseConsumer> =
+    fn(
+        &ConstantsCaseDeps<C>,
+        ConstantsCaseParams,
+        ConstantsCasePayload,
+    ) -> ConstantsCaseReturn<<C as IConstantsCaseConsumer>::Output>;

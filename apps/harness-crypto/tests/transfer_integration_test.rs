@@ -1,32 +1,39 @@
 #![cfg(feature = "mocks")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
-};
+use chain::{CHAIN_FORMS_CONCRETES, IChainForms};
 use domain::build_secret;
-use encoding::{CreateEncodingParams, DECLARED_ENCODING_SELECTIONS, EncodingIdentifier};
+use encoding::{
+    CreateEncodingParamsOverrides, ENCODING_CONCRETES, EncodingConcrete, EncodingIdentifier,
+    LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, build_create_encoding_params, lookup_encoding_declaration,
+};
 use envelope::{
-    DECLARED_KEY_AGREEMENT_SELECTIONS, EnvelopeCoins, EnvelopeComponentsParams,
+    CreateKeyAgreementParamsOverrides, EnvelopeCoins, EnvelopeComponentsParams,
     EnvelopeComponentsPayload, EnvelopeFromComponentsParams, EnvelopeFromComponentsPayload,
-    GenerateKeysParams, GenerateKeysPayload, IKeyAgreementAdapter, KeyPairComponents,
-    KeyPairComponentsParams, KeyPairComponentsPayload, KeyPairFromComponentsParams,
-    KeyPairFromComponentsPayload, KeyPairPublicKeysParams, KeyPairPublicKeysPayload,
-    PossessionComponentsParams, PossessionComponentsPayload, PossessionFromComponentsParams,
-    PossessionFromComponentsPayload, PublicKeysComponentsParams, PublicKeysComponentsPayload,
-    PublicKeysFromComponentsParams, PublicKeysFromComponentsPayload, UnwrapParams, UnwrapPayload,
+    GenerateKeysParams, GenerateKeysPayload, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES,
+    KeyPairComponents, KeyPairComponentsParams, KeyPairComponentsPayload,
+    KeyPairFromComponentsParams, KeyPairFromComponentsPayload, KeyPairPublicKeysParams,
+    KeyPairPublicKeysPayload, PossessionComponentsParams, PossessionComponentsPayload,
+    PossessionFromComponentsParams, PossessionFromComponentsPayload, PublicKeysComponentsParams,
+    PublicKeysComponentsPayload, PublicKeysFromComponentsParams, PublicKeysFromComponentsPayload,
+    UnwrapParams, UnwrapPayload, build_create_key_agreement_params,
 };
 use hash_to_scalar::{
-    DECLARED_HASH_TO_SCALAR_SELECTIONS, DomainTagConstructorParamsOverrides,
-    HashToScalarIdentifier, build_domain_tag, expected_uniform_bytes,
+    CreateHashToScalarParamsOverrides, DomainTagConstructorParamsOverrides,
+    HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarIdentifier,
+    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params, build_domain_tag,
+    expected_uniform_bytes, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    CredentialComponentsParams, CredentialComponentsPayload, CredentialFromComponentsParams,
-    CredentialFromComponentsPayload, DECLARED_KEM_SELECTIONS, ICredentialKemAdapter,
-    IdentityElementComponentsParams, IdentityElementComponentsPayload, IdentityScope,
-    IsValidParams, IsValidPayload, KemIdentity, RerandomizeParams, RerandomizePayload,
+    CreateKemParams, CreateKemParamsOverrides, CredentialComponentsParams,
+    CredentialComponentsPayload, CredentialFromComponentsParams, CredentialFromComponentsPayload,
+    ICredentialKemAdapter, IdentityElementComponentsParams, IdentityElementComponentsPayload,
+    IdentityScope, IsValidParams, IsValidPayload, KEM_CONCRETES, KemIdentity,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
+    RerandomizeParams, RerandomizePayload, build_create_kem_params, lookup_kem_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload,
@@ -36,8 +43,9 @@ use pairing::{
 };
 use proof::{
     AlgebraicStatement, CreateDeliveryProofParamsOverrides, DELIVERY_PROOF_CONCRETES,
-    IDeliveryProofAdapter, MintPurpose, ProveTransferParams, ProveTransferPayload, TransferPurpose,
-    VerifyParams, VerifyPayload, build_create_delivery_proof_params, build_delivery_context,
+    IDeliveryProofAdapter, MintPurpose, ProveTransferParams, ProveTransferPayload,
+    TRANSFER_PURPOSES, TransferPurpose, VerifyParams, VerifyPayload,
+    build_create_delivery_proof_params, build_delivery_context,
 };
 use random::{
     CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
@@ -46,12 +54,60 @@ use random::{
 
 use harness_crypto::{
     ConsumeTransferCaseParams, ConsumeTransferCasePayload, DeliveryHolder, ITransferCaseConsumer,
-    MintCaseParamsOverrides, MintPayloadOverrides, TransferCaseParamsOverrides,
-    TransferErrorReturn, build_mint_case_params, build_mint_deps, build_mint_params,
-    build_mint_payload, build_transfer_case_deps, build_transfer_case_params,
-    build_transfer_case_payload, build_transfer_deps, build_transfer_params,
-    build_transfer_payload, mint, run_transfer_case, transfer,
+    MintCaseParamsOverrides, MintChainFormsCaseParamsOverrides, MintPayloadOverrides,
+    TransferCaseParamsOverrides, TransferErrorReturn, build_mint_case_params,
+    build_mint_chain_forms_case_params, build_mint_deps, build_mint_params, build_mint_payload,
+    build_transfer_case_deps, build_transfer_case_params, build_transfer_case_payload,
+    build_transfer_deps, build_transfer_params, build_transfer_payload, mint, run_transfer_case,
+    transfer,
 };
+
+fn hash_selection_declares_keccak(concrete: &&HashToScalarConcrete) -> bool {
+    match lookup_hash_to_scalar_declaration(
+        &LookupHashToScalarDeclarationDeps,
+        LookupHashToScalarDeclarationParams {
+            concrete: **concrete,
+        },
+        LookupHashToScalarDeclarationPayload,
+    ) {
+        Ok(success) => success.declaration.identifier == HashToScalarIdentifier::Keccak256V1,
+        Err(error) => match error {},
+    }
+}
+
+fn encoding_selection_declares_ethereum_abi(concrete: &&EncodingConcrete) -> bool {
+    match lookup_encoding_declaration(
+        &LookupEncodingDeclarationDeps,
+        LookupEncodingDeclarationParams {
+            concrete: **concrete,
+        },
+        LookupEncodingDeclarationPayload,
+    ) {
+        Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+        Err(error) => match error {},
+    }
+}
+
+fn declared_kem_selections() -> Vec<CreateKemParams> {
+    let mut selections = Vec::new();
+    for concrete in KEM_CONCRETES {
+        let success = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: *concrete,
+            },
+            LookupKemDeclarationPayload,
+        )
+        .expect("a declared KEM concrete has a declaration");
+        for scope in success.declaration.identity_scopes {
+            selections.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(*concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
+    selections
+}
 
 /// Contract: own entry
 ///   `every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies`;
@@ -65,10 +121,10 @@ use harness_crypto::{
 ///   and `new_envelope` are the named objects' components.
 /// Arrange: every case of the public surface — every member of
 ///   `PAIRING_CONCRETES` crossed with the selections
-///   `DECLARED_HASH_TO_SCALAR_SELECTIONS`, `DECLARED_ENCODING_SELECTIONS`,
-///   `CHAIN_FORMS_CONCRETES`, `DECLARED_KEM_SELECTIONS` with each scope,
-///   `DECLARED_KEY_AGREEMENT_SELECTIONS`, and `DELIVERY_PROOF_CONCRETES`, and
-///   each of `TransferPurpose::Transfer` and `TransferPurpose::Grant`; the
+///   `HASH_TO_SCALAR_CONCRETES`, `ENCODING_CONCRETES`,
+///   `CHAIN_FORMS_CONCRETES`, `KEM_CONCRETES` with each scope,
+///   `KEY_AGREEMENT_CONCRETES`, and `DELIVERY_PROOF_CONCRETES`, and
+///   each member of `TRANSFER_PURPOSES`; the
 ///   identity `b"pkg@1.0.0#1"` under the entitlement scope and `vec![0x44;
 ///   32]` admitted as a `Root` under the asset scope; each holder from `mint`
 ///   over `build_mint_deps`, `build_mint_params`, and `build_mint_payload`.
@@ -109,6 +165,7 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -121,7 +178,7 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -391,16 +448,19 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
                 .iter()
-                .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+                .filter(hash_selection_declares_keccak)
             {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+                for encoding_concrete in ENCODING_CONCRETES
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     for random_kind in RANDOM_SOURCE_KINDS {
                                         // Act
@@ -423,16 +483,25 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
                                                                     },
                                                                 ),
                                                             ),
-                                                            hash_to_scalar: Some(*h2s_selection),
-                                                            encoding: Some(CreateEncodingParams {
-                                                                concrete: encoding_selection
-                                                                    .concrete,
-                                                                identifier: encoding_selection
-                                                                    .identifier,
-                                                            }),
+                                                            hash_to_scalar: Some(
+                                                                build_create_hash_to_scalar_params(
+                                                                    CreateHashToScalarParamsOverrides {
+                                                                        concrete: Some(*h2s_concrete),
+                                                                    },
+                                                                ),
+                                                            ),
+                                                            encoding: Some(
+                                                                build_create_encoding_params(
+                                                                    CreateEncodingParamsOverrides {
+                                                                        selection: Some(
+                                                                            *encoding_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            ),
                                                             chain_forms: Some(
-                                                                build_create_chain_forms_params(
-                                                                    CreateChainFormsParamsOverrides {
+                                                                build_mint_chain_forms_case_params(
+                                                                    MintChainFormsCaseParamsOverrides {
                                                                         concrete: Some(
                                                                             *forms_concrete,
                                                                         ),
@@ -440,9 +509,20 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
                                                                     },
                                                                 ),
                                                             ),
-                                                            kem: Some(*kem_selection),
+                                                            kem: Some(
+                                build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(kem_selection.concrete),
+                                    scope: Some(kem_selection.scope),
+                                }),
+                            ),
                                                             key_agreement: Some(
-                                                                *key_agreement_selection,
+                                                                build_create_key_agreement_params(
+                                                                    CreateKeyAgreementParamsOverrides {
+                                                                        concrete: Some(
+                                                                            *key_agreement_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
                                                             ),
                                                             delivery_proof: Some(
                                                                 build_create_delivery_proof_params(
@@ -463,7 +543,11 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
                                                             ),
                                                         },
                                                     )),
-                                                    key_agreement: Some(*key_agreement_selection),
+                                                    key_agreement: Some(
+                        build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+                            concrete: Some(*key_agreement_concrete),
+                        }),
+                    ),
                                                     delivery_proof: Some(
                                                         build_create_delivery_proof_params(
                                                             CreateDeliveryProofParamsOverrides {
@@ -545,6 +629,7 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -557,7 +642,7 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -664,16 +749,19 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
                 .iter()
-                .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+                .filter(hash_selection_declares_keccak)
             {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+                for encoding_concrete in ENCODING_CONCRETES
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     for random_kind in RANDOM_SOURCE_KINDS {
                                         // Act
@@ -696,16 +784,25 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
                                                                     },
                                                                 ),
                                                             ),
-                                                            hash_to_scalar: Some(*h2s_selection),
-                                                            encoding: Some(CreateEncodingParams {
-                                                                concrete: encoding_selection
-                                                                    .concrete,
-                                                                identifier: encoding_selection
-                                                                    .identifier,
-                                                            }),
+                                                            hash_to_scalar: Some(
+                                                                build_create_hash_to_scalar_params(
+                                                                    CreateHashToScalarParamsOverrides {
+                                                                        concrete: Some(*h2s_concrete),
+                                                                    },
+                                                                ),
+                                                            ),
+                                                            encoding: Some(
+                                                                build_create_encoding_params(
+                                                                    CreateEncodingParamsOverrides {
+                                                                        selection: Some(
+                                                                            *encoding_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            ),
                                                             chain_forms: Some(
-                                                                build_create_chain_forms_params(
-                                                                    CreateChainFormsParamsOverrides {
+                                                                build_mint_chain_forms_case_params(
+                                                                    MintChainFormsCaseParamsOverrides {
                                                                         concrete: Some(
                                                                             *forms_concrete,
                                                                         ),
@@ -713,9 +810,20 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
                                                                     },
                                                                 ),
                                                             ),
-                                                            kem: Some(*kem_selection),
+                                                            kem: Some(
+                                build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(kem_selection.concrete),
+                                    scope: Some(kem_selection.scope),
+                                }),
+                            ),
                                                             key_agreement: Some(
-                                                                *key_agreement_selection,
+                                                                build_create_key_agreement_params(
+                                                                    CreateKeyAgreementParamsOverrides {
+                                                                        concrete: Some(
+                                                                            *key_agreement_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
                                                             ),
                                                             delivery_proof: Some(
                                                                 build_create_delivery_proof_params(
@@ -736,7 +844,11 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
                                                             ),
                                                         },
                                                     )),
-                                                    key_agreement: Some(*key_agreement_selection),
+                                                    key_agreement: Some(
+                        build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+                            concrete: Some(*key_agreement_concrete),
+                        }),
+                    ),
                                                     delivery_proof: Some(
                                                         build_create_delivery_proof_params(
                                                             CreateDeliveryProofParamsOverrides {
@@ -779,13 +891,13 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
 ///   `MockIRandomSourceAdapterFailureMode::FillBytesRefused`, selected by
 ///   configuration through `create_random_source`, the holder from a `mint`
 ///   over each member of `RANDOM_SOURCE_KINDS`, returns
-///   `Err(TransferErrorReturn::FillBytes(FillBytesErrorReturn::
+///   `Err(TransferErrorReturn::RandomSource(FillBytesErrorReturn::
 ///   MockIRandomSourceAdapter))` — the refusal of the first draw reaches the
 ///   caller through the function's own variant after the opening and before
 ///   any other adapter call.
 /// Arrange: the randomness mock selection under `FillBytesRefused` on the
 ///   transfer side; every member of `PAIRING_CONCRETES` with each scope of
-///   `DECLARED_KEM_SELECTIONS` and each member of `RANDOM_SOURCE_KINDS` on
+///   `KEM_CONCRETES` and each member of `RANDOM_SOURCE_KINDS` on
 ///   the mint side; each holder from `mint` over the case's own adapters,
 ///   rebuilt on the transfer-side key agreement from components so the
 ///   holder is of the key agreement `transfer` composes.
@@ -945,7 +1057,7 @@ fn a_refused_draw_reaches_the_caller_whole() {
             // Assert
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::FillBytes(
+                Some(TransferErrorReturn::RandomSource(
                     FillBytesErrorReturn::MockIRandomSourceAdapter
                 ))
             );
@@ -957,7 +1069,7 @@ fn a_refused_draw_reaches_the_caller_whole() {
         bytes: Some([0x44; 32]),
     });
     for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
+        for kem_selection in declared_kem_selections() {
             for random_kind in RANDOM_SOURCE_KINDS {
                 // Act
                 let returned = run_transfer_case(
@@ -975,7 +1087,10 @@ fn a_refused_draw_reaches_the_caller_whole() {
                                     ..Default::default()
                                 },
                             )),
-                            kem: Some(*kem_selection),
+                            kem: Some(build_create_kem_params(CreateKemParamsOverrides {
+                                concrete: Some(kem_selection.concrete),
+                                scope: Some(kem_selection.scope),
+                            })),
                             random_source: Some(build_create_random_source_params(
                                 CreateRandomSourceParamsOverrides {
                                     kind: Some(*random_kind),
@@ -1040,6 +1155,7 @@ fn the_witnesses_prove_the_statement_again() {
             D2: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
             let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -1052,7 +1168,7 @@ fn the_witnesses_prove_the_statement_again() {
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -1137,16 +1253,19 @@ fn the_witnesses_prove_the_statement_again() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
                 .iter()
-                .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+                .filter(hash_selection_declares_keccak)
             {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+                for encoding_concrete in ENCODING_CONCRETES
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     for random_kind in RANDOM_SOURCE_KINDS {
                                         // Act
@@ -1169,16 +1288,25 @@ fn the_witnesses_prove_the_statement_again() {
                                                                     },
                                                                 ),
                                                             ),
-                                                            hash_to_scalar: Some(*h2s_selection),
-                                                            encoding: Some(CreateEncodingParams {
-                                                                concrete: encoding_selection
-                                                                    .concrete,
-                                                                identifier: encoding_selection
-                                                                    .identifier,
-                                                            }),
+                                                            hash_to_scalar: Some(
+                                                                build_create_hash_to_scalar_params(
+                                                                    CreateHashToScalarParamsOverrides {
+                                                                        concrete: Some(*h2s_concrete),
+                                                                    },
+                                                                ),
+                                                            ),
+                                                            encoding: Some(
+                                                                build_create_encoding_params(
+                                                                    CreateEncodingParamsOverrides {
+                                                                        selection: Some(
+                                                                            *encoding_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            ),
                                                             chain_forms: Some(
-                                                                build_create_chain_forms_params(
-                                                                    CreateChainFormsParamsOverrides {
+                                                                build_mint_chain_forms_case_params(
+                                                                    MintChainFormsCaseParamsOverrides {
                                                                         concrete: Some(
                                                                             *forms_concrete,
                                                                         ),
@@ -1186,9 +1314,20 @@ fn the_witnesses_prove_the_statement_again() {
                                                                     },
                                                                 ),
                                                             ),
-                                                            kem: Some(*kem_selection),
+                                                            kem: Some(
+                                build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(kem_selection.concrete),
+                                    scope: Some(kem_selection.scope),
+                                }),
+                            ),
                                                             key_agreement: Some(
-                                                                *key_agreement_selection,
+                                                                build_create_key_agreement_params(
+                                                                    CreateKeyAgreementParamsOverrides {
+                                                                        concrete: Some(
+                                                                            *key_agreement_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
                                                             ),
                                                             delivery_proof: Some(
                                                                 build_create_delivery_proof_params(
@@ -1209,7 +1348,11 @@ fn the_witnesses_prove_the_statement_again() {
                                                             ),
                                                         },
                                                     )),
-                                                    key_agreement: Some(*key_agreement_selection),
+                                                    key_agreement: Some(
+                        build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+                            concrete: Some(*key_agreement_concrete),
+                        }),
+                    ),
                                                     delivery_proof: Some(
                                                         build_create_delivery_proof_params(
                                                             CreateDeliveryProofParamsOverrides {
@@ -1292,6 +1435,7 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -1304,7 +1448,7 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -1425,16 +1569,19 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
                 .iter()
-                .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+                .filter(hash_selection_declares_keccak)
             {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+                for encoding_concrete in ENCODING_CONCRETES
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     for random_kind in RANDOM_SOURCE_KINDS {
                                         // Act
@@ -1457,16 +1604,25 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
                                                                     },
                                                                 ),
                                                             ),
-                                                            hash_to_scalar: Some(*h2s_selection),
-                                                            encoding: Some(CreateEncodingParams {
-                                                                concrete: encoding_selection
-                                                                    .concrete,
-                                                                identifier: encoding_selection
-                                                                    .identifier,
-                                                            }),
+                                                            hash_to_scalar: Some(
+                                                                build_create_hash_to_scalar_params(
+                                                                    CreateHashToScalarParamsOverrides {
+                                                                        concrete: Some(*h2s_concrete),
+                                                                    },
+                                                                ),
+                                                            ),
+                                                            encoding: Some(
+                                                                build_create_encoding_params(
+                                                                    CreateEncodingParamsOverrides {
+                                                                        selection: Some(
+                                                                            *encoding_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            ),
                                                             chain_forms: Some(
-                                                                build_create_chain_forms_params(
-                                                                    CreateChainFormsParamsOverrides {
+                                                                build_mint_chain_forms_case_params(
+                                                                    MintChainFormsCaseParamsOverrides {
                                                                         concrete: Some(
                                                                             *forms_concrete,
                                                                         ),
@@ -1474,9 +1630,20 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
                                                                     },
                                                                 ),
                                                             ),
-                                                            kem: Some(*kem_selection),
+                                                            kem: Some(
+                                build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(kem_selection.concrete),
+                                    scope: Some(kem_selection.scope),
+                                }),
+                            ),
                                                             key_agreement: Some(
-                                                                *key_agreement_selection,
+                                                                build_create_key_agreement_params(
+                                                                    CreateKeyAgreementParamsOverrides {
+                                                                        concrete: Some(
+                                                                            *key_agreement_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
                                                             ),
                                                             delivery_proof: Some(
                                                                 build_create_delivery_proof_params(
@@ -1497,7 +1664,11 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
                                                             ),
                                                         },
                                                     )),
-                                                    key_agreement: Some(*key_agreement_selection),
+                                                    key_agreement: Some(
+                        build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+                            concrete: Some(*key_agreement_concrete),
+                        }),
+                    ),
                                                     delivery_proof: Some(
                                                         build_create_delivery_proof_params(
                                                             CreateDeliveryProofParamsOverrides {
@@ -1580,6 +1751,7 @@ fn every_draw_replays_to_the_objects_it_produced() {
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -1592,7 +1764,7 @@ fn every_draw_replays_to_the_objects_it_produced() {
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -1742,16 +1914,19 @@ fn every_draw_replays_to_the_objects_it_produced() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
                 .iter()
-                .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+                .filter(hash_selection_declares_keccak)
             {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+                for encoding_concrete in ENCODING_CONCRETES
+                    .iter()
+                    .filter(encoding_selection_declares_ethereum_abi)
+                {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_selection in declared_kem_selections() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     for random_kind in RANDOM_SOURCE_KINDS {
                                         // Act
@@ -1774,16 +1949,25 @@ fn every_draw_replays_to_the_objects_it_produced() {
                                                                     },
                                                                 ),
                                                             ),
-                                                            hash_to_scalar: Some(*h2s_selection),
-                                                            encoding: Some(CreateEncodingParams {
-                                                                concrete: encoding_selection
-                                                                    .concrete,
-                                                                identifier: encoding_selection
-                                                                    .identifier,
-                                                            }),
+                                                            hash_to_scalar: Some(
+                                                                build_create_hash_to_scalar_params(
+                                                                    CreateHashToScalarParamsOverrides {
+                                                                        concrete: Some(*h2s_concrete),
+                                                                    },
+                                                                ),
+                                                            ),
+                                                            encoding: Some(
+                                                                build_create_encoding_params(
+                                                                    CreateEncodingParamsOverrides {
+                                                                        selection: Some(
+                                                                            *encoding_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            ),
                                                             chain_forms: Some(
-                                                                build_create_chain_forms_params(
-                                                                    CreateChainFormsParamsOverrides {
+                                                                build_mint_chain_forms_case_params(
+                                                                    MintChainFormsCaseParamsOverrides {
                                                                         concrete: Some(
                                                                             *forms_concrete,
                                                                         ),
@@ -1791,9 +1975,20 @@ fn every_draw_replays_to_the_objects_it_produced() {
                                                                     },
                                                                 ),
                                                             ),
-                                                            kem: Some(*kem_selection),
+                                                            kem: Some(
+                                build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(kem_selection.concrete),
+                                    scope: Some(kem_selection.scope),
+                                }),
+                            ),
                                                             key_agreement: Some(
-                                                                *key_agreement_selection,
+                                                                build_create_key_agreement_params(
+                                                                    CreateKeyAgreementParamsOverrides {
+                                                                        concrete: Some(
+                                                                            *key_agreement_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
                                                             ),
                                                             delivery_proof: Some(
                                                                 build_create_delivery_proof_params(
@@ -1814,7 +2009,11 @@ fn every_draw_replays_to_the_objects_it_produced() {
                                                             ),
                                                         },
                                                     )),
-                                                    key_agreement: Some(*key_agreement_selection),
+                                                    key_agreement: Some(
+                        build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+                            concrete: Some(*key_agreement_concrete),
+                        }),
+                    ),
                                                     delivery_proof: Some(
                                                         build_create_delivery_proof_params(
                                                             CreateDeliveryProofParamsOverrides {
@@ -1860,16 +2059,16 @@ fn every_draw_replays_to_the_objects_it_produced() {
 ///   `mint`, whose `scalar` under the entitlement scope encodes to the
 ///   encoding of the scalar the pairing's scalar type samples from
 ///   `expected_uniform_bytes` over the tag built from
-///   `K::DECLARATION.identity_tag` and the identity's canonical bytes.
+///   the KEM declaration's `identity_tag` and the identity's canonical bytes.
 /// Arrange: every member of `PAIRING_CONCRETES` crossed with each selection
-///   of `DECLARED_HASH_TO_SCALAR_SELECTIONS` declaring
+///   of `HASH_TO_SCALAR_CONCRETES` declaring
 ///   `HashToScalarIdentifier::Keccak256V1`, each selection of
-///   `DECLARED_ENCODING_SELECTIONS` declaring `EncodingIdentifier::
+///   `ENCODING_CONCRETES` declaring `EncodingIdentifier::
 ///   EthereumAbiV1`, each selection of `CHAIN_FORMS_CONCRETES`,
-///   `DECLARED_KEM_SELECTIONS` under the entitlement scope,
-///   `DECLARED_KEY_AGREEMENT_SELECTIONS`, and `DELIVERY_PROOF_CONCRETES`,
-///   each member of `RANDOM_SOURCE_KINDS`, and each of
-///   `TransferPurpose::Transfer` and `TransferPurpose::Grant`.
+///   `KEM_CONCRETES` under the entitlement scope,
+///   `KEY_AGREEMENT_CONCRETES`, and `DELIVERY_PROOF_CONCRETES`,
+///   each member of `RANDOM_SOURCE_KINDS`, and each member of
+///   `TRANSFER_PURPOSES`.
 /// Act:     `mint`, then `transfer`, then `identity_element_components` on
 ///   the handed KEM, once per case, in the case consumer's method.
 /// Assert:  `encode_g1` of the statement's `identity_element` equals
@@ -1907,6 +2106,7 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -1921,13 +2121,13 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                 return;
             };
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
-                bytes: Some(K::DECLARATION.identity_tag.to_vec()),
+                bytes: Some(payload.kem_declaration.identity_tag.to_vec()),
             });
             // Act
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -2020,22 +2220,22 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
-    for purpose in [TransferPurpose::Transfer, TransferPurpose::Grant] {
+    for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
-            for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+            for h2s_concrete in HASH_TO_SCALAR_CONCRETES
                 .iter()
-                .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+                .filter(hash_selection_declares_keccak)
             {
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                for encoding_concrete in ENCODING_CONCRETES
                     .iter()
-                    .filter(|selection| selection.identifier == EncodingIdentifier::EthereumAbiV1)
+                    .filter(encoding_selection_declares_ethereum_abi)
                 {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS
-                            .iter()
+                        for kem_selection in declared_kem_selections()
+                            .into_iter()
                             .filter(|selection| selection.scope == IdentityScope::Entitlement)
                         {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     for random_kind in RANDOM_SOURCE_KINDS {
                                         // Act
@@ -2058,16 +2258,25 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                                                                     },
                                                                 ),
                                                             ),
-                                                            hash_to_scalar: Some(*h2s_selection),
-                                                            encoding: Some(CreateEncodingParams {
-                                                                concrete: encoding_selection
-                                                                    .concrete,
-                                                                identifier: encoding_selection
-                                                                    .identifier,
-                                                            }),
+                                                            hash_to_scalar: Some(
+                                                                build_create_hash_to_scalar_params(
+                                                                    CreateHashToScalarParamsOverrides {
+                                                                        concrete: Some(*h2s_concrete),
+                                                                    },
+                                                                ),
+                                                            ),
+                                                            encoding: Some(
+                                                                build_create_encoding_params(
+                                                                    CreateEncodingParamsOverrides {
+                                                                        selection: Some(
+                                                                            *encoding_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                            ),
                                                             chain_forms: Some(
-                                                                build_create_chain_forms_params(
-                                                                    CreateChainFormsParamsOverrides {
+                                                                build_mint_chain_forms_case_params(
+                                                                    MintChainFormsCaseParamsOverrides {
                                                                         concrete: Some(
                                                                             *forms_concrete,
                                                                         ),
@@ -2075,9 +2284,20 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                                                                     },
                                                                 ),
                                                             ),
-                                                            kem: Some(*kem_selection),
+                                                            kem: Some(
+                                build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(kem_selection.concrete),
+                                    scope: Some(kem_selection.scope),
+                                }),
+                            ),
                                                             key_agreement: Some(
-                                                                *key_agreement_selection,
+                                                                build_create_key_agreement_params(
+                                                                    CreateKeyAgreementParamsOverrides {
+                                                                        concrete: Some(
+                                                                            *key_agreement_concrete,
+                                                                        ),
+                                                                    },
+                                                                ),
                                                             ),
                                                             delivery_proof: Some(
                                                                 build_create_delivery_proof_params(
@@ -2098,7 +2318,11 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                                                             ),
                                                         },
                                                     )),
-                                                    key_agreement: Some(*key_agreement_selection),
+                                                    key_agreement: Some(
+                        build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+                            concrete: Some(*key_agreement_concrete),
+                        }),
+                    ),
                                                     delivery_proof: Some(
                                                         build_create_delivery_proof_params(
                                                             CreateDeliveryProofParamsOverrides {

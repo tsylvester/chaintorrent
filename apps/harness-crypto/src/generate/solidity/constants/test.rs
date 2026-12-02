@@ -1,10 +1,13 @@
 #![allow(clippy::expect_used)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{IDecoderAdapter, IEncoderAdapter, IEncodingContract};
 use envelope::{KeyAgreementDeclarationOverrides, build_key_agreement_declaration};
 use kem::{KemDeclarationOverrides, build_kem_declaration};
-use pairing::{IPairingArithmetic, IPairingReference};
+use pairing::{
+    CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference, PAIRING_CONCRETES,
+    build_create_pairing_params,
+};
 use proof::{DeliveryProofDeclarationOverrides, build_delivery_proof_declaration};
 
 use super::super::render::provides::{
@@ -16,10 +19,11 @@ use super::super::render::provides::{
 use super::constants;
 use super::provides::{
     CellValuesDescription, CellValuesDescriptionConstructorParamsOverrides, CellValuesOverrides,
-    ConstantsCasePayload, ConstantsErrorReturn, ConstantsParamsOverrides, ConstantsReturn,
-    IConstantsCaseConsumer, build_cell_values, build_cell_values_description,
-    build_constants_case_deps, build_constants_case_params, build_constants_case_payload,
-    build_constants_deps, build_constants_params, build_constants_payload, run_constants_case,
+    ConstantsCaseParamsOverrides, ConstantsCasePayload, ConstantsReturn,
+    ConsumeConstantsCaseParams, ConsumeConstantsCasePayload, IConstantsCaseConsumer,
+    build_cell_values, build_cell_values_description, build_constants_case_deps,
+    build_constants_case_params, build_constants_deps, build_constants_params,
+    build_constants_payload, run_constants_case,
 };
 
 fn entry_named<'a>(entries: &'a [SolidityLibraryEntry], text: &str) -> &'a SolidityLibraryEntry {
@@ -33,63 +37,6 @@ fn entry_named<'a>(entries: &'a [SolidityLibraryEntry], text: &str) -> &'a Solid
         })
         .expect("an entry under the name exists")
 }
-
-/// Contract: given `params.statement_version` is not `DELIVERY_STATEMENT_VERSION_ONE`,
-///   `constants` returns `Err(ConstantsErrorReturn::UnsupportedStatementVersion
-///   { version: params.statement_version })`.
-/// Arrange: `build_constants_params` overriding `statement_version` with the literal
-///   `0`, the one variation from the default `DELIVERY_STATEMENT_VERSION_ONE`; the
-///   pairing and the chain forms are the family mock concretes through the runner.
-/// Act:    `run_constants_case` runs the case runner, whose case consumer's single
-///   call is `constants::<P, E, F>` over the deps, params, and payload.
-/// Assert: `assert_eq!` of the return with
-///   `Err(ConstantsErrorReturn::UnsupportedStatementVersion { version: 0 })`.
-#[test]
-fn constants_refuse_a_statement_version_no_description_serves() {
-    struct Consumer;
-
-    impl IConstantsCaseConsumer for Consumer {
-        type Output = ConstantsReturn;
-
-        fn consume_constants_case<
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-        >(
-            &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
-        ) -> Self::Output {
-            let kem = build_kem_declaration(Default::default());
-            let key_agreement = build_key_agreement_declaration(Default::default());
-            let delivery_proof = build_delivery_proof_declaration(Default::default());
-            constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
-                build_constants_params(ConstantsParamsOverrides {
-                    statement_version: Some(0),
-                }),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
-            )
-        }
-    }
-
-    // Act
-    let created = run_constants_case(
-        &build_constants_case_deps(Consumer, Default::default()),
-        build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
-    );
-
-    // Assert
-    let result = created.expect("every factory ran").output;
-    assert_eq!(
-        result,
-        Err(ConstantsErrorReturn::UnsupportedStatementVersion { version: 0 })
-    );
-}
-// constants_refuse_a_statement_version_no_description_serves
 
 /// Contract: a supported statement version → `Ok` whose entries are named, in order,
 ///   `IDENTITY_TAG`, `POSSESSION_G1_TAG`, `POSSESSION_G2_TAG`, `CHALLENGE_TAG`,
@@ -122,18 +69,23 @@ fn constants_return_the_entries_in_declared_order() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -142,7 +94,7 @@ fn constants_return_the_entries_in_declared_order() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -225,10 +177,8 @@ fn constants_carry_each_declarations_domain_tag_under_its_own_name() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(KemDeclarationOverrides {
                 identity_tag: Some(b"tag/identity"),
@@ -246,9 +196,16 @@ fn constants_carry_each_declarations_domain_tag_under_its_own_name() {
                     ..Default::default()
                 });
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -257,7 +214,7 @@ fn constants_carry_each_declarations_domain_tag_under_its_own_name() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -288,18 +245,20 @@ fn constants_carry_each_declarations_domain_tag_under_its_own_name() {
 // constants_carry_each_declarations_domain_tag_under_its_own_name
 
 /// Contract: the statement version the params carry and each purpose's code →
-///   `DELIVERY_STATEMENT_VERSION` holds `SolidityConstantValue::Uint16` of the
-///   version, and `PURPOSE_MINT`, `PURPOSE_TRANSFER`, `PURPOSE_GRANT`, and
-///   `PURPOSE_REPLACEMENT` hold `Uint16` of the codes `DeliveryPurpose::Mint`,
-///   `Transfer`, `Grant`, and `Replacement` declare.
+///   `DELIVERY_STATEMENT_VERSION` holds `SolidityConstantValue::Uint16` of
+///   `u16::from(DELIVERY_STATEMENT_VERSION_ONE.wire_code())`, and `PURPOSE_MINT`,
+///   `PURPOSE_TRANSFER`, `PURPOSE_GRANT`, and `PURPOSE_REPLACEMENT` hold `Uint16`
+///   of the codes `DeliveryPurpose::Mint`, `Transfer`, `Grant`, and `Replacement`
+///   declare.
 /// Arrange: every collaborator at its defaults, the params at
 ///   `DELIVERY_STATEMENT_VERSION_ONE`; the purposes' codes differ from each other,
 ///   so swapped codes fail.
 /// Act:    `constants::<P, E, F>` over the deps, params, and payload, inside the
 ///   consumer's method.
 /// Assert: each entry the contract lists equals `build_solidity_library_entry` over
-///   their name and `Uint16` of the literal `proof/mint_statement` states for it,
-///   by `assert_eq!`.
+///   their name and `Uint16` of the literal the private integration block
+///   `the_entries_carry_the_statement_version_and_each_purpose_code_in_declared_order`
+///   states for it, by `assert_eq!`.
 #[test]
 fn constants_carry_the_statement_version_and_each_purpose_code() {
     struct Consumer;
@@ -313,18 +272,23 @@ fn constants_carry_the_statement_version_and_each_purpose_code() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -333,7 +297,7 @@ fn constants_carry_the_statement_version_and_each_purpose_code() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -368,20 +332,20 @@ fn constants_carry_the_statement_version_and_each_purpose_code() {
 ///   joined by `,` in field order → `MINT_FIELDS` and `TRANSFER_FIELDS` hold
 ///   `SolidityConstantValue::String` of the joined text.
 /// Arrange: every collaborator at its defaults, the encoder the family's mock
-///   concrete, whose declared names are `mockFixedBytes32`, `mockUnsigned16`,
-///   `mockUnsigned32`, `mockUnsigned64`, `mockText`, `mockBytes`, `mockFixedBytes20`,
-///   and `mockUnsigned256`; the chain forms' kinds, `FixedBytes20` for the identity,
+///   concrete, each kind's expected name the declared spelling
+///   `EncodingTypeName::name` renders from the identifier its looked-up declaration
+///   reports for the kind; the chain forms' kinds, `FixedBytes20` for the identity,
 ///   `Unsigned256` for the entitlement and the chain identifier, and `Unsigned64`
-///   for the interval, the kinds the chain family's mock forms carry and the EVM
-///   forms carry alike, so the mint and transfer sequences differ from each other
-///   and no name is one the ABI concrete returns.
+///   for the interval, the kinds the chain-forms family's mock forms carry and the
+///   EVM forms carry alike, so the mint and transfer sequences differ from each
+///   other and no name is one the ABI concrete returns.
 /// Act:    `constants::<P, E, F>` over the deps, params, and payload, inside the
 ///   consumer's method.
 /// Assert: the `MINT_FIELDS` and `TRANSFER_FIELDS` entries each equal
 ///   `build_solidity_library_entry` over their name and `SolidityConstantValue::String`
-///   of `build_solidity_string_literal` over the literal text the block assembles
-///   for it from the field kinds the descriptions' interaction specs list and the
-///   mock encoder's declared names above, by `assert_eq!`.
+///   of `build_solidity_string_literal` over the text the block assembles for it
+///   from the field kinds the descriptions' interaction specs list and the declared
+///   spellings above, by `assert_eq!`.
 #[test]
 fn constants_carry_the_mint_and_transfer_field_sequences() {
     struct Consumer;
@@ -395,18 +359,23 @@ fn constants_carry_the_mint_and_transfer_field_sequences() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -415,7 +384,7 @@ fn constants_carry_the_mint_and_transfer_field_sequences() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -427,69 +396,20 @@ fn constants_carry_the_mint_and_transfer_field_sequences() {
         (
             "MINT_FIELDS",
             [
-                "mockFixedBytes32",
-                "mockUnsigned16",
-                "mockUnsigned256",
-                "mockFixedBytes20",
-                "mockFixedBytes32",
-                "mockFixedBytes32",
-                "mockUnsigned256",
-                "mockUnsigned256",
-                "mockUnsigned64",
-                "mockUnsigned64",
-                "mockUnsigned16",
-                "mockFixedBytes20",
-                "mockFixedBytes20",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockUnsigned64",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
+                "bytes32", "uint16", "uint256", "bytes20", "bytes32", "bytes32", "uint256",
+                "uint256", "uint64", "uint64", "uint16", "bytes20", "bytes20", "bytes", "bytes",
+                "bytes", "bytes", "bytes", "bytes", "uint64", "bytes", "bytes", "bytes", "bytes",
+                "bytes",
             ]
             .join(","),
         ),
         (
             "TRANSFER_FIELDS",
             [
-                "mockFixedBytes32",
-                "mockUnsigned16",
-                "mockUnsigned256",
-                "mockFixedBytes20",
-                "mockFixedBytes32",
-                "mockFixedBytes32",
-                "mockUnsigned256",
-                "mockUnsigned256",
-                "mockUnsigned64",
-                "mockUnsigned64",
-                "mockUnsigned16",
-                "mockFixedBytes20",
-                "mockFixedBytes20",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockUnsigned64",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
-                "mockBytes",
+                "bytes32", "uint16", "uint256", "bytes20", "bytes32", "bytes32", "uint256",
+                "uint256", "uint64", "uint64", "uint16", "bytes20", "bytes20", "bytes", "bytes",
+                "bytes", "bytes", "bytes", "bytes", "bytes", "bytes", "bytes", "bytes", "bytes",
+                "bytes", "uint64", "bytes", "bytes", "bytes", "bytes", "bytes", "bytes",
             ]
             .join(","),
         ),
@@ -539,18 +459,23 @@ fn the_record_carries_the_scalar_field_order_as_32_big_endian_bytes() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -559,7 +484,7 @@ fn the_record_carries_the_scalar_field_order_as_32_big_endian_bytes() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -606,18 +531,23 @@ fn the_record_carries_the_generators_precompile_encodings() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -626,7 +556,7 @@ fn the_record_carries_the_generators_precompile_encodings() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -646,18 +576,19 @@ fn the_record_carries_the_generators_precompile_encodings() {
 // the_record_carries_the_generators_precompile_encodings
 
 /// Contract: the received pairing's declaration → `cell_values.curve_name` is
-///   `"Mock"`, `cell_values.precompile_encoding` is `"Mock"`, and
+///   `bn254`, `cell_values.precompile_encoding` is `eip196_eip197`, and
 ///   `cell_values.second_group_arithmetic` is `false`, each a literal written in
 ///   the test.
-/// Arrange: every collaborator at its defaults, the pairing the family's mock
-///   concrete, whose declaration declares the curve `PairingCurve::Mock` and the
-///   precompile encoding `Mock` under the verifier form `FirstGroupOnly`.
+/// Arrange: every collaborator at its defaults except the case params' `pairing`,
+///   overridden to the BN-254 member of `PAIRING_CONCRETES`, whose looked-up
+///   declaration declares the curve `PairingCurve::Bn254` spelled `bn254` and the
+///   precompile encoding `Eip196Eip197` spelled `eip196_eip197` under the verifier
+///   form `FirstGroupOnly`.
 /// Act:    `constants::<P, E, F>` over the deps, params, and payload, inside the
 ///   consumer's method.
-/// Assert: `assert_eq!` of `cell_values.curve_name` with `"Mock"`, of
-///   `cell_values.precompile_encoding` with `"Mock"`, and of
-///   `cell_values.second_group_arithmetic` with `false`, each member compared
-///   with `build_cell_values` overriding it to the literal.
+/// Assert: `assert_eq!` of `cell_values.curve_name` with `bn254`, of
+///   `cell_values.precompile_encoding` with `eip196_eip197`, and of
+///   `cell_values.second_group_arithmetic` with `false`.
 #[test]
 fn the_record_carries_the_pairings_declared_names_and_verifier_form() {
     struct Consumer;
@@ -671,18 +602,23 @@ fn the_record_carries_the_pairings_declared_names_and_verifier_form() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -690,8 +626,14 @@ fn the_record_carries_the_pairings_declared_names_and_verifier_form() {
     // Act
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
-        build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        build_constants_case_params(ConstantsCaseParamsOverrides {
+            pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
+                concrete: Some(PAIRING_CONCRETES[0]),
+                ..Default::default()
+            })),
+            ..Default::default()
+        }),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -699,15 +641,9 @@ fn the_record_carries_the_pairings_declared_names_and_verifier_form() {
         .expect("every factory ran")
         .output
         .expect("a supported version admits");
-    assert_eq!(
-        result.cell_values,
-        build_cell_values(CellValuesOverrides {
-            curve_name: Some("Mock".to_string()),
-            precompile_encoding: Some("Mock".to_string()),
-            second_group_arithmetic: Some(false),
-            ..Default::default()
-        })
-    );
+    assert_eq!(result.cell_values.curve_name, "bn254");
+    assert_eq!(result.cell_values.precompile_encoding, "eip196_eip197");
+    assert_eq!(result.cell_values.second_group_arithmetic, false);
 }
 // the_record_carries_the_pairings_declared_names_and_verifier_form
 
@@ -761,9 +697,10 @@ fn cell_values_description_declares_the_records_member_names() {
 }
 // cell_values_description_declares_the_records_member_names
 
-/// Contract: each signed-intent value is read from the handed forms' `DECLARATION`
-///   → `KEY_IDENTIFIER_DOMAIN_TAG` holds `SolidityConstantValue::Bytes` of the
-///   declaration's `key_identifier_domain_tag`, and `INTENT_DOMAIN_NAME`,
+/// Contract: each signed-intent value is read from the forms declaration the case
+///   payload carried → `KEY_IDENTIFIER_DOMAIN_TAG` holds
+///   `SolidityConstantValue::Bytes` of the declaration's `key_identifier_domain_tag`,
+///   and `INTENT_DOMAIN_NAME`,
 ///   `INTENT_DOMAIN_VERSION`, `INTENT_STRUCT_NAME`, `INTENT_MEMBER_IDENTITY`,
 ///   `INTENT_MEMBER_NONCE`, `INTENT_MEMBER_EXPIRY`, and `INTENT_MEMBER_CALL`
 ///   hold `SolidityConstantValue::String` of the declaration's
@@ -779,10 +716,10 @@ fn cell_values_description_declares_the_records_member_names() {
 ///   the consumer's method.
 /// Assert: for each name the contract lists, the entry read by its name equals
 ///   `build_solidity_library_entry` over that name and
-///   `SolidityConstantValue::Bytes` of `F::DECLARATION.key_identifier_domain_tag`
+///   `SolidityConstantValue::Bytes` of `payload.chain_forms_declaration.key_identifier_domain_tag`
 ///   or `SolidityConstantValue::String` of `build_solidity_string_literal` over
-///   the field of the same name of `F::DECLARATION`, by `assert_eq!`; the asserts
-///   run inside the consumer's method, where `F::DECLARATION` is in scope.
+///   the field of the same name of `payload.chain_forms_declaration`, by `assert_eq!`; the asserts
+///   run inside the consumer's method, where `payload.chain_forms_declaration` is in scope.
 #[test]
 fn constants_carry_the_signed_intent_values_the_forms_declare() {
     struct Consumer;
@@ -796,21 +733,26 @@ fn constants_carry_the_signed_intent_values_the_forms_declare() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
-            // Assert — inside the method, where `F::DECLARATION` is in scope
+            // Assert — inside the method, where `payload.chain_forms_declaration` is in scope
             let entries = &result.as_ref().expect("a supported version admits").entries;
             assert_eq!(
                 entry_named(entries, "KEY_IDENTIFIER_DOMAIN_TAG"),
@@ -821,32 +763,41 @@ fn constants_carry_the_signed_intent_values_the_forms_declare() {
                         }
                     )),
                     value: Some(SolidityConstantValue::Bytes(
-                        F::DECLARATION.key_identifier_domain_tag.to_vec(),
+                        payload
+                            .chain_forms_declaration
+                            .key_identifier_domain_tag
+                            .to_vec(),
                     )),
                 })
             );
             for (text, field) in [
-                ("INTENT_DOMAIN_NAME", F::DECLARATION.intent_domain_name),
+                (
+                    "INTENT_DOMAIN_NAME",
+                    payload.chain_forms_declaration.intent_domain_name,
+                ),
                 (
                     "INTENT_DOMAIN_VERSION",
-                    F::DECLARATION.intent_domain_version,
+                    payload.chain_forms_declaration.intent_domain_version,
                 ),
-                ("INTENT_STRUCT_NAME", F::DECLARATION.intent_struct_name),
+                (
+                    "INTENT_STRUCT_NAME",
+                    payload.chain_forms_declaration.intent_struct_name,
+                ),
                 (
                     "INTENT_MEMBER_IDENTITY",
-                    F::DECLARATION.intent_member_names.identity,
+                    payload.chain_forms_declaration.intent_member_names.identity,
                 ),
                 (
                     "INTENT_MEMBER_NONCE",
-                    F::DECLARATION.intent_member_names.nonce,
+                    payload.chain_forms_declaration.intent_member_names.nonce,
                 ),
                 (
                     "INTENT_MEMBER_EXPIRY",
-                    F::DECLARATION.intent_member_names.expiry,
+                    payload.chain_forms_declaration.intent_member_names.expiry,
                 ),
                 (
                     "INTENT_MEMBER_CALL",
-                    F::DECLARATION.intent_member_names.call,
+                    payload.chain_forms_declaration.intent_member_names.call,
                 ),
             ] {
                 assert_eq!(
@@ -875,7 +826,7 @@ fn constants_carry_the_signed_intent_values_the_forms_declare() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -888,25 +839,25 @@ fn constants_carry_the_signed_intent_values_the_forms_declare() {
 
 /// Contract: each kind's type name is the encoder's → `NONCE_KIND_TYPE_NAME` and
 ///   `EXPIRY_KIND_TYPE_NAME` hold `SolidityConstantValue::String` of the
-///   encoder's type name for `F::DECLARATION.nonce_kind` and
-///   `F::DECLARATION.expiry_kind`, and `FIXED_BYTES32_TYPE_NAME`,
-///   `UNSIGNED16_TYPE_NAME`, `UNSIGNED32_TYPE_NAME`, `UNSIGNED64_TYPE_NAME`,
-///   `TEXT_TYPE_NAME`, `BYTES_TYPE_NAME`, `FIXED_BYTES20_TYPE_NAME`, and
-///   `UNSIGNED256_TYPE_NAME` hold `String` of the encoder's type name for each
-///   `CanonicalFieldKind` variant in declaration order.
+///   encoder's type name for the forms declaration's `nonce_kind` and
+///   `expiry_kind`, and `FIXED_BYTES32_TYPE_NAME`, `UNSIGNED16_TYPE_NAME`,
+///   `UNSIGNED32_TYPE_NAME`, `UNSIGNED64_TYPE_NAME`, `TEXT_TYPE_NAME`,
+///   `BYTES_TYPE_NAME`, `FIXED_BYTES20_TYPE_NAME`, and `UNSIGNED256_TYPE_NAME`
+///   hold `String` of the encoder's type name for each member of
+///   `CANONICAL_FIELD_KINDS` in declared order.
 /// Arrange: every collaborator at its defaults, the encoder the family's mock
-///   concrete, whose declared names are `mockFixedBytes32`, `mockUnsigned16`,
-///   `mockUnsigned32`, `mockUnsigned64`, `mockText`, `mockBytes`,
-///   `mockFixedBytes20`, and `mockUnsigned256`, and the chain forms the family's
-///   mock concrete, whose `nonce_kind` and `expiry_kind` are `Unsigned64`; the
-///   mock names differ from every tag, member name, and ABI name, so a literal
+///   concrete, each kind's expected name the declared spelling
+///   `EncodingTypeName::name` renders from the identifier its looked-up declaration
+///   reports for the kind, and the chain forms the family's mock concrete, whose
+///   declaration's `nonce_kind` and `expiry_kind` are `Unsigned64`; the mock
+///   spellings differ from every tag, member name, and ABI spelling, so a literal
 ///   or another kind's name fails.
 /// Act:    `constants::<P, E, F>` over the deps, params, and payload, inside
 ///   the consumer's method.
 /// Assert: for each name the contract lists, the entry read by its name equals
 ///   `build_solidity_library_entry` over that name and
 ///   `SolidityConstantValue::String` of `build_solidity_string_literal` over the
-///   mock encoder's name for the kind the contract states, by `assert_eq!`.
+///   declared spelling of the kind the contract states, by `assert_eq!`.
 #[test]
 fn constants_carry_the_nonce_expiry_and_each_kinds_type_names() {
     struct Consumer;
@@ -920,18 +871,23 @@ fn constants_carry_the_nonce_expiry_and_each_kinds_type_names() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             let kem = build_kem_declaration(Default::default());
             let key_agreement = build_key_agreement_declaration(Default::default());
             let delivery_proof = build_delivery_proof_declaration(Default::default());
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
         }
     }
@@ -940,7 +896,7 @@ fn constants_carry_the_nonce_expiry_and_each_kinds_type_names() {
     let created = run_constants_case(
         &build_constants_case_deps(Consumer, Default::default()),
         build_constants_case_params(Default::default()),
-        build_constants_case_payload(Default::default()),
+        ConstantsCasePayload,
     );
 
     // Assert
@@ -949,16 +905,16 @@ fn constants_carry_the_nonce_expiry_and_each_kinds_type_names() {
         .output
         .expect("a supported version admits");
     for (text, type_name) in [
-        ("NONCE_KIND_TYPE_NAME", "mockUnsigned64"),
-        ("EXPIRY_KIND_TYPE_NAME", "mockUnsigned64"),
-        ("FIXED_BYTES32_TYPE_NAME", "mockFixedBytes32"),
-        ("UNSIGNED16_TYPE_NAME", "mockUnsigned16"),
-        ("UNSIGNED32_TYPE_NAME", "mockUnsigned32"),
-        ("UNSIGNED64_TYPE_NAME", "mockUnsigned64"),
-        ("TEXT_TYPE_NAME", "mockText"),
-        ("BYTES_TYPE_NAME", "mockBytes"),
-        ("FIXED_BYTES20_TYPE_NAME", "mockFixedBytes20"),
-        ("UNSIGNED256_TYPE_NAME", "mockUnsigned256"),
+        ("NONCE_KIND_TYPE_NAME", "uint64"),
+        ("EXPIRY_KIND_TYPE_NAME", "uint64"),
+        ("FIXED_BYTES32_TYPE_NAME", "bytes32"),
+        ("UNSIGNED16_TYPE_NAME", "uint16"),
+        ("UNSIGNED32_TYPE_NAME", "uint32"),
+        ("UNSIGNED64_TYPE_NAME", "uint64"),
+        ("TEXT_TYPE_NAME", "string"),
+        ("BYTES_TYPE_NAME", "bytes"),
+        ("FIXED_BYTES20_TYPE_NAME", "bytes20"),
+        ("UNSIGNED256_TYPE_NAME", "uint256"),
     ] {
         assert_eq!(
             entry_named(&result.entries, text),

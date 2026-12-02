@@ -55,7 +55,7 @@ where
                 draws.extend_from_slice(success.bytes.expose());
                 success.bytes
             })
-            .map_err(MintErrorReturn::FillBytes)
+            .map_err(MintErrorReturn::RandomSource)
     };
     let copy_secret = |secret: &Secret<P::Scalar>| {
         let Ok(copied) = Secret::try_new(SecretConstructorParams {
@@ -75,7 +75,7 @@ where
                 u1_uniform: draw(&mut draws)?,
             },
         )
-        .map_err(MintErrorReturn::Setup)?;
+        .map_err(MintErrorReturn::KemSetup)?;
     let derived = deps
         .kem
         .derive_identity(
@@ -85,7 +85,7 @@ where
                 identity: payload.identity.identity,
             },
         )
-        .map_err(MintErrorReturn::DeriveIdentity)?;
+        .map_err(MintErrorReturn::KemDerivation)?;
     let issued = deps
         .kem
         .issue(
@@ -97,7 +97,7 @@ where
                 uniform: draw(&mut draws)?,
             },
         )
-        .map_err(MintErrorReturn::Issue)?;
+        .map_err(MintErrorReturn::KemIssuance)?;
     let generated = deps
         .key_agreement
         .generate_keys(
@@ -107,7 +107,7 @@ where
                 y_uniform: draw(&mut draws)?,
             },
         )
-        .map_err(MintErrorReturn::GenerateKeys)?;
+        .map_err(MintErrorReturn::KeyAgreementKeys)?;
     let Ok(key_public_keys) = deps.key_agreement.key_pair_public_keys(
         KeyPairPublicKeysParams,
         KeyPairPublicKeysPayload {
@@ -123,7 +123,7 @@ where
                 possession: &generated.possession,
             },
         )
-        .map_err(MintErrorReturn::PublicKeysFromComponents)?;
+        .map_err(MintErrorReturn::KeyAgreementPublicKeys)?;
     let Ok(credential) = deps.kem.credential_components(
         CredentialComponentsParams,
         CredentialComponentsPayload {
@@ -139,7 +139,7 @@ where
                 credential: credential.components,
             },
         )
-        .map_err(MintErrorReturn::WrapTo)?;
+        .map_err(MintErrorReturn::KeyAgreementEnvelope)?;
     let Ok(parameter_set_components) = deps.kem.parameter_set_components(
         ParameterSetComponentsParams,
         ParameterSetComponentsPayload {
@@ -197,7 +197,7 @@ where
                 statement: &statement,
             },
         )
-        .map_err(MintErrorReturn::ProveMint)?;
+        .map_err(MintErrorReturn::DeliveryProof)?;
     Ok(MintSuccessReturn {
         delivery: MintDelivery {
             statement,

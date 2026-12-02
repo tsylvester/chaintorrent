@@ -42,8 +42,10 @@ When every line of the node is `[✅]`:
 - Lint the crate. 
 - Errors that can be resolved solely within the scope of the files edited in the node must be resolved. 
 - Errors that exist outside the scope of the files edited within the node cannot be resolved and are not your concern. 
-- Correct resolveable errors according to the rules, and the workplan node instructions. When the workplan node instructions conflict with a rule, the rule wins. 
+- Correct resolveable errors according to the rules, and the workplan node instructions. 
+- When the workplan node instructions conflict with a rule, the rule wins. 
 - When all correctable linter errors are resolved according to the rules, mark the node's top-level line `[✅]`. 
+- Any linter error that IS NOT FROM THE FILE YOU ARE EDITING is ignored. DO NOT WASTE TIME CHASING OUT-OF-FILE LINTER ERRORS! 
 - Report that the node is complete, declare your mode, and sign.
 
 ## What you may edit and read during the loop

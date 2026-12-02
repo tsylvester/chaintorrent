@@ -2,7 +2,7 @@ use core::convert::Infallible;
 use encoding::{CanonicalFieldKind, CanonicalFieldReaderErrorReturn};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams, IPairingReference};
-use pairing::{IPairingArithmetic, SampleUniformScalarErrorReturn};
+use pairing::{IPairingArithmetic, PairingDeclaration, SampleUniformScalarErrorReturn};
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use random::{FillBytesErrorReturn, IRandomSourceAdapter};
@@ -104,7 +104,10 @@ pub struct GroupVectorsParams {
     pub second_group: Option<SecondGroupVectorCounts>,
 }
 
-pub struct GroupVectorsPayload;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GroupVectorsPayload {
+    pub pairing_declaration: PairingDeclaration,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstGroupVectors {
@@ -145,10 +148,19 @@ pub trait IGroupVectorsCaseConsumer {
 
     fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
         &self,
-        pairing: &P,
-        random: &dyn IRandomSourceAdapter,
-        payload: &GroupVectorsCasePayload,
+        params: ConsumeGroupVectorsCaseParams,
+        payload: ConsumeGroupVectorsCasePayload<'_, P>,
     ) -> Self::Output;
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeGroupVectorsCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeGroupVectorsCasePayload<'a, P: IPairingArithmetic> {
+    pub pairing: &'a P,
+    pub random: &'a dyn IRandomSourceAdapter,
+    pub pairing_declaration: PairingDeclaration,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -173,8 +185,8 @@ pub struct GroupVectorsCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum GroupVectorsCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]

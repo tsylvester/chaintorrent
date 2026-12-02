@@ -8,8 +8,9 @@
 
 use pairing::{
     ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, CreatePairingPayload,
-    IPairingArithmetic, IPairingConsumer, IPairingReference, build_create_pairing_deps,
-    build_create_pairing_params, create_pairing,
+    IPairingArithmetic, IPairingConsumer, IPairingReference, PairingDeclaration,
+    build_create_pairing_deps, build_create_pairing_params, build_pairing_declaration,
+    create_pairing,
 };
 use random::{
     CreateRandomSourceDeps, CreateRandomSourceParams, CreateRandomSourcePayload,
@@ -21,14 +22,14 @@ use super::super::super::factory::provides::{
     MsmTermCount, VectorCount, build_msm_term_count, build_vector_count,
 };
 use super::interface::{
-    FirstGroupVectorCounts, FirstGroupVectors, GroupOperationVector,
-    GroupOperationVectorDescription, GroupOperationVectorDescriptionConstructorParams,
-    GroupVectorsCaseDeps, GroupVectorsCaseErrorReturn, GroupVectorsCaseParams,
-    GroupVectorsCasePayload, GroupVectorsCaseReturn, GroupVectorsCaseSuccessReturn,
-    GroupVectorsDeps, GroupVectorsParams, GroupVectorsPayload, GroupVectorsReturn,
-    GroupVectorsSuccessReturn, IGroupVectorsCaseConsumer, MsmVectorSettings, PairingCheckVector,
-    PairingCheckVectorDescription, PairingCheckVectorDescriptionConstructorParams,
-    SecondGroupVectorCounts, SecondGroupVectors,
+    ConsumeGroupVectorsCaseParams, ConsumeGroupVectorsCasePayload, FirstGroupVectorCounts,
+    FirstGroupVectors, GroupOperationVector, GroupOperationVectorDescription,
+    GroupOperationVectorDescriptionConstructorParams, GroupVectorsCaseDeps,
+    GroupVectorsCaseErrorReturn, GroupVectorsCaseParams, GroupVectorsCasePayload,
+    GroupVectorsCaseReturn, GroupVectorsCaseSuccessReturn, GroupVectorsDeps, GroupVectorsParams,
+    GroupVectorsPayload, GroupVectorsReturn, GroupVectorsSuccessReturn, IGroupVectorsCaseConsumer,
+    MsmVectorSettings, PairingCheckVector, PairingCheckVectorDescription,
+    PairingCheckVectorDescriptionConstructorParams, SecondGroupVectorCounts, SecondGroupVectors,
 };
 
 #[derive(Default)]
@@ -182,12 +183,16 @@ pub fn build_pairing_check_vector_description(
 }
 
 #[derive(Default)]
-pub struct GroupVectorsPayloadOverrides;
+pub struct GroupVectorsPayloadOverrides {
+    pub pairing_declaration: Option<PairingDeclaration>,
+}
 
-pub fn build_group_vectors_payload(
-    _overrides: GroupVectorsPayloadOverrides,
-) -> GroupVectorsPayload {
-    GroupVectorsPayload
+pub fn build_group_vectors_payload(overrides: GroupVectorsPayloadOverrides) -> GroupVectorsPayload {
+    GroupVectorsPayload {
+        pairing_declaration: overrides
+            .pairing_declaration
+            .unwrap_or_else(|| build_pairing_declaration(Default::default())),
+    }
 }
 
 #[derive(Default)]
@@ -741,6 +746,31 @@ pub fn build_group_vectors_case_success_return<O>(
     _overrides: GroupVectorsCaseSuccessReturnOverrides,
 ) -> GroupVectorsCaseSuccessReturn<O> {
     GroupVectorsCaseSuccessReturn { output }
+}
+
+#[derive(Default)]
+pub struct ConsumeGroupVectorsCaseParamsOverrides;
+
+pub fn build_consume_group_vectors_case_params(
+    _overrides: ConsumeGroupVectorsCaseParamsOverrides,
+) -> ConsumeGroupVectorsCaseParams {
+    ConsumeGroupVectorsCaseParams
+}
+
+#[derive(Default)]
+pub struct ConsumeGroupVectorsCasePayloadOverrides;
+
+pub fn build_consume_group_vectors_case_payload<'a, P: IPairingArithmetic>(
+    pairing: &'a P,
+    random: &'a dyn IRandomSourceAdapter,
+    pairing_declaration: PairingDeclaration,
+    _overrides: ConsumeGroupVectorsCasePayloadOverrides,
+) -> ConsumeGroupVectorsCasePayload<'a, P> {
+    ConsumeGroupVectorsCasePayload {
+        pairing,
+        random,
+        pairing_declaration,
+    }
 }
 
 struct CaseAtPairing<'a, C: IGroupVectorsCaseConsumer> {

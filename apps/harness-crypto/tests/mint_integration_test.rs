@@ -1,29 +1,36 @@
 #![cfg(feature = "mocks")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
-};
+use chain_forms::CHAIN_FORMS_CONCRETES;
 use domain::build_secret;
-use encoding::{CreateEncodingParams, DECLARED_ENCODING_SELECTIONS, EncodingIdentifier};
+use encoding::{
+    CreateEncodingParams, CreateEncodingParamsOverrides, DECLARED_ENCODING_SELECTIONS,
+    EncodingIdentifier, LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, build_create_encoding_params, lookup_encoding_declaration,
+};
 use envelope::{
-    DECLARED_KEY_AGREEMENT_SELECTIONS, EnvelopeCoins, GenerateKeysParams, GenerateKeysPayload,
-    IKeyAgreementAdapter, KeyPairPublicKeysParams, KeyPairPublicKeysPayload, UnwrapParams,
-    UnwrapPayload,
+    CreateKeyAgreementParamsOverrides, DECLARED_KEY_AGREEMENT_SELECTIONS, EnvelopeCoins,
+    GenerateKeysParams, GenerateKeysPayload, IKeyAgreementAdapter, KeyPairPublicKeysParams,
+    KeyPairPublicKeysPayload, UnwrapParams, UnwrapPayload, build_create_key_agreement_params,
 };
 use hash_to_scalar::{
-    DECLARED_HASH_TO_SCALAR_SELECTIONS, DomainTagConstructorParamsOverrides,
-    HashToScalarIdentifier, build_domain_tag, expected_uniform_bytes,
+    CreateHashToScalarParamsOverrides, DomainTagConstructorParamsOverrides,
+    HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarIdentifier,
+    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params, build_domain_tag,
+    expected_uniform_bytes, lookup_hash_to_scalar_declaration,
 };
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
 use kem::{
-    CredentialComponentsParams, CredentialComponentsPayload, CredentialFromComponentsPayload,
-    DECLARED_KEM_SELECTIONS, DeriveIdentityParams, DeriveIdentityPayload, ICredentialKemAdapter,
-    IdentityElementComponentsParams, IdentityElementComponentsPayload, IdentityScope, KemIdentity,
+    CreateKemParams, CreateKemParamsOverrides, CredentialComponentsParams,
+    CredentialComponentsPayload, CredentialFromComponentsPayload, DeriveIdentityParams,
+    DeriveIdentityPayload, ICredentialKemAdapter, IdentityElementComponentsParams,
+    IdentityElementComponentsPayload, IdentityScope, KEM_CONCRETES, KemIdentity,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
     MasterScalarComponents, ParameterSetComponentsParams, ParameterSetComponentsPayload,
-    SetupParams, SetupPayload, SetupScope, build_credential_from_components_params,
-    build_is_valid_params, build_is_valid_payload,
+    SetupParams, SetupPayload, SetupScope, build_create_kem_params,
+    build_credential_from_components_params, build_is_valid_params, build_is_valid_payload,
+    lookup_kem_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload,
@@ -43,11 +50,58 @@ use random::{
 };
 
 use harness_crypto::{
-    AdmittedKemIdentity, AdmittedKemIdentityOverrides, IMintCaseConsumer, MintCaseParamsOverrides,
-    MintErrorReturn, MintPayloadOverrides, build_admitted_kem_identity, build_mint_case_deps,
-    build_mint_case_params, build_mint_case_payload, build_mint_deps, build_mint_params,
-    build_mint_payload, mint, run_mint_case,
+    AdmittedKemIdentity, AdmittedKemIdentityOverrides, ConsumeMintCaseParams,
+    ConsumeMintCasePayload, IMintCaseConsumer, MintCaseParamsOverrides,
+    MintChainFormsCaseParamsOverrides, MintErrorReturn, MintPayloadOverrides,
+    build_admitted_kem_identity, build_mint_case_deps, build_mint_case_params,
+    build_mint_case_payload, build_mint_chain_forms_case_params, build_mint_deps,
+    build_mint_params, build_mint_payload, mint, run_mint_case,
 };
+
+fn hash_selection_declares_keccak(concrete: &&HashToScalarConcrete) -> bool {
+    match lookup_hash_to_scalar_declaration(
+        &LookupHashToScalarDeclarationDeps,
+        LookupHashToScalarDeclarationParams {
+            concrete: **concrete,
+        },
+        LookupHashToScalarDeclarationPayload,
+    ) {
+        Ok(success) => success.declaration.identifier == HashToScalarIdentifier::Keccak256V1,
+        Err(_) => false,
+    }
+}
+
+fn encoding_selection_declares_ethereum_abi(selection: &&CreateEncodingParams) -> bool {
+    let Ok(success) = lookup_encoding_declaration(
+        &LookupEncodingDeclarationDeps,
+        LookupEncodingDeclarationParams {
+            concrete: selection.selection,
+        },
+        LookupEncodingDeclarationPayload,
+    );
+    success.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+}
+
+fn declared_kem_selections() -> Vec<CreateKemParams> {
+    let mut selections = Vec::new();
+    for concrete in KEM_CONCRETES {
+        let success = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: *concrete,
+            },
+            LookupKemDeclarationPayload,
+        )
+        .expect("the real lookup returns the concrete's declaration");
+        for scope in success.declaration.identity_scopes {
+            selections.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(*concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
+    selections
+}
 
 /// Contract: own entry
 ///   `every_mint_delivery_is_a_statement_and_proof_the_delivery_proof_verifies`;
@@ -56,7 +110,7 @@ use harness_crypto::{
 ///   `AlgebraicStatement::Mint(&delivery.statement)` and `&delivery.proof`.
 /// Arrange: every case of the public surface — every member of
 ///   `PAIRING_CONCRETES` crossed with the members of
-///   `DECLARED_HASH_TO_SCALAR_SELECTIONS` that declare
+///   `HASH_TO_SCALAR_CONCRETES` that declare
 ///   `HashToScalarIdentifier::Keccak256V1`, the selections
 ///   `DECLARED_ENCODING_SELECTIONS`, `CHAIN_FORMS_CONCRETES`,
 ///   `DECLARED_KEM_SELECTIONS` with each scope,
@@ -82,25 +136,30 @@ fn every_mint_delivery_is_a_statement_and_proof_the_delivery_proof_verifies() {
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            _pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let _ = pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(
@@ -139,13 +198,16 @@ fn every_mint_delivery_is_a_statement_and_proof_the_delivery_proof_verifies() {
         bytes: Some([0x44; 32]),
     });
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
             .iter()
-            .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+            .filter(hash_selection_declares_keccak)
         {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS {
+                    for kem_selection in declared_kem_selections() {
                         for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                             for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                 for random_kind in RANDOM_SOURCE_KINDS {
@@ -159,19 +221,37 @@ fn every_mint_delivery_is_a_statement_and_proof_the_delivery_proof_verifies() {
                                                     ..Default::default()
                                                 },
                                             )),
-                                            hash_to_scalar: Some(*h2s_selection),
-                                            encoding: Some(CreateEncodingParams {
-                                                concrete: encoding_selection.concrete,
-                                                identifier: encoding_selection.identifier,
-                                            }),
-                                            chain_forms: Some(build_create_chain_forms_params(
-                                                CreateChainFormsParamsOverrides {
+                                            hash_to_scalar: Some(
+                                                build_create_hash_to_scalar_params(
+                                                    CreateHashToScalarParamsOverrides {
+                                                        concrete: Some(*h2s_concrete),
+                                                    },
+                                                ),
+                                            ),
+                                            encoding: Some(build_create_encoding_params(
+                                                CreateEncodingParamsOverrides {
+                                                    selection: Some(encoding_selection.selection),
+                                                },
+                                            )),
+                                            chain_forms: Some(build_mint_chain_forms_case_params(
+                                                MintChainFormsCaseParamsOverrides {
                                                     concrete: Some(*forms_concrete),
                                                     ..Default::default()
                                                 },
                                             )),
-                                            kem: Some(*kem_selection),
-                                            key_agreement: Some(*key_agreement_selection),
+                                            kem: Some(build_create_kem_params(
+                                                CreateKemParamsOverrides {
+                                                    concrete: Some(kem_selection.concrete),
+                                                    scope: Some(kem_selection.scope),
+                                                },
+                                            )),
+                                            key_agreement: Some(build_create_key_agreement_params(
+                                                CreateKeyAgreementParamsOverrides {
+                                                    concrete: Some(
+                                                        key_agreement_selection.concrete,
+                                                    ),
+                                                },
+                                            )),
                                             delivery_proof: Some(
                                                 build_create_delivery_proof_params(
                                                     CreateDeliveryProofParamsOverrides {
@@ -225,25 +305,30 @@ fn the_witnesses_prove_the_statement_again() {
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            _pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let _ = pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(
@@ -310,13 +395,16 @@ fn the_witnesses_prove_the_statement_again() {
         bytes: Some([0x44; 32]),
     });
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
             .iter()
-            .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+            .filter(hash_selection_declares_keccak)
         {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS {
+                    for kem_selection in declared_kem_selections() {
                         for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                             for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                 for random_kind in RANDOM_SOURCE_KINDS {
@@ -330,19 +418,37 @@ fn the_witnesses_prove_the_statement_again() {
                                                     ..Default::default()
                                                 },
                                             )),
-                                            hash_to_scalar: Some(*h2s_selection),
-                                            encoding: Some(CreateEncodingParams {
-                                                concrete: encoding_selection.concrete,
-                                                identifier: encoding_selection.identifier,
-                                            }),
-                                            chain_forms: Some(build_create_chain_forms_params(
-                                                CreateChainFormsParamsOverrides {
+                                            hash_to_scalar: Some(
+                                                build_create_hash_to_scalar_params(
+                                                    CreateHashToScalarParamsOverrides {
+                                                        concrete: Some(*h2s_concrete),
+                                                    },
+                                                ),
+                                            ),
+                                            encoding: Some(build_create_encoding_params(
+                                                CreateEncodingParamsOverrides {
+                                                    selection: Some(encoding_selection.selection),
+                                                },
+                                            )),
+                                            chain_forms: Some(build_mint_chain_forms_case_params(
+                                                MintChainFormsCaseParamsOverrides {
                                                     concrete: Some(*forms_concrete),
                                                     ..Default::default()
                                                 },
                                             )),
-                                            kem: Some(*kem_selection),
-                                            key_agreement: Some(*key_agreement_selection),
+                                            kem: Some(build_create_kem_params(
+                                                CreateKemParamsOverrides {
+                                                    concrete: Some(kem_selection.concrete),
+                                                    scope: Some(kem_selection.scope),
+                                                },
+                                            )),
+                                            key_agreement: Some(build_create_key_agreement_params(
+                                                CreateKeyAgreementParamsOverrides {
+                                                    concrete: Some(
+                                                        key_agreement_selection.concrete,
+                                                    ),
+                                                },
+                                            )),
                                             delivery_proof: Some(
                                                 build_create_delivery_proof_params(
                                                     CreateDeliveryProofParamsOverrides {
@@ -399,25 +505,29 @@ fn the_recipient_opens_its_envelope_to_a_credential_valid_for_the_identity() {
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(
@@ -517,13 +627,16 @@ fn the_recipient_opens_its_envelope_to_a_credential_valid_for_the_identity() {
         bytes: Some([0x44; 32]),
     });
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
             .iter()
-            .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+            .filter(hash_selection_declares_keccak)
         {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS {
+                    for kem_selection in declared_kem_selections() {
                         for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                             for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                 for random_kind in RANDOM_SOURCE_KINDS {
@@ -537,19 +650,37 @@ fn the_recipient_opens_its_envelope_to_a_credential_valid_for_the_identity() {
                                                     ..Default::default()
                                                 },
                                             )),
-                                            hash_to_scalar: Some(*h2s_selection),
-                                            encoding: Some(CreateEncodingParams {
-                                                concrete: encoding_selection.concrete,
-                                                identifier: encoding_selection.identifier,
-                                            }),
-                                            chain_forms: Some(build_create_chain_forms_params(
-                                                CreateChainFormsParamsOverrides {
+                                            hash_to_scalar: Some(
+                                                build_create_hash_to_scalar_params(
+                                                    CreateHashToScalarParamsOverrides {
+                                                        concrete: Some(*h2s_concrete),
+                                                    },
+                                                ),
+                                            ),
+                                            encoding: Some(build_create_encoding_params(
+                                                CreateEncodingParamsOverrides {
+                                                    selection: Some(encoding_selection.selection),
+                                                },
+                                            )),
+                                            chain_forms: Some(build_mint_chain_forms_case_params(
+                                                MintChainFormsCaseParamsOverrides {
                                                     concrete: Some(*forms_concrete),
                                                     ..Default::default()
                                                 },
                                             )),
-                                            kem: Some(*kem_selection),
-                                            key_agreement: Some(*key_agreement_selection),
+                                            kem: Some(build_create_kem_params(
+                                                CreateKemParamsOverrides {
+                                                    concrete: Some(kem_selection.concrete),
+                                                    scope: Some(kem_selection.scope),
+                                                },
+                                            )),
+                                            key_agreement: Some(build_create_key_agreement_params(
+                                                CreateKeyAgreementParamsOverrides {
+                                                    concrete: Some(
+                                                        key_agreement_selection.concrete,
+                                                    ),
+                                                },
+                                            )),
                                             delivery_proof: Some(
                                                 build_create_delivery_proof_params(
                                                     CreateDeliveryProofParamsOverrides {
@@ -614,25 +745,29 @@ fn every_draw_replays_to_the_objects_it_produced() {
     impl IMintCaseConsumer for Consumer<'_> {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             let second = build_admitted_kem_identity(AdmittedKemIdentityOverrides {
                 setup_scope: Some(match identity.setup_scope {
                     SetupScope::Entitlement => SetupScope::Entitlement,
@@ -787,13 +922,16 @@ fn every_draw_replays_to_the_objects_it_produced() {
         bytes: Some([0x45; 32]),
     });
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
             .iter()
-            .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+            .filter(hash_selection_declares_keccak)
         {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for encoding_selection in DECLARED_ENCODING_SELECTIONS
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS {
+                    for kem_selection in declared_kem_selections() {
                         for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
                             for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                 for random_kind in RANDOM_SOURCE_KINDS {
@@ -813,19 +951,37 @@ fn every_draw_replays_to_the_objects_it_produced() {
                                                     ..Default::default()
                                                 },
                                             )),
-                                            hash_to_scalar: Some(*h2s_selection),
-                                            encoding: Some(CreateEncodingParams {
-                                                concrete: encoding_selection.concrete,
-                                                identifier: encoding_selection.identifier,
-                                            }),
-                                            chain_forms: Some(build_create_chain_forms_params(
-                                                CreateChainFormsParamsOverrides {
+                                            hash_to_scalar: Some(
+                                                build_create_hash_to_scalar_params(
+                                                    CreateHashToScalarParamsOverrides {
+                                                        concrete: Some(*h2s_concrete),
+                                                    },
+                                                ),
+                                            ),
+                                            encoding: Some(build_create_encoding_params(
+                                                CreateEncodingParamsOverrides {
+                                                    selection: Some(encoding_selection.selection),
+                                                },
+                                            )),
+                                            chain_forms: Some(build_mint_chain_forms_case_params(
+                                                MintChainFormsCaseParamsOverrides {
                                                     concrete: Some(*forms_concrete),
                                                     ..Default::default()
                                                 },
                                             )),
-                                            kem: Some(*kem_selection),
-                                            key_agreement: Some(*key_agreement_selection),
+                                            kem: Some(build_create_kem_params(
+                                                CreateKemParamsOverrides {
+                                                    concrete: Some(kem_selection.concrete),
+                                                    scope: Some(kem_selection.scope),
+                                                },
+                                            )),
+                                            key_agreement: Some(build_create_key_agreement_params(
+                                                CreateKeyAgreementParamsOverrides {
+                                                    concrete: Some(
+                                                        key_agreement_selection.concrete,
+                                                    ),
+                                                },
+                                            )),
                                             delivery_proof: Some(
                                                 build_create_delivery_proof_params(
                                                     CreateDeliveryProofParamsOverrides {
@@ -863,7 +1019,7 @@ fn every_draw_replays_to_the_objects_it_produced() {
 ///   over a case whose source is the randomness family's mock concrete
 ///   under `MockIRandomSourceAdapterFailureMode::FillBytesRefused`, selected
 ///   by configuration through `create_random_source`, returns
-///   `Err(MintErrorReturn::FillBytes(FillBytesErrorReturn::
+///   `Err(MintErrorReturn::RandomSource(FillBytesErrorReturn::
 ///   MockIRandomSourceAdapter))` — the refusal of the first draw reaches the
 ///   caller through the function's own variant before any adapter is called.
 /// Arrange: the randomness mock selection under `FillBytesRefused`; every
@@ -883,25 +1039,30 @@ fn a_refused_draw_reaches_the_caller_whole() {
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            _pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let _ = pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             // Act
             let returned = mint(
                 &build_mint_deps(
@@ -922,7 +1083,7 @@ fn a_refused_draw_reaches_the_caller_whole() {
             // Assert
             assert_eq!(
                 returned.err(),
-                Some(MintErrorReturn::FillBytes(
+                Some(MintErrorReturn::RandomSource(
                     FillBytesErrorReturn::MockIRandomSourceAdapter
                 ))
             );
@@ -934,7 +1095,7 @@ fn a_refused_draw_reaches_the_caller_whole() {
         bytes: Some([0x44; 32]),
     });
     for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
+        for kem_selection in declared_kem_selections() {
             // Act
             let returned = run_mint_case(
                 &build_mint_case_deps(Consumer, Default::default()),
@@ -943,7 +1104,10 @@ fn a_refused_draw_reaches_the_caller_whole() {
                         concrete: Some(*pairing_concrete),
                         ..Default::default()
                     })),
-                    kem: Some(*kem_selection),
+                    kem: Some(build_create_kem_params(CreateKemParamsOverrides {
+                        concrete: Some(kem_selection.concrete),
+                        scope: Some(kem_selection.scope),
+                    })),
                     random_source: Some(build_create_random_source_params(
                         CreateRandomSourceParamsOverrides {
                             kind: Some(RandomSourceKind::Mock(
@@ -970,8 +1134,8 @@ fn a_refused_draw_reaches_the_caller_whole() {
 ///   encoding of the scalar the pairing's scalar type samples from
 ///   `expected_uniform_bytes` over the tag built from
 ///   `K::DECLARATION.identity_tag` and the identity's canonical bytes.
-/// Arrange: every member of `PAIRING_CONCRETES` crossed with each selection
-///   of `DECLARED_HASH_TO_SCALAR_SELECTIONS` declaring
+/// Arrange: every member of `PAIRING_CONCRETES` crossed with each member
+///   of `HASH_TO_SCALAR_CONCRETES` declaring
 ///   `HashToScalarIdentifier::Keccak256V1`, each selection of
 ///   `DECLARED_ENCODING_SELECTIONS` declaring `EncodingIdentifier::
 ///   EthereumAbiV1`, each selection of `CHAIN_FORMS_CONCRETES`,
@@ -993,25 +1157,29 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
     impl IMintCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_mint_case<P, F, K, A, D>(
+        fn consume_mint_case<P, K, A, D, R>(
             &self,
-            pairing: &P,
-            kem: &K,
-            key_agreement: &A,
-            delivery_proof: &D,
-            random: &dyn IRandomSourceAdapter,
-            identity: AdmittedKemIdentity<'_>,
+            _params: ConsumeMintCaseParams,
+            payload: ConsumeMintCasePayload<'_, P, K, A, D, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P>,
+            R: IRandomSourceAdapter,
         {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
             // Arrange
-            let context =
-                build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
+            let context = build_delivery_context::<<D as IDeliveryProofAdapter>::Forms, MintPurpose>(
+                MintPurpose::Mint,
+                Default::default(),
+            );
             assert!(matches!(identity.identity, KemIdentity::Entitlement { .. }));
             let KemIdentity::Entitlement { canonical } = identity.identity else {
                 return;
@@ -1085,16 +1253,16 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
         bytes: Some([0x44; 32]),
     });
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
             .iter()
-            .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
+            .filter(hash_selection_declares_keccak)
         {
             for encoding_selection in DECLARED_ENCODING_SELECTIONS
                 .iter()
-                .filter(|selection| selection.identifier == EncodingIdentifier::EthereumAbiV1)
+                .filter(encoding_selection_declares_ethereum_abi)
             {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS
+                    for kem_selection in declared_kem_selections()
                         .iter()
                         .filter(|selection| selection.scope == IdentityScope::Entitlement)
                     {
@@ -1111,19 +1279,37 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                                                     ..Default::default()
                                                 },
                                             )),
-                                            hash_to_scalar: Some(*h2s_selection),
-                                            encoding: Some(CreateEncodingParams {
-                                                concrete: encoding_selection.concrete,
-                                                identifier: encoding_selection.identifier,
-                                            }),
-                                            chain_forms: Some(build_create_chain_forms_params(
-                                                CreateChainFormsParamsOverrides {
+                                            hash_to_scalar: Some(
+                                                build_create_hash_to_scalar_params(
+                                                    CreateHashToScalarParamsOverrides {
+                                                        concrete: Some(*h2s_concrete),
+                                                    },
+                                                ),
+                                            ),
+                                            encoding: Some(build_create_encoding_params(
+                                                CreateEncodingParamsOverrides {
+                                                    selection: Some(encoding_selection.selection),
+                                                },
+                                            )),
+                                            chain_forms: Some(build_mint_chain_forms_case_params(
+                                                MintChainFormsCaseParamsOverrides {
                                                     concrete: Some(*forms_concrete),
                                                     ..Default::default()
                                                 },
                                             )),
-                                            kem: Some(*kem_selection),
-                                            key_agreement: Some(*key_agreement_selection),
+                                            kem: Some(build_create_kem_params(
+                                                CreateKemParamsOverrides {
+                                                    concrete: Some(kem_selection.concrete),
+                                                    scope: Some(kem_selection.scope),
+                                                },
+                                            )),
+                                            key_agreement: Some(build_create_key_agreement_params(
+                                                CreateKeyAgreementParamsOverrides {
+                                                    concrete: Some(
+                                                        key_agreement_selection.concrete,
+                                                    ),
+                                                },
+                                            )),
                                             delivery_proof: Some(
                                                 build_create_delivery_proof_params(
                                                     CreateDeliveryProofParamsOverrides {

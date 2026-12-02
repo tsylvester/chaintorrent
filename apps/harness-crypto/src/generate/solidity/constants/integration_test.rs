@@ -1,12 +1,14 @@
 #![allow(clippy::expect_used, clippy::panic)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsIdentifier, IChainForms,
+    build_chain_forms_concrete,
 };
 use encoding::{
-    CanonicalFieldKind, CreateEncodingParams, DECLARED_ENCODING_SELECTIONS, IDecoderAdapter,
-    IEncoderAdapter,
+    CanonicalFieldKind, CreateEncodingParamsOverrides, ENCODING_CONCRETES, EncodingConcrete,
+    EncodingIdentifier, IDecoderAdapter, IEncoderAdapter, LookupEncodingDeclarationDeps,
+    LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload,
+    build_create_encoding_params, build_encoding_concrete, lookup_encoding_declaration,
 };
 use envelope::{KeyAgreementDeclarationOverrides, build_key_agreement_declaration};
 use kem::{KemDeclarationOverrides, build_kem_declaration};
@@ -16,8 +18,8 @@ use pairing::{
     G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingArithmetic,
     IPairingReference, IsIdentityG1Params, IsIdentityG1Payload, IsIdentityG2Params,
     IsIdentityG2Payload, NegG1Params, NegG1Payload, NegG2Params, NegG2Payload, PAIRING_CONCRETES,
-    PairingConcrete, PrecompileEncoding, TargetGroupEncodingIdentifier,
-    build_create_pairing_params,
+    PairingConcrete, PairingCurve, PrecompileEncoding, TargetGroupEncodingIdentifier,
+    build_create_pairing_params, build_pairing_concrete,
 };
 use proof::{DeliveryProofDeclarationOverrides, build_delivery_proof_declaration};
 
@@ -29,8 +31,10 @@ use super::super::render::provides::{
 use super::constants;
 use super::provides::{
     ConstantsCaseParams, ConstantsCaseParamsOverrides, ConstantsCasePayload,
-    IConstantsCaseConsumer, build_constants_case_deps, build_constants_case_params,
-    build_constants_case_payload, build_constants_deps, build_constants_params,
+    ConstantsChainFormsCaseParams, ConstantsChainFormsCaseParamsOverrides,
+    ConsumeConstantsCaseParams, ConsumeConstantsCasePayload, IConstantsCaseConsumer,
+    build_constants_case_deps, build_constants_case_params, build_constants_case_payload,
+    build_constants_chain_forms_case_params, build_constants_deps, build_constants_params,
     build_constants_payload, run_constants_case,
 };
 
@@ -46,27 +50,53 @@ fn entry_named<'a>(entries: &'a [SolidityLibraryEntry], text: &str) -> &'a Solid
         .expect("an entry under the name exists")
 }
 
+fn encoding_selection_declares_ethereum_abi(concrete: &&EncodingConcrete) -> bool {
+    match lookup_encoding_declaration(
+        &LookupEncodingDeclarationDeps,
+        LookupEncodingDeclarationParams {
+            concrete: **concrete,
+        },
+        LookupEncodingDeclarationPayload,
+    ) {
+        Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+        Err(error) => match error {},
+    }
+}
+
 fn case_params(
     pairing_concrete: PairingConcrete,
+    encoding_concrete: EncodingConcrete,
     chain_forms_concrete: ChainFormsConcrete,
 ) -> ConstantsCaseParams {
-    let selection = &DECLARED_ENCODING_SELECTIONS[0];
     build_constants_case_params(ConstantsCaseParamsOverrides {
         pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-            concrete: Some(pairing_concrete),
+            concrete: Some(build_pairing_concrete(pairing_concrete, Default::default())),
             ..Default::default()
         })),
-        encoding: Some(CreateEncodingParams {
-            concrete: selection.concrete,
-            identifier: selection.identifier,
-        }),
-        chain_forms: Some(build_create_chain_forms_params(
-            CreateChainFormsParamsOverrides {
-                concrete: Some(chain_forms_concrete),
-                ..Default::default()
+        encoding: Some(build_create_encoding_params(
+            CreateEncodingParamsOverrides {
+                selection: Some(build_encoding_concrete(
+                    encoding_concrete,
+                    Default::default(),
+                )),
             },
         )),
+        chain_forms: Some({
+            let chain_forms: ConstantsChainFormsCaseParams =
+                build_constants_chain_forms_case_params(ConstantsChainFormsCaseParamsOverrides {
+                    concrete: Some(build_chain_forms_concrete(
+                        chain_forms_concrete,
+                        Default::default(),
+                    )),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                });
+            chain_forms
+        }),
     })
+}
+
+fn case_payload() -> ConstantsCasePayload {
+    build_constants_case_payload(Default::default())
 }
 
 /// Contract: given the KEM, key-agreement, and delivery-proof declarations carrying
@@ -104,10 +134,8 @@ fn the_entries_carry_each_declarations_domain_tag_under_its_own_name() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(KemDeclarationOverrides {
@@ -128,9 +156,16 @@ fn the_entries_carry_each_declarations_domain_tag_under_its_own_name() {
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
@@ -166,35 +201,42 @@ fn the_entries_carry_each_declarations_domain_tag_under_its_own_name() {
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }
 // the_entries_carry_each_declarations_domain_tag_under_its_own_name
 
 /// Contract: given the params carry `DELIVERY_STATEMENT_VERSION_ONE`, `constants`
-///   returns `Ok` whose entry `DELIVERY_STATEMENT_VERSION` is `Uint16` holding the
-///   value of `DELIVERY_STATEMENT_VERSION_ONE` and whose entries `PURPOSE_MINT`,
-///   `PURPOSE_TRANSFER`, `PURPOSE_GRANT`, and `PURPOSE_REPLACEMENT` are `Uint16`
-///   holding the codes `DeliveryPurpose` declares for `Mint`, `Transfer`, `Grant`,
-///   and `Replacement`, in `DELIVERY_PURPOSES` order.
+///   returns `Ok` whose entry `DELIVERY_STATEMENT_VERSION` is `Uint16` holding
+///   `u16::from(DELIVERY_STATEMENT_VERSION_ONE.wire_code())` and whose entries
+///   `PURPOSE_MINT`, `PURPOSE_TRANSFER`, `PURPOSE_GRANT`, and
+///   `PURPOSE_REPLACEMENT` are `Uint16` holding the codes `DeliveryPurpose`
+///   declares for `Mint`, `Transfer`, `Grant`, and `Replacement`, in
+///   `DELIVERY_PURPOSES` order.
 /// Arrange: `build_constants_params` at its default, `DELIVERY_STATEMENT_VERSION_ONE`;
 ///   the declarations at their defaults; every concrete of both declared sets is
 ///   the variation, the codes differing from each other so that swapped codes or a
 ///   reordering fail.
 /// Act:    `run_constants_case` per member of each declared set, the consumer's
 ///   method calling `constants::<P, E, F>`.
-/// Assert: the entry `DELIVERY_STATEMENT_VERSION` equals `Uint16` of the literal
-///   `proof/mint_statement` states for `DELIVERY_STATEMENT_VERSION_ONE`, and the
-///   entries `PURPOSE_MINT`, `PURPOSE_TRANSFER`, `PURPOSE_GRANT`, and
-///   `PURPOSE_REPLACEMENT` equal `Uint16` of the literal codes `proof/mint_statement`
-///   states for `Mint`, `Transfer`, `Grant`, and `Replacement`, their positions in
-///   the returned entries following `DELIVERY_PURPOSES` order.
+/// Assert: the entry `DELIVERY_STATEMENT_VERSION` equals `Uint16` of `u16::from`
+///   over the wire-code literal `proof/factory` states for
+///   `DELIVERY_STATEMENT_VERSION_ONE`, and the entries `PURPOSE_MINT`,
+///   `PURPOSE_TRANSFER`, `PURPOSE_GRANT`, and `PURPOSE_REPLACEMENT` equal
+///   `Uint16` of the literal codes `proof/mint_statement` states for `Mint`,
+///   `Transfer`, `Grant`, and `Replacement`, their positions in the returned
+///   entries following `DELIVERY_PURPOSES` order.
 /// Boundary: `constants` over the real pairing and forms concretes.
 /// Mocked:  nothing.
 #[test]
@@ -210,10 +252,8 @@ fn the_entries_carry_the_statement_version_and_each_purpose_code_in_declared_ord
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -222,9 +262,16 @@ fn the_entries_carry_the_statement_version_and_each_purpose_code_in_declared_ord
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
@@ -257,35 +304,41 @@ fn the_entries_carry_the_statement_version_and_each_purpose_code_in_declared_ord
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }
 // the_entries_carry_the_statement_version_and_each_purpose_code_in_declared_order
 
-/// Contract: given the forms the chain family hands the consumer and the ABI
-///   concrete the encoding family hands it, `constants` returns `Ok` whose entries
-///   `MINT_FIELDS` and `TRANSFER_FIELDS` are `String` holding the type names the
-///   ABI concrete returns for the kinds of `MintStatementDescription::FIELDS` and
-///   `TransferStatementDescription::FIELDS` joined by `,` in field order, a fixed
-///   twenty-byte kind as `bytes20`; this block proves the absorbed `KIND` outcomes
-///   of the four `chain/create_chain_forms` round-trip entries the spec
-///   dispositions.
+/// Contract: given the forms the chain-forms family hands the consumer and the
+///   ABI concrete the encoding family hands it, `constants` returns `Ok` whose
+///   entries `MINT_FIELDS` and `TRANSFER_FIELDS` are `String` holding the type
+///   names the ABI concrete returns for the kinds of
+///   `MintStatementDescription::FIELDS` and `TransferStatementDescription::FIELDS`
+///   joined by `,` in field order, a fixed twenty-byte kind as `bytes20`; this
+///   block proves the absorbed `KIND` outcomes of the four `chain-forms/factory`
+///   round-trip entries the spec dispositions.
 /// Arrange: the defaults; every concrete of both declared sets is the variation,
 ///   each sequence compared with its own literal.
 /// Act:    `run_constants_case` per member of each declared set, the consumer's
 ///   method calling `constants::<P, E, F>`.
-/// Assert: the entry `MINT_FIELDS` equals `String` of `build_solidity_string_literal`
-///   over the literal ABI type names the block assembles from the field kinds
-///   `proof/mint_statement`'s interaction spec lists, the forms' kinds, and the
-///   ABI table `encoding/abi` states, joined by `,`, and the entry
+/// Assert: the entry `MINT_FIELDS` equals `String` of the literal ABI type names
+///   the block assembles from the field kinds `proof/mint_statement`'s
+///   interaction spec lists, the forms' kinds, and each `EncodingTypeName`'s
+///   declared spelling `encoding/abi` declares, joined by `,`, and the entry
 ///   `TRANSFER_FIELDS` equals `String` of the literal assembled likewise from
-///   `proof/transfer_statement`'s spec.
+///   `proof/transfer_statement`'s spec, each built with
+///   `build_solidity_string_literal`.
 /// Boundary: `constants` over the real encoder's `type_name`,
 ///   `SolidityAbiType::try_new` and `as_str`, `SolidityStringLiteral::try_new`, and
 ///   the real forms concrete.
@@ -303,10 +356,8 @@ fn the_entries_carry_the_mint_and_transfer_field_sequences_over_the_chain_forms(
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -315,9 +366,16 @@ fn the_entries_carry_the_mint_and_transfer_field_sequences_over_the_chain_forms(
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
@@ -328,8 +386,8 @@ fn the_entries_carry_the_mint_and_transfer_field_sequences_over_the_chain_forms(
                     [
                         "bytes32", "uint16", "uint256", "bytes20", "bytes32", "bytes32", "uint256",
                         "uint256", "uint64", "uint64", "uint16", "bytes20", "bytes20", "bytes",
-                        "bytes", "bytes", "bytes", "bytes", "bytes", "uint64", "bytes", "bytes",
-                        "bytes", "bytes", "bytes",
+                        "bytes", "bytes", "bytes", "bytes", "bytes", "bytes", "uint64", "bytes",
+                        "bytes", "bytes", "bytes", "bytes",
                     ]
                     .join(","),
                 ),
@@ -369,12 +427,17 @@ fn the_entries_carry_the_mint_and_transfer_field_sequences_over_the_chain_forms(
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }
@@ -407,10 +470,8 @@ fn the_record_carries_the_scalar_field_order_as_32_big_endian_bytes() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -419,9 +480,16 @@ fn the_record_carries_the_scalar_field_order_as_32_big_endian_bytes() {
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
@@ -430,26 +498,37 @@ fn the_record_carries_the_scalar_field_order_as_32_big_endian_bytes() {
                 .cell_values
                 .scalar_field_order;
             assert_eq!(
-                pairing
+                payload
+                    .pairing
                     .decode_scalar(DecodeScalarParams, &scalar_field_order)
                     .err(),
                 Some(DecodeScalarErrorReturn::NonCanonical)
             );
             let mut less_one = scalar_field_order;
             less_one[31] -= 1;
-            assert!(pairing.decode_scalar(DecodeScalarParams, &less_one).is_ok());
+            assert!(
+                payload
+                    .pairing
+                    .decode_scalar(DecodeScalarParams, &less_one)
+                    .is_ok()
+            );
         }
     }
 
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }
@@ -484,10 +563,8 @@ fn the_record_carries_the_generators_precompile_encodings() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -496,54 +573,69 @@ fn the_record_carries_the_generators_precompile_encodings() {
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
             let cell_values = result.expect("a supported version admits").cell_values;
 
-            let decoded_g1 = pairing
+            let decoded_g1 = payload
+                .pairing
                 .decode_g1(DecodeG1Params, &cell_values.g1_generator)
                 .expect("the g1_generator encoding decodes");
-            let Ok(generator) = pairing.g1_generator(G1GeneratorParams, G1GeneratorPayload);
-            let Ok(negation) = pairing.neg_g1(
+            let Ok(generator) = payload
+                .pairing
+                .g1_generator(G1GeneratorParams, G1GeneratorPayload);
+            let Ok(negation) = payload.pairing.neg_g1(
                 NegG1Params,
                 NegG1Payload {
                     point: generator.point,
                 },
             );
-            let Ok(sum) = pairing.add_g1(
+            let Ok(sum) = payload.pairing.add_g1(
                 AddG1Params,
                 AddG1Payload {
                     left: decoded_g1.point,
                     right: negation.negation,
                 },
             );
-            let Ok(identity) =
-                pairing.is_identity_g1(IsIdentityG1Params, IsIdentityG1Payload { point: sum.sum });
+            let Ok(identity) = payload
+                .pairing
+                .is_identity_g1(IsIdentityG1Params, IsIdentityG1Payload { point: sum.sum });
             assert!(identity.is_identity);
 
-            let decoded_g2 = pairing
+            let decoded_g2 = payload
+                .pairing
                 .decode_g2(DecodeG2Params, &cell_values.g2_generator)
                 .expect("the g2_generator encoding decodes");
-            let Ok(generator) = pairing.g2_generator(G2GeneratorParams, G2GeneratorPayload);
-            let Ok(negation) = pairing.neg_g2(
+            let Ok(generator) = payload
+                .pairing
+                .g2_generator(G2GeneratorParams, G2GeneratorPayload);
+            let Ok(negation) = payload.pairing.neg_g2(
                 NegG2Params,
                 NegG2Payload {
                     point: generator.point,
                 },
             );
-            let Ok(sum) = pairing.add_g2(
+            let Ok(sum) = payload.pairing.add_g2(
                 AddG2Params,
                 AddG2Payload {
                     left: decoded_g2.point,
                     right: negation.negation,
                 },
             );
-            let Ok(identity) =
-                pairing.is_identity_g2(IsIdentityG2Params, IsIdentityG2Payload { point: sum.sum });
+            let Ok(identity) = payload
+                .pairing
+                .is_identity_g2(IsIdentityG2Params, IsIdentityG2Payload { point: sum.sum });
             assert!(identity.is_identity);
         }
     }
@@ -551,30 +643,42 @@ fn the_record_carries_the_generators_precompile_encodings() {
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }
 // the_record_carries_the_generators_precompile_encodings
 
-/// Contract: given a pairing of `PAIRING_CONCRETES`, `constants` returns `Ok` whose
-///   member `cell_values.second_group_arithmetic` is `false` for a pairing whose
-///   declaration carries `PrecompileEncoding::Eip196Eip197` and `true` for
-///   `PrecompileEncoding::Eip2537`.
+/// Contract: given a pairing of `PAIRING_CONCRETES`, `constants` returns `Ok`
+///   whose member `cell_values.second_group_arithmetic` is `false` for a pairing
+///   whose declaration carries `PrecompileEncoding::Eip196Eip197` and `true` for
+///   `PrecompileEncoding::Eip2537`, and whose members `cell_values.curve_name`
+///   and `cell_values.precompile_encoding` hold the canonical spellings the
+///   pairing's declaration carries.
 /// Arrange: the defaults; every concrete of `PAIRING_CONCRETES` is the variation,
 ///   which holds a pairing of each precompile encoding, so a constant fails.
 /// Act:    `run_constants_case` per member of `PAIRING_CONCRETES`, the consumer's
 ///   method calling `constants::<P, E, F>`.
 /// Assert: in place in the consumer's method, the member
 ///   `cell_values.second_group_arithmetic` equals `false` where
-///   `P::DECLARATION.precompile_encoding` is `Eip196Eip197` and `true` where it is
-///   `Eip2537`, the expectation keyed on the encoding and not on
-///   `verifier_group_arithmetic`.
+///   `payload.pairing_declaration.precompile_encoding` is `Eip196Eip197` and
+///   `true` where it is `Eip2537`, the expectation keyed on the encoding and not
+///   on `verifier_group_arithmetic`, and the members `cell_values.curve_name`
+///   and `cell_values.precompile_encoding` equal the canonical spellings
+///   `payload.pairing_declaration.curve.name()` and
+///   `payload.pairing_declaration.precompile_encoding.name()` render — `bn254`
+///   and `eip196_eip197` for the BN-254 pairings — each compared as an
+///   independent literal, never `Debug` text.
 /// Boundary: `constants` over the real pairing and forms concretes.
 /// Mocked:  nothing.
 #[test]
@@ -590,10 +694,8 @@ fn the_record_carries_the_verifier_form_the_pairing_declares() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -602,34 +704,56 @@ fn the_record_carries_the_verifier_form_the_pairing_declares() {
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
-            let second_group_arithmetic = result
-                .expect("a supported version admits")
-                .cell_values
-                .second_group_arithmetic;
-            let expected = match P::DECLARATION.precompile_encoding {
+            let cell_values = result.expect("a supported version admits").cell_values;
+            let expected = match payload.pairing_declaration.precompile_encoding {
                 PrecompileEncoding::Eip196Eip197 => false,
                 PrecompileEncoding::Eip2537 => true,
-                PrecompileEncoding::Mock => panic!("PAIRING_CONCRETES names no Mock pairing"),
             };
-            assert_eq!(second_group_arithmetic, expected);
+            assert_eq!(cell_values.second_group_arithmetic, expected);
+            let expected_curve_name = match payload.pairing_declaration.curve {
+                PairingCurve::Bn254 => "bn254",
+                PairingCurve::Bls12381 => "bls12381",
+            };
+            let expected_precompile_encoding = match payload.pairing_declaration.precompile_encoding
+            {
+                PrecompileEncoding::Eip196Eip197 => "eip196_eip197",
+                PrecompileEncoding::Eip2537 => "eip2537",
+            };
+            assert_eq!(cell_values.curve_name, expected_curve_name);
+            assert_eq!(
+                cell_values.precompile_encoding,
+                expected_precompile_encoding
+            );
         }
     }
 
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }
@@ -667,10 +791,8 @@ fn the_entries_are_listed_in_declared_order() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -679,9 +801,16 @@ fn the_entries_are_listed_in_declared_order() {
 
             // Act
             constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             )
             .expect("a supported version admits")
             .entries
@@ -691,56 +820,61 @@ fn the_entries_are_listed_in_declared_order() {
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            let entries = run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran")
-            .output;
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                let entries = run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran")
+                .output;
 
-            // Assert
-            let names: Vec<_> = entries.iter().map(|entry| entry.name.clone()).collect();
-            let expected: Vec<_> = [
-                "IDENTITY_TAG",
-                "POSSESSION_G1_TAG",
-                "POSSESSION_G2_TAG",
-                "CHALLENGE_TAG",
-                "WEIGHT_TAG",
-                "DELIVERY_STATEMENT_VERSION",
-                "PURPOSE_MINT",
-                "PURPOSE_TRANSFER",
-                "PURPOSE_GRANT",
-                "PURPOSE_REPLACEMENT",
-                "MINT_FIELDS",
-                "TRANSFER_FIELDS",
-                "KEY_IDENTIFIER_DOMAIN_TAG",
-                "INTENT_DOMAIN_NAME",
-                "INTENT_DOMAIN_VERSION",
-                "INTENT_STRUCT_NAME",
-                "INTENT_MEMBER_IDENTITY",
-                "INTENT_MEMBER_NONCE",
-                "INTENT_MEMBER_EXPIRY",
-                "INTENT_MEMBER_CALL",
-                "NONCE_KIND_TYPE_NAME",
-                "EXPIRY_KIND_TYPE_NAME",
-                "FIXED_BYTES32_TYPE_NAME",
-                "UNSIGNED16_TYPE_NAME",
-                "UNSIGNED32_TYPE_NAME",
-                "UNSIGNED64_TYPE_NAME",
-                "TEXT_TYPE_NAME",
-                "BYTES_TYPE_NAME",
-                "FIXED_BYTES20_TYPE_NAME",
-                "UNSIGNED256_TYPE_NAME",
-            ]
-            .iter()
-            .map(|text| {
-                build_solidity_constant_name(SolidityConstantNameConstructorParamsOverrides {
-                    text: Some(text.to_string()),
+                // Assert
+                let names: Vec<_> = entries.iter().map(|entry| entry.name.clone()).collect();
+                let expected: Vec<_> = [
+                    "IDENTITY_TAG",
+                    "POSSESSION_G1_TAG",
+                    "POSSESSION_G2_TAG",
+                    "CHALLENGE_TAG",
+                    "WEIGHT_TAG",
+                    "DELIVERY_STATEMENT_VERSION",
+                    "PURPOSE_MINT",
+                    "PURPOSE_TRANSFER",
+                    "PURPOSE_GRANT",
+                    "PURPOSE_REPLACEMENT",
+                    "MINT_FIELDS",
+                    "TRANSFER_FIELDS",
+                    "KEY_IDENTIFIER_DOMAIN_TAG",
+                    "INTENT_DOMAIN_NAME",
+                    "INTENT_DOMAIN_VERSION",
+                    "INTENT_STRUCT_NAME",
+                    "INTENT_MEMBER_IDENTITY",
+                    "INTENT_MEMBER_NONCE",
+                    "INTENT_MEMBER_EXPIRY",
+                    "INTENT_MEMBER_CALL",
+                    "NONCE_KIND_TYPE_NAME",
+                    "EXPIRY_KIND_TYPE_NAME",
+                    "FIXED_BYTES32_TYPE_NAME",
+                    "UNSIGNED16_TYPE_NAME",
+                    "UNSIGNED32_TYPE_NAME",
+                    "UNSIGNED64_TYPE_NAME",
+                    "TEXT_TYPE_NAME",
+                    "BYTES_TYPE_NAME",
+                    "FIXED_BYTES20_TYPE_NAME",
+                    "UNSIGNED256_TYPE_NAME",
+                ]
+                .iter()
+                .map(|text| {
+                    build_solidity_constant_name(SolidityConstantNameConstructorParamsOverrides {
+                        text: Some(text.to_string()),
+                    })
                 })
-            })
-            .collect();
-            assert_eq!(names, expected);
+                .collect();
+                assert_eq!(names, expected);
+            }
         }
     }
 }
@@ -755,9 +889,9 @@ fn the_entries_are_listed_in_declared_order() {
 ///   that do not, so a constant order or an order read from the wrong pairing
 ///   fails.
 /// Act:    `run_constants_case` per member of `PAIRING_CONCRETES`, the consumer's
-///   method calling `constants::<P, E, F>` and returning the pairing's
-///   `P::DECLARATION.target_group_encoding` with the `cell_values.scalar_field_order`
-///   member as its output.
+///   method calling `constants::<P, E, F>` and returning
+///   `payload.pairing_declaration.target_group_encoding` with the
+///   `cell_values.scalar_field_order` member as its output.
 /// Assert: any two outputs whose identifiers are equal hold equal members.
 /// Boundary: `constants` over every real pairing concrete, the comparison made
 ///   across the runs.
@@ -775,10 +909,8 @@ fn libraries_sharing_an_identifier_carry_the_same_scalar_field_order() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -787,13 +919,20 @@ fn libraries_sharing_an_identifier_carry_the_same_scalar_field_order() {
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             (
-                P::DECLARATION.target_group_encoding,
+                payload.pairing_declaration.target_group_encoding,
                 result
                     .expect("a supported version admits")
                     .cell_values
@@ -806,15 +945,20 @@ fn libraries_sharing_an_identifier_carry_the_same_scalar_field_order() {
     let mut outputs = Vec::new();
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            outputs.push(
-                run_constants_case(
-                    &build_constants_case_deps(Consumer, Default::default()),
-                    case_params(*pairing_concrete, *chain_forms_concrete),
-                    build_constants_case_payload(Default::default()),
-                )
-                .expect("every factory ran")
-                .output,
-            );
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                outputs.push(
+                    run_constants_case(
+                        &build_constants_case_deps(Consumer, Default::default()),
+                        case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                        case_payload(),
+                    )
+                    .expect("every factory ran")
+                    .output,
+                );
+            }
         }
     }
 
@@ -829,26 +973,27 @@ fn libraries_sharing_an_identifier_carry_the_same_scalar_field_order() {
 }
 // libraries_sharing_an_identifier_carry_the_same_scalar_field_order
 
-/// Contract: given the forms the chain family hands the consumer, `constants`
-///   returns `Ok` whose entry `KEY_IDENTIFIER_DOMAIN_TAG` is `Bytes` holding
-///   `F::DECLARATION.key_identifier_domain_tag`, and whose entries
-///   `INTENT_DOMAIN_NAME`, `INTENT_DOMAIN_VERSION`, `INTENT_STRUCT_NAME`,
-///   `INTENT_MEMBER_IDENTITY`, `INTENT_MEMBER_NONCE`, `INTENT_MEMBER_EXPIRY`,
-///   and `INTENT_MEMBER_CALL` are `String` holding the declaration's
-///   `intent_domain_name`, `intent_domain_version`, `intent_struct_name`, and
-///   `intent_member_names`' `identity`, `nonce`, `expiry`, and `call`, each
-///   equal to the field of the same name of the handed forms' `DECLARATION`.
-/// Arrange: the defaults; every concrete of both declared sets is the
-///   variation, each expectation read from the received forms' `DECLARATION`,
-///   so a literal or another field's value fails.
+/// Contract: given the forms the chain-forms family hands the consumer,
+///   `constants` returns `Ok` whose entry `KEY_IDENTIFIER_DOMAIN_TAG` is `Bytes`
+///   holding the handed forms' declaration's `key_identifier_domain_tag`, and
+///   whose entries `INTENT_DOMAIN_NAME`, `INTENT_DOMAIN_VERSION`,
+///   `INTENT_STRUCT_NAME`, `INTENT_MEMBER_IDENTITY`, `INTENT_MEMBER_NONCE`,
+///   `INTENT_MEMBER_EXPIRY`, and `INTENT_MEMBER_CALL` are `String` holding the
+///   declaration's `intent_domain_name`, `intent_domain_version`,
+///   `intent_struct_name`, and `intent_member_names`' `identity`, `nonce`,
+///   `expiry`, and `call`, each equal to the field of the same name of the
+///   declaration `ConsumeChainFormsPayload` carried.
+/// Arrange: the defaults; every concrete of both declared sets is the variation,
+///   each expectation read from the declaration `ConsumeChainFormsPayload`
+///   carried, so a literal or another field's value fails.
 /// Act:    `run_constants_case` per member of each declared set, the consumer's
 ///   method calling `constants::<P, E, F>`.
 /// Assert: in place in the consumer's method, for each name the contract lists,
 ///   the entry read by its name equals `build_solidity_library_entry` over that
 ///   name and `SolidityConstantValue::Bytes` of
-///   `F::DECLARATION.key_identifier_domain_tag` or `SolidityConstantValue::String`
-///   of `build_solidity_string_literal` over the field of the same name of
-///   `F::DECLARATION`.
+///   `payload.chain_forms_declaration.key_identifier_domain_tag` or
+///   `SolidityConstantValue::String` of `build_solidity_string_literal` over the
+///   field of the same name of `payload.chain_forms_declaration`.
 /// Boundary: `constants` over the real forms concrete and the real
 ///   `SolidityStringLiteral::try_new`.
 /// Mocked:  nothing.
@@ -865,10 +1010,8 @@ fn the_entries_carry_the_signed_intent_values_the_forms_declare() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -877,9 +1020,16 @@ fn the_entries_carry_the_signed_intent_values_the_forms_declare() {
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
@@ -893,32 +1043,41 @@ fn the_entries_carry_the_signed_intent_values_the_forms_declare() {
                         }
                     )),
                     value: Some(SolidityConstantValue::Bytes(
-                        F::DECLARATION.key_identifier_domain_tag.to_vec(),
+                        payload
+                            .chain_forms_declaration
+                            .key_identifier_domain_tag
+                            .to_vec(),
                     )),
                 })
             );
             for (text, field) in [
-                ("INTENT_DOMAIN_NAME", F::DECLARATION.intent_domain_name),
+                (
+                    "INTENT_DOMAIN_NAME",
+                    payload.chain_forms_declaration.intent_domain_name,
+                ),
                 (
                     "INTENT_DOMAIN_VERSION",
-                    F::DECLARATION.intent_domain_version,
+                    payload.chain_forms_declaration.intent_domain_version,
                 ),
-                ("INTENT_STRUCT_NAME", F::DECLARATION.intent_struct_name),
+                (
+                    "INTENT_STRUCT_NAME",
+                    payload.chain_forms_declaration.intent_struct_name,
+                ),
                 (
                     "INTENT_MEMBER_IDENTITY",
-                    F::DECLARATION.intent_member_names.identity,
+                    payload.chain_forms_declaration.intent_member_names.identity,
                 ),
                 (
                     "INTENT_MEMBER_NONCE",
-                    F::DECLARATION.intent_member_names.nonce,
+                    payload.chain_forms_declaration.intent_member_names.nonce,
                 ),
                 (
                     "INTENT_MEMBER_EXPIRY",
-                    F::DECLARATION.intent_member_names.expiry,
+                    payload.chain_forms_declaration.intent_member_names.expiry,
                 ),
                 (
                     "INTENT_MEMBER_CALL",
-                    F::DECLARATION.intent_member_names.call,
+                    payload.chain_forms_declaration.intent_member_names.call,
                 ),
             ] {
                 assert_eq!(
@@ -945,37 +1104,44 @@ fn the_entries_carry_the_signed_intent_values_the_forms_declare() {
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }
 // the_entries_carry_the_signed_intent_values_the_forms_declare
 
-/// Contract: given the forms the chain family hands the consumer and the ABI
-///   concrete the encoding family hands it, `constants` returns `Ok` whose
+/// Contract: given the forms the chain-forms family hands the consumer and the
+///   ABI concrete the encoding family hands it, `constants` returns `Ok` whose
 ///   entries `NONCE_KIND_TYPE_NAME` and `EXPIRY_KIND_TYPE_NAME` are `String` of
-///   the name the ABI concrete returns for `F::DECLARATION.nonce_kind` and
-///   `F::DECLARATION.expiry_kind`, and `FIXED_BYTES32_TYPE_NAME`,
-///   `UNSIGNED16_TYPE_NAME`, `UNSIGNED32_TYPE_NAME`, `UNSIGNED64_TYPE_NAME`,
-///   `TEXT_TYPE_NAME`, `BYTES_TYPE_NAME`, `FIXED_BYTES20_TYPE_NAME`, and
-///   `UNSIGNED256_TYPE_NAME` are `String` of the name the ABI concrete returns
-///   for each `CanonicalFieldKind` variant in declaration order, the fixed
-///   twenty-byte kind `bytes20` and never `address`.
-/// Arrange: the defaults; every concrete of both declared sets is the
-///   variation, the literals assembled from the ABI table `encoding/abi` states
-///   and the received forms' declared kinds.
+///   the name the ABI concrete returns for
+///   `payload.chain_forms_declaration.nonce_kind` and
+///   `payload.chain_forms_declaration.expiry_kind`, and
+///   `FIXED_BYTES32_TYPE_NAME`, `UNSIGNED16_TYPE_NAME`, `UNSIGNED32_TYPE_NAME`,
+///   `UNSIGNED64_TYPE_NAME`, `TEXT_TYPE_NAME`, `BYTES_TYPE_NAME`,
+///   `FIXED_BYTES20_TYPE_NAME`, and `UNSIGNED256_TYPE_NAME` are `String` of the
+///   name the ABI concrete returns for each member of `CANONICAL_FIELD_KINDS` in
+///   declared order, the fixed twenty-byte kind `bytes20` and never `address`.
+/// Arrange: the defaults; every concrete of both declared sets is the variation,
+///   the literals assembled from each `EncodingTypeName`'s declared spelling
+///   `encoding/abi` declares and the received forms' declared kinds.
 /// Act:    `run_constants_case` per member of each declared set, the consumer's
 ///   method calling `constants::<P, E, F>`.
 /// Assert: in place in the consumer's method, for each name the contract lists,
 ///   the entry read by its name equals `build_solidity_library_entry` over that
 ///   name and `SolidityConstantValue::String` of `build_solidity_string_literal`
-///   over the literal the ABI table `encoding/abi` states for the kind, the
-///   nonce and expiry names keyed on `F::DECLARATION`.
+///   over the declared spelling `encoding/abi` declares for the kind's
+///   `EncodingTypeName`, the nonce and expiry names keyed on
+///   `payload.chain_forms_declaration`.
 /// Boundary: `constants` over the real encoder's `type_name`,
 ///   `SolidityAbiType::try_new` and `as_str`, and `SolidityStringLiteral::try_new`.
 /// Mocked:  nothing.
@@ -992,10 +1158,8 @@ fn the_entries_carry_the_nonce_expiry_and_each_kinds_type_names() {
             F: IChainForms,
         >(
             &self,
-            pairing: &P,
-            encoder: &E,
-            _forms: &F,
-            _payload: &ConstantsCasePayload,
+            _params: ConsumeConstantsCaseParams,
+            payload: ConsumeConstantsCasePayload<'_, P, E, F>,
         ) -> Self::Output {
             // Arrange
             let kem = build_kem_declaration(Default::default());
@@ -1004,9 +1168,16 @@ fn the_entries_carry_the_nonce_expiry_and_each_kinds_type_names() {
 
             // Act
             let result = constants::<P, E, F>(
-                &build_constants_deps(pairing, encoder, Default::default()),
+                &build_constants_deps(payload.pairing, payload.encoder, Default::default()),
                 build_constants_params(Default::default()),
-                build_constants_payload(&kem, &key_agreement, &delivery_proof, Default::default()),
+                build_constants_payload(
+                    &kem,
+                    &key_agreement,
+                    &delivery_proof,
+                    payload.pairing_declaration,
+                    payload.chain_forms_declaration,
+                    Default::default(),
+                ),
             );
 
             // Assert
@@ -1022,10 +1193,13 @@ fn the_entries_carry_the_nonce_expiry_and_each_kinds_type_names() {
             };
             let entries = result.expect("a supported version admits").entries;
             for (text, type_name) in [
-                ("NONCE_KIND_TYPE_NAME", abi_name(F::DECLARATION.nonce_kind)),
+                (
+                    "NONCE_KIND_TYPE_NAME",
+                    abi_name(payload.chain_forms_declaration.nonce_kind),
+                ),
                 (
                     "EXPIRY_KIND_TYPE_NAME",
-                    abi_name(F::DECLARATION.expiry_kind),
+                    abi_name(payload.chain_forms_declaration.expiry_kind),
                 ),
                 (
                     "FIXED_BYTES32_TYPE_NAME",
@@ -1078,12 +1252,17 @@ fn the_entries_carry_the_nonce_expiry_and_each_kinds_type_names() {
     // Act — over the declared sets
     for pairing_concrete in PAIRING_CONCRETES {
         for chain_forms_concrete in CHAIN_FORMS_CONCRETES {
-            run_constants_case(
-                &build_constants_case_deps(Consumer, Default::default()),
-                case_params(*pairing_concrete, *chain_forms_concrete),
-                build_constants_case_payload(Default::default()),
-            )
-            .expect("every factory ran");
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(encoding_selection_declares_ethereum_abi)
+            {
+                run_constants_case(
+                    &build_constants_case_deps(Consumer, Default::default()),
+                    case_params(*pairing_concrete, *encoding_concrete, *chain_forms_concrete),
+                    case_payload(),
+                )
+                .expect("every factory ran");
+            }
         }
     }
 }

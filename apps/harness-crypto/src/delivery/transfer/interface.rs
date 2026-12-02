@@ -1,11 +1,11 @@
 #[cfg(any(test, feature = "mocks"))]
-use chain::CreateChainFormsErrorReturn;
-use chain::IChainForms;
+use chain_forms::CreateChainFormsErrorReturn;
+use chain_forms::IChainForms;
 use domain::Secret;
 #[cfg(any(test, feature = "mocks"))]
 use encoding::CreateEncodingErrorReturn;
 #[cfg(any(test, feature = "mocks"))]
-use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams};
+use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams, KeyAgreementDeclaration};
 use envelope::{
     EnvelopeCoins, GenerateKeysErrorReturn, IKeyAgreementAdapter, KeyPairComponents,
     PublicKeysFromComponentsErrorReturn, WrapToErrorReturn,
@@ -15,17 +15,19 @@ use hash_to_scalar::CreateHashToScalarErrorReturn;
 #[cfg(any(test, feature = "mocks"))]
 use hashing::Root;
 #[cfg(any(test, feature = "mocks"))]
-use kem::CreateKemErrorReturn;
+use kem::{CreateKemErrorReturn, KemDeclaration};
 use kem::{ICredentialKemAdapter, RerandomizeErrorReturn};
 use pairing::IPairingAdapter;
 #[cfg(any(test, feature = "mocks"))]
-use pairing::{CreatePairingErrorReturn, IPairingArithmetic, IPairingReference};
+use pairing::{
+    CreatePairingErrorReturn, IPairingArithmetic, IPairingReference, PairingDeclaration,
+};
 use proof::{
     AlgebraicTransferStatement, DeliveryContext, IDeliveryProofAdapter, ProveTransferErrorReturn,
     TransferPurpose,
 };
 #[cfg(any(test, feature = "mocks"))]
-use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
+use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, DeliveryProofDeclaration};
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use random::{FillBytesErrorReturn, IRandomSourceAdapter};
@@ -86,12 +88,12 @@ pub struct TransferSuccessReturn<
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum TransferErrorReturn {
-    FillBytes(FillBytesErrorReturn),
-    GenerateKeys(GenerateKeysErrorReturn),
-    PublicKeysFromComponents(PublicKeysFromComponentsErrorReturn),
-    Rerandomize(RerandomizeErrorReturn),
-    WrapTo(WrapToErrorReturn),
-    ProveTransfer(ProveTransferErrorReturn),
+    RandomSource(FillBytesErrorReturn),
+    KeyAgreementKeys(GenerateKeysErrorReturn),
+    KeyAgreementPublicKeys(PublicKeysFromComponentsErrorReturn),
+    KemRerandomization(RerandomizeErrorReturn),
+    KeyAgreementEnvelope(WrapToErrorReturn),
+    DeliveryProof(ProveTransferErrorReturn),
 }
 
 pub type TransferReturn<P, K, A, D> =
@@ -145,6 +147,12 @@ pub struct ConsumeTransferCasePayload<
     pub mint_source: &'a dyn IRandomSourceAdapter,
     pub transfer_source: &'a dyn IRandomSourceAdapter,
     pub identity: AdmittedKemIdentity<'a>,
+    pub pairing_declaration: PairingDeclaration,
+    pub kem_declaration: KemDeclaration,
+    pub mint_envelope_declaration: KeyAgreementDeclaration,
+    pub transfer_envelope_declaration: KeyAgreementDeclaration,
+    pub mint_proof_declaration: DeliveryProofDeclaration,
+    pub transfer_proof_declaration: DeliveryProofDeclaration,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -163,7 +171,7 @@ pub struct TransferCaseParams {
 #[cfg(any(test, feature = "mocks"))]
 pub struct TransferCasePayload<'a> {
     pub canonical: &'a [u8],
-    pub identity_hash: &'a Root,
+    pub root: &'a Root,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -174,14 +182,14 @@ pub struct TransferCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum TransferCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
-    CreateKem(CreateKemErrorReturn),
-    CreateKeyAgreement(CreateKeyAgreementErrorReturn),
-    CreateDeliveryProof(CreateDeliveryProofErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    Kem(CreateKemErrorReturn),
+    KeyAgreement(CreateKeyAgreementErrorReturn),
+    DeliveryProof(CreateDeliveryProofErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]

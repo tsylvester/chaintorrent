@@ -7,10 +7,10 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{
-    CanonicalFieldKind, CanonicalFieldReader, CanonicalFieldValue, CanonicalFields,
-    FromFieldsParams, FromFieldsReturn, FromFieldsSuccessReturn, IEncoderAdapter,
+    CANONICAL_FIELD_KINDS, CanonicalFieldKind, CanonicalFieldReader, CanonicalFieldValue,
+    CanonicalFields, FromFieldsParams, FromFieldsReturn, FromFieldsSuccessReturn, IEncoderAdapter,
     IEncodingContract, ToFieldsParams, ToFieldsReturn, ToFieldsSuccessReturn, TypeNameParams,
 };
 use pairing::{
@@ -18,10 +18,7 @@ use pairing::{
     G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingReference,
     ScalarFieldOrderParams, ScalarFieldOrderPayload, VerifierGroupArithmetic,
 };
-use proof::{
-    DELIVERY_PURPOSES, DELIVERY_STATEMENT_VERSION_ONE, DeliveryPurpose, MintStatementDescription,
-    TransferStatementDescription,
-};
+use proof::{DELIVERY_PURPOSES, MintStatementDescription, TransferStatementDescription};
 
 use self::interface::{
     CELL_VALUES_FIELD_KINDS, CELL_VALUES_MEMBER_NAMES, CellValues, CellValuesDescription,
@@ -131,12 +128,6 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
     params: ConstantsParams,
     payload: ConstantsPayload<'_>,
 ) -> ConstantsReturn {
-    if params.statement_version != DELIVERY_STATEMENT_VERSION_ONE {
-        return Err(ConstantsErrorReturn::UnsupportedStatementVersion {
-            version: params.statement_version,
-        });
-    }
-
     let entry = |text: &str, value: SolidityConstantValue| {
         let name = match SolidityConstantName::try_new(SolidityConstantNameConstructorParams {
             text: text.to_string(),
@@ -170,18 +161,13 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
         )?,
         entry(
             "DELIVERY_STATEMENT_VERSION",
-            SolidityConstantValue::Uint16(params.statement_version),
+            SolidityConstantValue::Uint16(u16::from(params.statement_version.wire_code())),
         )?,
     ];
 
     for purpose in DELIVERY_PURPOSES {
-        let name = match purpose {
-            DeliveryPurpose::Mint => "PURPOSE_MINT",
-            DeliveryPurpose::Transfer => "PURPOSE_TRANSFER",
-            DeliveryPurpose::Grant => "PURPOSE_GRANT",
-            DeliveryPurpose::Replacement => "PURPOSE_REPLACEMENT",
-        };
-        entries.push(entry(name, SolidityConstantValue::Uint16(purpose.code()))?);
+        let name = format!("PURPOSE_{}", purpose.name().to_uppercase());
+        entries.push(entry(&name, SolidityConstantValue::Uint16(purpose.code()))?);
     }
 
     for (name, fields) in [
@@ -197,12 +183,8 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
         let mut names = Vec::new();
         for kind in fields {
             let Ok(success) = deps.encoder.type_name(TypeNameParams, *kind);
-            let abi_type = match SolidityAbiType::try_new(SolidityAbiTypeConstructorParams {
-                name: success.name.as_str().to_string(),
-            }) {
-                Err(error) => return Err(ConstantsErrorReturn::AbiType(error)),
-                Ok(abi_type) => abi_type,
-            };
+            let Ok(abi_type) =
+                SolidityAbiType::try_new(SolidityAbiTypeConstructorParams { name: success.name });
             names.push(abi_type.as_str().to_string());
         }
         let literal = match SolidityStringLiteral::try_new(SolidityStringLiteralConstructorParams {
@@ -216,30 +198,41 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
 
     entries.push(entry(
         "KEY_IDENTIFIER_DOMAIN_TAG",
-        SolidityConstantValue::Bytes(F::DECLARATION.key_identifier_domain_tag.to_vec()),
+        SolidityConstantValue::Bytes(
+            payload
+                .chain_forms_declaration
+                .key_identifier_domain_tag
+                .to_vec(),
+        ),
     )?);
     for (name, text) in [
-        ("INTENT_DOMAIN_NAME", F::DECLARATION.intent_domain_name),
+        (
+            "INTENT_DOMAIN_NAME",
+            payload.chain_forms_declaration.intent_domain_name,
+        ),
         (
             "INTENT_DOMAIN_VERSION",
-            F::DECLARATION.intent_domain_version,
+            payload.chain_forms_declaration.intent_domain_version,
         ),
-        ("INTENT_STRUCT_NAME", F::DECLARATION.intent_struct_name),
+        (
+            "INTENT_STRUCT_NAME",
+            payload.chain_forms_declaration.intent_struct_name,
+        ),
         (
             "INTENT_MEMBER_IDENTITY",
-            F::DECLARATION.intent_member_names.identity,
+            payload.chain_forms_declaration.intent_member_names.identity,
         ),
         (
             "INTENT_MEMBER_NONCE",
-            F::DECLARATION.intent_member_names.nonce,
+            payload.chain_forms_declaration.intent_member_names.nonce,
         ),
         (
             "INTENT_MEMBER_EXPIRY",
-            F::DECLARATION.intent_member_names.expiry,
+            payload.chain_forms_declaration.intent_member_names.expiry,
         ),
         (
             "INTENT_MEMBER_CALL",
-            F::DECLARATION.intent_member_names.call,
+            payload.chain_forms_declaration.intent_member_names.call,
         ),
     ] {
         let literal = match SolidityStringLiteral::try_new(SolidityStringLiteralConstructorParams {
@@ -253,12 +246,8 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
 
     let kind_type_name = |kind: CanonicalFieldKind| {
         let Ok(success) = deps.encoder.type_name(TypeNameParams, kind);
-        let abi_type = match SolidityAbiType::try_new(SolidityAbiTypeConstructorParams {
-            name: success.name.as_str().to_string(),
-        }) {
-            Err(error) => return Err(ConstantsErrorReturn::AbiType(error)),
-            Ok(abi_type) => abi_type,
-        };
+        let Ok(abi_type) =
+            SolidityAbiType::try_new(SolidityAbiTypeConstructorParams { name: success.name });
         match SolidityStringLiteral::try_new(SolidityStringLiteralConstructorParams {
             text: abi_type.as_str().to_string(),
         }) {
@@ -268,19 +257,23 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
     };
 
     for (name, kind) in [
-        ("NONCE_KIND_TYPE_NAME", F::DECLARATION.nonce_kind),
-        ("EXPIRY_KIND_TYPE_NAME", F::DECLARATION.expiry_kind),
-        ("FIXED_BYTES32_TYPE_NAME", CanonicalFieldKind::FixedBytes32),
-        ("UNSIGNED16_TYPE_NAME", CanonicalFieldKind::Unsigned16),
-        ("UNSIGNED32_TYPE_NAME", CanonicalFieldKind::Unsigned32),
-        ("UNSIGNED64_TYPE_NAME", CanonicalFieldKind::Unsigned64),
-        ("TEXT_TYPE_NAME", CanonicalFieldKind::Text),
-        ("BYTES_TYPE_NAME", CanonicalFieldKind::Bytes),
-        ("FIXED_BYTES20_TYPE_NAME", CanonicalFieldKind::FixedBytes20),
-        ("UNSIGNED256_TYPE_NAME", CanonicalFieldKind::Unsigned256),
+        (
+            "NONCE_KIND_TYPE_NAME",
+            payload.chain_forms_declaration.nonce_kind,
+        ),
+        (
+            "EXPIRY_KIND_TYPE_NAME",
+            payload.chain_forms_declaration.expiry_kind,
+        ),
     ] {
         let literal = kind_type_name(kind)?;
         entries.push(entry(name, SolidityConstantValue::String(literal))?);
+    }
+
+    for kind in CANONICAL_FIELD_KINDS {
+        let name = format!("{}_TYPE_NAME", kind.name().to_uppercase());
+        let literal = kind_type_name(*kind)?;
+        entries.push(entry(&name, SolidityConstantValue::String(literal))?);
     }
 
     let Ok(success) = deps
@@ -308,14 +301,18 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
         .pairing
         .encode_g2(EncodeG2Params, EncodeG2Payload { point: g2.point });
 
-    let second_group_arithmetic = match P::DECLARATION.verifier_group_arithmetic {
+    let second_group_arithmetic = match payload.pairing_declaration.verifier_group_arithmetic {
         VerifierGroupArithmetic::BothGroups => true,
         VerifierGroupArithmetic::FirstGroupOnly => false,
     };
 
     let cell_values = CellValues {
-        curve_name: format!("{:?}", P::DECLARATION.curve),
-        precompile_encoding: format!("{:?}", P::DECLARATION.precompile_encoding),
+        curve_name: payload.pairing_declaration.curve.name().to_string(),
+        precompile_encoding: payload
+            .pairing_declaration
+            .precompile_encoding
+            .name()
+            .to_string(),
         scalar_field_order,
         g1_generator: encoded_g1.bytes.as_ref().to_vec(),
         g2_generator: encoded_g2.bytes.as_ref().to_vec(),

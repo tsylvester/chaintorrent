@@ -83,19 +83,26 @@ fn transfer_returns_a_statement_over_the_payloads_context_the_holders_objects_an
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let transfer_key_agreement = payload.transfer_key_agreement;
+            let key_agreement = payload.key_agreement;
+            let _transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
             let mint_source = payload.mint_source;
             let transfer_source = payload.transfer_source;
             let identity = payload.identity;
+            let _pairing_declaration = payload.pairing_declaration;
+            let _kem_declaration = payload.kem_declaration;
+            let _mint_envelope_declaration = payload.mint_envelope_declaration;
+            let _transfer_envelope_declaration = payload.transfer_envelope_declaration;
+            let _mint_proof_declaration = payload.mint_proof_declaration;
+            let _transfer_proof_declaration = payload.transfer_proof_declaration;
             // Arrange
             let mint_context =
                 build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
             let minted = mock_mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -117,7 +124,7 @@ fn transfer_returns_a_statement_over_the_payloads_context_the_holders_objects_an
             let returned = transfer(
                 &build_transfer_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     transfer_delivery_proof,
                     transfer_source,
                     Default::default(),
@@ -194,7 +201,7 @@ fn transfer_returns_a_statement_over_the_payloads_context_the_holders_objects_an
                     .as_ref()
                     .to_vec()
             };
-            let Ok(holder_public_keys) = transfer_key_agreement.public_keys_components(
+            let Ok(holder_public_keys) = key_agreement.public_keys_components(
                 PublicKeysComponentsParams,
                 PublicKeysComponentsPayload {
                     public_keys: &mint_delivery.recipient.public_keys,
@@ -208,7 +215,7 @@ fn transfer_returns_a_statement_over_the_payloads_context_the_holders_objects_an
                 encode_g2(&holder_public_keys.components.pk2),
                 encode_g2(&delivery.statement.seller_keys.pk2)
             );
-            let Ok(holder_envelope) = transfer_key_agreement.envelope_components(
+            let Ok(holder_envelope) = key_agreement.envelope_components(
                 EnvelopeComponentsParams,
                 EnvelopeComponentsPayload {
                     envelope: &mint_delivery.recipient.envelope,
@@ -230,7 +237,7 @@ fn transfer_returns_a_statement_over_the_payloads_context_the_holders_objects_an
                 encode_g2(&holder_envelope.components.d2),
                 encode_g2(&delivery.statement.old_envelope.d2)
             );
-            let Ok(buyer_public_keys) = transfer_key_agreement.key_pair_public_keys(
+            let Ok(buyer_public_keys) = key_agreement.key_pair_public_keys(
                 KeyPairPublicKeysParams,
                 KeyPairPublicKeysPayload {
                     key_pair: &delivery.buyer.key_pair,
@@ -244,7 +251,7 @@ fn transfer_returns_a_statement_over_the_payloads_context_the_holders_objects_an
                 encode_g2(&buyer_public_keys.components.pk2),
                 encode_g2(&delivery.statement.buyer_keys.pk2)
             );
-            let Ok(buyer_admitted) = transfer_key_agreement.public_keys_components(
+            let Ok(buyer_admitted) = key_agreement.public_keys_components(
                 PublicKeysComponentsParams,
                 PublicKeysComponentsPayload {
                     public_keys: &delivery.buyer.public_keys,
@@ -258,7 +265,7 @@ fn transfer_returns_a_statement_over_the_payloads_context_the_holders_objects_an
                 encode_g2(&buyer_admitted.components.pk2),
                 encode_g2(&delivery.statement.buyer_keys.pk2)
             );
-            let Ok(buyer_envelope) = transfer_key_agreement.envelope_components(
+            let Ok(buyer_envelope) = key_agreement.envelope_components(
                 EnvelopeComponentsParams,
                 EnvelopeComponentsPayload {
                     envelope: &delivery.buyer.envelope,
@@ -353,19 +360,26 @@ fn transfer_draws_three_uniforms_in_order() {
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let transfer_key_agreement = payload.transfer_key_agreement;
+            let key_agreement = payload.key_agreement;
+            let _transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
             let mint_source = payload.mint_source;
             let transfer_source = payload.transfer_source;
             let identity = payload.identity;
+            let _pairing_declaration = payload.pairing_declaration;
+            let _kem_declaration = payload.kem_declaration;
+            let _mint_envelope_declaration = payload.mint_envelope_declaration;
+            let _transfer_envelope_declaration = payload.transfer_envelope_declaration;
+            let _mint_proof_declaration = payload.mint_proof_declaration;
+            let _transfer_proof_declaration = payload.transfer_proof_declaration;
             // Arrange
             let mint_context =
                 build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
             let minted = mock_mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -387,7 +401,7 @@ fn transfer_draws_three_uniforms_in_order() {
             let returned = transfer(
                 &build_transfer_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     transfer_delivery_proof,
                     transfer_source,
                     Default::default(),
@@ -432,7 +446,7 @@ fn transfer_draws_three_uniforms_in_order() {
                     .as_ref()
                     .to_vec()
             };
-            let Ok(opened) = transfer_key_agreement.unwrap(
+            let Ok(opened) = key_agreement.unwrap(
                 UnwrapParams,
                 UnwrapPayload {
                     key_pair: &mint_delivery.recipient.key_pair,
@@ -445,7 +459,7 @@ fn transfer_draws_three_uniforms_in_order() {
                     components: opened.credential,
                 },
             );
-            let replayed_keys = transfer_key_agreement
+            let replayed_keys = key_agreement
                 .generate_keys(
                     GenerateKeysParams,
                     GenerateKeysPayload {
@@ -460,7 +474,7 @@ fn transfer_draws_three_uniforms_in_order() {
                     },
                 )
                 .expect("the replay's key generation succeeds");
-            let Ok(replayed_public_keys) = transfer_key_agreement.key_pair_public_keys(
+            let Ok(replayed_public_keys) = key_agreement.key_pair_public_keys(
                 KeyPairPublicKeysParams,
                 KeyPairPublicKeysPayload {
                     key_pair: &replayed_keys.key_pair,
@@ -571,19 +585,26 @@ fn transfer_returns_the_witnesses_the_objects_were_formed_with() {
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let transfer_key_agreement = payload.transfer_key_agreement;
+            let key_agreement = payload.key_agreement;
+            let _transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
             let mint_source = payload.mint_source;
             let transfer_source = payload.transfer_source;
             let identity = payload.identity;
+            let _pairing_declaration = payload.pairing_declaration;
+            let _kem_declaration = payload.kem_declaration;
+            let _mint_envelope_declaration = payload.mint_envelope_declaration;
+            let _transfer_envelope_declaration = payload.transfer_envelope_declaration;
+            let _mint_proof_declaration = payload.mint_proof_declaration;
+            let _transfer_proof_declaration = payload.transfer_proof_declaration;
             // Arrange
             let mint_context =
                 build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
             let minted = mock_mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -605,7 +626,7 @@ fn transfer_returns_the_witnesses_the_objects_were_formed_with() {
             let returned = transfer(
                 &build_transfer_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     transfer_delivery_proof,
                     transfer_source,
                     Default::default(),
@@ -664,7 +685,7 @@ fn transfer_returns_the_witnesses_the_objects_were_formed_with() {
             };
             let Ok(g1) = pairing.g1_generator(G1GeneratorParams, G1GeneratorPayload);
             let Ok(g2) = pairing.g2_generator(G2GeneratorParams, G2GeneratorPayload);
-            let Ok(recipient_secrets) = transfer_key_agreement.key_pair_components(
+            let Ok(recipient_secrets) = key_agreement.key_pair_components(
                 KeyPairComponentsParams,
                 KeyPairComponentsPayload {
                     key_pair: &mint_delivery.recipient.key_pair,
@@ -708,7 +729,7 @@ fn transfer_returns_the_witnesses_the_objects_were_formed_with() {
                 encode_g2(&delivered_credential.components.b),
                 encode_g2(&expected_b.sum)
             );
-            let Ok(buyer_envelope) = transfer_key_agreement.envelope_components(
+            let Ok(buyer_envelope) = key_agreement.envelope_components(
                 EnvelopeComponentsParams,
                 EnvelopeComponentsPayload {
                     envelope: &delivery.buyer.envelope,
@@ -788,19 +809,26 @@ fn transfer_from_the_returned_buyer_transfers_again() {
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let transfer_key_agreement = payload.transfer_key_agreement;
+            let key_agreement = payload.key_agreement;
+            let _transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
             let mint_source = payload.mint_source;
             let transfer_source = payload.transfer_source;
             let identity = payload.identity;
+            let _pairing_declaration = payload.pairing_declaration;
+            let _kem_declaration = payload.kem_declaration;
+            let _mint_envelope_declaration = payload.mint_envelope_declaration;
+            let _transfer_envelope_declaration = payload.transfer_envelope_declaration;
+            let _mint_proof_declaration = payload.mint_proof_declaration;
+            let _transfer_proof_declaration = payload.transfer_proof_declaration;
             // Arrange
             let mint_context =
                 build_delivery_context::<F, MintPurpose>(MintPurpose::Mint, Default::default());
             let minted = mock_mint(
                 &build_mint_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -821,7 +849,7 @@ fn transfer_from_the_returned_buyer_transfers_again() {
             let first = transfer(
                 &build_transfer_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     transfer_delivery_proof,
                     transfer_source,
                     Default::default(),
@@ -840,7 +868,7 @@ fn transfer_from_the_returned_buyer_transfers_again() {
             let returned = transfer(
                 &build_transfer_deps(
                     kem,
-                    transfer_key_agreement,
+                    key_agreement,
                     transfer_delivery_proof,
                     transfer_source,
                     Default::default(),
