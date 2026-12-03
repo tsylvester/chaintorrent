@@ -3,7 +3,8 @@
 
 use domain::{Secret, build_secret};
 use pairing::{
-    AdmitPairingCompositionErrorReturn, ConsumePairingParams, ConsumePairingPayload,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionErrorReturn, ConsumePairingParams,
+    ConsumePairingPayload,
     CreatePairingErrorReturn, CreatePairingParamsOverrides, CreatePairingPayload,
     DecodeG1ErrorReturn, DecodeG1Params, DecodeG2ErrorReturn, DecodeG2Params, EncodeGtParams,
     EncodeGtPayload, EncodeScalarParams, EncodeScalarPayload, G1GeneratorParams,
@@ -16,8 +17,8 @@ use pairing::{
     PairingProductPayload, PairingProductTerm, SampleUniformScalarErrorReturn,
     SampleUniformScalarParams, SampleUniformScalarPayload, ScalarFieldOrderParams,
     ScalarFieldOrderPayload, TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier,
-    admit_pairing_composition, build_admit_pairing_composition_deps, build_create_pairing_deps,
-    build_create_pairing_params, build_lookup_pairing_declaration_deps,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    build_lookup_pairing_declaration_deps,
     build_lookup_pairing_declaration_params, build_lookup_pairing_declaration_payload,
     create_pairing, lookup_pairing_declaration,
 };
@@ -63,7 +64,7 @@ fn the_consumer_receives_the_concrete_the_params_name() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -132,7 +133,7 @@ fn a_sampled_scalar_encodes_through_secret() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -199,7 +200,7 @@ fn a_sampling_refusal_reaches_the_caller_unchanged() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -310,7 +311,7 @@ fn libraries_sharing_an_identifier_encode_the_pairing_product_to_the_same_bytes(
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -391,7 +392,7 @@ fn libraries_sharing_an_identifier_return_the_same_scalar_field_order() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -470,7 +471,7 @@ fn libraries_sharing_an_identifier_return_the_same_first_group_reference_encodin
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -565,7 +566,7 @@ fn libraries_sharing_an_identifier_return_the_same_second_group_reference_encodi
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -646,7 +647,7 @@ fn each_second_group_decoder_refuses_the_second_group_reference_encoding() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -717,7 +718,7 @@ fn each_first_group_decoder_refuses_the_first_group_reference_encoding_where_one
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -833,7 +834,7 @@ fn a_concrete_whose_provisions_the_requirements_do_not_match_is_refused_whole_be
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -934,7 +935,7 @@ fn a_single_disagreeing_provision_reaches_the_caller_whole() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 

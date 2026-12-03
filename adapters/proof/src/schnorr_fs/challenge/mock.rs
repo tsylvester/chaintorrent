@@ -29,11 +29,12 @@ use hash_to_scalar::{
     build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingAdapter,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, IPairingAdapter,
     IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar,
     SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
-    build_admit_pairing_composition_deps, build_create_pairing_deps, build_create_pairing_params,
-    build_create_pairing_payload, create_pairing, lookup_pairing_declaration,
+    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
+    create_pairing, lookup_pairing_declaration,
 };
 
 #[derive(Default)]
@@ -401,7 +402,7 @@ pub fn run_challenge_case<C: IChallengeCaseConsumer>(
         },
         lookup_pairing_declaration,
         admit_pairing_composition,
-        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+        ADMIT_PAIRING_COMPOSITION_DEPS,
         Default::default(),
     );
     match create_pairing(

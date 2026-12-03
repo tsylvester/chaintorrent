@@ -25,11 +25,11 @@ use encoding::{
 use envelope::KeyAgreementDeclaration;
 use kem::KemDeclaration;
 use pairing::{
-    AdmitPairingCompositionDepsOverrides, AdmitPairingCompositionParamsOverrides,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionParamsOverrides,
     ConsumePairingParams, ConsumePairingPayload, CreatePairingErrorReturn, CreatePairingParams,
     CreatePairingPayload, IPairingArithmetic, IPairingConsumer, IPairingReference,
     LookupPairingDeclarationParamsOverrides, PairingDeclaration, admit_pairing_composition,
-    build_admit_pairing_composition_deps, build_admit_pairing_composition_params,
+    build_admit_pairing_composition_params,
     build_admit_pairing_composition_payload, build_create_pairing_deps,
     build_create_pairing_params, build_lookup_pairing_declaration_deps,
     build_lookup_pairing_declaration_params, build_lookup_pairing_declaration_payload,
@@ -270,10 +270,6 @@ impl<C: IConstantsCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let admission_deps = build_admit_pairing_composition_deps(
-            lookup_pairing_declaration,
-            AdmitPairingCompositionDepsOverrides,
-        );
         let admission_params =
             build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
                 identifier: Some(payload.declaration.concrete),
@@ -285,7 +281,7 @@ impl<C: IConstantsCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
                 required_target_group_encoding: Some(payload.declaration.target_group_encoding),
             });
         if let Err(error) = admit_pairing_composition(
-            &admission_deps,
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
             admission_params,
             build_admit_pairing_composition_payload(Default::default()),
         ) {
@@ -475,10 +471,6 @@ pub fn run_constants_case<C: IConstantsCaseConsumer>(
     params: ConstantsCaseParams,
     _payload: ConstantsCasePayload,
 ) -> ConstantsCaseReturn<C::Output> {
-    let admit_pairing_composition_deps = build_admit_pairing_composition_deps(
-        lookup_pairing_declaration,
-        AdmitPairingCompositionDepsOverrides,
-    );
     let pairing_deps = build_create_pairing_deps(
         CaseAtPairing {
             consumer: &deps.consumer,
@@ -487,7 +479,7 @@ pub fn run_constants_case<C: IConstantsCaseConsumer>(
         },
         lookup_pairing_declaration,
         admit_pairing_composition,
-        admit_pairing_composition_deps,
+        ADMIT_PAIRING_COMPOSITION_DEPS,
         Default::default(),
     );
     match create_pairing(&pairing_deps, params.pairing, CreatePairingPayload) {

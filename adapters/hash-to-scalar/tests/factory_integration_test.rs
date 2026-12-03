@@ -26,12 +26,13 @@ use hash_to_scalar::{
     expected_uniform_bytes, lookup_hash_to_scalar_declaration,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParamsOverrides,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParamsOverrides,
     CreatePairingPayload, EncodeScalarParams, EncodeScalarPayload, IPairingAdapter,
     IPairingConsumer, ISampleUniformScalar, PAIRING_CONCRETES, SampleUniformScalarErrorReturn,
     SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
-    build_admit_pairing_composition_deps, build_create_pairing_deps, build_create_pairing_params,
-    create_pairing, lookup_pairing_declaration,
+    build_create_pairing_deps, build_create_pairing_params, create_pairing,
+    lookup_pairing_declaration,
 };
 use serde_json::{Map, Value};
 
@@ -210,7 +211,7 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_reference_inputs
             },
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -390,7 +391,7 @@ fn a_tag_read_back_through_the_crate_root_is_the_tag_the_factory_adapter_hashes(
             },
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -653,10 +654,7 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                 },
                 lookup_pairing_declaration,
                 admit_pairing_composition,
-                build_admit_pairing_composition_deps(
-                    lookup_pairing_declaration,
-                    Default::default(),
-                ),
+                ADMIT_PAIRING_COMPOSITION_DEPS,
                 Default::default(),
             );
 
@@ -780,7 +778,7 @@ fn every_selection_the_admission_returns_is_constructed_by_the_factory() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -910,7 +908,7 @@ fn a_mock_selection_the_admission_returns_reaches_the_factory_with_its_failure_m
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 

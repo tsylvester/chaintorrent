@@ -32,7 +32,7 @@ use hash_to_scalar::{
     build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
 use pairing::{
-    AddScalarParams, AddScalarPayloadOverrides, AdmitPairingCompositionDeps, ConsumePairingParams,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AddScalarParams, AddScalarPayloadOverrides, ConsumePairingParams,
     ConsumePairingPayload, CreatePairingDeps, CreatePairingParams, EncodeG1Params, EncodeG1Payload,
     EncodeG2Params, EncodeG2Payload, EncodeScalarParams, EncodeScalarPayload, G1GeneratorParams,
     G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingAdapter, IPairingArithmetic,
@@ -878,9 +878,7 @@ pub fn run_pairing_elgamal_key_agreement_case<C: IPairingElGamalKeyAgreementCase
         },
         lookup_pairing_declaration,
         admit_pairing_composition,
-        AdmitPairingCompositionDeps {
-            lookup_pairing_declaration,
-        },
+        ADMIT_PAIRING_COMPOSITION_DEPS,
         Default::default(),
     );
     match create_pairing(

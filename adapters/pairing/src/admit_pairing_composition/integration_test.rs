@@ -1,14 +1,13 @@
 use super::provides::{
-    AdmitPairingCompositionErrorReturn, AdmitPairingCompositionParamsOverrides,
-    AdmitPairingCompositionSuccessReturnOverrides, PairingDisagreement, admit_pairing_composition,
-    build_admit_pairing_composition_deps, build_admit_pairing_composition_params,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionErrorReturn,
+    AdmitPairingCompositionParamsOverrides, AdmitPairingCompositionSuccessReturnOverrides,
+    PairingDisagreement, admit_pairing_composition, build_admit_pairing_composition_params,
     build_admit_pairing_composition_payload, build_admit_pairing_composition_success_return,
 };
 use crate::factory::provides::{
     MockIPairingAdapterFailureMode, PairingConcrete, PairingCurve, PrecompileEncoding,
     TargetGroupEncodingIdentifier, VerifierGroupArithmetic,
 };
-use crate::lookup_pairing_declaration::provides::lookup_pairing_declaration;
 
 /// Contract: entry `admission_compares_the_provisions_of_the_member_named`;
 ///   `PairingConcrete::Bn254Halo2curves` with the required values
@@ -20,7 +19,7 @@ use crate::lookup_pairing_declaration::provides::lookup_pairing_declaration;
 ///   `lookup_pairing_declaration` then the declaration constant of the member
 ///   named.
 /// Mocked:   nothing; the route has no outer-edge collaborator.
-/// Arrange:  `build_admit_pairing_composition_deps` handed the real
+/// Arrange:  `ADMIT_PAIRING_COMPOSITION_DEPS` handed the real
 ///   `lookup_pairing_declaration`; the identifier override
 ///   `PairingConcrete::Bn254Halo2curves` and the required values stated as
 ///   independent literals in the contract, a member whose provisions are the
@@ -33,7 +32,6 @@ use crate::lookup_pairing_declaration::provides::lookup_pairing_declaration;
 #[test]
 fn a_bn254_member_is_admitted_against_bn254_requirements() {
     // Arrange
-    let deps = build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
     let params = build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
         identifier: Some(PairingConcrete::Bn254Halo2curves),
         required_curve: Some(PairingCurve::Bn254),
@@ -44,7 +42,7 @@ fn a_bn254_member_is_admitted_against_bn254_requirements() {
     let payload = build_admit_pairing_composition_payload(Default::default());
 
     // Act
-    let result = admit_pairing_composition(&deps, params, payload);
+    let result = admit_pairing_composition(&ADMIT_PAIRING_COMPOSITION_DEPS, params, payload);
 
     // Assert
     assert_eq!(
@@ -77,7 +75,6 @@ fn a_bn254_member_is_admitted_against_bn254_requirements() {
 #[test]
 fn a_bls12_381_member_is_admitted_against_bls12_381_requirements() {
     // Arrange
-    let deps = build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
     let params = build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
         identifier: Some(PairingConcrete::Bls12381Arkworks),
         required_curve: Some(PairingCurve::Bls12381),
@@ -88,7 +85,7 @@ fn a_bls12_381_member_is_admitted_against_bls12_381_requirements() {
     let payload = build_admit_pairing_composition_payload(Default::default());
 
     // Act
-    let result = admit_pairing_composition(&deps, params, payload);
+    let result = admit_pairing_composition(&ADMIT_PAIRING_COMPOSITION_DEPS, params, payload);
 
     // Assert
     assert_eq!(
@@ -127,7 +124,6 @@ fn a_bls12_381_member_is_admitted_against_bls12_381_requirements() {
 #[test]
 fn a_bn254_member_is_refused_against_bls12_381_requirements() {
     // Arrange
-    let deps = build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
     let params = build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
         identifier: Some(PairingConcrete::Bn254Arkworks),
         required_curve: Some(PairingCurve::Bls12381),
@@ -138,7 +134,7 @@ fn a_bn254_member_is_refused_against_bls12_381_requirements() {
     let payload = build_admit_pairing_composition_payload(Default::default());
 
     // Act
-    let result = admit_pairing_composition(&deps, params, payload);
+    let result = admit_pairing_composition(&ADMIT_PAIRING_COMPOSITION_DEPS, params, payload);
 
     // Assert
     assert_eq!(
@@ -192,7 +188,6 @@ fn a_bn254_member_is_refused_against_bls12_381_requirements() {
 #[test]
 fn a_bls12_381_member_is_refused_against_bn254_requirements() {
     // Arrange
-    let deps = build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
     let params = build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
         identifier: Some(PairingConcrete::Bls12381Halo2curves),
         required_curve: Some(PairingCurve::Bn254),
@@ -203,7 +198,7 @@ fn a_bls12_381_member_is_refused_against_bn254_requirements() {
     let payload = build_admit_pairing_composition_payload(Default::default());
 
     // Act
-    let result = admit_pairing_composition(&deps, params, payload);
+    let result = admit_pairing_composition(&ADMIT_PAIRING_COMPOSITION_DEPS, params, payload);
 
     // Assert
     assert_eq!(
@@ -254,7 +249,6 @@ fn a_bls12_381_member_is_refused_against_bn254_requirements() {
 #[test]
 fn the_mock_member_is_admitted_against_the_provisions_its_declaration_states() {
     // Arrange
-    let deps = build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
     let params = build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
         identifier: Some(PairingConcrete::Mock(
             MockIPairingAdapterFailureMode::DecodeG1NotOnCurve,
@@ -267,7 +261,7 @@ fn the_mock_member_is_admitted_against_the_provisions_its_declaration_states() {
     let payload = build_admit_pairing_composition_payload(Default::default());
 
     // Act
-    let result = admit_pairing_composition(&deps, params, payload);
+    let result = admit_pairing_composition(&ADMIT_PAIRING_COMPOSITION_DEPS, params, payload);
 
     // Assert
     assert_eq!(
@@ -307,7 +301,6 @@ fn the_mock_member_is_admitted_against_the_provisions_its_declaration_states() {
 #[test]
 fn the_mock_member_is_refused_naming_its_identifier() {
     // Arrange
-    let deps = build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
     let params = build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
         identifier: Some(PairingConcrete::Mock(
             MockIPairingAdapterFailureMode::DecodeG2NotOnCurve,
@@ -320,7 +313,7 @@ fn the_mock_member_is_refused_naming_its_identifier() {
     let payload = build_admit_pairing_composition_payload(Default::default());
 
     // Act
-    let result = admit_pairing_composition(&deps, params, payload);
+    let result = admit_pairing_composition(&ADMIT_PAIRING_COMPOSITION_DEPS, params, payload);
 
     // Assert
     assert_eq!(

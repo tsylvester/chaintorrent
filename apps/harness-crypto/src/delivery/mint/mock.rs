@@ -46,11 +46,12 @@ use kem::{
     build_lookup_kem_declaration_payload, create_kem, lookup_kem_declaration,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingAdapter,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, IPairingAdapter,
     IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar,
     PairingDeclaration, SampleUniformScalarParams, SampleUniformScalarPayload,
-    admit_pairing_composition, build_admit_pairing_composition_deps, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    build_create_pairing_payload, create_pairing,
     lookup_pairing_declaration,
 };
 use proof::{
@@ -1067,7 +1068,7 @@ pub fn run_mint_case<C: IMintCaseConsumer>(
             },
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         ),
         params.pairing,

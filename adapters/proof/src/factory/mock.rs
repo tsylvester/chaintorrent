@@ -48,7 +48,8 @@ use kem::{
     build_master_scalar_components, create_kem, lookup_kem_declaration,
 };
 use pairing::{
-    AddG1Params, AddG1Payload, AddG2Params, AddG2Payload, AddScalarParams, AddScalarPayload,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AddG1Params, AddG1Payload, AddG2Params, AddG2Payload,
+    AddScalarParams, AddScalarPayload,
     ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, EncodeG1Params,
     EncodeG1Payload, EncodeG2Params, EncodeG2Payload, EncodeScalarParams, EncodeScalarPayload,
     G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingAdapter,
@@ -57,8 +58,8 @@ use pairing::{
     MulG2Params, MulG2Payload, MulScalarParams, MulScalarPayload, NegG1Params, NegG1Payload,
     NegG2Params, NegG2Payload, NegScalarParams, NegScalarPayload, PairingDeclaration,
     SampleUniformScalarParams, SampleUniformScalarPayload, VerifierGroupArithmetic,
-    admit_pairing_composition, build_admit_pairing_composition_deps, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, build_pairing_declaration,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    build_create_pairing_payload, build_pairing_declaration,
     create_pairing, lookup_pairing_declaration,
 };
 use random::{
@@ -3364,7 +3365,7 @@ pub fn run_create_delivery_proof_case<C: ICreateDeliveryProofCaseConsumer>(
         },
         lookup_pairing_declaration,
         admit_pairing_composition,
-        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+        ADMIT_PAIRING_COMPOSITION_DEPS,
         Default::default(),
     );
     match create_pairing(

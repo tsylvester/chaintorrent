@@ -36,8 +36,8 @@ use pairing::{
 };
 #[cfg(test)]
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingConsumer,
-    IPairingReference, admit_pairing_composition, build_admit_pairing_composition_deps,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, IPairingConsumer, IPairingReference, admit_pairing_composition,
     build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
     create_pairing, lookup_pairing_declaration,
 };
@@ -974,7 +974,7 @@ pub fn run_schnorr_fs_case<C: ISchnorrFsCaseConsumer>(
         },
         lookup_pairing_declaration,
         admit_pairing_composition,
-        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+        ADMIT_PAIRING_COMPOSITION_DEPS,
         Default::default(),
     );
     match create_pairing(

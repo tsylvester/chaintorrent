@@ -319,10 +319,7 @@ impl<C: IUnwrapPieceGroupKeyCaseConsumer, E: IEncoderAdapter + IDecoderAdapter>
                 },
                 pairing::lookup_pairing_declaration,
                 pairing::admit_pairing_composition,
-                pairing::build_admit_pairing_composition_deps(
-                    pairing::lookup_pairing_declaration,
-                    Default::default(),
-                ),
+                pairing::ADMIT_PAIRING_COMPOSITION_DEPS,
                 Default::default(),
             ),
             CreatePairingParams {

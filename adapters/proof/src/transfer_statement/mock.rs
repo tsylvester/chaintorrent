@@ -37,13 +37,14 @@ use envelope::{
 };
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, EncodeG1Params,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, EncodeG1Params,
     EncodeG1PayloadOverrides, EncodeG2Params, EncodeG2PayloadOverrides, G1GeneratorParams,
     G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingAdapter, IPairingArithmetic,
     IPairingConsumer, IPairingReference, ISampleUniformScalar, MulG1Params, MulG1Payload,
     MulG2Params, MulG2Payload, SampleUniformScalarParams, SampleUniformScalarPayload,
-    admit_pairing_composition, build_admit_pairing_composition_deps, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, build_encode_g1_payload,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    build_create_pairing_payload, build_encode_g1_payload,
     build_encode_g2_payload, create_pairing, lookup_pairing_declaration,
 };
 
@@ -705,7 +706,7 @@ pub fn run_transfer_statement_case<C: ITransferStatementCaseConsumer>(
         },
         lookup_pairing_declaration,
         admit_pairing_composition,
-        build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+        ADMIT_PAIRING_COMPOSITION_DEPS,
         Default::default(),
     );
     match create_pairing(

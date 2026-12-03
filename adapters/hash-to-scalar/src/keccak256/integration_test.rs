@@ -11,12 +11,13 @@ use crate::factory::provides::{
 };
 use domain::build_secret;
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParamsOverrides,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParamsOverrides,
     CreatePairingPayload, EncodeScalarParams, EncodeScalarPayload, IPairingArithmetic,
     IPairingConsumer, IPairingReference, ISampleUniformScalar, PAIRING_CONCRETES,
     SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
-    build_admit_pairing_composition_deps, build_create_pairing_deps, build_create_pairing_params,
-    create_pairing, lookup_pairing_declaration,
+    build_create_pairing_deps, build_create_pairing_params, create_pairing,
+    lookup_pairing_declaration,
 };
 
 /// Contract: entry `hash_to_scalar_matches_the_oracle_for_the_reference_tag_and_message`;
@@ -105,7 +106,7 @@ fn hash_to_scalar_matches_the_oracle_for_the_reference_tag_and_message() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -203,7 +204,7 @@ fn hash_to_scalar_matches_the_oracle_for_the_empty_message() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -303,7 +304,7 @@ fn hash_to_scalar_binds_the_tag_length() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 
@@ -400,7 +401,7 @@ fn hash_to_scalar_separates_domains() {
             Consumer,
             lookup_pairing_declaration,
             admit_pairing_composition,
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default()),
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         );
 

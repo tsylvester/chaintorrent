@@ -53,7 +53,7 @@ use kem::{
 };
 use pairing::{
     AddG1Params, AddG1Payload, AddG2Params, AddG2Payload, AddScalarParams, AddScalarPayload,
-    AdmitPairingCompositionDeps, ConsumePairingParams, ConsumePairingPayload, CreatePairingDeps,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload, CreatePairingDeps,
     CreatePairingParams, EncodeG1Params, EncodeG1Payload, EncodeG1PayloadOverrides, EncodeG2Params,
     EncodeG2Payload, EncodeG2PayloadOverrides, EncodeScalarParams, EncodeScalarPayloadOverrides,
     G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingAdapter,
@@ -2952,9 +2952,7 @@ pub fn run_create_key_agreement_case<C: ICreateKeyAgreementCaseConsumer>(
         },
         lookup_pairing_declaration,
         admit_pairing_composition,
-        AdmitPairingCompositionDeps {
-            lookup_pairing_declaration,
-        },
+        ADMIT_PAIRING_COMPOSITION_DEPS,
         Default::default(),
     );
     match create_pairing(

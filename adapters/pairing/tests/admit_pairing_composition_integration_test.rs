@@ -1,12 +1,12 @@
 #![cfg(feature = "mocks")]
 
 use pairing::{
-    AdmitPairingCompositionErrorReturn, AdmitPairingCompositionParamsOverrides,
-    AdmitPairingCompositionSuccessReturnOverrides, LookupPairingDeclarationParamsOverrides,
-    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete, PairingCurve,
-    PairingDisagreement, PrecompileEncoding, TARGET_GROUP_ENCODING_IDENTIFIERS,
-    TargetGroupEncodingIdentifier, VerifierGroupArithmetic, admit_pairing_composition,
-    build_admit_pairing_composition_deps, build_admit_pairing_composition_params,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionErrorReturn,
+    AdmitPairingCompositionParamsOverrides, AdmitPairingCompositionSuccessReturnOverrides,
+    LookupPairingDeclarationParamsOverrides, MockIPairingAdapterFailureMode, PAIRING_CONCRETES,
+    PairingConcrete, PairingCurve, PairingDisagreement, PrecompileEncoding,
+    TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier, VerifierGroupArithmetic,
+    admit_pairing_composition, build_admit_pairing_composition_params,
     build_admit_pairing_composition_payload, build_admit_pairing_composition_success_return,
     build_lookup_pairing_declaration_deps, build_lookup_pairing_declaration_params,
     build_lookup_pairing_declaration_payload, lookup_pairing_declaration,
@@ -65,8 +65,6 @@ fn admission_compares_the_provisions_of_the_member_named() {
         let required_target_group_encoding: TargetGroupEncodingIdentifier =
             declaration.target_group_encoding;
 
-        let deps =
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
         let agreed =
             build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
                 identifier: Some(*member),
@@ -78,7 +76,7 @@ fn admission_compares_the_provisions_of_the_member_named() {
 
         // Act
         let admitted = admit_pairing_composition(
-            &deps,
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
             agreed,
             build_admit_pairing_composition_payload(Default::default()),
         );
@@ -110,7 +108,7 @@ fn admission_compares_the_provisions_of_the_member_named() {
 
             // Act
             let result = admit_pairing_composition(
-                &deps,
+                &ADMIT_PAIRING_COMPOSITION_DEPS,
                 refused,
                 build_admit_pairing_composition_payload(Default::default()),
             );
@@ -190,9 +188,6 @@ fn admission_names_each_disagreeing_provision_for_each_declared_member() {
             continue;
         };
 
-        let deps =
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
-
         // Arrange — the curve provision replaced
         let params =
             build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
@@ -205,7 +200,7 @@ fn admission_names_each_disagreeing_provision_for_each_declared_member() {
 
         // Act
         let result = admit_pairing_composition(
-            &deps,
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
             params,
             build_admit_pairing_composition_payload(Default::default()),
         );
@@ -236,7 +231,7 @@ fn admission_names_each_disagreeing_provision_for_each_declared_member() {
 
         // Act
         let result = admit_pairing_composition(
-            &deps,
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
             params,
             build_admit_pairing_composition_payload(Default::default()),
         );
@@ -265,7 +260,7 @@ fn admission_names_each_disagreeing_provision_for_each_declared_member() {
 
         // Act
         let result = admit_pairing_composition(
-            &deps,
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
             params,
             build_admit_pairing_composition_payload(Default::default()),
         );
@@ -294,7 +289,7 @@ fn admission_names_each_disagreeing_provision_for_each_declared_member() {
 
         // Act
         let result = admit_pairing_composition(
-            &deps,
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
             params,
             build_admit_pairing_composition_payload(Default::default()),
         );
@@ -365,8 +360,6 @@ fn admission_names_every_disagreeing_provision_in_order_for_each_declared_member
             continue;
         };
 
-        let deps =
-            build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
         let params =
             build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
                 identifier: Some(*member),
@@ -380,7 +373,7 @@ fn admission_names_every_disagreeing_provision_in_order_for_each_declared_member
 
         // Act
         let result = admit_pairing_composition(
-            &deps,
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
             params,
             build_admit_pairing_composition_payload(Default::default()),
         );
@@ -443,7 +436,6 @@ fn admission_names_every_disagreeing_provision_in_order_for_each_declared_member
 #[test]
 fn mock_admission_compares_the_mock_declaration() {
     // Arrange
-    let deps = build_admit_pairing_composition_deps(lookup_pairing_declaration, Default::default());
     let admitted = build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
         identifier: Some(PairingConcrete::Mock(
             MockIPairingAdapterFailureMode::DecodeG1NotOnCurve,
@@ -456,7 +448,7 @@ fn mock_admission_compares_the_mock_declaration() {
 
     // Act
     let result = admit_pairing_composition(
-        &deps,
+        &ADMIT_PAIRING_COMPOSITION_DEPS,
         admitted,
         build_admit_pairing_composition_payload(Default::default()),
     );
@@ -486,7 +478,7 @@ fn mock_admission_compares_the_mock_declaration() {
 
     // Act
     let refused_result = admit_pairing_composition(
-        &deps,
+        &ADMIT_PAIRING_COMPOSITION_DEPS,
         refused,
         build_admit_pairing_composition_payload(Default::default()),
     );
