@@ -2,13 +2,18 @@ use crate::factory::provides::{
     PairingConcrete, PairingCurve, PrecompileEncoding, TargetGroupEncodingIdentifier,
     VerifierGroupArithmetic,
 };
-use crate::lookup_pairing_declaration::provides::{LookupPairingDeclarationFn, lookup_pairing_declaration};
+use crate::lookup_pairing_declaration::provides::{
+    LookupPairingDeclarationFn, lookup_pairing_declaration,
+};
 
 pub struct AdmitPairingCompositionDeps {
     pub lookup_pairing_declaration: LookupPairingDeclarationFn,
 }
 
-pub const ADMIT_PAIRING_COMPOSITION_DEPS: AdmitPairingCompositionDeps = AdmitPairingCompositionDeps { lookup_pairing_declaration };
+pub const ADMIT_PAIRING_COMPOSITION_DEPS: AdmitPairingCompositionDeps =
+    AdmitPairingCompositionDeps {
+        lookup_pairing_declaration,
+    };
 
 pub struct AdmitPairingCompositionParams {
     pub identifier: PairingConcrete,

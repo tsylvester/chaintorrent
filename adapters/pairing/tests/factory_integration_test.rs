@@ -4,10 +4,9 @@
 use domain::{Secret, build_secret};
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionErrorReturn, ConsumePairingParams,
-    ConsumePairingPayload,
-    CreatePairingErrorReturn, CreatePairingParamsOverrides, CreatePairingPayload,
-    DecodeG1ErrorReturn, DecodeG1Params, DecodeG2ErrorReturn, DecodeG2Params, EncodeGtParams,
-    EncodeGtPayload, EncodeScalarParams, EncodeScalarPayload, G1GeneratorParams,
+    ConsumePairingPayload, CreatePairingErrorReturn, CreatePairingParamsOverrides,
+    CreatePairingPayload, DecodeG1ErrorReturn, DecodeG1Params, DecodeG2ErrorReturn, DecodeG2Params,
+    EncodeGtParams, EncodeGtPayload, EncodeScalarParams, EncodeScalarPayload, G1GeneratorParams,
     G1GeneratorPayload, G1OutsideSubgroupEncodingErrorReturn, G1OutsideSubgroupEncodingParams,
     G1OutsideSubgroupEncodingPayload, G2GeneratorParams, G2GeneratorPayload,
     G2OutsideSubgroupEncodingErrorReturn, G2OutsideSubgroupEncodingParams,
@@ -18,9 +17,8 @@ use pairing::{
     SampleUniformScalarParams, SampleUniformScalarPayload, ScalarFieldOrderParams,
     ScalarFieldOrderPayload, TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier,
     admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
-    build_lookup_pairing_declaration_deps,
-    build_lookup_pairing_declaration_params, build_lookup_pairing_declaration_payload,
-    create_pairing, lookup_pairing_declaration,
+    build_lookup_pairing_declaration_deps, build_lookup_pairing_declaration_params,
+    build_lookup_pairing_declaration_payload, create_pairing, lookup_pairing_declaration,
 };
 
 /// Contract: entry `the_consumer_receives_the_concrete_the_params_name`; given

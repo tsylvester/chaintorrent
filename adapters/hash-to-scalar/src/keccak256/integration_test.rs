@@ -12,12 +12,11 @@ use crate::factory::provides::{
 use domain::build_secret;
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingParamsOverrides,
-    CreatePairingPayload, EncodeScalarParams, EncodeScalarPayload, IPairingArithmetic,
-    IPairingConsumer, IPairingReference, ISampleUniformScalar, PAIRING_CONCRETES,
-    SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
-    build_create_pairing_deps, build_create_pairing_params, create_pairing,
-    lookup_pairing_declaration,
+    CreatePairingParamsOverrides, CreatePairingPayload, EncodeScalarParams, EncodeScalarPayload,
+    IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar,
+    PAIRING_CONCRETES, SampleUniformScalarParams, SampleUniformScalarPayload,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    create_pairing, lookup_pairing_declaration,
 };
 
 /// Contract: entry `hash_to_scalar_matches_the_oracle_for_the_reference_tag_and_message`;

@@ -9,7 +9,7 @@ mod test_description;
 #[cfg(test)]
 mod test_error;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{
     CanonicalFieldKind, CanonicalFieldReader, CanonicalFieldValue, CanonicalFields, EncodeParams,
     FromFieldsParams, FromFieldsReturn, FromFieldsSuccessReturn, IEncoderAdapter,
@@ -25,7 +25,7 @@ use pairing::{
     MulG1Payload, MulG2Params, MulG2Payload, SampleUniformScalarParams, SampleUniformScalarPayload,
 };
 use proof::{
-    DELIVERY_STATEMENT_VERSION_ONE, MintFirstMessages, MintStatement, MintStatementDescription,
+    MintFirstMessages, MintStatement, MintStatementDescription,
     MintStatementDescriptionConstructorParams, TransferFirstMessages, TransferStatement,
     TransferStatementDescription, TransferStatementDescriptionConstructorParams,
 };
@@ -117,11 +117,6 @@ pub fn challenge_vectors<'a, P: IPairingAdapter, E: IEncoderAdapter, F: IChainFo
     params: ChallengeVectorsParams,
     payload: ChallengeVectorsPayload<'_, F>,
 ) -> ChallengeVectorsReturn {
-    if params.statement_version != DELIVERY_STATEMENT_VERSION_ONE {
-        return Err(ChallengeVectorsErrorReturn::UnsupportedStatementVersion {
-            version: params.statement_version,
-        });
-    }
     let tag = match DomainTag::try_new(DomainTagConstructorParams {
         bytes: payload.delivery_proof.challenge_tag.to_vec(),
     }) {
@@ -158,7 +153,7 @@ pub fn challenge_vectors<'a, P: IPairingAdapter, E: IEncoderAdapter, F: IChainFo
             },
         ) {
             Ok(uniform) => uniform,
-            Err(error) => return Err(ChallengeVectorsErrorReturn::FillBytes(error)),
+            Err(error) => return Err(ChallengeVectorsErrorReturn::RandomSource(error)),
         };
         let sampled = match <P::Scalar as ISampleUniformScalar>::sample_from_uniform_bytes(
             SampleUniformScalarParams,

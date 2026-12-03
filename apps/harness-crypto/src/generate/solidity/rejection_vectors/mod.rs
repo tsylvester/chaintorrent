@@ -17,7 +17,7 @@ use pairing::{
 };
 
 use self::interface::{
-    DecodeTarget, DecodeTargetConstructorParams, DecodeTargetTryNewErrorReturn,
+    DECODE_TARGETS, DecodeTarget, DecodeTargetConstructorParams, DecodeTargetTryNewErrorReturn,
     DecodeTargetTryNewReturn, REJECTION_VECTOR_FIELD_KINDS, REJECTION_VECTOR_MEMBER_NAMES,
     RejectionVector, RejectionVectorDescription, RejectionVectorDescriptionConstructorParams,
     RejectionVectorDescriptionTryNewReturn, RejectionVectorFromFieldsErrorReturn,
@@ -29,24 +29,12 @@ use super::render::provides::{SolidityMemberName, SolidityMemberNameConstructorP
 
 impl DecodeTarget {
     pub fn try_new(params: DecodeTargetConstructorParams) -> DecodeTargetTryNewReturn {
-        if params.text == DecodeTarget::G1.as_str() {
-            return Ok(DecodeTarget::G1);
-        }
-        if params.text == DecodeTarget::G2.as_str() {
-            return Ok(DecodeTarget::G2);
-        }
-        if params.text == DecodeTarget::Scalar.as_str() {
-            return Ok(DecodeTarget::Scalar);
+        for member in DECODE_TARGETS {
+            if member.name() == params.text {
+                return Ok(*member);
+            }
         }
         Err(DecodeTargetTryNewErrorReturn::Unknown { text: params.text })
-    }
-
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            DecodeTarget::G1 => "G1",
-            DecodeTarget::G2 => "G2",
-            DecodeTarget::Scalar => "Scalar",
-        }
     }
 }
 
@@ -83,7 +71,7 @@ impl IEncodingContract for RejectionVectorDescription {
         Ok(ToFieldsSuccessReturn {
             fields: CanonicalFields {
                 values: vec![
-                    CanonicalFieldValue::Text(payload.target.as_str().to_string()),
+                    CanonicalFieldValue::Text(payload.target.name().to_string()),
                     CanonicalFieldValue::Bytes(payload.input.clone()),
                 ],
             },

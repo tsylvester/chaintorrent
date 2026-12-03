@@ -10,11 +10,10 @@ use envelope::{
     KeyAgreementConcrete, MockIKeyAgreementAdapterFailureMode,
     MockIKeyAgreementAdapterGenerateKeysErrorReturn, build_create_key_agreement_params,
 };
-use hash_to_scalar::IHashToScalarAdapter;
 use pairing::{IPairingArithmetic, IPairingReference};
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
-    MockIRandomSourceAdapterFailureMode, RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind, build_create_random_source_params,
 };
 
 use super::super::super::factory::provides::{
@@ -24,6 +23,7 @@ use super::super::render::provides::{
     SolidityMemberNameConstructorParamsOverrides, build_solidity_member_name,
 };
 use super::interface::{
+    ConsumePossessionVectorsCaseParams, ConsumePossessionVectorsCasePayload,
     IPossessionVectorsCaseConsumer, POSSESSION_VECTOR_FIELD_KINDS, PossessionVectorDescription,
     PossessionVectorFromFieldsErrorReturn, PossessionVectorsErrorReturn, PossessionVectorsReturn,
 };
@@ -38,13 +38,13 @@ use super::mock::{
 use super::possession_vectors;
 
 /// Contract: `deps.random.fill_bytes` returns `Err(error)` on a draw →
-///   `Err(PossessionVectorsErrorReturn::FillBytes(error))`, the error unchanged.
+///   `Err(PossessionVectorsErrorReturn::RandomSource(error))`, the error unchanged.
 /// Arrange: the case's `random_source` selection `build_create_random_source_params`
 ///   with `kind` `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
 ///   FillBytesRefused)`, which differs from the builder's default of `Succeeds`,
 ///   every other selection at its default.
 /// Act:    `possession_vectors` in the case consumer's method.
-/// Assert: the result equals `Err(PossessionVectorsErrorReturn::FillBytes(
+/// Assert: the result equals `Err(PossessionVectorsErrorReturn::RandomSource(
 ///   FillBytesErrorReturn::MockIRandomSourceAdapter))` by `assert_eq!`.
 #[test]
 fn possession_vectors_return_the_draw_refusal_unchanged() {
@@ -54,23 +54,23 @@ fn possession_vectors_return_the_draw_refusal_unchanged() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(Default::default()),
                 build_possession_vectors_payload(Default::default()),
             )
@@ -98,7 +98,7 @@ fn possession_vectors_return_the_draw_refusal_unchanged() {
     // Assert
     assert_eq!(
         output,
-        Err(PossessionVectorsErrorReturn::FillBytes(
+        Err(PossessionVectorsErrorReturn::RandomSource(
             FillBytesErrorReturn::MockIRandomSourceAdapter
         ))
     );
@@ -106,13 +106,13 @@ fn possession_vectors_return_the_draw_refusal_unchanged() {
 // possession_vectors_return_the_draw_refusal_unchanged
 
 /// Contract: `deps.key_agreement.generate_keys` returns `Err(error)` on a record →
-///   `Err(PossessionVectorsErrorReturn::GenerateKeys(error))`, the error unchanged.
+///   `Err(PossessionVectorsErrorReturn::KeyAgreementKeys(error))`, the error unchanged.
 /// Arrange: the case's `key_agreement` selection `build_create_key_agreement_params`
 ///   with `concrete` `KeyAgreementConcrete::Mock(MockIKeyAgreementAdapterFailureMode::
 ///   NonceDrawRefused)`, which differs from the builder's default of `NoFailure`,
 ///   the random selection at its default so both draws succeed.
 /// Act:    `possession_vectors` in the case consumer's method.
-/// Assert: the result equals `Err(PossessionVectorsErrorReturn::GenerateKeys(
+/// Assert: the result equals `Err(PossessionVectorsErrorReturn::KeyAgreementKeys(
 ///   GenerateKeysErrorReturn::Mock(MockIKeyAgreementAdapterGenerateKeysErrorReturn::
 ///   NonceDrawRefused)))` by `assert_eq!`.
 #[test]
@@ -123,23 +123,23 @@ fn possession_vectors_return_the_generation_refusal_unchanged() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(Default::default()),
                 build_possession_vectors_payload(Default::default()),
             )
@@ -168,7 +168,7 @@ fn possession_vectors_return_the_generation_refusal_unchanged() {
     // Assert
     assert_eq!(
         output,
-        Err(PossessionVectorsErrorReturn::GenerateKeys(
+        Err(PossessionVectorsErrorReturn::KeyAgreementKeys(
             GenerateKeysErrorReturn::Mock(
                 MockIKeyAgreementAdapterGenerateKeysErrorReturn::NonceDrawRefused
             )
@@ -194,23 +194,23 @@ fn possession_vectors_emit_the_configured_count_of_records() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: self.params_overrides.count,
                 }),
@@ -261,23 +261,23 @@ fn possession_vectors_give_each_record_its_own_secrets() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: self.params_overrides.count,
                 }),
@@ -336,23 +336,23 @@ fn possession_vectors_carry_their_scalar_fields_as_32_byte_encodings() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: self.params_overrides.count,
                 }),
@@ -410,23 +410,23 @@ fn possession_vectors_carry_the_first_group_public_key_the_secret_forms() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: self.params_overrides.count,
                 }),
@@ -482,23 +482,23 @@ fn possession_vectors_carry_the_second_group_public_key_the_secret_forms() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: self.params_overrides.count,
                 }),
@@ -553,23 +553,23 @@ fn possession_vectors_carry_each_commitment_in_its_groups_encoding() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = PossessionVectorsReturn;
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: self.params_overrides.count,
                 }),

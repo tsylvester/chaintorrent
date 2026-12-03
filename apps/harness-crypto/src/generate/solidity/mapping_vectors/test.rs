@@ -9,21 +9,21 @@ use envelope::{
 };
 use hash_to_scalar::{
     CreateHashToScalarParamsOverrides, DomainTagTryNewErrorReturn, HashToScalarConcrete,
-    HashToScalarErrorReturn, IHashToScalarAdapter, MockIHashToScalarAdapterFailureMode,
+    HashToScalarErrorReturn, MockIHashToScalarAdapterFailureMode,
     build_create_hash_to_scalar_params,
 };
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
 use kem::{
     CreateKemParamsOverrides, DeriveIdentityErrorReturn, ICredentialKemAdapter, IdentityScope,
-    SetupErrorReturn, build_create_kem_params,
+    KemIdentity, SetupErrorReturn, SetupScope, build_create_kem_params,
 };
 use pairing::{IPairingArithmetic, IPairingReference, SampleUniformScalarErrorReturn};
 use proof::{
     DeliveryProofDeclaration, DeliveryProofDeclarationOverrides, build_delivery_proof_declaration,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
-    MockIRandomSourceAdapterFailureMode, RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind, build_create_random_source_params,
 };
 
 use super::super::super::factory::provides::{
@@ -33,6 +33,7 @@ use super::super::render::provides::{
     SolidityMemberNameConstructorParamsOverrides, build_solidity_member_name,
 };
 use super::interface::{
+    ConsumeMappingVectorsCaseParams, ConsumeMappingVectorsCasePayload,
     HashToScalarVectorFromFieldsErrorReturn, IMappingVectorsCaseConsumer,
     IdentityMappingVectorFromFieldsErrorReturn, MappingVectorsErrorReturn, MappingVectorsReturn,
 };
@@ -46,7 +47,7 @@ use super::mock::{
     build_mapping_vectors_deps, build_mapping_vectors_params, build_mapping_vectors_payload,
     run_mapping_vectors_case,
 };
-use crate::delivery::provides::AdmittedKemIdentity;
+use crate::delivery::provides::{AdmittedKemIdentityOverrides, build_admitted_kem_identity};
 
 /// Contract: `to_fields` → `Ok(ToFieldsSuccessReturn { fields })` whose `values` are
 ///   `CanonicalFieldValue::Bytes` of a clone of `tag`, `CanonicalFieldValue::Bytes` of a
@@ -368,11 +369,8 @@ fn mapping_vectors_emit_one_record_per_declared_tag_for_each_message_in_tag_orde
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -380,10 +378,10 @@ fn mapping_vectors_emit_one_record_per_declared_tag_for_each_message_in_tag_orde
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -393,7 +391,8 @@ fn mapping_vectors_emit_one_record_per_declared_tag_for_each_message_in_tag_orde
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -476,11 +475,8 @@ fn mapping_vectors_draw_each_message_at_the_configured_length() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -488,10 +484,10 @@ fn mapping_vectors_draw_each_message_at_the_configured_length() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -501,7 +497,8 @@ fn mapping_vectors_draw_each_message_at_the_configured_length() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -570,11 +567,8 @@ fn mapping_vectors_share_one_message_across_the_tags_of_a_draw_and_draw_a_new_on
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -582,10 +576,10 @@ fn mapping_vectors_share_one_message_across_the_tags_of_a_draw_and_draw_a_new_on
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -595,7 +589,8 @@ fn mapping_vectors_share_one_message_across_the_tags_of_a_draw_and_draw_a_new_on
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -674,11 +669,8 @@ fn mapping_vectors_record_scalars_that_follow_their_tag_and_their_message() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -686,10 +678,10 @@ fn mapping_vectors_record_scalars_that_follow_their_tag_and_their_message() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -699,7 +691,8 @@ fn mapping_vectors_record_scalars_that_follow_their_tag_and_their_message() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -749,8 +742,9 @@ fn mapping_vectors_record_scalars_that_follow_their_tag_and_their_message() {
 ///   `SetupScope::Entitlement` and derived as its `KemIdentity::Entitlement` → one
 ///   `IdentityMappingVector` per identity in order, holding its canonical bytes.
 /// Arrange: the case's `kem` selection `build_create_kem_params` with `scope`
-///   `IdentityScope::Entitlement`, and the case payload's `canonicals`
-///   `b"pkg@1.0.0#7"` and `b"pkg@1.0.0#8"`, the two distinct entitlement identities.
+///   `IdentityScope::Entitlement`, two entitlement-form identities built by
+///   `build_admitted_kem_identity` over `b"pkg@1.0.0#7"` and `b"pkg@1.0.0#8"`,
+///   and the case payload's `canonicals` the same two strings.
 /// Act:    `mapping_vectors` in the case consumer's method.
 /// Assert: `result` is `Ok` and `identity_mapping` holds two records whose `identity`
 ///   are `b"pkg@1.0.0#7".to_vec()` and `b"pkg@1.0.0#8".to_vec()` in order.
@@ -779,11 +773,8 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -791,10 +782,10 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -804,7 +795,8 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -816,7 +808,26 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
         delivery_proof: &delivery_proof,
         params_overrides: Default::default(),
     };
-    let canonicals: [&[u8]; 2] = [b"pkg@1.0.0#7", b"pkg@1.0.0#8"];
+    let identities = [
+        build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+            setup_scope: Some(SetupScope::Entitlement),
+            identity: Some(KemIdentity::Entitlement {
+                canonical: b"pkg@1.0.0#7",
+            }),
+        }),
+        build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+            setup_scope: Some(SetupScope::Entitlement),
+            identity: Some(KemIdentity::Entitlement {
+                canonical: b"pkg@1.0.0#8",
+            }),
+        }),
+    ];
+    let canonicals = identities.map(|identity| match identity.identity {
+        KemIdentity::Entitlement { canonical } => canonical,
+        KemIdentity::Asset { .. } => {
+            unreachable!("the entitlement identities are entitlement-form")
+        }
+    });
     let roots: [&Root; 0] = [];
 
     // Act
@@ -852,8 +863,10 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
 ///   `SetupScope::Asset` and derived as its `KemIdentity::Asset` → one
 ///   `IdentityMappingVector` per identity in order, holding its hash's bytes.
 /// Arrange: the case's `kem` selection `build_create_kem_params` with `scope`
-///   `IdentityScope::Asset`, and the case payload's `roots` the two `build_root`
-///   builds with `bytes` `[0x11; 32]` and `[0x22; 32]`, the two distinct asset hashes.
+///   `IdentityScope::Asset`, two asset-form identities built by
+///   `build_admitted_kem_identity`, each over its own hash of the two `build_root`
+///   builds with `bytes` `[0x11; 32]` and `[0x22; 32]`, and the case payload's
+///   `roots` the same two roots.
 /// Act:    `mapping_vectors` in the case consumer's method.
 /// Assert: `result` is `Ok` and `identity_mapping` holds two records whose `identity`
 ///   are `vec![0x11; 32]` and `vec![0x22; 32]` in order.
@@ -887,11 +900,8 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -899,10 +909,10 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -912,7 +922,8 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -925,7 +936,20 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
         params_overrides: Default::default(),
     };
     let canonicals: [&[u8]; 0] = [];
-    let roots = [&root_a, &root_b];
+    let identities = [
+        build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+            setup_scope: Some(SetupScope::Asset { root: &root_a }),
+            identity: Some(KemIdentity::Asset { root: &root_a }),
+        }),
+        build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+            setup_scope: Some(SetupScope::Asset { root: &root_b }),
+            identity: Some(KemIdentity::Asset { root: &root_b }),
+        }),
+    ];
+    let roots = identities.map(|identity| match identity.identity {
+        KemIdentity::Asset { root } => root,
+        KemIdentity::Entitlement { .. } => unreachable!("the asset identities are asset-form"),
+    });
 
     // Act
     let output = run_mapping_vectors_case(
@@ -953,9 +977,10 @@ fn mapping_vectors_emit_one_identity_record_per_identity_in_payload_order_under_
 /// Contract: the identity element's scalar is a function of the tag and the bytes
 ///   alone, so the draws of each parameter set do not reach the record.
 /// Arrange: the case's `kem` selection `build_create_kem_params` with `scope`
-///   `IdentityScope::Entitlement`, and the case payload's `canonicals`
-///   `b"pkg@1.0.0#7"`, `b"pkg@1.0.0#8"`, and `b"pkg@1.0.0#7"`, so equal bytes are set
-///   up from different draws.
+///   `IdentityScope::Entitlement`, three entitlement-form identities built by
+///   `build_admitted_kem_identity` over `b"pkg@1.0.0#7"`, `b"pkg@1.0.0#8"`, and
+///   `b"pkg@1.0.0#7"`, so equal bytes are set up from different draws, and the case
+///   payload's `canonicals` the same three strings.
 /// Act:    `mapping_vectors` in the case consumer's method.
 /// Assert: the `scalar` of the records at indices `0` and `2` are equal and the
 ///   `scalar` at index `0` differs from the `scalar` at index `1`.
@@ -983,11 +1008,8 @@ fn mapping_vectors_record_one_scalar_per_identity_bytes_whatever_the_setup_draws
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -995,10 +1017,10 @@ fn mapping_vectors_record_one_scalar_per_identity_bytes_whatever_the_setup_draws
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1008,7 +1030,8 @@ fn mapping_vectors_record_one_scalar_per_identity_bytes_whatever_the_setup_draws
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1020,7 +1043,32 @@ fn mapping_vectors_record_one_scalar_per_identity_bytes_whatever_the_setup_draws
         delivery_proof: &delivery_proof,
         params_overrides: Default::default(),
     };
-    let canonicals: [&[u8]; 3] = [b"pkg@1.0.0#7", b"pkg@1.0.0#8", b"pkg@1.0.0#7"];
+    let identities = [
+        build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+            setup_scope: Some(SetupScope::Entitlement),
+            identity: Some(KemIdentity::Entitlement {
+                canonical: b"pkg@1.0.0#7",
+            }),
+        }),
+        build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+            setup_scope: Some(SetupScope::Entitlement),
+            identity: Some(KemIdentity::Entitlement {
+                canonical: b"pkg@1.0.0#8",
+            }),
+        }),
+        build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+            setup_scope: Some(SetupScope::Entitlement),
+            identity: Some(KemIdentity::Entitlement {
+                canonical: b"pkg@1.0.0#7",
+            }),
+        }),
+    ];
+    let canonicals = identities.map(|identity| match identity.identity {
+        KemIdentity::Entitlement { canonical } => canonical,
+        KemIdentity::Asset { .. } => {
+            unreachable!("the entitlement identities are entitlement-form")
+        }
+    });
     let roots: [&Root; 0] = [];
 
     // Act
@@ -1082,11 +1130,8 @@ fn mapping_vectors_return_the_refusal_of_a_declared_tag_unchanged() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -1094,10 +1139,10 @@ fn mapping_vectors_return_the_refusal_of_a_declared_tag_unchanged() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1107,7 +1152,8 @@ fn mapping_vectors_return_the_refusal_of_a_declared_tag_unchanged() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1172,11 +1218,8 @@ fn mapping_vectors_refuse_a_declared_tag_before_any_draw() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -1184,10 +1227,10 @@ fn mapping_vectors_refuse_a_declared_tag_before_any_draw() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1197,7 +1240,8 @@ fn mapping_vectors_refuse_a_declared_tag_before_any_draw() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1241,12 +1285,12 @@ fn mapping_vectors_refuse_a_declared_tag_before_any_draw() {
 // mapping_vectors_refuse_a_declared_tag_before_any_draw
 
 /// Contract: `deps.random.fill_bytes` fails →
-///   `Err(MappingVectorsErrorReturn::FillBytes(error))`, unchanged.
+///   `Err(MappingVectorsErrorReturn::RandomSource(error))`, unchanged.
 /// Arrange: the `random_source` selection with `kind` `RandomSourceKind::Mock(
 ///   MockIRandomSourceAdapterFailureMode::FillBytesRefused)`, a mode that differs
 ///   from the builder's default `Succeeds`.
 /// Act:    `mapping_vectors` in the case consumer's method.
-/// Assert: `result` equals `Err(MappingVectorsErrorReturn::FillBytes(
+/// Assert: `result` equals `Err(MappingVectorsErrorReturn::RandomSource(
 ///   FillBytesErrorReturn::MockIRandomSourceAdapter))`.
 #[test]
 fn mapping_vectors_return_the_fill_refusal_unchanged() {
@@ -1272,11 +1316,8 @@ fn mapping_vectors_return_the_fill_refusal_unchanged() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -1284,10 +1325,10 @@ fn mapping_vectors_return_the_fill_refusal_unchanged() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1297,7 +1338,8 @@ fn mapping_vectors_return_the_fill_refusal_unchanged() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1333,7 +1375,7 @@ fn mapping_vectors_return_the_fill_refusal_unchanged() {
     // Assert
     assert_eq!(
         output,
-        Err(MappingVectorsErrorReturn::FillBytes(
+        Err(MappingVectorsErrorReturn::RandomSource(
             FillBytesErrorReturn::MockIRandomSourceAdapter
         ))
     );
@@ -1372,11 +1414,8 @@ fn mapping_vectors_return_the_hash_refusal_unchanged() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -1384,10 +1423,10 @@ fn mapping_vectors_return_the_hash_refusal_unchanged() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1397,7 +1436,8 @@ fn mapping_vectors_return_the_hash_refusal_unchanged() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1444,15 +1484,17 @@ fn mapping_vectors_return_the_hash_refusal_unchanged() {
 }
 // mapping_vectors_return_the_hash_refusal_unchanged
 
-/// Contract: `deps.kem.setup` fails → `Err(MappingVectorsErrorReturn::Setup(error))`,
+/// Contract: `deps.kem.setup` fails → `Err(MappingVectorsErrorReturn::KemSetup(error))`,
 ///   unchanged.
 /// Arrange: the case's `kem` selection `build_create_kem_params` with `scope`
-///   `IdentityScope::Asset`, the case payload's `roots` the one `build_root` build
-///   with `bytes` `[0x11; 32]`, the `kem_hash_to_scalar` selection the refusing
-///   adapter's and `hash_to_scalar` the succeeding one, so the hash-to-scalar
-///   records succeed and the KEM's asset setup is refused.
+///   `IdentityScope::Asset`, one asset-form identity built by
+///   `build_admitted_kem_identity` over the root `build_root` builds from
+///   `[0x11; 32]`, the case payload's `roots` the same root, the
+///   `kem_hash_to_scalar` selection the refusing adapter's and `hash_to_scalar`
+///   the succeeding one, so the hash-to-scalar records succeed and the KEM's
+///   asset setup is refused.
 /// Act:    `mapping_vectors` in the case consumer's method.
-/// Assert: `result` equals `Err(MappingVectorsErrorReturn::Setup(
+/// Assert: `result` equals `Err(MappingVectorsErrorReturn::KemSetup(
 ///   SetupErrorReturn::HashToScalar(HashToScalarErrorReturn::Sampling(
 ///   SampleUniformScalarErrorReturn::WrongLength { expected: 64, actual: 0 }))))`.
 #[test]
@@ -1482,11 +1524,8 @@ fn mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -1494,10 +1533,10 @@ fn mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1507,7 +1546,8 @@ fn mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1520,7 +1560,14 @@ fn mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope() {
         params_overrides: Default::default(),
     };
     let canonicals: [&[u8]; 0] = [];
-    let roots = [&root];
+    let identity = build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+        setup_scope: Some(SetupScope::Asset { root: &root }),
+        identity: Some(KemIdentity::Asset { root: &root }),
+    });
+    let roots = [match identity.identity {
+        KemIdentity::Asset { root } => root,
+        KemIdentity::Entitlement { .. } => unreachable!("the asset identity is asset-form"),
+    }];
 
     // Act
     let output = run_mapping_vectors_case(
@@ -1549,7 +1596,7 @@ fn mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope() {
     // Assert
     assert_eq!(
         output,
-        Err(MappingVectorsErrorReturn::Setup(
+        Err(MappingVectorsErrorReturn::KemSetup(
             SetupErrorReturn::HashToScalar(HashToScalarErrorReturn::Sampling(
                 SampleUniformScalarErrorReturn::WrongLength {
                     expected: 64,
@@ -1562,14 +1609,15 @@ fn mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope() {
 // mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope
 
 /// Contract: `deps.kem.derive_identity` fails →
-///   `Err(MappingVectorsErrorReturn::DeriveIdentity(error))`, unchanged.
+///   `Err(MappingVectorsErrorReturn::KemDerivation(error))`, unchanged.
 /// Arrange: the case's `kem` selection `build_create_kem_params` with `scope`
-///   `IdentityScope::Entitlement`, the case payload's `canonicals`
-///   `b"pkg@1.0.0#7"`, the `kem_hash_to_scalar` selection the refusing adapter's and
-///   `hash_to_scalar` the succeeding one, so the setup succeeds and the derivation is
-///   refused.
+///   `IdentityScope::Entitlement`, one entitlement-form identity built by
+///   `build_admitted_kem_identity` over `b"pkg@1.0.0#7"`, the case payload's
+///   `canonicals` the same string, the `kem_hash_to_scalar` selection the refusing
+///   adapter's and `hash_to_scalar` the succeeding one, so the setup succeeds and
+///   the derivation is refused.
 /// Act:    `mapping_vectors` in the case consumer's method.
-/// Assert: `result` equals `Err(MappingVectorsErrorReturn::DeriveIdentity(
+/// Assert: `result` equals `Err(MappingVectorsErrorReturn::KemDerivation(
 ///   DeriveIdentityErrorReturn::HashToScalar(HashToScalarErrorReturn::Sampling(
 ///   SampleUniformScalarErrorReturn::WrongLength { expected: 64, actual: 0 }))))`.
 #[test]
@@ -1596,11 +1644,8 @@ fn mapping_vectors_return_the_derivation_refusal_unchanged_under_the_entitlement
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -1608,10 +1653,10 @@ fn mapping_vectors_return_the_derivation_refusal_unchanged_under_the_entitlement
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1621,7 +1666,8 @@ fn mapping_vectors_return_the_derivation_refusal_unchanged_under_the_entitlement
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1633,7 +1679,16 @@ fn mapping_vectors_return_the_derivation_refusal_unchanged_under_the_entitlement
         delivery_proof: &delivery_proof,
         params_overrides: Default::default(),
     };
-    let canonicals: [&[u8]; 1] = [b"pkg@1.0.0#7"];
+    let identity = build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+        setup_scope: Some(SetupScope::Entitlement),
+        identity: Some(KemIdentity::Entitlement {
+            canonical: b"pkg@1.0.0#7",
+        }),
+    });
+    let canonicals = [match identity.identity {
+        KemIdentity::Entitlement { canonical } => canonical,
+        KemIdentity::Asset { .. } => unreachable!("the entitlement identity is entitlement-form"),
+    }];
     let roots: [&Root; 0] = [];
 
     // Act
@@ -1663,7 +1718,7 @@ fn mapping_vectors_return_the_derivation_refusal_unchanged_under_the_entitlement
     // Assert
     assert_eq!(
         output,
-        Err(MappingVectorsErrorReturn::DeriveIdentity(
+        Err(MappingVectorsErrorReturn::KemDerivation(
             DeriveIdentityErrorReturn::HashToScalar(HashToScalarErrorReturn::Sampling(
                 SampleUniformScalarErrorReturn::WrongLength {
                     expected: 64,
@@ -1679,9 +1734,10 @@ fn mapping_vectors_return_the_derivation_refusal_unchanged_under_the_entitlement
 ///   first refusal is returned.
 /// Arrange: the `hash_to_scalar` and `kem_hash_to_scalar` selections both the
 ///   refusing adapter's, the case's `kem` selection `build_create_kem_params` with
-///   `scope` `IdentityScope::Asset`, and the case payload's `roots` the one
-///   `build_root` build with `bytes` `[0x11; 32]`, an identity whose setup the
-///   refusing KEM would refuse.
+///   `scope` `IdentityScope::Asset`, one asset-form identity built by
+///   `build_admitted_kem_identity` over the root `build_root` builds from
+///   `[0x11; 32]`, an identity whose setup the refusing KEM would refuse, and the
+///   case payload's `roots` the same root.
 /// Act:    `mapping_vectors` in the case consumer's method.
 /// Assert: `result` equals `Err(MappingVectorsErrorReturn::HashToScalar(
 ///   HashToScalarErrorReturn::Sampling(SampleUniformScalarErrorReturn::WrongLength {
@@ -1713,11 +1769,8 @@ fn mapping_vectors_return_the_hash_refusal_before_mapping_any_identity() {
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -1725,10 +1778,10 @@ fn mapping_vectors_return_the_hash_refusal_before_mapping_any_identity() {
         {
             mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -1738,7 +1791,8 @@ fn mapping_vectors_return_the_hash_refusal_before_mapping_any_identity() {
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             )
@@ -1751,7 +1805,14 @@ fn mapping_vectors_return_the_hash_refusal_before_mapping_any_identity() {
         params_overrides: Default::default(),
     };
     let canonicals: [&[u8]; 0] = [];
-    let roots = [&root];
+    let identity = build_admitted_kem_identity(AdmittedKemIdentityOverrides {
+        setup_scope: Some(SetupScope::Asset { root: &root }),
+        identity: Some(KemIdentity::Asset { root: &root }),
+    });
+    let roots = [match identity.identity {
+        KemIdentity::Asset { root } => root,
+        KemIdentity::Entitlement { .. } => unreachable!("the asset identity is asset-form"),
+    }];
 
     // Act
     let output = run_mapping_vectors_case(

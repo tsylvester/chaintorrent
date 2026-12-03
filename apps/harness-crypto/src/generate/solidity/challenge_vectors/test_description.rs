@@ -59,22 +59,21 @@ fn challenge_vector_description_maps_purpose_draws_encoding_and_challenge_in_mem
     let description = build_challenge_vector_description(Default::default());
 
     // Act
-    let fields = description
+    let values = description
         .to_fields(build_to_fields_params(Default::default()), &vector)
         .expect("the description maps the record")
-        .fields;
+        .fields
+        .values;
 
     // Assert
     assert_eq!(
-        fields,
-        build_canonical_fields(CanonicalFieldsOverrides {
-            values: Some(vec![
-                CanonicalFieldValue::Unsigned16(2),
-                CanonicalFieldValue::Bytes(vec![0x0A]),
-                CanonicalFieldValue::Bytes(vec![0x0B, 0x0C]),
-                CanonicalFieldValue::Unsigned256([0x0D; 32]),
-            ]),
-        })
+        values,
+        vec![
+            CanonicalFieldValue::Unsigned16(2),
+            CanonicalFieldValue::Bytes(vec![0x0A]),
+            CanonicalFieldValue::Bytes(vec![0x0B, 0x0C]),
+            CanonicalFieldValue::Unsigned256([0x0D; 32]),
+        ]
     );
 }
 // challenge_vector_description_maps_purpose_draws_encoding_and_challenge_in_member_order

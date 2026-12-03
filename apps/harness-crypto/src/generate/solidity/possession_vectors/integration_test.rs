@@ -1,33 +1,43 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use encoding::{
-    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingParams,
-    DECLARED_ENCODING_SELECTIONS, DecodeParams, EncodeParams, IDecoderAdapter, IEncoderAdapter,
-    IEncodingConsumer, build_create_encoding_deps, build_create_encoding_payload, create_encoding,
+    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDepsOverrides,
+    CreateEncodingParamsOverrides, DecodeParams, ENCODING_CONCRETES, EncodeParams,
+    EncodingIdentifier, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
+    LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, build_create_encoding_deps, build_create_encoding_params,
+    build_create_encoding_payload, build_encoding_concrete, create_encoding,
+    lookup_encoding_declaration,
 };
 use envelope::{
-    DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter, PossessionComponents,
-    PossessionFromComponentsParams, PossessionFromComponentsPayload, PublicKeysComponents,
-    PublicKeysFromComponentsErrorReturn, PublicKeysFromComponentsParams,
-    PublicKeysFromComponentsPayload,
+    CreateKeyAgreementParamsOverrides, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES,
+    PossessionComponents, PossessionFromComponentsParams, PossessionFromComponentsPayload,
+    PublicKeysComponents, PublicKeysFromComponentsErrorReturn, PublicKeysFromComponentsParams,
+    PublicKeysFromComponentsPayload, build_create_key_agreement_params,
+    build_key_agreement_concrete,
 };
-use hash_to_scalar::{DECLARED_HASH_TO_SCALAR_SELECTIONS, IHashToScalarAdapter};
+use hash_to_scalar::{
+    CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarIdentifier,
+    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params,
+    build_hash_to_scalar_concrete, lookup_hash_to_scalar_declaration,
+};
 use pairing::{
     CreatePairingParamsOverrides, DecodeG1Params, DecodeG2Params, DecodeScalarParams,
     EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload, G1GeneratorParams,
     G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingArithmetic,
     IPairingReference, MulG1Params, MulG1Payload, MulG2Params, MulG2Payload, PAIRING_CONCRETES,
-    build_create_pairing_params,
+    build_create_pairing_params, build_pairing_concrete,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS,
-    build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, build_create_random_source_params,
 };
 
 use super::super::super::factory::provides::{
     VectorCount, VectorCountConstructorParamsOverrides, build_vector_count,
 };
 use super::interface::{
+    ConsumePossessionVectorsCaseParams, ConsumePossessionVectorsCasePayload,
     IPossessionVectorsCaseConsumer, PossessionVector, PossessionVectorDescription,
 };
 use super::mock::{
@@ -65,24 +75,24 @@ fn every_run_emits_the_configured_count_of_records_with_distinct_secrets() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             // Act
             let result = possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: Some(self.count),
                 }),
@@ -101,11 +111,46 @@ fn every_run_emits_the_configured_count_of_records_with_distinct_secrets() {
         }
     }
 
+    let encoding_concretes: Vec<_> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            ) {
+                Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+                Err(_) => false,
+            }
+        })
+        .collect();
+    let hash_to_scalar_concretes: Vec<_> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            ) {
+                Ok(success) => {
+                    success.declaration.identifier == HashToScalarIdentifier::Keccak256V1
+                }
+                Err(_) => false,
+            }
+        })
+        .collect();
+
     // Act
     for pairing_concrete in PAIRING_CONCRETES {
-        for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
+        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+            for encoding_concrete in &encoding_concretes {
+                for hash_to_scalar_concrete in &hash_to_scalar_concretes {
                     for random_source_kind in RANDOM_SOURCE_KINDS {
                         let result = run_possession_vectors_case(
                             &build_possession_vectors_case_deps(
@@ -116,16 +161,37 @@ fn every_run_emits_the_configured_count_of_records_with_distinct_secrets() {
                                 PossessionVectorsCaseParamsOverrides {
                                     pairing: Some(build_create_pairing_params(
                                         CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
+                                            concrete: Some(build_pairing_concrete(
+                                                *pairing_concrete,
+                                                Default::default(),
+                                            )),
                                             ..Default::default()
                                         },
                                     )),
-                                    hash_to_scalar: Some(*hash_selection),
-                                    encoding: Some(CreateEncodingParams {
-                                        concrete: encoding_selection.concrete,
-                                        identifier: encoding_selection.identifier,
-                                    }),
-                                    key_agreement: Some(*key_agreement_selection),
+                                    hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                        CreateHashToScalarParamsOverrides {
+                                            concrete: Some(build_hash_to_scalar_concrete(
+                                                *hash_to_scalar_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    encoding: Some(build_create_encoding_params(
+                                        CreateEncodingParamsOverrides {
+                                            selection: Some(build_encoding_concrete(
+                                                *encoding_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    key_agreement: Some(build_create_key_agreement_params(
+                                        CreateKeyAgreementParamsOverrides {
+                                            concrete: Some(build_key_agreement_concrete(
+                                                *key_agreement_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
                                     random_source: Some(build_create_random_source_params(
                                         CreateRandomSourceParamsOverrides {
                                             kind: Some(*random_source_kind),
@@ -170,18 +236,13 @@ fn every_record_encodes_its_scalars_in_32_bytes_and_its_points_in_the_pairings_w
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -205,7 +266,12 @@ fn every_record_encodes_its_scalars_in_32_bytes_and_its_points_in_the_pairings_w
 
             // Act
             let result = possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: Some(self.count),
                 }),
@@ -247,11 +313,46 @@ fn every_record_encodes_its_scalars_in_32_bytes_and_its_points_in_the_pairings_w
         }
     }
 
+    let encoding_concretes: Vec<_> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            ) {
+                Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+                Err(_) => false,
+            }
+        })
+        .collect();
+    let hash_to_scalar_concretes: Vec<_> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            ) {
+                Ok(success) => {
+                    success.declaration.identifier == HashToScalarIdentifier::Keccak256V1
+                }
+                Err(_) => false,
+            }
+        })
+        .collect();
+
     // Act
     for pairing_concrete in PAIRING_CONCRETES {
-        for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
+        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+            for encoding_concrete in &encoding_concretes {
+                for hash_to_scalar_concrete in &hash_to_scalar_concretes {
                     for random_source_kind in RANDOM_SOURCE_KINDS {
                         let result = run_possession_vectors_case(
                             &build_possession_vectors_case_deps(
@@ -262,16 +363,37 @@ fn every_record_encodes_its_scalars_in_32_bytes_and_its_points_in_the_pairings_w
                                 PossessionVectorsCaseParamsOverrides {
                                     pairing: Some(build_create_pairing_params(
                                         CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
+                                            concrete: Some(build_pairing_concrete(
+                                                *pairing_concrete,
+                                                Default::default(),
+                                            )),
                                             ..Default::default()
                                         },
                                     )),
-                                    hash_to_scalar: Some(*hash_selection),
-                                    encoding: Some(CreateEncodingParams {
-                                        concrete: encoding_selection.concrete,
-                                        identifier: encoding_selection.identifier,
-                                    }),
-                                    key_agreement: Some(*key_agreement_selection),
+                                    hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                        CreateHashToScalarParamsOverrides {
+                                            concrete: Some(build_hash_to_scalar_concrete(
+                                                *hash_to_scalar_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    encoding: Some(build_create_encoding_params(
+                                        CreateEncodingParamsOverrides {
+                                            selection: Some(build_encoding_concrete(
+                                                *encoding_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    key_agreement: Some(build_create_key_agreement_params(
+                                        CreateKeyAgreementParamsOverrides {
+                                            concrete: Some(build_key_agreement_concrete(
+                                                *key_agreement_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
                                     random_source: Some(build_create_random_source_params(
                                         CreateRandomSourceParamsOverrides {
                                             kind: Some(*random_source_kind),
@@ -316,18 +438,13 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -343,7 +460,12 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
 
             // Act
             let result = possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: Some(self.count),
                 }),
@@ -405,11 +527,46 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
         }
     }
 
+    let encoding_concretes: Vec<_> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            ) {
+                Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+                Err(_) => false,
+            }
+        })
+        .collect();
+    let hash_to_scalar_concretes: Vec<_> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            ) {
+                Ok(success) => {
+                    success.declaration.identifier == HashToScalarIdentifier::Keccak256V1
+                }
+                Err(_) => false,
+            }
+        })
+        .collect();
+
     // Act
     for pairing_concrete in PAIRING_CONCRETES {
-        for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
+        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+            for encoding_concrete in &encoding_concretes {
+                for hash_to_scalar_concrete in &hash_to_scalar_concretes {
                     for random_source_kind in RANDOM_SOURCE_KINDS {
                         let result = run_possession_vectors_case(
                             &build_possession_vectors_case_deps(
@@ -420,16 +577,37 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
                                 PossessionVectorsCaseParamsOverrides {
                                     pairing: Some(build_create_pairing_params(
                                         CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
+                                            concrete: Some(build_pairing_concrete(
+                                                *pairing_concrete,
+                                                Default::default(),
+                                            )),
                                             ..Default::default()
                                         },
                                     )),
-                                    hash_to_scalar: Some(*hash_selection),
-                                    encoding: Some(CreateEncodingParams {
-                                        concrete: encoding_selection.concrete,
-                                        identifier: encoding_selection.identifier,
-                                    }),
-                                    key_agreement: Some(*key_agreement_selection),
+                                    hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                        CreateHashToScalarParamsOverrides {
+                                            concrete: Some(build_hash_to_scalar_concrete(
+                                                *hash_to_scalar_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    encoding: Some(build_create_encoding_params(
+                                        CreateEncodingParamsOverrides {
+                                            selection: Some(build_encoding_concrete(
+                                                *encoding_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    key_agreement: Some(build_create_key_agreement_params(
+                                        CreateKeyAgreementParamsOverrides {
+                                            concrete: Some(build_key_agreement_concrete(
+                                                *key_agreement_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
                                     random_source: Some(build_create_random_source_params(
                                         CreateRandomSourceParamsOverrides {
                                             kind: Some(*random_source_kind),
@@ -478,24 +656,24 @@ fn every_record_carries_proofs_the_key_agreement_admits() {
     impl IPossessionVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_possession_vectors_case<P, H, E, K>(
+        fn consume_possession_vectors_case<P, E, K>(
             &self,
-            pairing: &P,
-            _hash_to_scalar: &H,
-            _encoder: &E,
-            _decoder: &E,
-            key_agreement: &K,
-            random: &dyn IRandomSourceAdapter,
+            _params: ConsumePossessionVectorsCaseParams,
+            payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             // Act
             let result = possession_vectors::<P, K>(
-                &build_possession_vectors_deps(pairing, key_agreement, random, Default::default()),
+                &build_possession_vectors_deps(
+                    payload.pairing,
+                    payload.key_agreement,
+                    payload.random,
+                    Default::default(),
+                ),
                 build_possession_vectors_params(PossessionVectorsParamsOverrides {
                     count: Some(self.count),
                 }),
@@ -572,11 +750,46 @@ fn every_record_carries_proofs_the_key_agreement_admits() {
         }
     }
 
+    let encoding_concretes: Vec<_> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            ) {
+                Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+                Err(_) => false,
+            }
+        })
+        .collect();
+    let hash_to_scalar_concretes: Vec<_> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            ) {
+                Ok(success) => {
+                    success.declaration.identifier == HashToScalarIdentifier::Keccak256V1
+                }
+                Err(_) => false,
+            }
+        })
+        .collect();
+
     // Act
     for pairing_concrete in PAIRING_CONCRETES {
-        for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
+        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+            for encoding_concrete in &encoding_concretes {
+                for hash_to_scalar_concrete in &hash_to_scalar_concretes {
                     for random_source_kind in RANDOM_SOURCE_KINDS {
                         let result = run_possession_vectors_case(
                             &build_possession_vectors_case_deps(
@@ -587,16 +800,37 @@ fn every_record_carries_proofs_the_key_agreement_admits() {
                                 PossessionVectorsCaseParamsOverrides {
                                     pairing: Some(build_create_pairing_params(
                                         CreatePairingParamsOverrides {
-                                            concrete: Some(*pairing_concrete),
+                                            concrete: Some(build_pairing_concrete(
+                                                *pairing_concrete,
+                                                Default::default(),
+                                            )),
                                             ..Default::default()
                                         },
                                     )),
-                                    hash_to_scalar: Some(*hash_selection),
-                                    encoding: Some(CreateEncodingParams {
-                                        concrete: encoding_selection.concrete,
-                                        identifier: encoding_selection.identifier,
-                                    }),
-                                    key_agreement: Some(*key_agreement_selection),
+                                    hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                        CreateHashToScalarParamsOverrides {
+                                            concrete: Some(build_hash_to_scalar_concrete(
+                                                *hash_to_scalar_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    encoding: Some(build_create_encoding_params(
+                                        CreateEncodingParamsOverrides {
+                                            selection: Some(build_encoding_concrete(
+                                                *encoding_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
+                                    key_agreement: Some(build_create_key_agreement_params(
+                                        CreateKeyAgreementParamsOverrides {
+                                            concrete: Some(build_key_agreement_concrete(
+                                                *key_agreement_concrete,
+                                                Default::default(),
+                                            )),
+                                        },
+                                    )),
                                     random_source: Some(build_create_random_source_params(
                                         CreateRandomSourceParamsOverrides {
                                             kind: Some(*random_source_kind),
@@ -616,13 +850,13 @@ fn every_record_carries_proofs_the_key_agreement_admits() {
 // every_record_carries_proofs_the_key_agreement_admits
 
 /// Contract: own entry `every_record_survives_the_canonical_encoding_under_the_description`;
-///   a record encoded under `PossessionVectorDescription` through the encoder
-///   `create_encoding` hands the consumer, and the bytes decoded under the same
+///   a record encoded under `PossessionVectorDescription` through the encoder the
+///   `IEncodingConsumer` level delivers, and the bytes decoded under the same
 ///   description, returns the record.
-/// Arrange: every member of `DECLARED_ENCODING_SELECTIONS`;
-///   `build_possession_vector(Default::default())`, whose fields differ from each
-///   other; `build_possession_vector_description(Default::default())`; a
-///   block-local `IEncodingConsumer` whose `consume_encoding` calls the encoder's
+/// Arrange: every member of `ENCODING_CONCRETES` whose looked-up declaration carries
+///   `EncodingIdentifier::EthereumAbiV1`; `build_possession_vector(Default::default())`,
+///   whose fields differ from each other; `build_possession_vector_description(Default::default())`;
+///   a block-local `IEncodingConsumer` whose `consume_encoding` calls the encoder's
 ///   `encode` over the description and the record, then `decode` of the bytes, and
 ///   asserts in place.
 /// Act:    `encode`, then `decode` of its bytes under the same description, per member.
@@ -677,17 +911,41 @@ fn every_record_survives_the_canonical_encoding_under_the_description() {
         }
     }
 
+    let encoding_concretes: Vec<_> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            ) {
+                Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+                Err(_) => false,
+            }
+        })
+        .collect();
+
     // Act
-    for selection in DECLARED_ENCODING_SELECTIONS {
+    for encoding_concrete in encoding_concretes {
         let result = create_encoding(
-            &build_create_encoding_deps(Consumer {
-                record: &record,
-                description: &description,
+            &build_create_encoding_deps(
+                Consumer {
+                    record: &record,
+                    description: &description,
+                },
+                CreateEncodingDepsOverrides {
+                    lookup: Some(lookup_encoding_declaration),
+                },
+            ),
+            build_create_encoding_params(CreateEncodingParamsOverrides {
+                selection: Some(build_encoding_concrete(
+                    encoding_concrete,
+                    Default::default(),
+                )),
             }),
-            CreateEncodingParams {
-                concrete: selection.concrete,
-                identifier: selection.identifier,
-            },
             build_create_encoding_payload(Default::default()),
         );
         assert!(result.is_ok());

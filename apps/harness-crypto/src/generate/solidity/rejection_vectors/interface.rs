@@ -13,6 +13,19 @@ pub enum DecodeTarget {
     Scalar,
 }
 
+impl DecodeTarget {
+    pub const fn name(self) -> &'static str {
+        match self {
+            DecodeTarget::G1 => "G1",
+            DecodeTarget::G2 => "G2",
+            DecodeTarget::Scalar => "Scalar",
+        }
+    }
+}
+
+pub const DECODE_TARGETS: &'static [DecodeTarget] =
+    &[DecodeTarget::G1, DecodeTarget::G2, DecodeTarget::Scalar];
+
 pub struct DecodeTargetConstructorParams {
     pub text: String,
 }

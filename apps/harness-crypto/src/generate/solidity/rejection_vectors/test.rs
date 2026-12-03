@@ -17,7 +17,7 @@ use super::super::render::provides::{
     SolidityMemberNameConstructorParamsOverrides, build_solidity_member_name,
 };
 use super::interface::{
-    DecodeTarget, DecodeTargetTryNewErrorReturn, RejectionVectorDescription,
+    DECODE_TARGETS, DecodeTarget, DecodeTargetTryNewErrorReturn, RejectionVectorDescription,
     RejectionVectorFromFieldsErrorReturn, RejectionVectorsErrorReturn, RejectionVectorsReturn,
 };
 use super::mock::{
@@ -29,9 +29,28 @@ use super::mock::{
 };
 use super::rejection_vectors;
 
-/// Contract: `as_str` on `G1` returns `"G1"`.
+/// Contract: `DECODE_TARGETS` holds `G1`, `G2`, and `Scalar` in that order, every
+///   real member and no other.
+/// Arrange: `DECODE_TARGETS`.
+/// Act:    read the declared set.
+/// Assert: it equals `[DecodeTarget::G1, DecodeTarget::G2, DecodeTarget::Scalar]`
+///   in that order.
+#[test]
+fn decode_targets_declare_the_real_members_in_order() {
+    // Arrange
+    let expected = [DecodeTarget::G1, DecodeTarget::G2, DecodeTarget::Scalar];
+
+    // Act
+    let targets = DECODE_TARGETS;
+
+    // Assert
+    assert_eq!(targets, expected.as_slice());
+}
+// decode_targets_declare_the_real_members_in_order
+
+/// Contract: `name` on `G1` returns `"G1"`.
 /// Arrange: `DecodeTarget::G1`.
-/// Act:    `as_str`.
+/// Act:    `name`.
 /// Assert: the text equals `"G1"`.
 #[test]
 fn decode_target_g1_is_named_g1() {
@@ -39,16 +58,16 @@ fn decode_target_g1_is_named_g1() {
     let target = DecodeTarget::G1;
 
     // Act
-    let text = target.as_str();
+    let text = target.name();
 
     // Assert
     assert_eq!(text, "G1");
 }
 // decode_target_g1_is_named_g1
 
-/// Contract: `as_str` on `G2` returns `"G2"`.
+/// Contract: `name` on `G2` returns `"G2"`.
 /// Arrange: `DecodeTarget::G2`.
-/// Act:    `as_str`.
+/// Act:    `name`.
 /// Assert: the text equals `"G2"`.
 #[test]
 fn decode_target_g2_is_named_g2() {
@@ -56,16 +75,16 @@ fn decode_target_g2_is_named_g2() {
     let target = DecodeTarget::G2;
 
     // Act
-    let text = target.as_str();
+    let text = target.name();
 
     // Assert
     assert_eq!(text, "G2");
 }
 // decode_target_g2_is_named_g2
 
-/// Contract: `as_str` on `Scalar` returns `"Scalar"`.
+/// Contract: `name` on `Scalar` returns `"Scalar"`.
 /// Arrange: `DecodeTarget::Scalar`.
-/// Act:    `as_str`.
+/// Act:    `name`.
 /// Assert: the text equals `"Scalar"`.
 #[test]
 fn decode_target_scalar_is_named_scalar() {
@@ -73,7 +92,7 @@ fn decode_target_scalar_is_named_scalar() {
     let target = DecodeTarget::Scalar;
 
     // Act
-    let text = target.as_str();
+    let text = target.name();
 
     // Assert
     assert_eq!(text, "Scalar");

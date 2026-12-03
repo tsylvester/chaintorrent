@@ -7,14 +7,22 @@
 )]
 
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, CreatePairingPayload,
-    IPairingArithmetic, IPairingConsumer, IPairingReference, PairingDeclaration,
-    build_create_pairing_deps, build_create_pairing_params, build_pairing_declaration,
-    create_pairing,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionParamsOverrides, ConsumePairingParams,
+    ConsumePairingPayload, CreatePairingErrorReturn, CreatePairingParams, CreatePairingPayload,
+    IPairingArithmetic, IPairingConsumer, IPairingReference,
+    LookupPairingDeclarationParamsOverrides, PairingDeclaration, PairingDeclarationOverrides,
+    admit_pairing_composition, build_admit_pairing_composition_params,
+    build_admit_pairing_composition_payload, build_create_pairing_deps,
+    build_create_pairing_params, build_create_pairing_payload,
+    build_lookup_pairing_declaration_deps, build_lookup_pairing_declaration_params,
+    build_lookup_pairing_declaration_payload, build_pairing_declaration, create_pairing,
+    lookup_pairing_declaration,
 };
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourceParams, CreateRandomSourcePayload,
-    IRandomSourceAdapter, build_create_random_source_params, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceDeps,
+    CreateRandomSourceErrorReturn, CreateRandomSourceParams, CreateRandomSourceParamsOverrides,
+    CreateRandomSourcePayload, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params, create_random_source,
 };
 use serde_json::{Map, Value};
 
@@ -29,7 +37,8 @@ use super::interface::{
     GroupVectorsCaseReturn, GroupVectorsCaseSuccessReturn, GroupVectorsDeps, GroupVectorsParams,
     GroupVectorsPayload, GroupVectorsReturn, GroupVectorsSuccessReturn, IGroupVectorsCaseConsumer,
     MsmVectorSettings, PairingCheckVector, PairingCheckVectorDescription,
-    PairingCheckVectorDescriptionConstructorParams, SecondGroupVectorCounts, SecondGroupVectors,
+    PairingCheckVectorDescriptionConstructorParams, RunGroupVectorsCaseFn, SecondGroupVectorCounts,
+    SecondGroupVectors,
 };
 
 #[derive(Default)]
@@ -191,7 +200,7 @@ pub fn build_group_vectors_payload(overrides: GroupVectorsPayloadOverrides) -> G
     GroupVectorsPayload {
         pairing_declaration: overrides
             .pairing_declaration
-            .unwrap_or_else(|| build_pairing_declaration(Default::default())),
+            .unwrap_or_else(|| build_pairing_declaration(PairingDeclarationOverrides::default())),
     }
 }
 
@@ -786,22 +795,91 @@ impl<C: IGroupVectorsCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
+        let admission_params =
+            build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
+                identifier: Some(payload.declaration.concrete),
+                required_curve: Some(payload.declaration.curve),
+                required_verifier_group_arithmetic: Some(
+                    payload.declaration.verifier_group_arithmetic,
+                ),
+                required_precompile_encodings: Some(vec![payload.declaration.precompile_encoding]),
+                required_target_group_encoding: Some(payload.declaration.target_group_encoding),
+            });
+        if let Err(error) = admit_pairing_composition(
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
+            admission_params,
+            build_admit_pairing_composition_payload(Default::default()),
+        ) {
+            return Err(GroupVectorsCaseErrorReturn::Pairing(
+                CreatePairingErrorReturn::Composition(error),
+            ));
+        }
+        let lookup_deps = build_lookup_pairing_declaration_deps(Default::default());
+        let lookup_params =
+            build_lookup_pairing_declaration_params(LookupPairingDeclarationParamsOverrides {
+                concrete: Some(payload.declaration.concrete),
+            });
+        let _ = lookup_pairing_declaration(
+            &lookup_deps,
+            lookup_params,
+            build_lookup_pairing_declaration_payload(Default::default()),
+        );
+        let random_source_deps: CreateRandomSourceDeps<CaseAtRandomSource<'_, '_, C, P>> =
+            build_create_random_source_deps(
+                CaseAtRandomSource {
+                    consumer: self.consumer,
+                    pairing: &payload.adapter,
+                    pairing_declaration: &payload.declaration,
+                },
+                Default::default(),
+            );
         match create_random_source(
-            &CreateRandomSourceDeps,
-            CreateRandomSourceParams {
-                kind: self.random_source.kind,
-            },
+            &random_source_deps,
+            build_create_random_source_params(CreateRandomSourceParamsOverrides {
+                kind: Some(self.random_source.kind),
+            }),
             CreateRandomSourcePayload,
         ) {
-            Err(error) => Err(GroupVectorsCaseErrorReturn::CreateRandomSource(error)),
-            Ok(random) => Ok(GroupVectorsCaseSuccessReturn {
-                output: self.consumer.consume_group_vectors_case(
-                    &payload.adapter,
-                    &*random.adapter,
-                    &GroupVectorsCasePayload,
-                ),
-            }),
+            Err(error) => {
+                let error: CreateRandomSourceErrorReturn = error;
+                Err(GroupVectorsCaseErrorReturn::RandomSource(error))
+            }
+            Ok(success) => success.output,
         }
+    }
+}
+
+struct CaseAtRandomSource<
+    'a,
+    'p,
+    C: IGroupVectorsCaseConsumer,
+    P: IPairingArithmetic + IPairingReference,
+> {
+    pub consumer: &'a C,
+    pub pairing: &'p P,
+    pub pairing_declaration: &'p PairingDeclaration,
+}
+
+impl<C: IGroupVectorsCaseConsumer, P: IPairingArithmetic + IPairingReference> IRandomSourceConsumer
+    for CaseAtRandomSource<'_, '_, C, P>
+{
+    type Output = GroupVectorsCaseReturn<C::Output>;
+
+    fn consume_random_source<K: IRandomSourceAdapter>(
+        &self,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<K>,
+    ) -> Self::Output {
+        let output = self.consumer.consume_group_vectors_case(
+            build_consume_group_vectors_case_params(Default::default()),
+            build_consume_group_vectors_case_payload(
+                self.pairing,
+                &payload.source,
+                *self.pairing_declaration,
+                Default::default(),
+            ),
+        );
+        Ok(GroupVectorsCaseSuccessReturn { output })
     }
 }
 
@@ -810,18 +888,21 @@ pub fn run_group_vectors_case<C: IGroupVectorsCaseConsumer>(
     params: GroupVectorsCaseParams,
     _payload: GroupVectorsCasePayload,
 ) -> GroupVectorsCaseReturn<C::Output> {
-    match create_pairing(
-        &build_create_pairing_deps(
-            CaseAtPairing {
-                consumer: &deps.consumer,
-                random_source: params.random_source,
-            },
-            Default::default(),
-        ),
-        params.pairing,
-        CreatePairingPayload,
-    ) {
-        Err(error) => Err(GroupVectorsCaseErrorReturn::CreatePairing(error)),
+    let _: RunGroupVectorsCaseFn<C> = run_group_vectors_case;
+    let pairing_deps = build_create_pairing_deps(
+        CaseAtPairing {
+            consumer: &deps.consumer,
+            random_source: params.random_source,
+        },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        ADMIT_PAIRING_COMPOSITION_DEPS,
+        Default::default(),
+    );
+    let create_pairing_payload: CreatePairingPayload =
+        build_create_pairing_payload(Default::default());
+    match create_pairing(&pairing_deps, params.pairing, create_pairing_payload) {
+        Err(error) => Err(GroupVectorsCaseErrorReturn::Pairing(error)),
         Ok(success) => success.output,
     }
 }

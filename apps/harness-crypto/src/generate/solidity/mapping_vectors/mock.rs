@@ -6,40 +6,52 @@
     clippy::too_many_arguments
 )]
 
+use core::cell::RefCell;
 use core::marker::PhantomData;
 use envelope::KeyAgreementDeclaration;
 use hash_to_scalar::{
-    CreateHashToScalarParams, IHashToScalarAdapter, build_create_hash_to_scalar_deps,
-    build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, create_hash_to_scalar,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarDepsOverrides,
+    CreateHashToScalarParams, HashToScalarDeclaration, IHashToScalarAdapter, IHashToScalarConsumer,
+    build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
+    build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
 use hashing::Root;
 use kem::{
-    ConsumeKemParams, ConsumeKemPayload, CreateKemParams, ICredentialKemAdapter, IKemConsumer,
-    IdentityScope, KemIdentity, SetupScope, build_create_kem_deps, build_create_kem_params,
-    build_create_kem_payload, create_kem,
+    ConsumeKemParams, ConsumeKemPayload, CreateKemDepsOverrides, CreateKemParams,
+    ICredentialKemAdapter, IKemConsumer, IdentityScope, KemDeclaration, KemIdentity,
+    LookupKemDeclarationParamsOverrides, SetupScope, admit_kem_composition, build_create_kem_deps,
+    build_create_kem_params, build_create_kem_payload, build_lookup_kem_declaration_deps,
+    build_lookup_kem_declaration_params, build_lookup_kem_declaration_payload, create_kem,
+    lookup_kem_declaration,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingArithmetic,
-    IPairingConsumer, IPairingReference, build_create_pairing_deps, build_create_pairing_params,
-    build_create_pairing_payload, create_pairing,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionParamsOverrides, ConsumePairingParams,
+    ConsumePairingPayload, CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic,
+    IPairingConsumer, IPairingReference, LookupPairingDeclarationParamsOverrides,
+    PairingDeclaration, admit_pairing_composition, build_admit_pairing_composition_params,
+    build_admit_pairing_composition_payload, build_create_pairing_deps,
+    build_create_pairing_params, build_create_pairing_payload,
+    build_lookup_pairing_declaration_deps, build_lookup_pairing_declaration_params,
+    build_lookup_pairing_declaration_payload, create_pairing, lookup_pairing_declaration,
 };
 use proof::DeliveryProofDeclaration;
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourceParams, CreateRandomSourcePayload,
-    IRandomSourceAdapter, build_create_random_source_params, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
+    CreateRandomSourcePayload, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params, create_random_source,
 };
 use serde_json::{Map, Value};
 
 use super::super::super::factory::provides::{VectorCount, build_vector_count};
 use super::interface::{
-    HashToScalarVector, HashToScalarVectorDescription,
-    HashToScalarVectorDescriptionConstructorParams, IMappingVectorsCaseConsumer,
-    IdentityMappingVector, IdentityMappingVectorDescription,
+    ConsumeMappingVectorsCaseParams, ConsumeMappingVectorsCasePayload, HashToScalarVector,
+    HashToScalarVectorDescription, HashToScalarVectorDescriptionConstructorParams,
+    IMappingVectorsCaseConsumer, IdentityMappingVector, IdentityMappingVectorDescription,
     IdentityMappingVectorDescriptionConstructorParams, MappingVectorsCaseDeps,
     MappingVectorsCaseErrorReturn, MappingVectorsCaseParams, MappingVectorsCasePayload,
     MappingVectorsCaseReturn, MappingVectorsCaseSuccessReturn, MappingVectorsDeps,
-    MappingVectorsParams, MappingVectorsPayload, MappingVectorsReturn, MappingVectorsSuccessReturn,
-    RunMappingVectorsCaseFn,
+    MappingVectorsFn, MappingVectorsParams, MappingVectorsPayload, MappingVectorsReturn,
+    MappingVectorsSuccessReturn, RunMappingVectorsCaseFn,
 };
 use crate::delivery::provides::AdmittedKemIdentity;
 
@@ -280,6 +292,7 @@ pub fn mock_mapping_vectors<'a, P: IPairingArithmetic, K: ICredentialKemAdapter<
     _params: MappingVectorsParams,
     _payload: MappingVectorsPayload<'_>,
 ) -> MappingVectorsReturn {
+    let _: MappingVectorsFn<'a, P, K> = mock_mapping_vectors;
     Ok(build_mapping_vectors_success_return(Default::default()))
 }
 
@@ -311,12 +324,14 @@ pub struct MappingVectorsPayloadOverrides;
 pub fn build_mapping_vectors_payload<'a>(
     key_agreement: &'a KeyAgreementDeclaration,
     delivery_proof: &'a DeliveryProofDeclaration,
+    kem_declaration: &'a KemDeclaration,
     identities: &'a [AdmittedKemIdentity<'a>],
     _overrides: MappingVectorsPayloadOverrides,
 ) -> MappingVectorsPayload<'a> {
     MappingVectorsPayload {
         key_agreement,
         delivery_proof,
+        kem_declaration,
         identities,
     }
 }
@@ -385,10 +400,46 @@ pub fn build_mapping_vectors_case_success_return<O>(
     MappingVectorsCaseSuccessReturn { output }
 }
 
+#[derive(Default)]
+pub struct ConsumeMappingVectorsCaseParamsOverrides;
+
+pub fn build_consume_mapping_vectors_case_params(
+    _overrides: ConsumeMappingVectorsCaseParamsOverrides,
+) -> ConsumeMappingVectorsCaseParams {
+    ConsumeMappingVectorsCaseParams
+}
+
+#[derive(Default)]
+pub struct ConsumeMappingVectorsCasePayloadOverrides;
+
+pub fn build_consume_mapping_vectors_case_payload<
+    'a,
+    P: IPairingArithmetic,
+    K: ICredentialKemAdapter<Pairing = P>,
+>(
+    pairing: &'a P,
+    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    kem: &'a K,
+    random: &'a dyn IRandomSourceAdapter,
+    kem_declaration: &'a KemDeclaration,
+    identities: Vec<AdmittedKemIdentity<'a>>,
+    _overrides: ConsumeMappingVectorsCasePayloadOverrides,
+) -> ConsumeMappingVectorsCasePayload<'a, P, K> {
+    ConsumeMappingVectorsCasePayload {
+        pairing,
+        hash_to_scalar,
+        kem,
+        random,
+        kem_declaration,
+        identities,
+    }
+}
+
 struct CaseAtKem<'a, P: IPairingArithmetic, C: IMappingVectorsCaseConsumer> {
     pairing: &'a P,
     hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
     source: &'a dyn IRandomSourceAdapter,
+    kem_declaration: &'a KemDeclaration,
     payload: &'a MappingVectorsCasePayload<'a>,
     consumer: &'a C,
 }
@@ -429,21 +480,189 @@ where
         };
         Ok(MappingVectorsCaseSuccessReturn {
             output: self.consumer.consume_mapping_vectors_case(
-                self.pairing,
-                self.hashing,
-                &payload.adapter,
-                self.source,
-                identities,
+                build_consume_mapping_vectors_case_params(Default::default()),
+                build_consume_mapping_vectors_case_payload(
+                    self.pairing,
+                    self.hashing,
+                    &payload.adapter,
+                    self.source,
+                    self.kem_declaration,
+                    identities,
+                    Default::default(),
+                ),
             ),
         })
     }
 }
 
+struct CaseAtRandomSource<'a, P: IPairingArithmetic, C: IMappingVectorsCaseConsumer> {
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar_declaration: &'a HashToScalarDeclaration,
+    kem_hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    kem_hash_to_scalar_declaration: &'a HashToScalarDeclaration,
+    kem: &'a CreateKemParams,
+    payload: &'a MappingVectorsCasePayload<'a>,
+    consumer: &'a C,
+}
+
+impl<'a, P, C> IRandomSourceConsumer for CaseAtRandomSource<'a, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: IMappingVectorsCaseConsumer,
+{
+    type Output = MappingVectorsCaseReturn<C::Output>;
+
+    fn consume_random_source<R: IRandomSourceAdapter>(
+        &self,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<R>,
+    ) -> Self::Output {
+        let lookup_deps = build_lookup_kem_declaration_deps(Default::default());
+        let lookup_params =
+            build_lookup_kem_declaration_params(LookupKemDeclarationParamsOverrides {
+                concrete: Some(self.kem.concrete),
+            });
+        let Ok(lookup) = lookup_kem_declaration(
+            &lookup_deps,
+            lookup_params,
+            build_lookup_kem_declaration_payload(Default::default()),
+        );
+        let kem_deps = build_create_kem_deps(
+            self.pairing,
+            self.kem_hashing,
+            CaseAtKem {
+                pairing: self.pairing,
+                hashing: self.hashing,
+                source: &payload.source,
+                kem_declaration: &lookup.declaration,
+                payload: self.payload,
+                consumer: self.consumer,
+            },
+            CreateKemDepsOverrides {
+                admit_kem_composition: Some(admit_kem_composition),
+                lookup_kem_declaration: Some(lookup_kem_declaration),
+            },
+        );
+        match create_kem(
+            &kem_deps,
+            *self.kem,
+            build_create_kem_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(MappingVectorsCaseErrorReturn::Kem(error)),
+        }
+    }
+}
+
+struct CaseAtKemHashToScalar<'a, P: IPairingArithmetic, C: IMappingVectorsCaseConsumer> {
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar_declaration: &'a HashToScalarDeclaration,
+    kem: &'a CreateKemParams,
+    random_source: &'a RefCell<Option<CreateRandomSourceParams>>,
+    payload: &'a MappingVectorsCasePayload<'a>,
+    consumer: &'a C,
+}
+
+impl<'a, P, C> IHashToScalarConsumer<P::Scalar> for CaseAtKemHashToScalar<'a, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: IMappingVectorsCaseConsumer,
+{
+    type Output = MappingVectorsCaseReturn<C::Output>;
+
+    fn consume_hash_to_scalar<H: IHashToScalarAdapter<P::Scalar>>(
+        &self,
+        _params: ConsumeHashToScalarParams,
+        payload: ConsumeHashToScalarPayload<P::Scalar, H>,
+    ) -> Self::Output {
+        let random_deps = build_create_random_source_deps(
+            CaseAtRandomSource {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: self.hashing,
+                hash_to_scalar_declaration: self.hash_to_scalar_declaration,
+                kem_hashing: &payload.adapter,
+                kem_hash_to_scalar_declaration: &payload.declaration,
+                kem: self.kem,
+                payload: self.payload,
+                consumer: self.consumer,
+            },
+            Default::default(),
+        );
+        let random_source_params = self
+            .random_source
+            .borrow_mut()
+            .take()
+            .expect("the random-source selection is consumed exactly once");
+        match create_random_source(
+            &random_deps,
+            random_source_params,
+            CreateRandomSourcePayload,
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(MappingVectorsCaseErrorReturn::RandomSource(error)),
+        }
+    }
+}
+
+struct CaseAtHashToScalar<'a, P: IPairingArithmetic, C: IMappingVectorsCaseConsumer> {
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    kem_hash_to_scalar: &'a CreateHashToScalarParams,
+    kem: &'a CreateKemParams,
+    random_source: &'a RefCell<Option<CreateRandomSourceParams>>,
+    payload: &'a MappingVectorsCasePayload<'a>,
+    consumer: &'a C,
+}
+
+impl<'a, P, C> IHashToScalarConsumer<P::Scalar> for CaseAtHashToScalar<'a, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: IMappingVectorsCaseConsumer,
+{
+    type Output = MappingVectorsCaseReturn<C::Output>;
+
+    fn consume_hash_to_scalar<H: IHashToScalarAdapter<P::Scalar>>(
+        &self,
+        _params: ConsumeHashToScalarParams,
+        payload: ConsumeHashToScalarPayload<P::Scalar, H>,
+    ) -> Self::Output {
+        let kem_hash_deps = build_create_hash_to_scalar_deps(
+            CaseAtKemHashToScalar {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: &payload.adapter,
+                hash_to_scalar_declaration: &payload.declaration,
+                kem: self.kem,
+                random_source: self.random_source,
+                payload: self.payload,
+                consumer: self.consumer,
+            },
+            CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar::<P::Scalar, _>(
+            &kem_hash_deps,
+            *self.kem_hash_to_scalar,
+            build_create_hash_to_scalar_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(MappingVectorsCaseErrorReturn::HashToScalar(error)),
+        }
+    }
+}
+
 struct CaseAtPairing<'a, C: IMappingVectorsCaseConsumer> {
+    pairing_selection: CreatePairingParams,
     hash_to_scalar: &'a CreateHashToScalarParams,
     kem_hash_to_scalar: &'a CreateHashToScalarParams,
     kem: &'a CreateKemParams,
-    random_source: &'a CreateRandomSourceParams,
+    random_source: &'a RefCell<Option<CreateRandomSourceParams>>,
     payload: &'a MappingVectorsCasePayload<'a>,
     consumer: &'a C,
 }
@@ -456,56 +675,60 @@ impl<C: IMappingVectorsCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let hashing = match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
+        let admission_params =
+            build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
+                identifier: Some(self.pairing_selection.concrete),
+                required_curve: Some(self.pairing_selection.required_curve),
+                required_verifier_group_arithmetic: Some(
+                    self.pairing_selection.required_verifier_group_arithmetic,
+                ),
+                required_precompile_encodings: Some(
+                    self.pairing_selection.required_precompile_encodings.clone(),
+                ),
+                required_target_group_encoding: Some(
+                    self.pairing_selection.required_target_group_encoding,
+                ),
+            });
+        if let Err(error) = admit_pairing_composition(
+            &ADMIT_PAIRING_COMPOSITION_DEPS,
+            admission_params,
+            build_admit_pairing_composition_payload(Default::default()),
+        ) {
+            return Err(MappingVectorsCaseErrorReturn::Pairing(
+                CreatePairingErrorReturn::Composition(error),
+            ));
+        }
+        let lookup_deps = build_lookup_pairing_declaration_deps(Default::default());
+        let lookup_params =
+            build_lookup_pairing_declaration_params(LookupPairingDeclarationParamsOverrides {
+                concrete: Some(self.pairing_selection.concrete),
+            });
+        let _ = lookup_pairing_declaration(
+            &lookup_deps,
+            lookup_params,
+            build_lookup_pairing_declaration_payload(Default::default()),
+        );
+        let hash_deps = build_create_hash_to_scalar_deps(
+            CaseAtHashToScalar {
+                pairing: &payload.adapter,
+                pairing_declaration: &payload.declaration,
+                kem_hash_to_scalar: self.kem_hash_to_scalar,
+                kem: self.kem,
+                random_source: self.random_source,
+                payload: self.payload,
+                consumer: self.consumer,
+            },
+            CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar::<P::Scalar, _>(
+            &hash_deps,
             *self.hash_to_scalar,
             build_create_hash_to_scalar_payload(Default::default()),
         ) {
-            Ok(hashing) => hashing,
-            Err(error) => {
-                return Err(MappingVectorsCaseErrorReturn::CreateHashToScalar(error));
-            }
-        };
-        let kem_hashing = match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
-            *self.kem_hash_to_scalar,
-            build_create_hash_to_scalar_payload(Default::default()),
-        ) {
-            Ok(kem_hashing) => kem_hashing,
-            Err(error) => {
-                return Err(MappingVectorsCaseErrorReturn::CreateHashToScalar(error));
-            }
-        };
-        let source = match create_random_source(
-            &CreateRandomSourceDeps,
-            CreateRandomSourceParams {
-                kind: self.random_source.kind,
-            },
-            CreateRandomSourcePayload,
-        ) {
-            Ok(source) => source,
-            Err(error) => {
-                return Err(MappingVectorsCaseErrorReturn::CreateRandomSource(error));
-            }
-        };
-        match create_kem(
-            &build_create_kem_deps(
-                &payload.adapter,
-                &*kem_hashing.adapter,
-                CaseAtKem {
-                    pairing: &payload.adapter,
-                    hashing: &*hashing.adapter,
-                    source: &*source.adapter,
-                    payload: self.payload,
-                    consumer: self.consumer,
-                },
-                Default::default(),
-            ),
-            *self.kem,
-            build_create_kem_payload(Default::default()),
-        ) {
             Ok(success) => success.output,
-            Err(error) => Err(MappingVectorsCaseErrorReturn::CreateKem(error)),
+            Err(error) => Err(MappingVectorsCaseErrorReturn::HashToScalar(error)),
         }
     }
 }
@@ -516,22 +739,35 @@ pub fn run_mapping_vectors_case<C: IMappingVectorsCaseConsumer>(
     payload: MappingVectorsCasePayload<'_>,
 ) -> MappingVectorsCaseReturn<C::Output> {
     let _: RunMappingVectorsCaseFn<C> = run_mapping_vectors_case;
+    let pairing_selection = CreatePairingParams {
+        concrete: params.pairing.concrete,
+        required_curve: params.pairing.required_curve,
+        required_verifier_group_arithmetic: params.pairing.required_verifier_group_arithmetic,
+        required_precompile_encodings: params.pairing.required_precompile_encodings.clone(),
+        required_target_group_encoding: params.pairing.required_target_group_encoding,
+    };
+    let random_source = RefCell::new(Some(params.random_source));
+    let pairing_deps = build_create_pairing_deps(
+        CaseAtPairing {
+            pairing_selection,
+            hash_to_scalar: &params.hash_to_scalar,
+            kem_hash_to_scalar: &params.kem_hash_to_scalar,
+            kem: &params.kem,
+            random_source: &random_source,
+            payload: &payload,
+            consumer: &deps.consumer,
+        },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        ADMIT_PAIRING_COMPOSITION_DEPS,
+        Default::default(),
+    );
     match create_pairing(
-        &build_create_pairing_deps(
-            CaseAtPairing {
-                hash_to_scalar: &params.hash_to_scalar,
-                kem_hash_to_scalar: &params.kem_hash_to_scalar,
-                kem: &params.kem,
-                random_source: &params.random_source,
-                payload: &payload,
-                consumer: &deps.consumer,
-            },
-            Default::default(),
-        ),
+        &pairing_deps,
         params.pairing,
         build_create_pairing_payload(Default::default()),
     ) {
         Ok(success) => success.output,
-        Err(error) => Err(MappingVectorsCaseErrorReturn::CreatePairing(error)),
+        Err(error) => Err(MappingVectorsCaseErrorReturn::Pairing(error)),
     }
 }

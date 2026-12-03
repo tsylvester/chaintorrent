@@ -186,13 +186,13 @@ pub fn mapping_vectors<'a, P: IPairingArithmetic, K: ICredentialKemAdapter<Pairi
                 length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
             },
         ) {
-            Err(error) => Err(MappingVectorsErrorReturn::FillBytes(error)),
+            Err(error) => Err(MappingVectorsErrorReturn::RandomSource(error)),
             Ok(success) => Ok(success.bytes),
         }
     };
     let mut tags = Vec::new();
     for declared in [
-        K::DECLARATION.identity_tag,
+        payload.kem_declaration.identity_tag,
         payload.key_agreement.possession_g1_tag,
         payload.key_agreement.possession_g2_tag,
         payload.delivery_proof.challenge_tag,
@@ -214,7 +214,7 @@ pub fn mapping_vectors<'a, P: IPairingArithmetic, K: ICredentialKemAdapter<Pairi
                 length: params.message_length,
             },
         ) {
-            Err(error) => return Err(MappingVectorsErrorReturn::FillBytes(error)),
+            Err(error) => return Err(MappingVectorsErrorReturn::RandomSource(error)),
             Ok(success) => success.bytes.expose().clone(),
         };
         for (bytes, tag) in &tags {
@@ -247,7 +247,7 @@ pub fn mapping_vectors<'a, P: IPairingArithmetic, K: ICredentialKemAdapter<Pairi
                 u1_uniform,
             },
         ) {
-            Err(error) => return Err(MappingVectorsErrorReturn::Setup(error)),
+            Err(error) => return Err(MappingVectorsErrorReturn::KemSetup(error)),
             Ok(success) => success,
         };
         let derived = match deps.kem.derive_identity(
@@ -257,7 +257,7 @@ pub fn mapping_vectors<'a, P: IPairingArithmetic, K: ICredentialKemAdapter<Pairi
                 identity: identity.identity,
             },
         ) {
-            Err(error) => return Err(MappingVectorsErrorReturn::DeriveIdentity(error)),
+            Err(error) => return Err(MappingVectorsErrorReturn::KemDerivation(error)),
             Ok(success) => success,
         };
         let record_bytes = match identity.identity {

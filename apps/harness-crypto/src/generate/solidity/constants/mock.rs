@@ -25,13 +25,12 @@ use encoding::{
 use envelope::KeyAgreementDeclaration;
 use kem::KemDeclaration;
 use pairing::{
-    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionParamsOverrides,
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingErrorReturn, CreatePairingParams,
-    CreatePairingPayload, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionParamsOverrides, ConsumePairingParams,
+    ConsumePairingPayload, CreatePairingErrorReturn, CreatePairingParams, CreatePairingPayload,
+    IPairingArithmetic, IPairingConsumer, IPairingReference,
     LookupPairingDeclarationParamsOverrides, PairingDeclaration, admit_pairing_composition,
-    build_admit_pairing_composition_params,
-    build_admit_pairing_composition_payload, build_create_pairing_deps,
-    build_create_pairing_params, build_lookup_pairing_declaration_deps,
+    build_admit_pairing_composition_params, build_admit_pairing_composition_payload,
+    build_create_pairing_deps, build_create_pairing_params, build_lookup_pairing_declaration_deps,
     build_lookup_pairing_declaration_params, build_lookup_pairing_declaration_payload,
     create_pairing, lookup_pairing_declaration,
 };

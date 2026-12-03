@@ -8,7 +8,7 @@ use hash_to_scalar::{DomainTagTryNewErrorReturn, HashToScalarErrorReturn, IHashT
 use hashing::Root;
 #[cfg(any(test, feature = "mocks"))]
 use kem::{CreateKemErrorReturn, CreateKemParams};
-use kem::{DeriveIdentityErrorReturn, ICredentialKemAdapter, SetupErrorReturn};
+use kem::{DeriveIdentityErrorReturn, ICredentialKemAdapter, KemDeclaration, SetupErrorReturn};
 use pairing::IPairingArithmetic;
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams, IPairingReference};
@@ -103,6 +103,7 @@ pub struct MappingVectorsParams {
 pub struct MappingVectorsPayload<'a> {
     pub key_agreement: &'a KeyAgreementDeclaration,
     pub delivery_proof: &'a DeliveryProofDeclaration,
+    pub kem_declaration: &'a KemDeclaration,
     pub identities: &'a [AdmittedKemIdentity<'a>],
 }
 
@@ -115,10 +116,10 @@ pub struct MappingVectorsSuccessReturn {
 #[derive(Debug, PartialEq, Eq)]
 pub enum MappingVectorsErrorReturn {
     DomainTag(DomainTagTryNewErrorReturn),
-    FillBytes(FillBytesErrorReturn),
+    RandomSource(FillBytesErrorReturn),
     HashToScalar(HashToScalarErrorReturn),
-    Setup(SetupErrorReturn),
-    DeriveIdentity(DeriveIdentityErrorReturn),
+    KemSetup(SetupErrorReturn),
+    KemDerivation(DeriveIdentityErrorReturn),
     ScalarLength { actual: usize },
 }
 
@@ -136,15 +137,29 @@ pub trait IMappingVectorsCaseConsumer {
 
     fn consume_mapping_vectors_case<P, K>(
         &self,
-        pairing: &P,
-        hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-        kem: &K,
-        random: &dyn IRandomSourceAdapter,
-        identities: Vec<AdmittedKemIdentity<'_>>,
+        params: ConsumeMappingVectorsCaseParams,
+        payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
         K: ICredentialKemAdapter<Pairing = P>;
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeMappingVectorsCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeMappingVectorsCasePayload<
+    'a,
+    P: IPairingArithmetic,
+    K: ICredentialKemAdapter<Pairing = P>,
+> {
+    pub pairing: &'a P,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub kem: &'a K,
+    pub random: &'a dyn IRandomSourceAdapter,
+    pub kem_declaration: &'a KemDeclaration,
+    pub identities: Vec<AdmittedKemIdentity<'a>>,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -175,10 +190,10 @@ pub struct MappingVectorsCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum MappingVectorsCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateKem(CreateKemErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Kem(CreateKemErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -186,7 +201,7 @@ pub type MappingVectorsCaseReturn<O> =
     Result<MappingVectorsCaseSuccessReturn<O>, MappingVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunMappingVectorsCaseFn<C> =
+pub type RunMappingVectorsCaseFn<C: IMappingVectorsCaseConsumer> =
     fn(
         &MappingVectorsCaseDeps<C>,
         MappingVectorsCaseParams,

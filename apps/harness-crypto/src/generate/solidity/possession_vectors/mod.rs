@@ -148,7 +148,7 @@ pub fn possession_vectors<'a, P: IPairingArithmetic, K: IKeyAgreementAdapter<Pai
                 length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
             },
         ) {
-            Err(error) => Err(PossessionVectorsErrorReturn::FillBytes(error)),
+            Err(error) => Err(PossessionVectorsErrorReturn::RandomSource(error)),
             Ok(success) => Ok(success.bytes),
         }
     };
@@ -163,7 +163,7 @@ pub fn possession_vectors<'a, P: IPairingArithmetic, K: IKeyAgreementAdapter<Pai
                 y_uniform,
             },
         ) {
-            Err(error) => return Err(PossessionVectorsErrorReturn::GenerateKeys(error)),
+            Err(error) => return Err(PossessionVectorsErrorReturn::KeyAgreementKeys(error)),
             Ok(success) => success,
         };
         let Ok(key_pair) = deps.key_agreement.key_pair_components(

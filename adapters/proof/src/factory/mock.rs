@@ -49,17 +49,16 @@ use kem::{
 };
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, AddG1Params, AddG1Payload, AddG2Params, AddG2Payload,
-    AddScalarParams, AddScalarPayload,
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, EncodeG1Params,
-    EncodeG1Payload, EncodeG2Params, EncodeG2Payload, EncodeScalarParams, EncodeScalarPayload,
-    G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingAdapter,
-    IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar, MsmG1Params,
-    MsmG1Payload, MsmG1Term, MsmG2Params, MsmG2Payload, MsmG2Term, MulG1Params, MulG1Payload,
-    MulG2Params, MulG2Payload, MulScalarParams, MulScalarPayload, NegG1Params, NegG1Payload,
-    NegG2Params, NegG2Payload, NegScalarParams, NegScalarPayload, PairingDeclaration,
-    SampleUniformScalarParams, SampleUniformScalarPayload, VerifierGroupArithmetic,
-    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
-    build_create_pairing_payload, build_pairing_declaration,
+    AddScalarParams, AddScalarPayload, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload,
+    EncodeScalarParams, EncodeScalarPayload, G1GeneratorParams, G1GeneratorPayload,
+    G2GeneratorParams, G2GeneratorPayload, IPairingAdapter, IPairingArithmetic, IPairingConsumer,
+    IPairingReference, ISampleUniformScalar, MsmG1Params, MsmG1Payload, MsmG1Term, MsmG2Params,
+    MsmG2Payload, MsmG2Term, MulG1Params, MulG1Payload, MulG2Params, MulG2Payload, MulScalarParams,
+    MulScalarPayload, NegG1Params, NegG1Payload, NegG2Params, NegG2Payload, NegScalarParams,
+    NegScalarPayload, PairingDeclaration, SampleUniformScalarParams, SampleUniformScalarPayload,
+    VerifierGroupArithmetic, admit_pairing_composition, build_create_pairing_deps,
+    build_create_pairing_params, build_create_pairing_payload, build_pairing_declaration,
     create_pairing, lookup_pairing_declaration,
 };
 use random::{

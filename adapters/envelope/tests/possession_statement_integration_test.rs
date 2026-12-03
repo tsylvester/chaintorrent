@@ -14,17 +14,16 @@ use envelope::{
 };
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingParamsOverrides,
-    CreatePairingPayload, DecodeG1ErrorReturn, DecodeG2ErrorReturn,
+    CreatePairingParamsOverrides, CreatePairingPayload, DecodeG1ErrorReturn, DecodeG2ErrorReturn,
     G1OutsideSubgroupEncodingErrorReturn, G1OutsideSubgroupEncodingParams,
     G1OutsideSubgroupEncodingPayload, G2OutsideSubgroupEncodingErrorReturn,
     G2OutsideSubgroupEncodingParams, G2OutsideSubgroupEncodingPayload, IPairingAdapter,
     IPairingConsumer, IPairingReference, LookupPairingDeclarationParamsOverrides,
     PAIRING_CONCRETES, PairingConcreteOverrides, TargetGroupEncodingIdentifier,
     admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
-    build_lookup_pairing_declaration_deps,
-    build_lookup_pairing_declaration_params, build_lookup_pairing_declaration_payload,
-    build_pairing_concrete, create_pairing, lookup_pairing_declaration,
+    build_lookup_pairing_declaration_deps, build_lookup_pairing_declaration_params,
+    build_lookup_pairing_declaration_payload, build_pairing_concrete, create_pairing,
+    lookup_pairing_declaration,
 };
 
 /// Contract: entry `a_first_group_statement_survives_the_round_trip_through_its_fields`;

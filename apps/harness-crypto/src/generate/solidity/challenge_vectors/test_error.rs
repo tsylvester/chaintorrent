@@ -1,8 +1,8 @@
 #![allow(clippy::expect_used)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{ICanonicalField, IDecoderAdapter, IEncoderAdapter, build_from_field_params};
-use hash_to_scalar::{DomainTagTryNewErrorReturn, IHashToScalarAdapter};
+use hash_to_scalar::DomainTagTryNewErrorReturn;
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference,
     MockIPairingAdapterFailureMode, PairingConcrete, SampleUniformScalarErrorReturn,
@@ -14,14 +14,15 @@ use proof::{
     build_delivery_proof_declaration,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
-    MockIRandomSourceAdapterFailureMode, RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind, build_create_random_source_params,
 };
 
 use super::challenge_vectors;
 use super::interface::{
-    CanonicalDeliveryContext, ChallengeVectorsCasePayload, ChallengeVectorsErrorReturn,
-    ChallengeVectorsReturn, IChallengeVectorsCaseConsumer,
+    CanonicalDeliveryContext, ChallengeVectorsErrorReturn, ChallengeVectorsReturn,
+    ConsumeChallengeVectorsCaseParams, ConsumeChallengeVectorsCasePayload,
+    IChallengeVectorsCaseConsumer,
 };
 use super::mock::{
     CanonicalDeliveryContextOverrides, ChallengeVectorsCaseParamsOverrides,
@@ -32,10 +33,15 @@ use super::mock::{
     run_challenge_vectors_case,
 };
 
-fn delivery_context_overrides<F: IChainForms>(
-    payload: &ChallengeVectorsCasePayload,
+fn delivery_context_overrides<P, E, F>(
+    payload: &ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
     context: &CanonicalDeliveryContext,
-) -> DeliveryContextOverrides<F> {
+) -> DeliveryContextOverrides<F>
+where
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+{
     DeliveryContextOverrides {
         suite_identifier: Some(context.suite_identifier.clone()),
         chain: Some(
@@ -108,122 +114,13 @@ fn delivery_context_overrides<F: IChainForms>(
     }
 }
 
-/// Contract: `params.statement_version` is not `DELIVERY_STATEMENT_VERSION_ONE`
-///   → `Err(ChallengeVectorsErrorReturn::UnsupportedStatementVersion
-///   { version })`, before any other step.
-/// Arrange: `build_challenge_vectors_params` overriding `statement_version`
-///   with `2`; the case payload's `delivery_proof` built with `challenge_tag`
-///   `b""` and the random-source selection
-///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
-///   FillBytesRefused)`, so the tag and a draw are also refused and only an
-///   earlier version check returns the version.
-/// Act:    the case consumer's single call to `challenge_vectors`.
-/// Assert: the runner's success's `output` equals
-///   `Err(ChallengeVectorsErrorReturn::UnsupportedStatementVersion
-///   { version: 2 })`.
-#[test]
-fn challenge_vectors_refuse_a_statement_version_no_description_serves() {
-    struct Consumer;
-
-    impl IChallengeVectorsCaseConsumer for Consumer {
-        type Output = ChallengeVectorsReturn;
-
-        fn consume_challenge_vectors_case<P, E, F>(
-            &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-        {
-            // Arrange
-            let mint = build_delivery_context::<F, MintPurpose>(
-                payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
-            );
-            let transfer = build_delivery_context::<F, TransferPurpose>(
-                payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
-            );
-
-            // Act
-            challenge_vectors::<P, E, F>(
-                &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
-                    Default::default(),
-                ),
-                build_challenge_vectors_params(ChallengeVectorsParamsOverrides {
-                    statement_version: Some(2),
-                    ..Default::default()
-                }),
-                build_challenge_vectors_payload(
-                    &payload.delivery_proof,
-                    &mint,
-                    &transfer,
-                    Default::default(),
-                ),
-            )
-        }
-    }
-
-    // Assert
-    assert_eq!(
-        run_challenge_vectors_case(
-            &build_challenge_vectors_case_deps(Consumer, Default::default()),
-            build_challenge_vectors_case_params(ChallengeVectorsCaseParamsOverrides {
-                random_source: Some(build_create_random_source_params(
-                    CreateRandomSourceParamsOverrides {
-                        kind: Some(RandomSourceKind::Mock(
-                            MockIRandomSourceAdapterFailureMode::FillBytesRefused,
-                        )),
-                    },
-                )),
-                ..Default::default()
-            }),
-            build_challenge_vectors_case_payload(ChallengeVectorsCasePayloadOverrides {
-                delivery_proof: Some(build_delivery_proof_declaration(
-                    DeliveryProofDeclarationOverrides {
-                        challenge_tag: Some(b""),
-                        ..Default::default()
-                    },
-                )),
-                chain: None,
-                entitlement_contract: None,
-                mint: Some(build_canonical_delivery_context(
-                    CanonicalDeliveryContextOverrides::default(),
-                )),
-                mint_purpose: Some(DELIVERY_PURPOSE_MINT),
-                transfer: Some(build_canonical_delivery_context(
-                    CanonicalDeliveryContextOverrides::default(),
-                )),
-                transfer_purpose: Some(DELIVERY_PURPOSE_TRANSFER),
-            }),
-        )
-        .map(|success| success.output),
-        Ok(Err(
-            ChallengeVectorsErrorReturn::UnsupportedStatementVersion { version: 2 }
-        ))
-    );
-}
-// challenge_vectors_refuse_a_statement_version_no_description_serves
-
 /// Contract: a declared tag `DomainTag::try_new` refuses →
 ///   `Err(ChallengeVectorsErrorReturn::DomainTag(error))`, the constructor's
 ///   error unchanged, before any draw.
-/// Arrange: the case payload's `delivery_proof` built with `challenge_tag`
-///   `b""` and the random-source selection
-///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
-///   FillBytesRefused)`, so a draw is also refused and only an earlier tag
-///   check returns the tag refusal.
+/// Arrange: the declaration built with `challenge_tag` `b""` and the
+///   random-source selection `RandomSourceKind::Mock(
+///   MockIRandomSourceAdapterFailureMode::FillBytesRefused)`, so a draw is
+///   also refused and only an earlier tag check returns the tag refusal.
 /// Act:    the case consumer's single call to `challenge_vectors`.
 /// Assert: the runner's success's `output` equals
 ///   `Err(ChallengeVectorsErrorReturn::DomainTag(DomainTagTryNewErrorReturn::
@@ -237,12 +134,8 @@ fn challenge_vectors_return_the_domain_tag_refusal_whole() {
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -250,27 +143,32 @@ fn challenge_vectors_return_the_domain_tag_refusal_whole() {
             F: IChainForms,
         {
             // Arrange
+            let delivery_proof =
+                build_delivery_proof_declaration(DeliveryProofDeclarationOverrides {
+                    challenge_tag: Some(b""),
+                    ..Default::default()
+                });
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
-                build_challenge_vectors_params(Default::default()),
+                build_challenge_vectors_params(ChallengeVectorsParamsOverrides::default()),
                 build_challenge_vectors_payload(
-                    &payload.delivery_proof,
+                    &delivery_proof,
                     &mint,
                     &transfer,
                     Default::default(),
@@ -294,12 +192,6 @@ fn challenge_vectors_return_the_domain_tag_refusal_whole() {
                 ..Default::default()
             }),
             build_challenge_vectors_case_payload(ChallengeVectorsCasePayloadOverrides {
-                delivery_proof: Some(build_delivery_proof_declaration(
-                    DeliveryProofDeclarationOverrides {
-                        challenge_tag: Some(b""),
-                        ..Default::default()
-                    },
-                )),
                 chain: None,
                 entitlement_contract: None,
                 mint: Some(build_canonical_delivery_context(
@@ -321,14 +213,14 @@ fn challenge_vectors_return_the_domain_tag_refusal_whole() {
 // challenge_vectors_return_the_domain_tag_refusal_whole
 
 /// Contract: the random source refuses a draw →
-///   `Err(ChallengeVectorsErrorReturn::FillBytes(error))`, the family's error
+///   `Err(ChallengeVectorsErrorReturn::RandomSource(error))`, the family's error
 ///   unchanged.
 /// Arrange: the random-source selection
 ///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
 ///   FillBytesRefused)`; every other collaborator at its defaults.
 /// Act:    the case consumer's single call to `challenge_vectors`.
 /// Assert: the runner's success's `output` equals
-///   `Err(ChallengeVectorsErrorReturn::FillBytes(FillBytesErrorReturn::
+///   `Err(ChallengeVectorsErrorReturn::RandomSource(FillBytesErrorReturn::
 ///   MockIRandomSourceAdapter))`.
 #[test]
 fn challenge_vectors_return_the_draw_refusal_whole() {
@@ -339,12 +231,8 @@ fn challenge_vectors_return_the_draw_refusal_whole() {
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -354,23 +242,23 @@ fn challenge_vectors_return_the_draw_refusal_whole() {
             // Arrange
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
-                build_challenge_vectors_params(Default::default()),
+                build_challenge_vectors_params(ChallengeVectorsParamsOverrides::default()),
                 build_challenge_vectors_payload(
                     &payload.delivery_proof,
                     &mint,
@@ -396,7 +284,6 @@ fn challenge_vectors_return_the_draw_refusal_whole() {
                 ..Default::default()
             }),
             build_challenge_vectors_case_payload(ChallengeVectorsCasePayloadOverrides {
-                delivery_proof: Some(build_delivery_proof_declaration(Default::default())),
                 chain: None,
                 entitlement_contract: None,
                 mint: Some(build_canonical_delivery_context(
@@ -410,7 +297,7 @@ fn challenge_vectors_return_the_draw_refusal_whole() {
             }),
         )
         .map(|success| success.output),
-        Ok(Err(ChallengeVectorsErrorReturn::FillBytes(
+        Ok(Err(ChallengeVectorsErrorReturn::RandomSource(
             FillBytesErrorReturn::MockIRandomSourceAdapter
         )))
     );
@@ -437,12 +324,8 @@ fn challenge_vectors_return_the_sampling_refusal_whole() {
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -452,23 +335,23 @@ fn challenge_vectors_return_the_sampling_refusal_whole() {
             // Arrange
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
-                build_challenge_vectors_params(Default::default()),
+                build_challenge_vectors_params(ChallengeVectorsParamsOverrides::default()),
                 build_challenge_vectors_payload(
                     &payload.delivery_proof,
                     &mint,
@@ -493,7 +376,6 @@ fn challenge_vectors_return_the_sampling_refusal_whole() {
                 ..Default::default()
             }),
             build_challenge_vectors_case_payload(ChallengeVectorsCasePayloadOverrides {
-                delivery_proof: Some(build_delivery_proof_declaration(Default::default())),
                 chain: None,
                 entitlement_contract: None,
                 mint: Some(build_canonical_delivery_context(

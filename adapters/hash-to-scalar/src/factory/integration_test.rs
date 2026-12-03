@@ -18,12 +18,11 @@ use crate::lookup_hash_to_scalar_declaration::provides::lookup_hash_to_scalar_de
 use domain::{Secret, build_secret};
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingParamsOverrides,
-    CreatePairingPayload, EncodeScalarParams, EncodeScalarPayload, IPairingAdapter,
-    IPairingConsumer, ISampleUniformScalar, PAIRING_CONCRETES, SampleUniformScalarErrorReturn,
-    SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
-    build_create_pairing_deps, build_create_pairing_params, create_pairing,
-    lookup_pairing_declaration,
+    CreatePairingParamsOverrides, CreatePairingPayload, EncodeScalarParams, EncodeScalarPayload,
+    IPairingAdapter, IPairingConsumer, ISampleUniformScalar, PAIRING_CONCRETES,
+    SampleUniformScalarErrorReturn, SampleUniformScalarParams, SampleUniformScalarPayload,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    create_pairing, lookup_pairing_declaration,
 };
 
 /// Contract: entry `every_admitted_selection_is_constructed_into_an_adapter_that_hashes`;

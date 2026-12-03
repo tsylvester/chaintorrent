@@ -10,8 +10,8 @@ use pairing::{
     build_create_pairing_params,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
-    MockIRandomSourceAdapterFailureMode, RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind, build_create_random_source_params,
 };
 
 use super::super::super::factory::provides::{
@@ -25,14 +25,14 @@ use super::super::render::provides::{
 };
 use super::group_vectors;
 use super::interface::{
-    GroupOperationVectorFromFieldsErrorReturn, GroupVectorsCasePayload, GroupVectorsErrorReturn,
-    GroupVectorsParams, GroupVectorsReturn, IGroupVectorsCaseConsumer,
-    PairingCheckVectorFromFieldsErrorReturn,
+    ConsumeGroupVectorsCaseParams, ConsumeGroupVectorsCasePayload,
+    GroupOperationVectorFromFieldsErrorReturn, GroupVectorsErrorReturn, GroupVectorsParams,
+    GroupVectorsReturn, IGroupVectorsCaseConsumer, PairingCheckVectorFromFieldsErrorReturn,
 };
 use super::mock::{
     FirstGroupVectorCountsOverrides, GroupOperationVectorOverrides,
-    GroupVectorsCaseParamsOverrides, GroupVectorsParamsOverrides, PairingCheckVectorOverrides,
-    build_first_group_vector_counts, build_group_operation_vector,
+    GroupVectorsCaseParamsOverrides, GroupVectorsParamsOverrides, GroupVectorsPayloadOverrides,
+    PairingCheckVectorOverrides, build_first_group_vector_counts, build_group_operation_vector,
     build_group_operation_vector_description, build_group_vectors_case_deps,
     build_group_vectors_case_params, build_group_vectors_case_payload, build_group_vectors_deps,
     build_group_vectors_params, build_group_vectors_payload, build_pairing_check_vector,
@@ -435,14 +435,15 @@ fn group_vectors_refuse_second_group_settings_on_a_first_group_only_pairing() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 self.params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             )
         }
     }
@@ -490,14 +491,15 @@ fn group_vectors_return_the_fill_refusal_unchanged() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 self.params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             )
         }
     }
@@ -554,14 +556,15 @@ fn group_vectors_return_the_sampling_refusal_unchanged() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 self.params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             )
         }
     }
@@ -618,14 +621,15 @@ fn group_vectors_emit_each_first_group_kind_at_its_configured_count() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 self.params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             )
         }
     }
@@ -686,14 +690,15 @@ fn group_vectors_g1_multiplication_ends_its_input_with_its_multiplier() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 self.params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             )
         }
     }
@@ -744,14 +749,15 @@ fn group_vectors_pairing_checks_alternate_passing_and_failing_verdicts() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 self.params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             )
         }
     }
@@ -811,14 +817,15 @@ fn group_vectors_draw_a_third_scalar_for_each_odd_pairing_check() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 self.params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             )
         }
     }

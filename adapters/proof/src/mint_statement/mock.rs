@@ -36,13 +36,12 @@ use envelope::{
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingParams, EncodeG1Params,
-    EncodeG1Payload, EncodeG2Params, EncodeG2Payload, G1GeneratorParams, G1GeneratorPayload,
-    G2GeneratorParams, G2GeneratorPayload, IPairingAdapter, IPairingArithmetic, IPairingConsumer,
-    IPairingReference, ISampleUniformScalar, MulG1Params, MulG1Payload, MulG2Params, MulG2Payload,
-    SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
-    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
-    create_pairing, lookup_pairing_declaration,
+    CreatePairingParams, EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload,
+    G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingAdapter,
+    IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar, MulG1Params,
+    MulG1Payload, MulG2Params, MulG2Payload, SampleUniformScalarParams, SampleUniformScalarPayload,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    build_create_pairing_payload, create_pairing, lookup_pairing_declaration,
 };
 
 #[derive(Default)]

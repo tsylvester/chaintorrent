@@ -1,40 +1,55 @@
 #![allow(clippy::expect_used, clippy::panic)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, AdmitChainFormsCompositionParamsOverrides,
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsConcreteOverrides, IChainForms,
+    LookupChainFormsDeclarationParamsOverrides, admit_chain_forms_composition,
+    build_admit_chain_forms_composition_params, build_admit_chain_forms_composition_payload,
+    build_chain_forms_concrete, build_lookup_chain_forms_declaration_deps,
+    build_lookup_chain_forms_declaration_params, build_lookup_chain_forms_declaration_payload,
+    lookup_chain_forms_declaration,
 };
 use domain::build_secret;
 use encoding::{
-    CanonicalFieldValue, CreateEncodingParams, CreateEncodingParamsOverrides,
-    DECLARED_ENCODING_SELECTIONS, DecodeParams, ICanonicalField, IDecoderAdapter, IEncoderAdapter,
-    IEncodingContract, ToFieldsParams, build_create_encoding_params, build_from_field_params,
+    CanonicalFieldValue, CreateEncodingParamsOverrides, DecodeParams, ENCODING_CONCRETES,
+    EncodingConcrete, EncodingConcreteOverrides, EncodingIdentifier, ICanonicalField,
+    IDecoderAdapter, IEncoderAdapter, IEncodingContract, LookupEncodingDeclarationDeps,
+    LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, ToFieldsParams,
+    build_create_encoding_params, build_encoding_concrete, build_from_field_params,
+    lookup_encoding_declaration,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, CreateHashToScalarParamsOverrides,
-    DECLARED_HASH_TO_SCALAR_SELECTIONS, DomainTagConstructorParamsOverrides, HashToScalarConcrete,
-    HashToScalarErrorReturn, HashToScalarIdentifier, IHashToScalarAdapter,
+    CreateHashToScalarParamsOverrides, DomainTagConstructorParamsOverrides,
+    HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarConcreteOverrides,
+    HashToScalarErrorReturn, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
     MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_params, build_domain_tag,
-    expected_uniform_bytes,
+    build_hash_to_scalar_concrete, expected_uniform_bytes, lookup_hash_to_scalar_declaration,
 };
 use pairing::{
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionParamsOverrides,
     CreatePairingParamsOverrides, DecodeScalarParams, EncodeG1Params, EncodeG1Payload,
     EncodeG2Params, EncodeG2Payload, EncodeScalarParams, EncodeScalarPayloadOverrides,
     G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload,
-    IPairingArithmetic, IPairingReference, ISampleUniformScalar, MulG1Params, MulG1Payload,
-    MulG2Params, MulG2Payload, PAIRING_CONCRETES, PairingConcrete, SampleUniformScalarErrorReturn,
-    SampleUniformScalarParams, SampleUniformScalarPayloadOverrides, build_create_pairing_params,
-    build_encode_scalar_payload, build_sample_uniform_scalar_payload,
+    IPairingArithmetic, IPairingReference, ISampleUniformScalar,
+    LookupPairingDeclarationParamsOverrides, MulG1Params, MulG1Payload, MulG2Params, MulG2Payload,
+    PAIRING_CONCRETES, PairingConcrete, PairingConcreteOverrides, SampleUniformScalarErrorReturn,
+    SampleUniformScalarParams, SampleUniformScalarPayloadOverrides, admit_pairing_composition,
+    build_admit_pairing_composition_params, build_admit_pairing_composition_payload,
+    build_create_pairing_params, build_encode_scalar_payload,
+    build_lookup_pairing_declaration_deps, build_lookup_pairing_declaration_params,
+    build_lookup_pairing_declaration_payload, build_pairing_concrete,
+    build_sample_uniform_scalar_payload, lookup_pairing_declaration,
 };
 use proof::{
-    DELIVERY_PURPOSE_GRANT, DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_REPLACEMENT,
-    DELIVERY_PURPOSE_TRANSFER, DeliveryContextOverrides, DeliveryProofDeclarationOverrides,
-    MintPurpose, MintStatementDescription, MintStatementDescriptionConstructorParams,
-    TransferPurpose, TransferStatementDescription, TransferStatementDescriptionConstructorParams,
-    build_delivery_context, build_delivery_proof_declaration,
+    DeliveryContextOverrides, DeliveryProofConcrete, DeliveryProofConcreteOverrides,
+    DeliveryProofDeclarationOverrides, MINT_PURPOSES, MintPurpose, MintStatementDescription,
+    MintStatementDescriptionConstructorParams, TRANSFER_PURPOSES, TransferPurpose,
+    TransferStatementDescription, TransferStatementDescriptionConstructorParams,
+    build_delivery_context, build_delivery_proof_concrete, build_delivery_proof_declaration,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, RandomSourceKind,
     build_create_random_source_params,
 };
 
@@ -44,21 +59,28 @@ use super::super::super::factory::provides::{
 use super::challenge_vectors;
 use super::interface::{
     CanonicalDeliveryContext, ChallengeVectorsCaseParams, ChallengeVectorsCasePayload,
-    ChallengeVectorsErrorReturn, IChallengeVectorsCaseConsumer,
+    ChallengeVectorsErrorReturn, ConsumeChallengeVectorsCaseParams,
+    ConsumeChallengeVectorsCasePayload, IChallengeVectorsCaseConsumer,
 };
 use super::mock::{
     CanonicalDeliveryContextOverrides, ChallengeVectorsCaseParamsOverrides,
-    ChallengeVectorsCasePayloadOverrides, ChallengeVectorsParamsOverrides,
-    build_canonical_delivery_context, build_challenge_vectors_case_deps,
-    build_challenge_vectors_case_params, build_challenge_vectors_case_payload,
+    ChallengeVectorsCasePayloadOverrides, ChallengeVectorsChainFormsCaseParamsOverrides,
+    ChallengeVectorsParamsOverrides, build_canonical_delivery_context,
+    build_challenge_vectors_case_deps, build_challenge_vectors_case_params,
+    build_challenge_vectors_case_payload, build_challenge_vectors_chain_forms_case_params,
     build_challenge_vectors_deps, build_challenge_vectors_params, build_challenge_vectors_payload,
     run_challenge_vectors_case,
 };
 
-fn delivery_context_overrides<F: IChainForms>(
-    payload: &ChallengeVectorsCasePayload,
+fn delivery_context_overrides<P, E, F>(
+    payload: &ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
     context: &CanonicalDeliveryContext,
-) -> DeliveryContextOverrides<F> {
+) -> DeliveryContextOverrides<F>
+where
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+{
     DeliveryContextOverrides {
         suite_identifier: Some(context.suite_identifier.clone()),
         chain: Some(
@@ -131,34 +153,149 @@ fn delivery_context_overrides<F: IChainForms>(
     }
 }
 
+fn ethereum_abi_encoding_concretes() -> Vec<EncodingConcrete> {
+    ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            ) {
+                Ok(success) => success.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+                Err(_) => false,
+            }
+        })
+        .collect()
+}
+
+fn keccak256_hash_to_scalar_concretes() -> Vec<HashToScalarConcrete> {
+    HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            match lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            ) {
+                Ok(success) => {
+                    success.declaration.identifier == HashToScalarIdentifier::Keccak256V1
+                }
+                Err(_) => false,
+            }
+        })
+        .collect()
+}
+
+fn for_each_declared_selection(
+    mut run: impl FnMut(
+        PairingConcrete,
+        HashToScalarConcrete,
+        EncodingConcrete,
+        ChainFormsConcrete,
+        RandomSourceKind,
+    ),
+) {
+    let encoding_concretes = ethereum_abi_encoding_concretes();
+    let hash_to_scalar_concretes = keccak256_hash_to_scalar_concretes();
+    for pairing_concrete in PAIRING_CONCRETES {
+        for hash_to_scalar_concrete in &hash_to_scalar_concretes {
+            for encoding_concrete in &encoding_concretes {
+                for forms_concrete in CHAIN_FORMS_CONCRETES {
+                    for random_kind in RANDOM_SOURCE_KINDS {
+                        run(
+                            *pairing_concrete,
+                            *hash_to_scalar_concrete,
+                            *encoding_concrete,
+                            *forms_concrete,
+                            *random_kind,
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn case_params(
     pairing_concrete: PairingConcrete,
-    hash_to_scalar: &CreateHashToScalarParams,
-    encoding_selection: &CreateEncodingParams,
+    hash_to_scalar_concrete: HashToScalarConcrete,
+    encoding_concrete: EncodingConcrete,
     forms_concrete: ChainFormsConcrete,
     random_kind: RandomSourceKind,
 ) -> ChallengeVectorsCaseParams {
+    let pairing_selection = build_pairing_concrete(pairing_concrete, PairingConcreteOverrides);
+    let encoding_selection = build_encoding_concrete(encoding_concrete, EncodingConcreteOverrides);
+    let forms_selection = build_chain_forms_concrete(forms_concrete, ChainFormsConcreteOverrides);
+
+    let Ok(looked_up_pairing) = lookup_pairing_declaration(
+        &build_lookup_pairing_declaration_deps(Default::default()),
+        build_lookup_pairing_declaration_params(LookupPairingDeclarationParamsOverrides {
+            concrete: Some(pairing_selection),
+        }),
+        build_lookup_pairing_declaration_payload(Default::default()),
+    );
+    let pairing_declaration = looked_up_pairing.declaration;
+    admit_pairing_composition(
+        &ADMIT_PAIRING_COMPOSITION_DEPS,
+        build_admit_pairing_composition_params(AdmitPairingCompositionParamsOverrides {
+            identifier: Some(pairing_selection),
+            required_curve: Some(pairing_declaration.curve),
+            required_verifier_group_arithmetic: Some(pairing_declaration.verifier_group_arithmetic),
+            required_precompile_encodings: Some(vec![pairing_declaration.precompile_encoding]),
+            required_target_group_encoding: Some(pairing_declaration.target_group_encoding),
+        }),
+        build_admit_pairing_composition_payload(Default::default()),
+    )
+    .expect("the declared pairing composition is admitted");
+
+    let Ok(looked_up_chain_forms) = lookup_chain_forms_declaration(
+        &build_lookup_chain_forms_declaration_deps(Default::default()),
+        build_lookup_chain_forms_declaration_params(LookupChainFormsDeclarationParamsOverrides {
+            concrete: Some(forms_selection),
+        }),
+        build_lookup_chain_forms_declaration_payload(Default::default()),
+    );
+    let chain_forms_declaration = looked_up_chain_forms.declaration;
+    admit_chain_forms_composition(
+        &ADMIT_CHAIN_FORMS_COMPOSITION_DEPS,
+        build_admit_chain_forms_composition_params(AdmitChainFormsCompositionParamsOverrides {
+            concrete: Some(forms_selection),
+            required_forms: Some(chain_forms_declaration.identifier),
+            encoder: Some(encoding_selection),
+        }),
+        build_admit_chain_forms_composition_payload(Default::default()),
+    )
+    .expect("the declared chain-forms composition is admitted");
+
     build_challenge_vectors_case_params(ChallengeVectorsCaseParamsOverrides {
         pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-            concrete: Some(pairing_concrete),
+            concrete: Some(pairing_selection),
             ..Default::default()
         })),
         hash_to_scalar: Some(build_create_hash_to_scalar_params(
             CreateHashToScalarParamsOverrides {
-                concrete: Some(hash_to_scalar.concrete),
-                identifier: Some(hash_to_scalar.identifier),
+                concrete: Some(build_hash_to_scalar_concrete(
+                    hash_to_scalar_concrete,
+                    HashToScalarConcreteOverrides,
+                )),
             },
         )),
         encoding: Some(build_create_encoding_params(
             CreateEncodingParamsOverrides {
-                concrete: Some(encoding_selection.concrete),
-                identifier: Some(encoding_selection.identifier),
+                selection: Some(encoding_selection),
             },
         )),
-        chain_forms: Some(build_create_chain_forms_params(
-            CreateChainFormsParamsOverrides {
-                concrete: Some(forms_concrete),
-                ..Default::default()
+        chain_forms: Some(build_challenge_vectors_chain_forms_case_params(
+            ChallengeVectorsChainFormsCaseParamsOverrides {
+                concrete: Some(forms_selection),
+                identifier: Some(chain_forms_declaration.identifier),
             },
         )),
         random_source: Some(build_create_random_source_params(
@@ -166,24 +303,24 @@ fn case_params(
                 kind: Some(random_kind),
             },
         )),
+        delivery_proof: Some(build_delivery_proof_concrete(
+            DeliveryProofConcrete::SchnorrFs,
+            DeliveryProofConcreteOverrides,
+        )),
     })
 }
 
 fn case_payload(
+    chain: Option<CanonicalFieldValue>,
+    entitlement_contract: Option<CanonicalFieldValue>,
     mint: CanonicalDeliveryContext,
     mint_purpose: MintPurpose,
     transfer: CanonicalDeliveryContext,
     transfer_purpose: TransferPurpose,
 ) -> ChallengeVectorsCasePayload {
     build_challenge_vectors_case_payload(ChallengeVectorsCasePayloadOverrides {
-        delivery_proof: Some(build_delivery_proof_declaration(
-            DeliveryProofDeclarationOverrides {
-                challenge_tag: Some(b"test-challenge-vectors-tag"),
-                ..Default::default()
-            },
-        )),
-        chain: None,
-        entitlement_contract: None,
+        chain,
+        entitlement_contract,
         mint: Some(mint),
         mint_purpose: Some(mint_purpose),
         transfer: Some(transfer),
@@ -215,12 +352,8 @@ fn challenge_vectors_emit_a_mint_and_a_transfer_record_per_count_in_order() {
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -230,20 +363,20 @@ fn challenge_vectors_emit_a_mint_and_a_transfer_record_per_count_in_order() {
             // Arrange
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             let result = challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
                 build_challenge_vectors_params(ChallengeVectorsParamsOverrides {
@@ -276,35 +409,33 @@ fn challenge_vectors_emit_a_mint_and_a_transfer_record_per_count_in_order() {
     }
 
     // Act — over the declared sets
-    for pairing_concrete in PAIRING_CONCRETES {
-        for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        assert!(
-                            run_challenge_vectors_case(
-                                &build_challenge_vectors_case_deps(Consumer, Default::default()),
-                                case_params(
-                                    *pairing_concrete,
-                                    hash_selection,
-                                    encoding_selection,
-                                    *forms_concrete,
-                                    *random_kind,
-                                ),
-                                case_payload(
-                                    build_canonical_delivery_context(Default::default()),
-                                    DELIVERY_PURPOSE_REPLACEMENT,
-                                    build_canonical_delivery_context(Default::default()),
-                                    DELIVERY_PURPOSE_GRANT,
-                                ),
-                            )
-                            .is_ok()
-                        );
-                    }
-                }
-            }
-        }
-    }
+    for_each_declared_selection(
+        |pairing_concrete,
+         hash_to_scalar_concrete,
+         encoding_concrete,
+         forms_concrete,
+         random_kind| {
+            let result = run_challenge_vectors_case(
+                &build_challenge_vectors_case_deps(Consumer, Default::default()),
+                case_params(
+                    pairing_concrete,
+                    hash_to_scalar_concrete,
+                    encoding_concrete,
+                    forms_concrete,
+                    random_kind,
+                ),
+                case_payload(
+                    None,
+                    None,
+                    build_canonical_delivery_context(Default::default()),
+                    MINT_PURPOSES[1],
+                    build_canonical_delivery_context(Default::default()),
+                    TRANSFER_PURPOSES[1],
+                ),
+            );
+            assert_eq!(result.map(|success| success.output), Ok(()));
+        },
+    );
 }
 // challenge_vectors_emit_a_mint_and_a_transfer_record_per_count_in_order
 
@@ -338,12 +469,8 @@ fn challenge_vectors_place_each_contexts_configured_values_in_its_transcript() {
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -353,20 +480,20 @@ fn challenge_vectors_place_each_contexts_configured_values_in_its_transcript() {
             // Arrange
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             let result = challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
                 build_challenge_vectors_params(ChallengeVectorsParamsOverrides {
@@ -387,12 +514,15 @@ fn challenge_vectors_place_each_contexts_configured_values_in_its_transcript() {
             let records = result.expect("the generation succeeds").records;
             assert_eq!(records.len(), 2);
             let Ok(mint_description) = MintStatementDescription::<P, F>::try_new(
-                MintStatementDescriptionConstructorParams { pairing },
+                MintStatementDescriptionConstructorParams {
+                    pairing: payload.pairing,
+                },
             );
             let mint_fields = mint_description
                 .to_fields(
                     ToFieldsParams,
-                    &encoder
+                    &payload
+                        .encoder
                         .decode(
                             DecodeParams {
                                 description: &mint_description,
@@ -420,12 +550,15 @@ fn challenge_vectors_place_each_contexts_configured_values_in_its_transcript() {
                 assert_eq!(mint_fields.values[index], value);
             }
             let Ok(transfer_description) = TransferStatementDescription::<P, F>::try_new(
-                TransferStatementDescriptionConstructorParams { pairing },
+                TransferStatementDescriptionConstructorParams {
+                    pairing: payload.pairing,
+                },
             );
             let transfer_fields = transfer_description
                 .to_fields(
                     ToFieldsParams,
-                    &encoder
+                    &payload
+                        .encoder
                         .decode(
                             DecodeParams {
                                 description: &transfer_description,
@@ -456,73 +589,51 @@ fn challenge_vectors_place_each_contexts_configured_values_in_its_transcript() {
     }
 
     // Act — over the declared sets
-    for pairing_concrete in PAIRING_CONCRETES {
-        for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        assert!(
-                            run_challenge_vectors_case(
-                                &build_challenge_vectors_case_deps(Consumer, Default::default()),
-                                case_params(
-                                    *pairing_concrete,
-                                    hash_selection,
-                                    encoding_selection,
-                                    *forms_concrete,
-                                    *random_kind,
-                                ),
-                                case_payload(
-                                    build_canonical_delivery_context(
-                                        CanonicalDeliveryContextOverrides {
-                                            source_entitlement: Some(
-                                                CanonicalFieldValue::Unsigned256([0x41; 32]),
-                                            ),
-                                            target_entitlement: Some(
-                                                CanonicalFieldValue::Unsigned256([0x42; 32]),
-                                            ),
-                                            old_interval: Some(CanonicalFieldValue::Unsigned64(5)),
-                                            new_interval: Some(CanonicalFieldValue::Unsigned64(6)),
-                                            seller: Some(CanonicalFieldValue::FixedBytes20(
-                                                [0x61; 20],
-                                            )),
-                                            buyer: Some(CanonicalFieldValue::FixedBytes20(
-                                                [0x62; 20]
-                                            )),
-                                            expiry: Some(1_800_000_000),
-                                            ..Default::default()
-                                        },
-                                    ),
-                                    DELIVERY_PURPOSE_REPLACEMENT,
-                                    build_canonical_delivery_context(
-                                        CanonicalDeliveryContextOverrides {
-                                            source_entitlement: Some(
-                                                CanonicalFieldValue::Unsigned256([0x43; 32]),
-                                            ),
-                                            target_entitlement: Some(
-                                                CanonicalFieldValue::Unsigned256([0x43; 32]),
-                                            ),
-                                            old_interval: Some(CanonicalFieldValue::Unsigned64(6)),
-                                            new_interval: Some(CanonicalFieldValue::Unsigned64(7)),
-                                            seller: Some(CanonicalFieldValue::FixedBytes20(
-                                                [0x62; 20],
-                                            )),
-                                            buyer: Some(CanonicalFieldValue::FixedBytes20(
-                                                [0x63; 20]
-                                            )),
-                                            expiry: Some(1_900_000_000),
-                                            ..Default::default()
-                                        },
-                                    ),
-                                    DELIVERY_PURPOSE_GRANT,
-                                ),
-                            )
-                            .is_ok()
-                        );
-                    }
-                }
-            }
-        }
-    }
+    for_each_declared_selection(
+        |pairing_concrete,
+         hash_to_scalar_concrete,
+         encoding_concrete,
+         forms_concrete,
+         random_kind| {
+            let result = run_challenge_vectors_case(
+                &build_challenge_vectors_case_deps(Consumer, Default::default()),
+                case_params(
+                    pairing_concrete,
+                    hash_to_scalar_concrete,
+                    encoding_concrete,
+                    forms_concrete,
+                    random_kind,
+                ),
+                case_payload(
+                    Some(CanonicalFieldValue::Unsigned256([0x21; 32])),
+                    Some(CanonicalFieldValue::FixedBytes20([0x31; 20])),
+                    build_canonical_delivery_context(CanonicalDeliveryContextOverrides {
+                        source_entitlement: Some(CanonicalFieldValue::Unsigned256([0x41; 32])),
+                        target_entitlement: Some(CanonicalFieldValue::Unsigned256([0x42; 32])),
+                        old_interval: Some(CanonicalFieldValue::Unsigned64(5)),
+                        new_interval: Some(CanonicalFieldValue::Unsigned64(6)),
+                        seller: Some(CanonicalFieldValue::FixedBytes20([0x61; 20])),
+                        buyer: Some(CanonicalFieldValue::FixedBytes20([0x62; 20])),
+                        expiry: Some(1_800_000_000),
+                        ..Default::default()
+                    }),
+                    MINT_PURPOSES[1],
+                    build_canonical_delivery_context(CanonicalDeliveryContextOverrides {
+                        source_entitlement: Some(CanonicalFieldValue::Unsigned256([0x43; 32])),
+                        target_entitlement: Some(CanonicalFieldValue::Unsigned256([0x43; 32])),
+                        old_interval: Some(CanonicalFieldValue::Unsigned64(6)),
+                        new_interval: Some(CanonicalFieldValue::Unsigned64(7)),
+                        seller: Some(CanonicalFieldValue::FixedBytes20([0x62; 20])),
+                        buyer: Some(CanonicalFieldValue::FixedBytes20([0x63; 20])),
+                        expiry: Some(1_900_000_000),
+                        ..Default::default()
+                    }),
+                    TRANSFER_PURPOSES[1],
+                ),
+            );
+            assert_eq!(result.map(|success| success.output), Ok(()));
+        },
+    );
 }
 // challenge_vectors_place_each_contexts_configured_values_in_its_transcript
 
@@ -561,12 +672,8 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -576,20 +683,20 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
             // Arrange
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             let result = challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
                 build_challenge_vectors_params(ChallengeVectorsParamsOverrides {
@@ -609,15 +716,19 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
             // Assert
             let records = result.expect("the generation succeeds").records;
             assert_eq!(records.len(), 2);
-            let Ok(g1) = pairing.g1_generator(G1GeneratorParams, G1GeneratorPayload);
-            let Ok(g2) = pairing.g2_generator(G2GeneratorParams, G2GeneratorPayload);
-            let Ok(encoded_g1) = pairing.encode_g1(
+            let Ok(g1) = payload
+                .pairing
+                .g1_generator(G1GeneratorParams, G1GeneratorPayload);
+            let Ok(g2) = payload
+                .pairing
+                .g2_generator(G2GeneratorParams, G2GeneratorPayload);
+            let Ok(encoded_g1) = payload.pairing.encode_g1(
                 EncodeG1Params,
                 EncodeG1Payload {
                     point: g1.point.clone(),
                 },
             );
-            let Ok(encoded_g2) = pairing.encode_g2(
+            let Ok(encoded_g2) = payload.pairing.encode_g2(
                 EncodeG2Params,
                 EncodeG2Payload {
                     point: g2.point.clone(),
@@ -632,9 +743,12 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
                 assert_eq!(record.draws.len(), group_fields.len() * 32);
                 let fields = if position % 2 == 0 {
                     let Ok(description) = MintStatementDescription::<P, F>::try_new(
-                        MintStatementDescriptionConstructorParams { pairing },
+                        MintStatementDescriptionConstructorParams {
+                            pairing: payload.pairing,
+                        },
                     );
-                    let described = encoder
+                    let described = payload
+                        .encoder
                         .decode(
                             DecodeParams {
                                 description: &description,
@@ -649,9 +763,12 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
                         .fields
                 } else {
                     let Ok(description) = TransferStatementDescription::<P, F>::try_new(
-                        TransferStatementDescriptionConstructorParams { pairing },
+                        TransferStatementDescriptionConstructorParams {
+                            pairing: payload.pairing,
+                        },
                     );
-                    let described = encoder
+                    let described = payload
+                        .encoder
                         .decode(
                             DecodeParams {
                                 description: &description,
@@ -667,7 +784,8 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
                 };
                 for (index, chunk) in record.draws.as_chunks::<32>().0.iter().enumerate() {
                     let field_index = group_fields[index];
-                    let scalar = pairing
+                    let scalar = payload
+                        .pairing
                         .decode_scalar(DecodeScalarParams, chunk.as_slice())
                         .expect("a drawn scalar decodes")
                         .scalar;
@@ -676,14 +794,14 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
                         CanonicalFieldValue::Bytes(bytes)
                             if bytes.len() == encoded_g1.bytes.as_ref().len() =>
                         {
-                            let Ok(product) = pairing.mul_g1(
+                            let Ok(product) = payload.pairing.mul_g1(
                                 MulG1Params,
                                 MulG1Payload {
                                     point: g1.point.clone(),
                                     scalar,
                                 },
                             );
-                            let Ok(encoded) = pairing.encode_g1(
+                            let Ok(encoded) = payload.pairing.encode_g1(
                                 EncodeG1Params,
                                 EncodeG1Payload {
                                     point: product.product,
@@ -694,14 +812,14 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
                         CanonicalFieldValue::Bytes(bytes)
                             if bytes.len() == encoded_g2.bytes.as_ref().len() =>
                         {
-                            let Ok(product) = pairing.mul_g2(
+                            let Ok(product) = payload.pairing.mul_g2(
                                 MulG2Params,
                                 MulG2Payload {
                                     point: g2.point.clone(),
                                     scalar,
                                 },
                             );
-                            let Ok(encoded) = pairing.encode_g2(
+                            let Ok(encoded) = payload.pairing.encode_g2(
                                 EncodeG2Params,
                                 EncodeG2Payload {
                                     point: product.product,
@@ -713,42 +831,40 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
                             "a transcript group field is a bytes value of a group encoding's width"
                         ),
                     };
-                    assert_eq!(*value, CanonicalFieldValue::Bytes(expected));
+                    assert_eq!(value, &CanonicalFieldValue::Bytes(expected));
                 }
             }
         }
     }
 
     // Act — over the declared sets
-    for pairing_concrete in PAIRING_CONCRETES {
-        for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        assert!(
-                            run_challenge_vectors_case(
-                                &build_challenge_vectors_case_deps(Consumer, Default::default()),
-                                case_params(
-                                    *pairing_concrete,
-                                    hash_selection,
-                                    encoding_selection,
-                                    *forms_concrete,
-                                    *random_kind,
-                                ),
-                                case_payload(
-                                    build_canonical_delivery_context(Default::default()),
-                                    DELIVERY_PURPOSE_MINT,
-                                    build_canonical_delivery_context(Default::default()),
-                                    DELIVERY_PURPOSE_TRANSFER,
-                                ),
-                            )
-                            .is_ok()
-                        );
-                    }
-                }
-            }
-        }
-    }
+    for_each_declared_selection(
+        |pairing_concrete,
+         hash_to_scalar_concrete,
+         encoding_concrete,
+         forms_concrete,
+         random_kind| {
+            let result = run_challenge_vectors_case(
+                &build_challenge_vectors_case_deps(Consumer, Default::default()),
+                case_params(
+                    pairing_concrete,
+                    hash_to_scalar_concrete,
+                    encoding_concrete,
+                    forms_concrete,
+                    random_kind,
+                ),
+                case_payload(
+                    None,
+                    None,
+                    build_canonical_delivery_context(Default::default()),
+                    MINT_PURPOSES[0],
+                    build_canonical_delivery_context(Default::default()),
+                    TRANSFER_PURPOSES[0],
+                ),
+            );
+            assert_eq!(result.map(|success| success.output), Ok(()));
+        },
+    );
 }
 // challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar
 
@@ -779,12 +895,8 @@ fn challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -792,22 +904,27 @@ fn challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
             F: IChainForms,
         {
             // Arrange
+            let arranged_delivery_proof =
+                build_delivery_proof_declaration(DeliveryProofDeclarationOverrides {
+                    challenge_tag: Some(b"test-challenge-vectors-tag"),
+                    ..Default::default()
+                });
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             let result = challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
                 build_challenge_vectors_params(ChallengeVectorsParamsOverrides {
@@ -817,7 +934,7 @@ fn challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
                     ..Default::default()
                 }),
                 build_challenge_vectors_payload(
-                    &payload.delivery_proof,
+                    &arranged_delivery_proof,
                     &mint,
                     &transfer,
                     Default::default(),
@@ -828,7 +945,7 @@ fn challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
             let records = result.expect("the generation succeeds").records;
             assert_eq!(records.len(), 4);
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
-                bytes: Some(payload.delivery_proof.challenge_tag.to_vec()),
+                bytes: Some(arranged_delivery_proof.challenge_tag.to_vec()),
             });
             for record in &records {
                 let uniform = expected_uniform_bytes(
@@ -846,11 +963,12 @@ fn challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
                 .scalar
                 .expose()
                 .clone();
-                let encoded = pairing
+                let encoded = payload
+                    .pairing
                     .encode_scalar(
                         EncodeScalarParams,
                         build_encode_scalar_payload(
-                            pairing,
+                            payload.pairing,
                             EncodeScalarPayloadOverrides {
                                 scalar: Some(scalar),
                             },
@@ -863,38 +981,33 @@ fn challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
     }
 
     // Act — over the declared sets
-    for pairing_concrete in PAIRING_CONCRETES {
-        for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                continue;
-            }
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-                for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for random_kind in RANDOM_SOURCE_KINDS {
-                        assert!(
-                            run_challenge_vectors_case(
-                                &build_challenge_vectors_case_deps(Consumer, Default::default()),
-                                case_params(
-                                    *pairing_concrete,
-                                    hash_selection,
-                                    encoding_selection,
-                                    *forms_concrete,
-                                    *random_kind,
-                                ),
-                                case_payload(
-                                    build_canonical_delivery_context(Default::default()),
-                                    DELIVERY_PURPOSE_MINT,
-                                    build_canonical_delivery_context(Default::default()),
-                                    DELIVERY_PURPOSE_TRANSFER,
-                                ),
-                            )
-                            .is_ok()
-                        );
-                    }
-                }
-            }
-        }
-    }
+    for_each_declared_selection(
+        |pairing_concrete,
+         hash_to_scalar_concrete,
+         encoding_concrete,
+         forms_concrete,
+         random_kind| {
+            let result = run_challenge_vectors_case(
+                &build_challenge_vectors_case_deps(Consumer, Default::default()),
+                case_params(
+                    pairing_concrete,
+                    hash_to_scalar_concrete,
+                    encoding_concrete,
+                    forms_concrete,
+                    random_kind,
+                ),
+                case_payload(
+                    None,
+                    None,
+                    build_canonical_delivery_context(Default::default()),
+                    MINT_PURPOSES[0],
+                    build_canonical_delivery_context(Default::default()),
+                    TRANSFER_PURPOSES[0],
+                ),
+            );
+            assert_eq!(result.map(|success| success.output), Ok(()));
+        },
+    );
 }
 // challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
 
@@ -927,12 +1040,8 @@ fn challenge_vectors_return_the_hash_to_scalar_refusal_whole() {
 
         fn consume_challenge_vectors_case<P, E, F>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            encoder: &E,
-            random: &dyn IRandomSourceAdapter,
-            _forms: &F,
-            payload: &ChallengeVectorsCasePayload,
+            _params: ConsumeChallengeVectorsCaseParams,
+            payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -942,20 +1051,20 @@ fn challenge_vectors_return_the_hash_to_scalar_refusal_whole() {
             // Arrange
             let mint = build_delivery_context::<F, MintPurpose>(
                 payload.mint_purpose,
-                delivery_context_overrides(payload, &payload.mint),
+                delivery_context_overrides(&payload, &payload.mint),
             );
             let transfer = build_delivery_context::<F, TransferPurpose>(
                 payload.transfer_purpose,
-                delivery_context_overrides(payload, &payload.transfer),
+                delivery_context_overrides(&payload, &payload.transfer),
             );
 
             // Act
             let result = challenge_vectors::<P, E, F>(
                 &build_challenge_vectors_deps(
-                    pairing,
-                    encoder,
-                    hash_to_scalar,
-                    random,
+                    payload.pairing,
+                    payload.encoder,
+                    payload.hash_to_scalar,
+                    payload.random,
                     Default::default(),
                 ),
                 build_challenge_vectors_params(ChallengeVectorsParamsOverrides {
@@ -988,39 +1097,34 @@ fn challenge_vectors_return_the_hash_to_scalar_refusal_whole() {
     }
 
     // Act — over the declared sets
-    for pairing_concrete in PAIRING_CONCRETES {
-        for encoding_selection in DECLARED_ENCODING_SELECTIONS {
-            for forms_concrete in CHAIN_FORMS_CONCRETES {
-                for random_kind in RANDOM_SOURCE_KINDS {
-                    assert!(
-                        run_challenge_vectors_case(
-                            &build_challenge_vectors_case_deps(Consumer, Default::default()),
-                            case_params(
-                                *pairing_concrete,
-                                &build_create_hash_to_scalar_params(
-                                    CreateHashToScalarParamsOverrides {
-                                        concrete: Some(HashToScalarConcrete::Mock(
-                                            MockIHashToScalarAdapterFailureMode::SamplingRefused,
-                                        )),
-                                        ..Default::default()
-                                    },
-                                ),
-                                encoding_selection,
-                                *forms_concrete,
-                                *random_kind,
-                            ),
-                            case_payload(
-                                build_canonical_delivery_context(Default::default()),
-                                DELIVERY_PURPOSE_MINT,
-                                build_canonical_delivery_context(Default::default()),
-                                DELIVERY_PURPOSE_TRANSFER,
-                            ),
-                        )
-                        .is_ok()
-                    );
-                }
-            }
-        }
-    }
+    for_each_declared_selection(
+        |pairing_concrete,
+         _hash_to_scalar_concrete,
+         encoding_concrete,
+         forms_concrete,
+         random_kind| {
+            let result = run_challenge_vectors_case(
+                &build_challenge_vectors_case_deps(Consumer, Default::default()),
+                case_params(
+                    pairing_concrete,
+                    HashToScalarConcrete::Mock(
+                        MockIHashToScalarAdapterFailureMode::SamplingRefused,
+                    ),
+                    encoding_concrete,
+                    forms_concrete,
+                    random_kind,
+                ),
+                case_payload(
+                    None,
+                    None,
+                    build_canonical_delivery_context(Default::default()),
+                    MINT_PURPOSES[0],
+                    build_canonical_delivery_context(Default::default()),
+                    TRANSFER_PURPOSES[0],
+                ),
+            );
+            assert_eq!(result.map(|success| success.output), Ok(()));
+        },
+    );
 }
 // challenge_vectors_return_the_hash_to_scalar_refusal_whole

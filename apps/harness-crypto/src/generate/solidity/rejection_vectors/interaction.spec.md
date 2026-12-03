@@ -2,16 +2,18 @@
 
 Branch contract for the `rejection_vectors` module of the `solidity` module of the `generate` module of `apps/harness-crypto`: `rejection_vectors` emits the decode-rejection vector records, an enumerated kind — one record per candidate encoding the pairing family defines, the outside-the-subgroup point of each source group where that group is not the whole curve and the scalar field's order as the non-canonical scalar, each naming what it decodes into and its bytes — beside the record type, the decode-target vocabulary, and the record's canonical description with its member names. Each function's branches state condition, decision, dependency call, and the exact return outcome.
 
-## `DecodeTarget::as_str` and `DecodeTarget::try_new`
+## `DecodeTarget::name` and `DecodeTarget::try_new`
 
-`DecodeTarget::as_str(&self) -> &'static str`: an exhaustive `match`, `G1` to `"G1"`, `G2` to `"G2"`, and `Scalar` to `"Scalar"`.
+`DecodeTarget::name(self) -> &'static str`: an exhaustive `match`, `G1` to `G1`, `G2` to `G2`, and `Scalar` to `Scalar`, the spellings `DECODE_TARGETS` declares in that order.
 
 `DecodeTarget::try_new(params: DecodeTargetConstructorParams) -> DecodeTargetTryNewReturn`:
 
 | Branch | Condition | Decision | Dependency call | Outcome |
 |---|---|---|---|---|
-| admitted | `params.text` equals the `as_str()` of a variant | the text against each variant's name | none | `Ok` of that variant |
-| unknown | `params.text` equals no variant's `as_str()` | the same comparisons | none | `Err(DecodeTargetTryNewErrorReturn::Unknown { text })`, the text moved from the params |
+| admitted | `params.text` equals the `name()` of a member of `DECODE_TARGETS` | the text against each member's name | none | `Ok` of that member |
+| unknown | `params.text` equals the `name()` of no member of `DECODE_TARGETS` | the same comparisons | none | `Err(DecodeTargetTryNewErrorReturn::Unknown { text })`, the text moved from the params |
+
+Input text is admitted nowhere else.
 
 ## `RejectionVectorDescription::try_new`
 
@@ -21,7 +23,7 @@ Branch contract for the `rejection_vectors` module of the `solidity` module of t
 
 `type Described = RejectionVector`, `type FromFieldsErrorReturn = RejectionVectorFromFieldsErrorReturn`, `FIELDS` `&REJECTION_VECTOR_FIELD_KINDS`.
 
-`to_fields(params: ToFieldsParams, payload: &RejectionVector) -> ToFieldsReturn`: one branch; outcome `Ok(ToFieldsSuccessReturn { fields: CanonicalFields { values } })`, `values` being `CanonicalFieldValue::Text` of `target.as_str()` and `CanonicalFieldValue::Bytes` of a clone of `input`, in that order.
+`to_fields(params: ToFieldsParams, payload: &RejectionVector) -> ToFieldsReturn`: one branch; outcome `Ok(ToFieldsSuccessReturn { fields: CanonicalFields { values } })`, `values` being `CanonicalFieldValue::Text` of `target.name()` and `CanonicalFieldValue::Bytes` of a clone of `input`, in that order.
 
 `fields_to_value(params: FromFieldsParams, payload: CanonicalFields) -> FromFieldsReturn<RejectionVector, RejectionVectorFromFieldsErrorReturn>`:
 
@@ -70,8 +72,8 @@ The first group, then the second, then the scalar, the first refusal returned; t
 
 ## Integration: callee dispositions
 
-The `pairing/factory` entries this node's route reaches; the route of each is `create_pairing`, the arm's concrete through its `try_new`, `rejection_vectors`, and the reference method each entry names; there is no outer-edge collaborator on that route.
+The `pairing/factory` entries this node's route reaches; the route of each is `create_pairing`, `admit_pairing_composition`, `lookup_pairing_declaration`, the arm's concrete through its `try_new`, `rejection_vectors`, and the reference method each entry names, the declaration arriving through `ConsumePairingPayload` and each equality comparing `TargetGroupEncodingIdentifier` values read from `ConsumePairingPayload.declaration`, which the consumer later carries onward; there is no outer-edge collaborator on that route.
 
-- `libraries_sharing_an_identifier_return_the_same_scalar_field_order` (`pairing/factory`): carried; restated where this node transforms it: the `Scalar` record's `input` is the order's bytes, equal across any two concretes whose declared target-group encoding identifiers are equal.
-- `libraries_sharing_an_identifier_return_the_same_first_group_reference_encoding` (`pairing/factory`): carried; restated where this node transforms it: no `G1` record exists for `TargetGroupEncodingIdentifier::Bn254V1`, and the `G1` record's `input` is the encoding's bytes, equal across any two concretes whose identifiers are equal, for `TargetGroupEncodingIdentifier::Bls12381V1`.
-- `libraries_sharing_an_identifier_return_the_same_second_group_reference_encoding` (`pairing/factory`): carried; restated where this node transforms it: the `G2` record's `input` is the encoding's bytes, equal across any two concretes whose identifiers are equal.
+- `libraries_sharing_an_identifier_return_the_same_scalar_field_order` (`pairing/factory`): carried; restated where this node transforms it: the `Scalar` record's `input` is the order's bytes, equal across any two concretes whose `TargetGroupEncodingIdentifier` values, read from `ConsumePairingPayload.declaration`, are equal.
+- `libraries_sharing_an_identifier_return_the_same_first_group_reference_encoding` (`pairing/factory`): carried; restated where this node transforms it: no `G1` record exists where the received pairing's reference returns no first-group encoding, and where it returns one the `G1` record's `input` is that encoding's bytes, equal across any two concretes whose `TargetGroupEncodingIdentifier` values from `ConsumePairingPayload.declaration` are equal.
+- `libraries_sharing_an_identifier_return_the_same_second_group_reference_encoding` (`pairing/factory`): carried; restated where this node transforms it: the `G2` record's `input` is the encoding's bytes, equal across any two concretes whose `TargetGroupEncodingIdentifier` values from `ConsumePairingPayload.declaration` are equal.

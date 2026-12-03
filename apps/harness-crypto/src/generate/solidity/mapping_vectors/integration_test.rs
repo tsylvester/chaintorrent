@@ -6,24 +6,33 @@ use envelope::{
     KeyAgreementDeclaration, KeyAgreementDeclarationOverrides, build_key_agreement_declaration,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS,
-    DomainTagConstructorParamsOverrides, HashToScalarIdentifier, IHashToScalarAdapter,
-    build_create_hash_to_scalar_params, build_domain_tag, expected_uniform_bytes,
+    CreateHashToScalarParamsOverrides, DomainTagConstructorParamsOverrides,
+    HASH_TO_SCALAR_CONCRETES, HashToScalarConcreteOverrides, HashToScalarIdentifier,
+    LookupHashToScalarDeclarationParamsOverrides, build_create_hash_to_scalar_params,
+    build_domain_tag, build_hash_to_scalar_concrete, build_lookup_hash_to_scalar_declaration_deps,
+    build_lookup_hash_to_scalar_declaration_params,
+    build_lookup_hash_to_scalar_declaration_payload, expected_uniform_bytes,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
-use kem::{CreateKemParams, DECLARED_KEM_SELECTIONS, ICredentialKemAdapter, KemIdentity};
+use kem::{
+    CreateKemParamsOverrides, ICredentialKemAdapter, KEM_CONCRETES, KemConcreteOverrides,
+    KemIdentity, LookupKemDeclarationParamsOverrides, SetupScope, build_create_kem_params,
+    build_kem_concrete, build_lookup_kem_declaration_deps, build_lookup_kem_declaration_params,
+    build_lookup_kem_declaration_payload, lookup_kem_declaration,
+};
 use pairing::{
     CreatePairingParamsOverrides, EncodeScalarParams, EncodeScalarPayloadOverrides,
     IPairingArithmetic, IPairingReference, ISampleUniformScalar, PAIRING_CONCRETES,
-    SampleUniformScalarParams, SampleUniformScalarPayloadOverrides, build_create_pairing_params,
-    build_encode_scalar_payload, build_sample_uniform_scalar_payload,
+    PairingConcreteOverrides, SampleUniformScalarParams, SampleUniformScalarPayloadOverrides,
+    build_create_pairing_params, build_encode_scalar_payload, build_pairing_concrete,
+    build_sample_uniform_scalar_payload,
 };
 use proof::{
     DeliveryProofDeclaration, DeliveryProofDeclarationOverrides, build_delivery_proof_declaration,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS,
-    build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, build_create_random_source_params,
 };
 
 use super::super::super::factory::provides::{
@@ -32,7 +41,9 @@ use super::super::super::factory::provides::{
 use super::super::render::provides::{
     SolidityMemberNameConstructorParamsOverrides, build_solidity_member_name,
 };
-use super::interface::IMappingVectorsCaseConsumer;
+use super::interface::{
+    ConsumeMappingVectorsCaseParams, ConsumeMappingVectorsCasePayload, IMappingVectorsCaseConsumer,
+};
 use super::mapping_vectors;
 use super::mock::{
     HashToScalarVectorOverrides, IdentityMappingVectorOverrides, MappingVectorsCaseParamsOverrides,
@@ -43,7 +54,6 @@ use super::mock::{
     build_mapping_vectors_deps, build_mapping_vectors_params, build_mapping_vectors_payload,
     run_mapping_vectors_case,
 };
-use crate::delivery::provides::AdmittedKemIdentity;
 
 /// Contract: own entry `each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its_tag`;
 ///   `mapping_vectors` over each member of `RANDOM_SOURCE_KINDS` → each `hash_to_scalar` record's
@@ -55,7 +65,7 @@ use crate::delivery::provides::AdmittedKemIdentity;
 ///   `message`.
 /// Act:    `mapping_vectors::<P, K>` once per case, inside the case consumer's method.
 /// Assert: in place, the result is `Ok`; the `tag` of the records of each message are
-///   `K::DECLARATION.identity_tag`, `b"test-possession-g1"`, `b"test-possession-g2"`,
+///   `payload.kem_declaration.identity_tag`, `b"test-possession-g1"`, `b"test-possession-g2"`,
 ///   `b"test-challenge"`, and `b"test-weight"` in that order; each record's `scalar`
 ///   equals the reference's encoded bytes by `assert_eq!`.
 /// Boundary: `create_pairing`, the arm's real concrete, `create_hash_to_scalar`,
@@ -86,11 +96,8 @@ fn each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
@@ -98,7 +105,7 @@ fn each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its
         {
             // Arrange
             let expected_tags = [
-                K::DECLARATION.identity_tag,
+                payload.kem_declaration.identity_tag,
                 b"test-possession-g1".as_slice(),
                 b"test-possession-g2".as_slice(),
                 b"test-challenge".as_slice(),
@@ -108,10 +115,10 @@ fn each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its
             // Act
             let result = mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -121,7 +128,8 @@ fn each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             );
@@ -147,11 +155,12 @@ fn each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its
                 .scalar
                 .expose()
                 .clone();
-                let encoded = pairing
+                let encoded = payload
+                    .pairing
                     .encode_scalar(
                         EncodeScalarParams,
                         build_encode_scalar_payload(
-                            pairing,
+                            payload.pairing,
                             EncodeScalarPayloadOverrides {
                                 scalar: Some(scalar),
                             },
@@ -178,56 +187,92 @@ fn each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its
 
     // Act
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
+        for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES {
+            let hash_lookup = lookup_hash_to_scalar_declaration(
+                &build_lookup_hash_to_scalar_declaration_deps(Default::default()),
+                build_lookup_hash_to_scalar_declaration_params(
+                    LookupHashToScalarDeclarationParamsOverrides {
+                        concrete: Some(*hash_to_scalar_concrete),
+                    },
+                ),
+                build_lookup_hash_to_scalar_declaration_payload(Default::default()),
+            )
+            .expect("the real lookup returns the concrete's declaration");
+            if hash_lookup.declaration.identifier != HashToScalarIdentifier::Keccak256V1 {
                 continue;
             }
-            for kem_selection in DECLARED_KEM_SELECTIONS {
-                let kem: CreateKemParams = *kem_selection;
-                for random_source_kind in RANDOM_SOURCE_KINDS {
-                    let result = run_mapping_vectors_case(
-                        &build_mapping_vectors_case_deps(
-                            Consumer {
-                                key_agreement: consumer.key_agreement,
-                                delivery_proof: consumer.delivery_proof,
-                                params_overrides: MappingVectorsParamsOverrides {
-                                    hash_to_scalar_count: consumer
-                                        .params_overrides
-                                        .hash_to_scalar_count,
-                                    message_length: consumer.params_overrides.message_length,
+            for kem_concrete in KEM_CONCRETES {
+                let kem_lookup = lookup_kem_declaration(
+                    &build_lookup_kem_declaration_deps(Default::default()),
+                    build_lookup_kem_declaration_params(LookupKemDeclarationParamsOverrides {
+                        concrete: Some(*kem_concrete),
+                    }),
+                    build_lookup_kem_declaration_payload(Default::default()),
+                )
+                .expect("the real lookup returns the concrete's declaration");
+                for scope in kem_lookup.declaration.identity_scopes {
+                    for random_source_kind in RANDOM_SOURCE_KINDS {
+                        let result = run_mapping_vectors_case(
+                            &build_mapping_vectors_case_deps(
+                                Consumer {
+                                    key_agreement: consumer.key_agreement,
+                                    delivery_proof: consumer.delivery_proof,
+                                    params_overrides: MappingVectorsParamsOverrides {
+                                        hash_to_scalar_count: consumer
+                                            .params_overrides
+                                            .hash_to_scalar_count,
+                                        message_length: consumer.params_overrides.message_length,
+                                    },
                                 },
-                            },
-                            Default::default(),
-                        ),
-                        build_mapping_vectors_case_params(MappingVectorsCaseParamsOverrides {
-                            pairing: Some(build_create_pairing_params(
-                                CreatePairingParamsOverrides {
-                                    concrete: Some(*pairing_concrete),
-                                    ..Default::default()
-                                },
-                            )),
-                            hash_to_scalar: Some(build_create_hash_to_scalar_params(
-                                CreateHashToScalarParamsOverrides {
-                                    concrete: Some(hash_selection.concrete),
-                                    identifier: Some(hash_selection.identifier),
-                                },
-                            )),
-                            kem_hash_to_scalar: Some(build_create_hash_to_scalar_params(
-                                CreateHashToScalarParamsOverrides {
-                                    concrete: Some(hash_selection.concrete),
-                                    identifier: Some(hash_selection.identifier),
-                                },
-                            )),
-                            kem: Some(kem),
-                            random_source: Some(build_create_random_source_params(
-                                CreateRandomSourceParamsOverrides {
-                                    kind: Some(*random_source_kind),
-                                },
-                            )),
-                        }),
-                        build_mapping_vectors_case_payload(&canonicals, &roots, Default::default()),
-                    );
-                    assert!(result.is_ok());
+                                Default::default(),
+                            ),
+                            build_mapping_vectors_case_params(MappingVectorsCaseParamsOverrides {
+                                pairing: Some(build_create_pairing_params(
+                                    CreatePairingParamsOverrides {
+                                        concrete: Some(build_pairing_concrete(
+                                            *pairing_concrete,
+                                            PairingConcreteOverrides,
+                                        )),
+                                        ..Default::default()
+                                    },
+                                )),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            HashToScalarConcreteOverrides,
+                                        )),
+                                    },
+                                )),
+                                kem_hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            HashToScalarConcreteOverrides,
+                                        )),
+                                    },
+                                )),
+                                kem: Some(build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(build_kem_concrete(
+                                        *kem_concrete,
+                                        KemConcreteOverrides,
+                                    )),
+                                    scope: Some(*scope),
+                                })),
+                                random_source: Some(build_create_random_source_params(
+                                    CreateRandomSourceParamsOverrides {
+                                        kind: Some(*random_source_kind),
+                                    },
+                                )),
+                            }),
+                            build_mapping_vectors_case_payload(
+                                &canonicals,
+                                &roots,
+                                Default::default(),
+                            ),
+                        );
+                        assert!(result.is_ok());
+                    }
                 }
             }
         }
@@ -238,14 +283,14 @@ fn each_hash_to_scalar_record_is_the_references_mapping_of_its_message_under_its
 /// Contract: own entry `each_identity_record_is_the_references_mapping_of_its_identity_under_the_identity_tag`;
 ///   `mapping_vectors` under the scope of a declared KEM case → each `identity_mapping`
 ///   record's `identity` is its admitted identity's bytes and its `scalar` is the
-///   reference's encoding over `K::DECLARATION.identity_tag` and those bytes.
-/// Arrange: every case of `DECLARED_KEM_SELECTIONS`, so each scope the declared set
-///   holds runs; the two admitted identities the runner's KEM level composes under the
-///   scope the received KEM reports, from the case payload's `canonicals`
+///   reference's encoding over `payload.kem_declaration.identity_tag` and those bytes.
+/// Arrange: every member of `KEM_CONCRETES`, so each scope its looked-up declaration
+///   declares runs; the two admitted identities the runner's KEM level composes under
+///   the scope `ConsumeKemPayload.scope` reports, from the case payload's `canonicals`
 ///   `b"pkg@1.0.0#7"` and `b"pkg@1.0.0#8"` under the entitlement scope and from the
 ///   case payload's `roots`, `build_root` over `[0x11; 32]` and `[0x22; 32]`, under
 ///   the asset scope, so two identities differ and a scalar swapped between records
-///   fails; the reference built per record from the tag `K::DECLARATION.identity_tag`
+///   fails; the reference built per record from the tag `payload.kem_declaration.identity_tag`
 ///   and the record's `identity`.
 /// Act:    `mapping_vectors::<P, K>` once per case, inside the case consumer's method.
 /// Assert: in place, the result is `Ok`; `identity_mapping` holds the identities' bytes
@@ -278,6 +323,8 @@ fn each_identity_record_is_the_references_mapping_of_its_identity_under_the_iden
         key_agreement: &'a KeyAgreementDeclaration,
         delivery_proof: &'a DeliveryProofDeclaration,
         params_overrides: MappingVectorsParamsOverrides,
+        canonicals: &'a [&'a [u8]],
+        roots: &'a [&'a Root],
     }
 
     impl IMappingVectorsCaseConsumer for Consumer<'_> {
@@ -285,32 +332,38 @@ fn each_identity_record_is_the_references_mapping_of_its_identity_under_the_iden
 
         fn consume_mapping_vectors_case<P, K>(
             &self,
-            pairing: &P,
-            hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-            kem: &K,
-            random: &dyn IRandomSourceAdapter,
-            identities: Vec<AdmittedKemIdentity<'_>>,
+            _params: ConsumeMappingVectorsCaseParams,
+            payload: ConsumeMappingVectorsCasePayload<'_, P, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             K: ICredentialKemAdapter<Pairing = P>,
         {
             // Arrange
-            let expected_identities: Vec<Vec<u8>> = identities
+            let expected_identities: Vec<Vec<u8>> = payload
+                .identities
                 .iter()
-                .map(|admitted| match admitted.identity {
-                    KemIdentity::Entitlement { canonical } => canonical.to_vec(),
-                    KemIdentity::Asset { root } => root.as_bytes().to_vec(),
-                })
+                .enumerate()
+                .map(
+                    |(index, admitted)| match (admitted.setup_scope, admitted.identity) {
+                        (SetupScope::Entitlement, KemIdentity::Entitlement { .. }) => {
+                            self.canonicals[index].to_vec()
+                        }
+                        (SetupScope::Asset { .. }, KemIdentity::Asset { .. }) => {
+                            self.roots[index].as_bytes().to_vec()
+                        }
+                        _ => panic!("the runner composes each identity under its scope"),
+                    },
+                )
                 .collect();
 
             // Act
             let result = mapping_vectors::<P, K>(
                 &build_mapping_vectors_deps(
-                    pairing,
-                    hash_to_scalar,
-                    kem,
-                    random,
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.kem,
+                    payload.random,
                     Default::default(),
                 ),
                 build_mapping_vectors_params(MappingVectorsParamsOverrides {
@@ -320,7 +373,8 @@ fn each_identity_record_is_the_references_mapping_of_its_identity_under_the_iden
                 build_mapping_vectors_payload(
                     self.key_agreement,
                     self.delivery_proof,
-                    &identities,
+                    payload.kem_declaration,
+                    &payload.identities,
                     Default::default(),
                 ),
             );
@@ -329,7 +383,7 @@ fn each_identity_record_is_the_references_mapping_of_its_identity_under_the_iden
             let success = result.expect("the mapping succeeds");
             assert_eq!(success.identity_mapping.len(), expected_identities.len());
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
-                bytes: Some(K::DECLARATION.identity_tag.to_vec()),
+                bytes: Some(payload.kem_declaration.identity_tag.to_vec()),
             });
             for (index, record) in success.identity_mapping.iter().enumerate() {
                 assert_eq!(record.identity, expected_identities[index]);
@@ -346,11 +400,12 @@ fn each_identity_record_is_the_references_mapping_of_its_identity_under_the_iden
                 .scalar
                 .expose()
                 .clone();
-                let encoded = pairing
+                let encoded = payload
+                    .pairing
                     .encode_scalar(
                         EncodeScalarParams,
                         build_encode_scalar_payload(
-                            pairing,
+                            payload.pairing,
                             EncodeScalarPayloadOverrides {
                                 scalar: Some(scalar),
                             },
@@ -362,66 +417,106 @@ fn each_identity_record_is_the_references_mapping_of_its_identity_under_the_iden
         }
     }
 
+    let canonicals: [&[u8]; 2] = [b"pkg@1.0.0#7", b"pkg@1.0.0#8"];
+    let roots = [&root_a, &root_b];
     let consumer = Consumer {
         key_agreement: &key_agreement,
         delivery_proof: &delivery_proof,
         params_overrides: Default::default(),
+        canonicals: &canonicals,
+        roots: &roots,
     };
-    let canonicals: [&[u8]; 2] = [b"pkg@1.0.0#7", b"pkg@1.0.0#8"];
-    let roots = [&root_a, &root_b];
 
     // Act
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
+        for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES {
+            let hash_lookup = lookup_hash_to_scalar_declaration(
+                &build_lookup_hash_to_scalar_declaration_deps(Default::default()),
+                build_lookup_hash_to_scalar_declaration_params(
+                    LookupHashToScalarDeclarationParamsOverrides {
+                        concrete: Some(*hash_to_scalar_concrete),
+                    },
+                ),
+                build_lookup_hash_to_scalar_declaration_payload(Default::default()),
+            )
+            .expect("the real lookup returns the concrete's declaration");
+            if hash_lookup.declaration.identifier != HashToScalarIdentifier::Keccak256V1 {
                 continue;
             }
-            for kem_selection in DECLARED_KEM_SELECTIONS {
-                let kem: CreateKemParams = *kem_selection;
-                for random_source_kind in RANDOM_SOURCE_KINDS {
-                    let result = run_mapping_vectors_case(
-                        &build_mapping_vectors_case_deps(
-                            Consumer {
-                                key_agreement: consumer.key_agreement,
-                                delivery_proof: consumer.delivery_proof,
-                                params_overrides: MappingVectorsParamsOverrides {
-                                    hash_to_scalar_count: consumer
-                                        .params_overrides
-                                        .hash_to_scalar_count,
-                                    message_length: consumer.params_overrides.message_length,
+            for kem_concrete in KEM_CONCRETES {
+                let kem_lookup = lookup_kem_declaration(
+                    &build_lookup_kem_declaration_deps(Default::default()),
+                    build_lookup_kem_declaration_params(LookupKemDeclarationParamsOverrides {
+                        concrete: Some(*kem_concrete),
+                    }),
+                    build_lookup_kem_declaration_payload(Default::default()),
+                )
+                .expect("the real lookup returns the concrete's declaration");
+                for scope in kem_lookup.declaration.identity_scopes {
+                    for random_source_kind in RANDOM_SOURCE_KINDS {
+                        let result = run_mapping_vectors_case(
+                            &build_mapping_vectors_case_deps(
+                                Consumer {
+                                    key_agreement: consumer.key_agreement,
+                                    delivery_proof: consumer.delivery_proof,
+                                    params_overrides: MappingVectorsParamsOverrides {
+                                        hash_to_scalar_count: consumer
+                                            .params_overrides
+                                            .hash_to_scalar_count,
+                                        message_length: consumer.params_overrides.message_length,
+                                    },
+                                    canonicals: consumer.canonicals,
+                                    roots: consumer.roots,
                                 },
-                            },
-                            Default::default(),
-                        ),
-                        build_mapping_vectors_case_params(MappingVectorsCaseParamsOverrides {
-                            pairing: Some(build_create_pairing_params(
-                                CreatePairingParamsOverrides {
-                                    concrete: Some(*pairing_concrete),
-                                    ..Default::default()
-                                },
-                            )),
-                            hash_to_scalar: Some(build_create_hash_to_scalar_params(
-                                CreateHashToScalarParamsOverrides {
-                                    concrete: Some(hash_selection.concrete),
-                                    identifier: Some(hash_selection.identifier),
-                                },
-                            )),
-                            kem_hash_to_scalar: Some(build_create_hash_to_scalar_params(
-                                CreateHashToScalarParamsOverrides {
-                                    concrete: Some(hash_selection.concrete),
-                                    identifier: Some(hash_selection.identifier),
-                                },
-                            )),
-                            kem: Some(kem),
-                            random_source: Some(build_create_random_source_params(
-                                CreateRandomSourceParamsOverrides {
-                                    kind: Some(*random_source_kind),
-                                },
-                            )),
-                        }),
-                        build_mapping_vectors_case_payload(&canonicals, &roots, Default::default()),
-                    );
-                    assert!(result.is_ok());
+                                Default::default(),
+                            ),
+                            build_mapping_vectors_case_params(MappingVectorsCaseParamsOverrides {
+                                pairing: Some(build_create_pairing_params(
+                                    CreatePairingParamsOverrides {
+                                        concrete: Some(build_pairing_concrete(
+                                            *pairing_concrete,
+                                            PairingConcreteOverrides,
+                                        )),
+                                        ..Default::default()
+                                    },
+                                )),
+                                hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            HashToScalarConcreteOverrides,
+                                        )),
+                                    },
+                                )),
+                                kem_hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                    CreateHashToScalarParamsOverrides {
+                                        concrete: Some(build_hash_to_scalar_concrete(
+                                            *hash_to_scalar_concrete,
+                                            HashToScalarConcreteOverrides,
+                                        )),
+                                    },
+                                )),
+                                kem: Some(build_create_kem_params(CreateKemParamsOverrides {
+                                    concrete: Some(build_kem_concrete(
+                                        *kem_concrete,
+                                        KemConcreteOverrides,
+                                    )),
+                                    scope: Some(*scope),
+                                })),
+                                random_source: Some(build_create_random_source_params(
+                                    CreateRandomSourceParamsOverrides {
+                                        kind: Some(*random_source_kind),
+                                    },
+                                )),
+                            }),
+                            build_mapping_vectors_case_payload(
+                                &canonicals,
+                                &roots,
+                                Default::default(),
+                            ),
+                        );
+                        assert!(result.is_ok());
+                    }
                 }
             }
         }

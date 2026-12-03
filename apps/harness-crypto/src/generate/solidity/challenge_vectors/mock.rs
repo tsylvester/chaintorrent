@@ -1,37 +1,46 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
-use chain::{
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsParams, IChainForms,
-    IChainFormsConsumer, build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, create_chain_forms,
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ChainFormsConcrete, ChainFormsDeclaration,
+    ChainFormsIdentifier, ConsumeChainFormsParams, ConsumeChainFormsPayload,
+    CreateChainFormsDepsOverrides, CreateChainFormsParams, IChainForms, IChainFormsConsumer,
+    admit_chain_forms_composition, build_create_chain_forms_deps, build_create_chain_forms_payload,
+    create_chain_forms, lookup_chain_forms_declaration,
 };
+use core::cell::Cell;
 use domain::{
     ParameterSetIdentifier, SuiteIdentifier, build_parameter_set_identifier, build_suite_identifier,
 };
 use encoding::{
-    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingParams,
-    CreateEncodingParamsOverrides, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
-    build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
-    create_encoding,
+    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload,
+    CreateEncodingDepsOverrides, CreateEncodingParams, EncodingDeclaration, IDecoderAdapter,
+    IEncoderAdapter, IEncodingConsumer, build_create_encoding_deps, build_create_encoding_params,
+    build_create_encoding_payload, create_encoding, lookup_encoding_declaration,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, IHashToScalarAdapter, build_create_hash_to_scalar_deps,
-    build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, create_hash_to_scalar,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarDepsOverrides,
+    CreateHashToScalarParams, HashToScalarDeclaration, IHashToScalarAdapter, IHashToScalarConsumer,
+    build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
+    build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
 use hashing::{Root, build_root};
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingAdapter,
-    IPairingArithmetic, IPairingConsumer, IPairingReference, build_create_pairing_deps,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, IPairingAdapter, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    PairingDeclaration, admit_pairing_composition, build_create_pairing_deps,
     build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    lookup_pairing_declaration,
 };
 use proof::{
-    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DELIVERY_STATEMENT_VERSION_ONE,
-    DeliveryContext, DeliveryProofDeclaration, MintPurpose, TransferPurpose,
-    build_delivery_proof_declaration,
+    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DeliveryContext, DeliveryProofConcrete,
+    DeliveryProofDeclaration, LookupProofDeclarationDeps, LookupProofDeclarationParamsOverrides,
+    LookupProofDeclarationPayload, MintPurpose, MockIDeliveryProofAdapterFailureMode,
+    TransferPurpose, build_lookup_proof_declaration_params, lookup_proof_declaration,
 };
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourceParams, CreateRandomSourcePayload,
-    IRandomSourceAdapter, build_create_random_source_params, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
+    CreateRandomSourcePayload, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params, create_random_source,
 };
 use serde_json::{Map, Value};
 
@@ -40,9 +49,12 @@ use super::interface::{
     CanonicalDeliveryContext, ChallengeVector, ChallengeVectorDescription,
     ChallengeVectorDescriptionConstructorParams, ChallengeVectorsCaseDeps,
     ChallengeVectorsCaseErrorReturn, ChallengeVectorsCaseParams, ChallengeVectorsCasePayload,
-    ChallengeVectorsCaseReturn, ChallengeVectorsCaseSuccessReturn, ChallengeVectorsDeps,
+    ChallengeVectorsCaseReturn, ChallengeVectorsCaseSuccessReturn,
+    ChallengeVectorsChainFormsCaseParams, ChallengeVectorsDeps, ChallengeVectorsFn,
     ChallengeVectorsParams, ChallengeVectorsPayload, ChallengeVectorsReturn,
-    ChallengeVectorsSuccessReturn, IChallengeVectorsCaseConsumer, RunChallengeVectorsCaseFn,
+    ChallengeVectorsSuccessReturn, ConsumeChallengeVectorsCaseParams,
+    ConsumeChallengeVectorsCasePayload, DeliveryContextField, IChallengeVectorsCaseConsumer,
+    RunChallengeVectorsCaseFn,
 };
 
 fn byte_array(bytes: &[u8]) -> Value {
@@ -153,23 +165,29 @@ fn canonical_delivery_context_fields(context: &CanonicalDeliveryContext) -> Map<
         byte_array(context.parameter_set_identifier.as_bytes()),
     );
     fields.insert(
-        "source_entitlement".to_string(),
+        DeliveryContextField::SourceEntitlement.name().to_string(),
         canonical_field_value(&context.source_entitlement),
     );
     fields.insert(
-        "target_entitlement".to_string(),
+        DeliveryContextField::TargetEntitlement.name().to_string(),
         canonical_field_value(&context.target_entitlement),
     );
     fields.insert(
-        "old_interval".to_string(),
+        DeliveryContextField::OldInterval.name().to_string(),
         canonical_field_value(&context.old_interval),
     );
     fields.insert(
-        "new_interval".to_string(),
+        DeliveryContextField::NewInterval.name().to_string(),
         canonical_field_value(&context.new_interval),
     );
-    fields.insert("seller".to_string(), canonical_field_value(&context.seller));
-    fields.insert("buyer".to_string(), canonical_field_value(&context.buyer));
+    fields.insert(
+        DeliveryContextField::Seller.name().to_string(),
+        canonical_field_value(&context.seller),
+    );
+    fields.insert(
+        DeliveryContextField::Buyer.name().to_string(),
+        canonical_field_value(&context.buyer),
+    );
     fields.insert("expiry".to_string(), Value::from(context.expiry));
     fields
 }
@@ -206,22 +224,34 @@ pub fn invalidate_canonical_delivery_context(
         );
     }
     if let Some(source_entitlement) = corruptions.source_entitlement {
-        fields.insert("source_entitlement".to_string(), source_entitlement);
+        fields.insert(
+            DeliveryContextField::SourceEntitlement.name().to_string(),
+            source_entitlement,
+        );
     }
     if let Some(target_entitlement) = corruptions.target_entitlement {
-        fields.insert("target_entitlement".to_string(), target_entitlement);
+        fields.insert(
+            DeliveryContextField::TargetEntitlement.name().to_string(),
+            target_entitlement,
+        );
     }
     if let Some(old_interval) = corruptions.old_interval {
-        fields.insert("old_interval".to_string(), old_interval);
+        fields.insert(
+            DeliveryContextField::OldInterval.name().to_string(),
+            old_interval,
+        );
     }
     if let Some(new_interval) = corruptions.new_interval {
-        fields.insert("new_interval".to_string(), new_interval);
+        fields.insert(
+            DeliveryContextField::NewInterval.name().to_string(),
+            new_interval,
+        );
     }
     if let Some(seller) = corruptions.seller {
-        fields.insert("seller".to_string(), seller);
+        fields.insert(DeliveryContextField::Seller.name().to_string(), seller);
     }
     if let Some(buyer) = corruptions.buyer {
-        fields.insert("buyer".to_string(), buyer);
+        fields.insert(DeliveryContextField::Buyer.name().to_string(), buyer);
     }
     if let Some(expiry) = corruptions.expiry {
         fields.insert("expiry".to_string(), expiry);
@@ -283,7 +313,6 @@ pub fn invalidate_challenge_vector(corruptions: ChallengeVectorCorruptions) -> V
 #[derive(Default)]
 pub struct ChallengeVectorsParamsOverrides {
     pub count: Option<VectorCount>,
-    pub statement_version: Option<u16>,
 }
 
 pub fn build_challenge_vectors_params(
@@ -293,16 +322,12 @@ pub fn build_challenge_vectors_params(
         count: overrides
             .count
             .unwrap_or_else(|| build_vector_count(Default::default())),
-        statement_version: overrides
-            .statement_version
-            .unwrap_or(DELIVERY_STATEMENT_VERSION_ONE),
     }
 }
 
 #[derive(Default)]
 pub struct ChallengeVectorsParamsCorruptions {
     pub count: Option<Value>,
-    pub statement_version: Option<Value>,
 }
 
 pub fn invalidate_challenge_vectors_params(
@@ -311,15 +336,8 @@ pub fn invalidate_challenge_vectors_params(
     let params = build_challenge_vectors_params(Default::default());
     let mut fields = Map::new();
     fields.insert("count".to_string(), Value::from(params.count.get()));
-    fields.insert(
-        "statement_version".to_string(),
-        Value::from(params.statement_version),
-    );
     if let Some(count) = corruptions.count {
         fields.insert("count".to_string(), count);
-    }
-    if let Some(statement_version) = corruptions.statement_version {
-        fields.insert("statement_version".to_string(), statement_version);
     }
     Value::Object(fields)
 }
@@ -422,7 +440,23 @@ pub fn mock_challenge_vectors<'a, P: IPairingAdapter, E: IEncoderAdapter, F: ICh
     _params: ChallengeVectorsParams,
     _payload: ChallengeVectorsPayload<'_, F>,
 ) -> ChallengeVectorsReturn {
+    let _: ChallengeVectorsFn<'a, P, E, F> = mock_challenge_vectors;
     Ok(build_challenge_vectors_success_return(Default::default()))
+}
+
+#[derive(Default)]
+pub struct ChallengeVectorsChainFormsCaseParamsOverrides {
+    pub concrete: Option<ChainFormsConcrete>,
+    pub identifier: Option<ChainFormsIdentifier>,
+}
+
+pub fn build_challenge_vectors_chain_forms_case_params(
+    overrides: ChallengeVectorsChainFormsCaseParamsOverrides,
+) -> ChallengeVectorsChainFormsCaseParams {
+    ChallengeVectorsChainFormsCaseParams {
+        concrete: overrides.concrete.unwrap_or(ChainFormsConcrete::Mock),
+        identifier: overrides.identifier.unwrap_or(ChainFormsIdentifier::EvmV1),
+    }
 }
 
 #[derive(Default)]
@@ -430,8 +464,9 @@ pub struct ChallengeVectorsCaseParamsOverrides {
     pub pairing: Option<CreatePairingParams>,
     pub hash_to_scalar: Option<CreateHashToScalarParams>,
     pub encoding: Option<CreateEncodingParams>,
-    pub chain_forms: Option<CreateChainFormsParams>,
+    pub chain_forms: Option<ChallengeVectorsChainFormsCaseParams>,
     pub random_source: Option<CreateRandomSourceParams>,
+    pub delivery_proof: Option<DeliveryProofConcrete>,
 }
 
 pub fn build_challenge_vectors_case_params(
@@ -449,10 +484,63 @@ pub fn build_challenge_vectors_case_params(
             .unwrap_or_else(|| build_create_encoding_params(Default::default())),
         chain_forms: overrides
             .chain_forms
-            .unwrap_or_else(|| build_create_chain_forms_params(Default::default())),
+            .unwrap_or_else(|| build_challenge_vectors_chain_forms_case_params(Default::default())),
         random_source: overrides
             .random_source
             .unwrap_or_else(|| build_create_random_source_params(Default::default())),
+        delivery_proof: overrides
+            .delivery_proof
+            .unwrap_or(DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )),
+    }
+}
+
+#[derive(Default)]
+pub struct ConsumeChallengeVectorsCaseParamsOverrides;
+
+pub fn build_consume_challenge_vectors_case_params(
+    _overrides: ConsumeChallengeVectorsCaseParamsOverrides,
+) -> ConsumeChallengeVectorsCaseParams {
+    ConsumeChallengeVectorsCaseParams
+}
+
+#[derive(Default)]
+pub struct ConsumeChallengeVectorsCasePayloadOverrides;
+
+pub fn build_consume_challenge_vectors_case_payload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+>(
+    pairing: &'a P,
+    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    encoder: &'a E,
+    random: &'a dyn IRandomSourceAdapter,
+    forms: &'a F,
+    delivery_proof: DeliveryProofDeclaration,
+    chain: CanonicalFieldValue,
+    entitlement_contract: CanonicalFieldValue,
+    mint: CanonicalDeliveryContext,
+    mint_purpose: MintPurpose,
+    transfer: CanonicalDeliveryContext,
+    transfer_purpose: TransferPurpose,
+    _overrides: ConsumeChallengeVectorsCasePayloadOverrides,
+) -> ConsumeChallengeVectorsCasePayload<'a, P, E, F> {
+    ConsumeChallengeVectorsCasePayload {
+        pairing,
+        hash_to_scalar,
+        encoder,
+        random,
+        forms,
+        delivery_proof,
+        chain,
+        entitlement_contract,
+        mint,
+        mint_purpose,
+        transfer,
+        transfer_purpose,
     }
 }
 
@@ -468,7 +556,6 @@ pub fn build_challenge_vectors_case_deps<C: IChallengeVectorsCaseConsumer>(
 
 #[derive(Default)]
 pub struct ChallengeVectorsCasePayloadOverrides {
-    pub delivery_proof: Option<DeliveryProofDeclaration>,
     pub chain: Option<CanonicalFieldValue>,
     pub entitlement_contract: Option<CanonicalFieldValue>,
     pub mint: Option<CanonicalDeliveryContext>,
@@ -481,9 +568,6 @@ pub fn build_challenge_vectors_case_payload(
     overrides: ChallengeVectorsCasePayloadOverrides,
 ) -> ChallengeVectorsCasePayload {
     ChallengeVectorsCasePayload {
-        delivery_proof: overrides
-            .delivery_proof
-            .unwrap_or_else(|| build_delivery_proof_declaration(Default::default())),
         chain: overrides
             .chain
             .unwrap_or(CanonicalFieldValue::Unsigned256([0x21; 32])),
@@ -513,13 +597,147 @@ pub fn build_challenge_vectors_case_success_return<O>(
     ChallengeVectorsCaseSuccessReturn { output }
 }
 
-struct CaseAtChainForms<'a, P: IPairingArithmetic, E, C: IChallengeVectorsCaseConsumer> {
-    pairing: &'a P,
-    hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
-    encoder: &'a E,
-    source: &'a dyn IRandomSourceAdapter,
-    case_payload: &'a ChallengeVectorsCasePayload,
+struct CaseAtPairing<'a, C: IChallengeVectorsCaseConsumer> {
     consumer: &'a C,
+    encoding: Cell<Option<CreateEncodingParams>>,
+    chain_forms: Cell<Option<ChallengeVectorsChainFormsCaseParams>>,
+    hash_to_scalar: CreateHashToScalarParams,
+    random_source: Cell<Option<CreateRandomSourceParams>>,
+    delivery_proof: DeliveryProofConcrete,
+    case_payload: &'a ChallengeVectorsCasePayload,
+}
+
+impl<C: IChallengeVectorsCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
+    type Output = ChallengeVectorsCaseReturn<C::Output>;
+
+    fn consume_pairing<P: IPairingArithmetic + IPairingReference>(
+        &self,
+        _params: ConsumePairingParams,
+        payload: ConsumePairingPayload<P>,
+    ) -> Self::Output {
+        let encoding = self
+            .encoding
+            .take()
+            .unwrap_or_else(|| build_create_encoding_params(Default::default()));
+        let chain_forms = self
+            .chain_forms
+            .take()
+            .unwrap_or_else(|| build_challenge_vectors_chain_forms_case_params(Default::default()));
+        let random_source = self
+            .random_source
+            .take()
+            .unwrap_or_else(|| build_create_random_source_params(Default::default()));
+        let encoding_deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                consumer: self.consumer,
+                pairing: &payload.adapter,
+                pairing_declaration: &payload.declaration,
+                chain_forms: Cell::new(Some(chain_forms)),
+                hash_to_scalar: self.hash_to_scalar,
+                random_source: Cell::new(Some(random_source)),
+                delivery_proof: self.delivery_proof,
+                case_payload: self.case_payload,
+            },
+            CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
+        match create_encoding(
+            &encoding_deps,
+            encoding,
+            build_create_encoding_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(ChallengeVectorsCaseErrorReturn::Encoding(error)),
+        }
+    }
+}
+
+struct CaseAtEncoding<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    C: IChallengeVectorsCaseConsumer,
+> {
+    consumer: &'a C,
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    chain_forms: Cell<Option<ChallengeVectorsChainFormsCaseParams>>,
+    hash_to_scalar: CreateHashToScalarParams,
+    random_source: Cell<Option<CreateRandomSourceParams>>,
+    delivery_proof: DeliveryProofConcrete,
+    case_payload: &'a ChallengeVectorsCasePayload,
+}
+
+impl<P, C> IEncodingConsumer for CaseAtEncoding<'_, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: IChallengeVectorsCaseConsumer,
+{
+    type Output = ChallengeVectorsCaseReturn<C::Output>;
+
+    fn consume_encoding<E: IEncoderAdapter + IDecoderAdapter>(
+        &self,
+        _params: ConsumeEncodingParams,
+        payload: ConsumeEncodingPayload<E>,
+    ) -> Self::Output {
+        let chain_forms = self
+            .chain_forms
+            .take()
+            .unwrap_or_else(|| build_challenge_vectors_chain_forms_case_params(Default::default()));
+        let random_source = self
+            .random_source
+            .take()
+            .unwrap_or_else(|| build_create_random_source_params(Default::default()));
+        let chain_forms_params = CreateChainFormsParams {
+            concrete: chain_forms.concrete,
+            identifier: chain_forms.identifier,
+            encoder: payload.declaration.concrete,
+        };
+        let chain_forms_deps = build_create_chain_forms_deps(
+            CaseAtChainForms {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                encoder: &payload.adapter,
+                encoding_declaration: &payload.declaration,
+                hash_to_scalar: self.hash_to_scalar,
+                random_source: Cell::new(Some(random_source)),
+                delivery_proof: self.delivery_proof,
+                case_payload: self.case_payload,
+            },
+            &payload.adapter,
+            CreateChainFormsDepsOverrides {
+                lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+            },
+        );
+        match create_chain_forms(
+            &chain_forms_deps,
+            chain_forms_params,
+            build_create_chain_forms_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(ChallengeVectorsCaseErrorReturn::ChainForms(error)),
+        }
+    }
+}
+
+struct CaseAtChainForms<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    C: IChallengeVectorsCaseConsumer,
+> {
+    consumer: &'a C,
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    encoder: &'a E,
+    encoding_declaration: &'a EncodingDeclaration,
+    hash_to_scalar: CreateHashToScalarParams,
+    random_source: Cell<Option<CreateRandomSourceParams>>,
+    delivery_proof: DeliveryProofConcrete,
+    case_payload: &'a ChallengeVectorsCasePayload,
 }
 
 impl<P, E, C> IChainFormsConsumer for CaseAtChainForms<'_, P, E, C>
@@ -535,119 +753,219 @@ where
         _params: ConsumeChainFormsParams,
         payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
-        Ok(ChallengeVectorsCaseSuccessReturn {
-            output: self.consumer.consume_challenge_vectors_case(
-                self.pairing,
-                self.hashing,
-                self.encoder,
-                self.source,
-                &payload.forms,
-                self.case_payload,
-            ),
-        })
+        let random_source = self
+            .random_source
+            .take()
+            .unwrap_or_else(|| build_create_random_source_params(Default::default()));
+        let hash_to_scalar_deps = build_create_hash_to_scalar_deps(
+            CaseAtHashToScalar {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                encoder: self.encoder,
+                encoding_declaration: self.encoding_declaration,
+                forms: &payload.forms,
+                chain_forms_declaration: &payload.declaration,
+                random_source: Cell::new(Some(random_source)),
+                delivery_proof: self.delivery_proof,
+                case_payload: self.case_payload,
+            },
+            CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar::<P::Scalar, _>(
+            &hash_to_scalar_deps,
+            self.hash_to_scalar,
+            build_create_hash_to_scalar_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(ChallengeVectorsCaseErrorReturn::HashToScalar(error)),
+        }
     }
 }
 
-struct CaseAtEncoding<'a, P: IPairingArithmetic, C: IChallengeVectorsCaseConsumer> {
-    pairing: &'a P,
-    hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
-    source: &'a dyn IRandomSourceAdapter,
-    chain_forms: &'a CreateChainFormsParams,
-    payload: &'a ChallengeVectorsCasePayload,
+struct CaseAtHashToScalar<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+    C: IChallengeVectorsCaseConsumer,
+> {
     consumer: &'a C,
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    encoder: &'a E,
+    encoding_declaration: &'a EncodingDeclaration,
+    forms: &'a F,
+    chain_forms_declaration: &'a ChainFormsDeclaration,
+    random_source: Cell<Option<CreateRandomSourceParams>>,
+    delivery_proof: DeliveryProofConcrete,
+    case_payload: &'a ChallengeVectorsCasePayload,
 }
 
-impl<P, C> IEncodingConsumer for CaseAtEncoding<'_, P, C>
+impl<P, E, F, C> IHashToScalarConsumer<P::Scalar> for CaseAtHashToScalar<'_, P, E, F, C>
 where
     P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
     C: IChallengeVectorsCaseConsumer,
 {
     type Output = ChallengeVectorsCaseReturn<C::Output>;
 
-    fn consume_encoding<E: IEncoderAdapter + IDecoderAdapter>(
+    fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
         &self,
-        _params: ConsumeEncodingParams,
-        payload: ConsumeEncodingPayload<E>,
+        _params: ConsumeHashToScalarParams,
+        payload: ConsumeHashToScalarPayload<P::Scalar, K>,
     ) -> Self::Output {
-        match create_chain_forms(
-            &build_create_chain_forms_deps(
-                CaseAtChainForms {
-                    pairing: self.pairing,
-                    hashing: self.hashing,
-                    encoder: &payload.adapter,
-                    source: self.source,
-                    case_payload: self.payload,
-                    consumer: self.consumer,
-                },
-                &payload.adapter,
-                Default::default(),
-            ),
-            *self.chain_forms,
-            build_create_chain_forms_payload(Default::default()),
+        let random_source = self
+            .random_source
+            .take()
+            .unwrap_or_else(|| build_create_random_source_params(Default::default()));
+        let random_source_deps = build_create_random_source_deps(
+            CaseAtRandomSource {
+                consumer: self.consumer,
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hash_to_scalar: &payload.adapter,
+                hash_to_scalar_declaration: &payload.declaration,
+                encoder: self.encoder,
+                encoding_declaration: self.encoding_declaration,
+                forms: self.forms,
+                chain_forms_declaration: self.chain_forms_declaration,
+                delivery_proof: self.delivery_proof,
+                case_payload: self.case_payload,
+            },
+            Default::default(),
+        );
+        match create_random_source(
+            &random_source_deps,
+            random_source,
+            CreateRandomSourcePayload,
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(ChallengeVectorsCaseErrorReturn::CreateChainForms(error)),
+            Err(error) => Err(ChallengeVectorsCaseErrorReturn::RandomSource(error)),
         }
     }
 }
 
-struct CaseAtPairing<'a, C: IChallengeVectorsCaseConsumer> {
-    hash_to_scalar: &'a CreateHashToScalarParams,
-    encoding: &'a CreateEncodingParams,
-    chain_forms: &'a CreateChainFormsParams,
-    random_source: &'a CreateRandomSourceParams,
-    payload: &'a ChallengeVectorsCasePayload,
+struct CaseAtRandomSource<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+    C: IChallengeVectorsCaseConsumer,
+> {
     consumer: &'a C,
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar_declaration: &'a HashToScalarDeclaration,
+    encoder: &'a E,
+    encoding_declaration: &'a EncodingDeclaration,
+    forms: &'a F,
+    chain_forms_declaration: &'a ChainFormsDeclaration,
+    delivery_proof: DeliveryProofConcrete,
+    case_payload: &'a ChallengeVectorsCasePayload,
 }
 
-impl<C: IChallengeVectorsCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
+impl<P, E, F, C> IRandomSourceConsumer for CaseAtRandomSource<'_, P, E, F, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+    C: IChallengeVectorsCaseConsumer,
+{
     type Output = ChallengeVectorsCaseReturn<C::Output>;
 
-    fn consume_pairing<P: IPairingArithmetic + IPairingReference>(
+    fn consume_random_source<K: IRandomSourceAdapter>(
         &self,
-        _params: ConsumePairingParams,
-        payload: ConsumePairingPayload<P>,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<K>,
     ) -> Self::Output {
-        let hashing = match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
-            *self.hash_to_scalar,
-            build_create_hash_to_scalar_payload(Default::default()),
-        ) {
-            Ok(hashing) => hashing,
-            Err(error) => {
-                return Err(ChallengeVectorsCaseErrorReturn::CreateHashToScalar(error));
-            }
-        };
-        let source = match create_random_source(
-            &CreateRandomSourceDeps,
-            CreateRandomSourceParams {
-                kind: self.random_source.kind,
-            },
-            CreateRandomSourcePayload,
-        ) {
-            Ok(source) => source,
-            Err(error) => {
-                return Err(ChallengeVectorsCaseErrorReturn::CreateRandomSource(error));
-            }
-        };
-        match create_encoding(
-            &build_create_encoding_deps(CaseAtEncoding {
-                pairing: &payload.adapter,
-                hashing: &*hashing.adapter,
-                source: &*source.adapter,
-                chain_forms: self.chain_forms,
-                payload: self.payload,
-                consumer: self.consumer,
-            }),
-            build_create_encoding_params(CreateEncodingParamsOverrides {
-                concrete: Some(self.encoding.concrete),
-                identifier: Some(self.encoding.identifier),
-            }),
-            build_create_encoding_payload(Default::default()),
-        ) {
-            Ok(success) => success.output,
-            Err(error) => Err(ChallengeVectorsCaseErrorReturn::CreateEncoding(error)),
+        let lookup_params =
+            build_lookup_proof_declaration_params(LookupProofDeclarationParamsOverrides {
+                identifier: Some(self.delivery_proof),
+            });
+        let Ok(looked_up) = lookup_proof_declaration(
+            &LookupProofDeclarationDeps,
+            lookup_params,
+            LookupProofDeclarationPayload,
+        );
+        CaseAtDeliveryProof {
+            consumer: self.consumer,
+            pairing: self.pairing,
+            pairing_declaration: self.pairing_declaration,
+            hash_to_scalar: self.hash_to_scalar,
+            hash_to_scalar_declaration: self.hash_to_scalar_declaration,
+            encoder: self.encoder,
+            encoding_declaration: self.encoding_declaration,
+            random: &payload.source,
+            forms: self.forms,
+            chain_forms_declaration: self.chain_forms_declaration,
+            delivery_proof: looked_up.declaration,
+            case_payload: self.case_payload,
         }
+        .consume_delivery_proof()
+    }
+}
+
+struct CaseAtDeliveryProof<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+    C: IChallengeVectorsCaseConsumer,
+> {
+    consumer: &'a C,
+    pairing: &'a P,
+    pairing_declaration: &'a PairingDeclaration,
+    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar_declaration: &'a HashToScalarDeclaration,
+    encoder: &'a E,
+    encoding_declaration: &'a EncodingDeclaration,
+    random: &'a dyn IRandomSourceAdapter,
+    forms: &'a F,
+    chain_forms_declaration: &'a ChainFormsDeclaration,
+    delivery_proof: DeliveryProofDeclaration,
+    case_payload: &'a ChallengeVectorsCasePayload,
+}
+
+trait ICaseAtDeliveryProofConsumer {
+    type Output;
+
+    fn consume_delivery_proof(&self) -> Self::Output;
+}
+
+impl<P, E, F, C> ICaseAtDeliveryProofConsumer for CaseAtDeliveryProof<'_, P, E, F, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+    C: IChallengeVectorsCaseConsumer,
+{
+    type Output = ChallengeVectorsCaseReturn<C::Output>;
+
+    fn consume_delivery_proof(&self) -> Self::Output {
+        let output = self.consumer.consume_challenge_vectors_case(
+            build_consume_challenge_vectors_case_params(Default::default()),
+            build_consume_challenge_vectors_case_payload(
+                self.pairing,
+                self.hash_to_scalar,
+                self.encoder,
+                self.random,
+                self.forms,
+                self.delivery_proof,
+                self.case_payload.chain.clone(),
+                self.case_payload.entitlement_contract.clone(),
+                self.case_payload.mint.clone(),
+                self.case_payload.mint_purpose,
+                self.case_payload.transfer.clone(),
+                self.case_payload.transfer_purpose,
+                Default::default(),
+            ),
+        );
+        Ok(ChallengeVectorsCaseSuccessReturn { output })
     }
 }
 
@@ -660,19 +978,23 @@ pub fn run_challenge_vectors_case<C: IChallengeVectorsCaseConsumer>(
     match create_pairing(
         &build_create_pairing_deps(
             CaseAtPairing {
-                hash_to_scalar: &params.hash_to_scalar,
-                encoding: &params.encoding,
-                chain_forms: &params.chain_forms,
-                random_source: &params.random_source,
-                payload: &payload,
                 consumer: &deps.consumer,
+                encoding: Cell::new(Some(params.encoding)),
+                chain_forms: Cell::new(Some(params.chain_forms)),
+                hash_to_scalar: params.hash_to_scalar,
+                random_source: Cell::new(Some(params.random_source)),
+                delivery_proof: params.delivery_proof,
+                case_payload: &payload,
             },
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         ),
         params.pairing,
         build_create_pairing_payload(Default::default()),
     ) {
         Ok(success) => success.output,
-        Err(error) => Err(ChallengeVectorsCaseErrorReturn::CreatePairing(error)),
+        Err(error) => Err(ChallengeVectorsCaseErrorReturn::Pairing(error)),
     }
 }

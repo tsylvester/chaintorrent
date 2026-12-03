@@ -172,10 +172,10 @@ impl IEncodingContract for PairingCheckVectorDescription {
 pub fn group_vectors<'a, P: IPairingArithmetic>(
     deps: &GroupVectorsDeps<'a, P>,
     params: GroupVectorsParams,
-    _payload: GroupVectorsPayload,
+    payload: GroupVectorsPayload,
 ) -> GroupVectorsReturn {
     let settings = match (
-        P::DECLARATION.verifier_group_arithmetic,
+        payload.pairing_declaration.verifier_group_arithmetic,
         params.second_group,
     ) {
         (VerifierGroupArithmetic::FirstGroupOnly, Some(_)) => {

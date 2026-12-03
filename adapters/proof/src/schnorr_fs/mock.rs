@@ -26,6 +26,13 @@ use hash_to_scalar::{
     build_create_hash_to_scalar_deps, build_create_hash_to_scalar_params,
     build_create_hash_to_scalar_payload, create_hash_to_scalar, lookup_hash_to_scalar_declaration,
 };
+#[cfg(test)]
+use pairing::{
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, IPairingConsumer, IPairingReference, admit_pairing_composition,
+    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
+    create_pairing, lookup_pairing_declaration,
+};
 use pairing::{
     AddScalarParams, AddScalarPayload, G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams,
     G2GeneratorPayload, IPairingAdapter, IPairingArithmetic, ISampleUniformScalar, MsmG1Params,
@@ -33,13 +40,6 @@ use pairing::{
     MulG2Params, MulG2Payload, MulScalarParams, MulScalarPayload, NegScalarParams,
     NegScalarPayload, SampleUniformScalarParams, SampleUniformScalarPayload,
     VerifierGroupArithmetic,
-};
-#[cfg(test)]
-use pairing::{
-    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingParams, IPairingConsumer, IPairingReference, admit_pairing_composition,
-    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
-    create_pairing, lookup_pairing_declaration,
 };
 use random::IRandomSourceAdapter;
 #[cfg(test)]

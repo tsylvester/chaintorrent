@@ -32,11 +32,10 @@ use envelope::IKeyAgreementAdapter;
 use kem::ICredentialKemAdapter;
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingPayload, EncodeG2Params,
-    EncodeG2Payload, EncodeScalarParams, EncodeScalarPayload, IPairingArithmetic,
-    IPairingConsumer, IPairingReference, VerifierGroupArithmetic, admit_pairing_composition,
-    build_create_pairing_deps, build_create_pairing_params, create_pairing,
-    lookup_pairing_declaration,
+    CreatePairingPayload, EncodeG2Params, EncodeG2Payload, EncodeScalarParams, EncodeScalarPayload,
+    IPairingArithmetic, IPairingConsumer, IPairingReference, VerifierGroupArithmetic,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    create_pairing, lookup_pairing_declaration,
 };
 
 /// Contract: wire conversion, admitted: both counts match → `Ok(components)`

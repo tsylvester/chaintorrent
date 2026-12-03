@@ -86,8 +86,8 @@ pub struct PossessionVectorsSuccessReturn {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PossessionVectorsErrorReturn {
-    FillBytes(FillBytesErrorReturn),
-    GenerateKeys(GenerateKeysErrorReturn),
+    RandomSource(FillBytesErrorReturn),
+    KeyAgreementKeys(GenerateKeysErrorReturn),
     ScalarLength { actual: usize },
 }
 
@@ -104,20 +104,33 @@ pub type PossessionVectorsFn<'a, P, K> = fn(
 pub trait IPossessionVectorsCaseConsumer {
     type Output;
 
-    fn consume_possession_vectors_case<P, H, E, K>(
+    fn consume_possession_vectors_case<P, E, K>(
         &self,
-        pairing: &P,
-        hash_to_scalar: &H,
-        encoder: &E,
-        decoder: &E,
-        key_agreement: &K,
-        random: &dyn IRandomSourceAdapter,
+        params: ConsumePossessionVectorsCaseParams,
+        payload: ConsumePossessionVectorsCasePayload<'_, P, E, K>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
-        H: ?Sized + IHashToScalarAdapter<P::Scalar>,
         E: IEncoderAdapter + IDecoderAdapter,
         K: IKeyAgreementAdapter<Pairing = P>;
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumePossessionVectorsCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumePossessionVectorsCasePayload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    K: IKeyAgreementAdapter<Pairing = P>,
+> {
+    pub pairing: &'a P,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub encoder: &'a E,
+    pub decoder: &'a E,
+    pub key_agreement: &'a K,
+    pub random: &'a dyn IRandomSourceAdapter,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -145,11 +158,11 @@ pub struct PossessionVectorsCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum PossessionVectorsCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateKeyAgreement(CreateKeyAgreementErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    KeyAgreement(CreateKeyAgreementErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -157,7 +170,7 @@ pub type PossessionVectorsCaseReturn<O> =
     Result<PossessionVectorsCaseSuccessReturn<O>, PossessionVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunPossessionVectorsCaseFn<C> =
+pub type RunPossessionVectorsCaseFn<C: IPossessionVectorsCaseConsumer> =
     fn(
         &PossessionVectorsCaseDeps<C>,
         PossessionVectorsCaseParams,

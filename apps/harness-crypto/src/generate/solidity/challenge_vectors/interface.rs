@@ -1,6 +1,6 @@
-use chain::IChainForms;
+use chain_forms::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
 use domain::{ParameterSetIdentifier, SuiteIdentifier};
 use encoding::{
@@ -18,6 +18,8 @@ use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
 };
 use pairing::{IPairingAdapter, SampleUniformScalarErrorReturn};
+#[cfg(any(test, feature = "mocks"))]
+use proof::DeliveryProofConcrete;
 use proof::{DeliveryContext, DeliveryProofDeclaration, MintPurpose, TransferPurpose};
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
@@ -50,6 +52,30 @@ pub enum DeliveryContextField {
     Seller,
     Buyer,
 }
+
+impl DeliveryContextField {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::EntitlementContract => "entitlement_contract",
+            Self::SourceEntitlement => "source_entitlement",
+            Self::TargetEntitlement => "target_entitlement",
+            Self::OldInterval => "old_interval",
+            Self::NewInterval => "new_interval",
+            Self::Seller => "seller",
+            Self::Buyer => "buyer",
+        }
+    }
+}
+
+pub const DELIVERY_CONTEXT_FIELDS: &[DeliveryContextField] = &[
+    DeliveryContextField::EntitlementContract,
+    DeliveryContextField::SourceEntitlement,
+    DeliveryContextField::TargetEntitlement,
+    DeliveryContextField::OldInterval,
+    DeliveryContextField::NewInterval,
+    DeliveryContextField::Seller,
+    DeliveryContextField::Buyer,
+];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChallengeVector {
@@ -100,7 +126,6 @@ pub struct ChallengeVectorsDeps<'a, P: IPairingAdapter, E: IEncoderAdapter> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChallengeVectorsParams {
     pub count: VectorCount,
-    pub statement_version: u16,
 }
 
 pub struct ChallengeVectorsPayload<'a, F: IChainForms> {
@@ -116,9 +141,8 @@ pub struct ChallengeVectorsSuccessReturn {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ChallengeVectorsErrorReturn {
-    UnsupportedStatementVersion { version: u16 },
     DomainTag(DomainTagTryNewErrorReturn),
-    FillBytes(FillBytesErrorReturn),
+    RandomSource(FillBytesErrorReturn),
     SampleScalar(SampleUniformScalarErrorReturn),
     Encoding(EncodeErrorReturn),
     HashToScalar(HashToScalarErrorReturn),
@@ -140,12 +164,8 @@ pub trait IChallengeVectorsCaseConsumer {
 
     fn consume_challenge_vectors_case<P, E, F>(
         &self,
-        pairing: &P,
-        hash_to_scalar: &dyn IHashToScalarAdapter<P::Scalar>,
-        encoder: &E,
-        random: &dyn IRandomSourceAdapter,
-        forms: &F,
-        payload: &ChallengeVectorsCasePayload,
+        params: ConsumeChallengeVectorsCaseParams,
+        payload: ConsumeChallengeVectorsCasePayload<'_, P, E, F>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
@@ -154,8 +174,38 @@ pub trait IChallengeVectorsCaseConsumer {
 }
 
 #[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeChallengeVectorsCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeChallengeVectorsCasePayload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    E: IEncoderAdapter + IDecoderAdapter,
+    F: IChainForms,
+> {
+    pub pairing: &'a P,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub encoder: &'a E,
+    pub random: &'a dyn IRandomSourceAdapter,
+    pub forms: &'a F,
+    pub delivery_proof: DeliveryProofDeclaration,
+    pub chain: CanonicalFieldValue,
+    pub entitlement_contract: CanonicalFieldValue,
+    pub mint: CanonicalDeliveryContext,
+    pub mint_purpose: MintPurpose,
+    pub transfer: CanonicalDeliveryContext,
+    pub transfer_purpose: TransferPurpose,
+}
+
+#[cfg(any(test, feature = "mocks"))]
 pub struct ChallengeVectorsCaseDeps<C: IChallengeVectorsCaseConsumer> {
     pub consumer: C,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ChallengeVectorsChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -163,13 +213,13 @@ pub struct ChallengeVectorsCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: ChallengeVectorsChainFormsCaseParams,
     pub random_source: CreateRandomSourceParams,
+    pub delivery_proof: DeliveryProofConcrete,
 }
 
 #[cfg(any(test, feature = "mocks"))]
 pub struct ChallengeVectorsCasePayload {
-    pub delivery_proof: DeliveryProofDeclaration,
     pub chain: CanonicalFieldValue,
     pub entitlement_contract: CanonicalFieldValue,
     pub mint: CanonicalDeliveryContext,
@@ -186,11 +236,11 @@ pub struct ChallengeVectorsCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum ChallengeVectorsCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -198,7 +248,7 @@ pub type ChallengeVectorsCaseReturn<O> =
     Result<ChallengeVectorsCaseSuccessReturn<O>, ChallengeVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunChallengeVectorsCaseFn<C> =
+pub type RunChallengeVectorsCaseFn<C: IChallengeVectorsCaseConsumer> =
     fn(
         &ChallengeVectorsCaseDeps<C>,
         ChallengeVectorsCaseParams,

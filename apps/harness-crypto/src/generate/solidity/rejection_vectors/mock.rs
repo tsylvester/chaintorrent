@@ -63,7 +63,7 @@ pub struct RejectionVectorCorruptions {
 pub fn invalidate_rejection_vector(corruptions: RejectionVectorCorruptions) -> CanonicalFields {
     let vector = build_rejection_vector(Default::default());
     let mut values = vec![
-        CanonicalFieldValue::Text(vector.target.as_str().to_string()),
+        CanonicalFieldValue::Text(vector.target.name().to_string()),
         CanonicalFieldValue::Bytes(vector.input),
     ];
     if let Some(target) = corruptions.target {
@@ -151,7 +151,7 @@ pub fn invalidate_rejection_vectors_success_return(
         "records": success
             .records
             .iter()
-            .map(|record| json!({ "target": record.target.as_str(), "input": record.input }))
+            .map(|record| json!({ "target": record.target.name(), "input": record.input }))
             .collect::<Vec<Value>>()
     });
     if let Some(records) = corruptions.records {

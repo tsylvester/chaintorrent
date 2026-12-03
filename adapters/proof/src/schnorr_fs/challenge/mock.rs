@@ -30,11 +30,10 @@ use hash_to_scalar::{
 };
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingParams, IPairingAdapter,
-    IPairingArithmetic, IPairingConsumer, IPairingReference, ISampleUniformScalar,
-    SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
-    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
-    create_pairing, lookup_pairing_declaration,
+    CreatePairingParams, IPairingAdapter, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    ISampleUniformScalar, SampleUniformScalarParams, SampleUniformScalarPayload,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    build_create_pairing_payload, create_pairing, lookup_pairing_declaration,
 };
 
 #[derive(Default)]

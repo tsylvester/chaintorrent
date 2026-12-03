@@ -7,10 +7,11 @@ use pairing::{
     EncodeScalarPayload, G1GeneratorParams, G1GeneratorPayload, G2GeneratorParams,
     G2GeneratorPayload, IPairingArithmetic, IPairingReference, MulG1Params, MulG1Payload,
     MulG2Params, MulG2Payload, MulScalarParams, MulScalarPayload, PAIRING_CONCRETES,
-    PairingConcrete, VerifierGroupArithmetic, build_create_pairing_params,
+    PairingConcrete, PairingConcreteOverrides, VerifierGroupArithmetic,
+    build_create_pairing_params, build_pairing_concrete,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, RandomSourceKind,
     build_create_random_source_params,
 };
 
@@ -23,19 +24,20 @@ use super::super::render::provides::{
 };
 use super::group_vectors;
 use super::interface::{
-    FirstGroupVectorCounts, GroupVectorsCaseParams, GroupVectorsCasePayload,
-    GroupVectorsErrorReturn, IGroupVectorsCaseConsumer, SecondGroupVectorCounts,
+    ConsumeGroupVectorsCaseParams, ConsumeGroupVectorsCasePayload, FirstGroupVectorCounts,
+    GroupVectorsCaseParams, GroupVectorsErrorReturn, IGroupVectorsCaseConsumer,
+    SecondGroupVectorCounts,
 };
 use super::mock::{
     FirstGroupVectorCountsOverrides, GroupOperationVectorOverrides,
-    GroupVectorsCaseParamsOverrides, GroupVectorsParamsOverrides, MsmVectorSettingsOverrides,
-    PairingCheckVectorOverrides, SecondGroupVectorCountsOverrides, build_first_group_vector_counts,
-    build_group_operation_vector, build_group_operation_vector_description,
-    build_group_vectors_case_deps, build_group_vectors_case_params,
-    build_group_vectors_case_payload, build_group_vectors_deps, build_group_vectors_params,
-    build_group_vectors_payload, build_msm_vector_settings, build_pairing_check_vector,
-    build_pairing_check_vector_description, build_second_group_vector_counts,
-    run_group_vectors_case,
+    GroupVectorsCaseParamsOverrides, GroupVectorsParamsOverrides, GroupVectorsPayloadOverrides,
+    MsmVectorSettingsOverrides, PairingCheckVectorOverrides, SecondGroupVectorCountsOverrides,
+    build_first_group_vector_counts, build_group_operation_vector,
+    build_group_operation_vector_description, build_group_vectors_case_deps,
+    build_group_vectors_case_params, build_group_vectors_case_payload, build_group_vectors_deps,
+    build_group_vectors_params, build_group_vectors_payload, build_msm_vector_settings,
+    build_pairing_check_vector, build_pairing_check_vector_description,
+    build_second_group_vector_counts, run_group_vectors_case,
 };
 
 fn case_params(
@@ -44,7 +46,10 @@ fn case_params(
 ) -> GroupVectorsCaseParams {
     build_group_vectors_case_params(GroupVectorsCaseParamsOverrides {
         pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-            concrete: Some(*pairing_concrete),
+            concrete: Some(build_pairing_concrete(
+                *pairing_concrete,
+                PairingConcreteOverrides,
+            )),
             ..Default::default()
         })),
         random_source: Some(build_create_random_source_params(
@@ -177,7 +182,7 @@ fn member_names_declare_one_name_per_field() {
 
 /// Contract: `group_vectors` called with `second_group` absent returns
 ///   `Err(GroupVectorsErrorReturn::SecondGroupSettingsMissing)` where
-///   `P::DECLARATION.verifier_group_arithmetic` is `BothGroups`, and `Ok` with
+///   `payload.pairing_declaration.verifier_group_arithmetic` is `BothGroups`, and `Ok` with
 ///   `second_group` absent where it is `FirstGroupOnly`.
 /// Arrange: the consumer's `second_group` absent whatever the declaration,
 ///   `build_group_vectors_params` with `second_group` overridden to `None`, run
@@ -187,8 +192,9 @@ fn member_names_declare_one_name_per_field() {
 /// Assert: in place, where the declaration is `BothGroups` the result equals
 ///   `Err(GroupVectorsErrorReturn::SecondGroupSettingsMissing)`, and where it is
 ///   `FirstGroupOnly` the result is `Ok` whose `second_group` is `None`.
-/// Boundary: `create_pairing`, the arm's real concrete's declaration, and
-///   `group_vectors`.
+/// Boundary: `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the resolved declaration the case payload
+///   carries, and `group_vectors`.
 /// Mocked:  nothing, because each declared member's generator is the outer edge
 ///   and runs real.
 #[test]
@@ -201,9 +207,8 @@ fn a_both_groups_pairing_requires_its_second_group_settings() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
             // Arrange
             let params = build_group_vectors_params(GroupVectorsParamsOverrides {
@@ -213,13 +218,15 @@ fn a_both_groups_pairing_requires_its_second_group_settings() {
 
             // Act
             let result = group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             );
 
             // Assert
-            match P::DECLARATION.verifier_group_arithmetic {
+            match payload.pairing_declaration.verifier_group_arithmetic {
                 VerifierGroupArithmetic::BothGroups => {
                     assert_eq!(
                         result,
@@ -271,7 +278,8 @@ fn a_both_groups_pairing_requires_its_second_group_settings() {
 ///   `g2_msm` record's `input` holds `2` terms of one `encode_g2` width plus one
 ///   `encode_scalar` width, and where it is `FirstGroupOnly` `second_group` is
 ///   `None`.
-/// Boundary: `create_pairing`, the arm's real concrete's operations, and
+/// Boundary: `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the arm's real concrete's operations, and
 ///   `group_vectors`.
 /// Mocked:  nothing, because each declared member's generator is the outer edge
 ///   and runs real.
@@ -287,28 +295,33 @@ fn a_both_groups_pairing_emits_the_second_group_kinds_at_their_configured_counts
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+
             // Arrange
             let params = build_group_vectors_params(GroupVectorsParamsOverrides {
-                second_group: Some(match P::DECLARATION.verifier_group_arithmetic {
-                    VerifierGroupArithmetic::BothGroups => Some(self.settings),
-                    VerifierGroupArithmetic::FirstGroupOnly => None,
-                }),
+                second_group: Some(
+                    match payload.pairing_declaration.verifier_group_arithmetic {
+                        VerifierGroupArithmetic::BothGroups => Some(self.settings),
+                        VerifierGroupArithmetic::FirstGroupOnly => None,
+                    },
+                ),
                 ..Default::default()
             });
 
             // Act
             let result = group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             );
 
             // Assert
-            match P::DECLARATION.verifier_group_arithmetic {
+            match payload.pairing_declaration.verifier_group_arithmetic {
                 VerifierGroupArithmetic::BothGroups => {
                     let second_group = result
                         .expect("the settings admit")
@@ -425,7 +438,8 @@ fn a_both_groups_pairing_emits_the_second_group_kinds_at_their_configured_counts
 ///   `group_vectors::<P>`.
 /// Assert: in place, each `g1_add` and `g1_mul` record's `output` equals its
 ///   expected output.
-/// Boundary: `create_pairing`, the arm's real concrete's operations, and
+/// Boundary: `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the arm's real concrete's operations, and
 ///   `group_vectors`.
 /// Mocked:  nothing, because each declared member's generator is the outer edge
 ///   and runs real.
@@ -442,24 +456,29 @@ fn each_first_group_output_is_the_references_result_for_its_drawn_operands() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+
             // Arrange
             let params = build_group_vectors_params(GroupVectorsParamsOverrides {
                 first_group: Some(self.first_group),
-                second_group: Some(match P::DECLARATION.verifier_group_arithmetic {
-                    VerifierGroupArithmetic::BothGroups => Some(self.settings),
-                    VerifierGroupArithmetic::FirstGroupOnly => None,
-                }),
+                second_group: Some(
+                    match payload.pairing_declaration.verifier_group_arithmetic {
+                        VerifierGroupArithmetic::BothGroups => Some(self.settings),
+                        VerifierGroupArithmetic::FirstGroupOnly => None,
+                    },
+                ),
             });
 
             // Act
             let result = group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             );
 
             // Assert
@@ -567,7 +586,8 @@ fn each_first_group_output_is_the_references_result_for_its_drawn_operands() {
 ///   `group_vectors::<P>`.
 /// Assert: in place, each second-group record's `output` equals its expected
 ///   output.
-/// Boundary: `create_pairing`, the arm's real concrete's operations, and
+/// Boundary: `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the arm's real concrete's operations, and
 ///   `group_vectors`.
 /// Mocked:  nothing, because each declared member's generator is the outer edge
 ///   and runs real.
@@ -583,28 +603,35 @@ fn each_second_group_output_is_the_references_result_for_its_drawn_operands() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+
             // Arrange
             let params = build_group_vectors_params(GroupVectorsParamsOverrides {
-                second_group: Some(match P::DECLARATION.verifier_group_arithmetic {
-                    VerifierGroupArithmetic::BothGroups => Some(self.settings),
-                    VerifierGroupArithmetic::FirstGroupOnly => None,
-                }),
+                second_group: Some(
+                    match payload.pairing_declaration.verifier_group_arithmetic {
+                        VerifierGroupArithmetic::BothGroups => Some(self.settings),
+                        VerifierGroupArithmetic::FirstGroupOnly => None,
+                    },
+                ),
                 ..Default::default()
             });
 
             // Act
             let result = group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             );
 
             // Assert
-            if let VerifierGroupArithmetic::BothGroups = P::DECLARATION.verifier_group_arithmetic {
+            if let VerifierGroupArithmetic::BothGroups =
+                payload.pairing_declaration.verifier_group_arithmetic
+            {
                 let second_group = result
                     .expect("the settings admit")
                     .second_group
@@ -784,7 +811,8 @@ fn each_second_group_output_is_the_references_result_for_its_drawn_operands() {
 ///   multiplier's encoding at the end of the term's slice of `input` equals the
 ///   encoding of the term's second draw, the bytes of `draws` that follow the
 ///   term's first draw.
-/// Boundary: `create_pairing`, the arm's real concrete's operations, and
+/// Boundary: `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the arm's real concrete's operations, and
 ///   `group_vectors`.
 /// Mocked:  nothing, because each declared member's generator is the outer edge
 ///   and runs real.
@@ -800,28 +828,35 @@ fn each_msm_term_carries_its_multiplier_in_its_input() {
 
         fn consume_group_vectors_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            pairing: &P,
-            random: &dyn IRandomSourceAdapter,
-            _payload: &GroupVectorsCasePayload,
+            _params: ConsumeGroupVectorsCaseParams,
+            payload: ConsumeGroupVectorsCasePayload<'_, P>,
         ) -> Self::Output {
+            let pairing = payload.pairing;
+
             // Arrange
             let params = build_group_vectors_params(GroupVectorsParamsOverrides {
-                second_group: Some(match P::DECLARATION.verifier_group_arithmetic {
-                    VerifierGroupArithmetic::BothGroups => Some(self.settings),
-                    VerifierGroupArithmetic::FirstGroupOnly => None,
-                }),
+                second_group: Some(
+                    match payload.pairing_declaration.verifier_group_arithmetic {
+                        VerifierGroupArithmetic::BothGroups => Some(self.settings),
+                        VerifierGroupArithmetic::FirstGroupOnly => None,
+                    },
+                ),
                 ..Default::default()
             });
 
             // Act
             let result = group_vectors::<P>(
-                &build_group_vectors_deps(pairing, random, Default::default()),
+                &build_group_vectors_deps(payload.pairing, payload.random, Default::default()),
                 params,
-                build_group_vectors_payload(Default::default()),
+                build_group_vectors_payload(GroupVectorsPayloadOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                }),
             );
 
             // Assert
-            if let VerifierGroupArithmetic::BothGroups = P::DECLARATION.verifier_group_arithmetic {
+            if let VerifierGroupArithmetic::BothGroups =
+                payload.pairing_declaration.verifier_group_arithmetic
+            {
                 let second_group = result
                     .expect("the settings admit")
                     .second_group
