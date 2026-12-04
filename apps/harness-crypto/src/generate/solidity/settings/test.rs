@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use serde_json;
 
 use super::super::super::factory::provides::{
-    GenerateDeclarationOverrides, MOCK_FIXED_LICENSE_SETTING_STATEMENTS, VectorKind,
-    build_generate_declaration,
+    GenerateDeclarationOverrides, GenerateSettingIdentifier, MOCK_FIXED_LICENSE_SETTING_STATEMENTS,
+    VECTOR_KINDS, VectorKind, build_generate_declaration,
 };
 use super::super::render::provides::{
     SolidityCompilerVersionOverrides, SolidityConstantNameConstructorParamsOverrides,
@@ -621,8 +621,8 @@ fn admission_takes_every_declared_default_when_the_document_supplies_nothing() {
 ///   kind among them.
 /// Arrange: the empty document.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: the `kind` of each entry equals the declared kinds `G1Addition`
-///   through `CellValues` in order, and the first entry's names equal the
+/// Assert: the `kind` of each entry equals each member of `VECTOR_KINDS` in
+///   order, and the first entry's names equal the
 ///   defaults `g1_addition.txt`, `G1AdditionVector`, `decodeG1Addition`, and
 ///   `G1_ADDITION_PATH` and the last's `cell_values.txt`, `CellValuesVector`,
 ///   `decodeCellValues`, and `CELL_VALUES_PATH`.
@@ -649,7 +649,7 @@ fn admission_emits_one_kind_settings_per_declared_kind_in_declared_order() {
             .map(|entry| entry.kind)
             .collect::<Vec<VectorKind>>()
             .as_slice(),
-        SOLIDITY_VECTOR_KINDS
+        VECTOR_KINDS
     );
     let first = &settings.kinds[0];
     assert_eq!(
@@ -806,7 +806,7 @@ fn admission_replaces_a_default_with_the_supplied_value() {
 }
 // admission_replaces_a_default_with_the_supplied_value
 
-/// Contract: a `kinds` key equal to no declared kind's `Debug` text →
+/// Contract: a `kinds` key `VectorKind::try_new` refuses →
 ///   `Err(UnknownKind { text })`.
 /// Arrange: a document whose `kinds` holds the key `G3Addition`.
 /// Act:    `admit_solidity_generate_settings`.
@@ -852,7 +852,7 @@ fn admission_refuses_a_kind_the_declaration_does_not_name() {
 ///   `MOCK_FIXED_LICENSE_SETTING_STATEMENTS`, which fixes `license`, and a
 ///   document supplying `license` `MIT`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `FixedSetting { setting: "license".into(), supplied: "MIT".into() }`.
+/// Assert: `error` equals `FixedSetting { setting: GenerateSettingIdentifier::License, supplied: "MIT".into() }`.
 #[test]
 fn admission_refuses_a_value_for_a_fixed_setting() {
     // Arrange
@@ -880,7 +880,7 @@ fn admission_refuses_a_value_for_a_fixed_setting() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::FixedSetting {
-            setting: "license".into(),
+            setting: GenerateSettingIdentifier::License,
             supplied: "MIT".into(),
         })
     );
@@ -923,7 +923,7 @@ fn admission_takes_the_fixed_value_when_the_document_supplies_none() {
 /// Contract: a release less than `at_least` → `Err(OutOfBounds { setting, supplied })`.
 /// Arrange: `compiler_version` `0.8.37`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `OutOfBounds { setting: "compiler_version".into(), supplied: "0.8.37".into() }`.
+/// Assert: `error` equals `OutOfBounds { setting: GenerateSettingIdentifier::CompilerVersion, supplied: "0.8.37".into() }`.
 #[test]
 fn admission_refuses_a_compiler_version_below_its_lower_bound() {
     // Arrange
@@ -950,7 +950,7 @@ fn admission_refuses_a_compiler_version_below_its_lower_bound() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::OutOfBounds {
-            setting: "compiler_version".into(),
+            setting: GenerateSettingIdentifier::CompilerVersion,
             supplied: "0.8.37".into(),
         })
     );
@@ -960,7 +960,7 @@ fn admission_refuses_a_compiler_version_below_its_lower_bound() {
 /// Contract: a release not less than `below` → `Err(OutOfBounds)`.
 /// Arrange: `compiler_version` `0.9.0`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `OutOfBounds { setting: "compiler_version".into(), supplied: "0.9.0".into() }`.
+/// Assert: `error` equals `OutOfBounds { setting: GenerateSettingIdentifier::CompilerVersion, supplied: "0.9.0".into() }`.
 #[test]
 fn admission_refuses_a_compiler_version_at_its_upper_bound() {
     // Arrange
@@ -987,7 +987,7 @@ fn admission_refuses_a_compiler_version_at_its_upper_bound() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::OutOfBounds {
-            setting: "compiler_version".into(),
+            setting: GenerateSettingIdentifier::CompilerVersion,
             supplied: "0.9.0".into(),
         })
     );
@@ -1037,7 +1037,7 @@ fn admission_admits_a_compiler_version_at_its_lower_bound() {
 /// Contract: not three parts → `Err(CompilerVersionParts)`.
 /// Arrange: `compiler_version` `0.8`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `CompilerVersionParts { setting: "compiler_version".into(), text: "0.8".into() }`.
+/// Assert: `error` equals `CompilerVersionParts { setting: GenerateSettingIdentifier::CompilerVersion, text: "0.8".into() }`.
 #[test]
 fn admission_refuses_a_compiler_version_without_three_parts() {
     // Arrange
@@ -1065,7 +1065,7 @@ fn admission_refuses_a_compiler_version_without_three_parts() {
         result,
         Err(
             AdmitSolidityGenerateSettingsErrorReturn::CompilerVersionParts {
-                setting: "compiler_version".into(),
+                setting: GenerateSettingIdentifier::CompilerVersion,
                 text: "0.8".into(),
             },
         )
@@ -1077,7 +1077,7 @@ fn admission_refuses_a_compiler_version_without_three_parts() {
 ///   `Err(CompilerVersionPart)`.
 /// Arrange: `compiler_version` `0.x.38`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `CompilerVersionPart { setting: "compiler_version".into(), index: 1, text: "x".into() }`.
+/// Assert: `error` equals `CompilerVersionPart { setting: GenerateSettingIdentifier::CompilerVersion, index: 1, text: "x".into() }`.
 #[test]
 fn admission_refuses_a_compiler_version_part_that_is_not_a_number() {
     // Arrange
@@ -1105,7 +1105,7 @@ fn admission_refuses_a_compiler_version_part_that_is_not_a_number() {
         result,
         Err(
             AdmitSolidityGenerateSettingsErrorReturn::CompilerVersionPart {
-                setting: "compiler_version".into(),
+                setting: GenerateSettingIdentifier::CompilerVersion,
                 index: 1,
                 text: "x".into(),
             },
@@ -1114,11 +1114,11 @@ fn admission_refuses_a_compiler_version_part_that_is_not_a_number() {
 }
 // admission_refuses_a_compiler_version_part_that_is_not_a_number
 
-/// Contract: no statement of the setting's name → `Err(UndeclaredSetting)`.
+/// Contract: no statement of the setting → `Err(UndeclaredSetting)`.
 /// Arrange: a declaration from `build_generate_declaration` with `kinds` and
 ///   `settings` at `&[]` and the empty document.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `UndeclaredSetting { setting: "constants_library.file".into() }`,
+/// Assert: `error` equals `UndeclaredSetting { setting: GenerateSettingIdentifier::ConstantsLibraryFile }`,
 ///   the first setting read when no kind is declared.
 #[test]
 fn admission_refuses_a_setting_the_declaration_does_not_state() {
@@ -1136,7 +1136,7 @@ fn admission_refuses_a_setting_the_declaration_does_not_state() {
         result,
         Err(
             AdmitSolidityGenerateSettingsErrorReturn::UndeclaredSetting {
-                setting: "constants_library.file".into(),
+                setting: GenerateSettingIdentifier::ConstantsLibraryFile,
             },
         )
     );
@@ -1147,7 +1147,7 @@ fn admission_refuses_a_setting_the_declaration_does_not_state() {
 ///   `Err(FileName { setting, error })`, the error unchanged.
 /// Arrange: `kinds.G1Addition.file` `a b`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `FileName { setting: "kinds.G1Addition.file".into(), error:
+/// Assert: `error` equals `FileName { setting: GenerateSettingIdentifier::G1AdditionFile, error:
 ///   GeneratedFileNameTryNewErrorReturn::InvalidCharacter { index: 1, byte: b' ' } }`.
 #[test]
 fn admission_carries_a_file_name_refusal_with_its_setting() {
@@ -1183,7 +1183,7 @@ fn admission_carries_a_file_name_refusal_with_its_setting() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::FileName {
-            setting: "kinds.G1Addition.file".into(),
+            setting: GenerateSettingIdentifier::G1AdditionFile,
             error: GeneratedFileNameTryNewErrorReturn::InvalidCharacter {
                 index: 1,
                 byte: b' ',
@@ -1196,7 +1196,7 @@ fn admission_carries_a_file_name_refusal_with_its_setting() {
 /// Contract: `SolidityTypeName::try_new` refuses → `Err(TypeName { setting, error })`.
 /// Arrange: `kinds.G2Addition.struct_name` `lower`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `TypeName { setting: "kinds.G2Addition.struct_name".into(), error:
+/// Assert: `error` equals `TypeName { setting: GenerateSettingIdentifier::G2AdditionStructName, error:
 ///   SolidityTypeNameTryNewErrorReturn::LeadingCharacter { byte: b'l' } }`.
 #[test]
 fn admission_carries_a_struct_name_refusal_with_its_setting() {
@@ -1232,7 +1232,7 @@ fn admission_carries_a_struct_name_refusal_with_its_setting() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::TypeName {
-            setting: "kinds.G2Addition.struct_name".into(),
+            setting: GenerateSettingIdentifier::G2AdditionStructName,
             error: SolidityTypeNameTryNewErrorReturn::LeadingCharacter { byte: b'l' },
         })
     );
@@ -1243,7 +1243,7 @@ fn admission_carries_a_struct_name_refusal_with_its_setting() {
 ///   `Err(MemberName { setting, error })`.
 /// Arrange: `kinds.Possession.decode_function` `Decode`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `MemberName { setting: "kinds.Possession.decode_function".into(),
+/// Assert: `error` equals `MemberName { setting: GenerateSettingIdentifier::PossessionDecodeFunction,
 ///   error: SolidityMemberNameTryNewErrorReturn::LeadingCharacter { byte: b'D' } }`.
 #[test]
 fn admission_carries_a_decode_function_name_refusal_with_its_setting() {
@@ -1279,7 +1279,7 @@ fn admission_carries_a_decode_function_name_refusal_with_its_setting() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::MemberName {
-            setting: "kinds.Possession.decode_function".into(),
+            setting: GenerateSettingIdentifier::PossessionDecodeFunction,
             error: SolidityMemberNameTryNewErrorReturn::LeadingCharacter { byte: b'D' },
         })
     );
@@ -1290,7 +1290,7 @@ fn admission_carries_a_decode_function_name_refusal_with_its_setting() {
 ///   `Err(ConstantName { setting, error })`.
 /// Arrange: `kinds.Challenge.path_constant` `lower_path`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `ConstantName { setting: "kinds.Challenge.path_constant".into(),
+/// Assert: `error` equals `ConstantName { setting: GenerateSettingIdentifier::ChallengePathConstant,
 ///   error: SolidityConstantNameTryNewErrorReturn::LeadingCharacter { byte: b'l' } }`.
 #[test]
 fn admission_carries_a_path_constant_name_refusal_with_its_setting() {
@@ -1326,7 +1326,7 @@ fn admission_carries_a_path_constant_name_refusal_with_its_setting() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::ConstantName {
-            setting: "kinds.Challenge.path_constant".into(),
+            setting: GenerateSettingIdentifier::ChallengePathConstant,
             error: SolidityConstantNameTryNewErrorReturn::LeadingCharacter { byte: b'l' },
         })
     );
@@ -1337,7 +1337,7 @@ fn admission_carries_a_path_constant_name_refusal_with_its_setting() {
 ///   `Err(FileName { setting, error })`.
 /// Arrange: `constants_library.file` `..`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `FileName { setting: "constants_library.file".into(), error:
+/// Assert: `error` equals `FileName { setting: GenerateSettingIdentifier::ConstantsLibraryFile, error:
 ///   GeneratedFileNameTryNewErrorReturn::Reserved }`.
 #[test]
 fn admission_carries_a_library_file_name_refusal_with_its_setting() {
@@ -1370,7 +1370,7 @@ fn admission_carries_a_library_file_name_refusal_with_its_setting() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::FileName {
-            setting: "constants_library.file".into(),
+            setting: GenerateSettingIdentifier::ConstantsLibraryFile,
             error: GeneratedFileNameTryNewErrorReturn::Reserved,
         })
     );
@@ -1414,7 +1414,7 @@ fn admission_takes_the_supplied_foundry_root_as_a_path() {
 ///   `Err(LibraryName { setting, error })`.
 /// Arrange: `records_library.library` empty.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: `error` equals `LibraryName { setting: "records_library.library".into(), error:
+/// Assert: `error` equals `LibraryName { setting: GenerateSettingIdentifier::RecordsLibraryLibrary, error:
 ///   SolidityLibraryNameTryNewErrorReturn::Empty }`.
 #[test]
 fn admission_carries_a_library_name_refusal_with_its_setting() {
@@ -1447,7 +1447,7 @@ fn admission_carries_a_library_name_refusal_with_its_setting() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::LibraryName {
-            setting: "records_library.library".into(),
+            setting: GenerateSettingIdentifier::RecordsLibraryLibrary,
             error: SolidityLibraryNameTryNewErrorReturn::Empty,
         })
     );
@@ -1608,7 +1608,7 @@ fn admission_returns_the_first_refusal_in_reading_order() {
     assert_eq!(
         result,
         Err(AdmitSolidityGenerateSettingsErrorReturn::FileName {
-            setting: "kinds.G1Addition.file".into(),
+            setting: GenerateSettingIdentifier::G1AdditionFile,
             error: GeneratedFileNameTryNewErrorReturn::InvalidCharacter {
                 index: 1,
                 byte: b' ',

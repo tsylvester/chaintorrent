@@ -1,6 +1,7 @@
-use chain::{ChainFormsIdentifier, IChainForms};
 #[cfg(any(test, feature = "mocks"))]
 use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain_forms::ChainFormsIdentifier;
+use chain_forms::IChainForms;
 use core::convert::Infallible;
 use core::num::NonZeroU32;
 #[cfg(any(test, feature = "mocks"))]
@@ -69,6 +70,21 @@ pub type MsmTermCountTryNewReturn = Result<MsmTermCount, MsmTermCountTryNewError
 pub const GENERATE_INTERFACE_VERSION: u32 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContractSuiteIdentifier {
+    Evm,
+}
+
+impl ContractSuiteIdentifier {
+    pub const fn name(self) -> &'static str {
+        match self {
+            ContractSuiteIdentifier::Evm => "evm",
+        }
+    }
+}
+
+pub const CONTRACT_SUITE_IDENTIFIERS: &[ContractSuiteIdentifier] = &[ContractSuiteIdentifier::Evm];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VectorKind {
     G1Addition,
     G1Multiplication,
@@ -86,6 +102,64 @@ pub enum VectorKind {
     CellValues,
 }
 
+pub const VECTOR_KINDS: &[VectorKind] = &[
+    VectorKind::G1Addition,
+    VectorKind::G1Multiplication,
+    VectorKind::PairingCheck,
+    VectorKind::G2Addition,
+    VectorKind::G1MultiScalarMultiplication,
+    VectorKind::G2MultiScalarMultiplication,
+    VectorKind::DecodeRejection,
+    VectorKind::HashToScalar,
+    VectorKind::IdentityMapping,
+    VectorKind::Possession,
+    VectorKind::Challenge,
+    VectorKind::MintProof,
+    VectorKind::TransferProof,
+    VectorKind::CellValues,
+];
+
+pub struct VectorKindConstructorParams {
+    pub text: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum VectorKindTryNewErrorReturn {
+    Unknown { text: String },
+}
+
+pub type VectorKindTryNewReturn = Result<VectorKind, VectorKindTryNewErrorReturn>;
+
+impl VectorKind {
+    pub const fn name(&self) -> &'static str {
+        match *self {
+            VectorKind::G1Addition => "G1Addition",
+            VectorKind::G1Multiplication => "G1Multiplication",
+            VectorKind::PairingCheck => "PairingCheck",
+            VectorKind::G2Addition => "G2Addition",
+            VectorKind::G1MultiScalarMultiplication => "G1MultiScalarMultiplication",
+            VectorKind::G2MultiScalarMultiplication => "G2MultiScalarMultiplication",
+            VectorKind::DecodeRejection => "DecodeRejection",
+            VectorKind::HashToScalar => "HashToScalar",
+            VectorKind::IdentityMapping => "IdentityMapping",
+            VectorKind::Possession => "Possession",
+            VectorKind::Challenge => "Challenge",
+            VectorKind::MintProof => "MintProof",
+            VectorKind::TransferProof => "TransferProof",
+            VectorKind::CellValues => "CellValues",
+        }
+    }
+
+    pub fn try_new(params: VectorKindConstructorParams) -> VectorKindTryNewReturn {
+        for member in VECTOR_KINDS {
+            if member.name() == params.text {
+                return Ok(*member);
+            }
+        }
+        Err(VectorKindTryNewErrorReturn::Unknown { text: params.text })
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VectorKindSizing {
     Drawn,
@@ -93,6 +167,26 @@ pub enum VectorKindSizing {
     DrawnMessages,
     Enumerated,
     OverConfiguredInputs,
+}
+
+pub const VECTOR_KIND_SIZINGS: &[VectorKindSizing] = &[
+    VectorKindSizing::Drawn,
+    VectorKindSizing::DrawnTerms,
+    VectorKindSizing::DrawnMessages,
+    VectorKindSizing::Enumerated,
+    VectorKindSizing::OverConfiguredInputs,
+];
+
+impl VectorKindSizing {
+    pub const fn name(&self) -> &'static str {
+        match *self {
+            VectorKindSizing::Drawn => "drawn",
+            VectorKindSizing::DrawnTerms => "drawn_terms",
+            VectorKindSizing::DrawnMessages => "drawn_messages",
+            VectorKindSizing::Enumerated => "enumerated",
+            VectorKindSizing::OverConfiguredInputs => "over_configured_inputs",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,21 +224,280 @@ pub enum SettingDisposition {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GenerateSettingIdentifier {
+    CompilerVersion,
+    License,
+    FoundryRoot,
+    GeneratedDirectory,
+    ConstantsLibraryFile,
+    ConstantsLibraryLibrary,
+    RecordsLibraryFile,
+    RecordsLibraryLibrary,
+    G1AdditionFile,
+    G1AdditionStructName,
+    G1AdditionDecodeFunction,
+    G1AdditionPathConstant,
+    G1MultiplicationFile,
+    G1MultiplicationStructName,
+    G1MultiplicationDecodeFunction,
+    G1MultiplicationPathConstant,
+    PairingCheckFile,
+    PairingCheckStructName,
+    PairingCheckDecodeFunction,
+    PairingCheckPathConstant,
+    G2AdditionFile,
+    G2AdditionStructName,
+    G2AdditionDecodeFunction,
+    G2AdditionPathConstant,
+    G1MultiScalarMultiplicationFile,
+    G1MultiScalarMultiplicationStructName,
+    G1MultiScalarMultiplicationDecodeFunction,
+    G1MultiScalarMultiplicationPathConstant,
+    G2MultiScalarMultiplicationFile,
+    G2MultiScalarMultiplicationStructName,
+    G2MultiScalarMultiplicationDecodeFunction,
+    G2MultiScalarMultiplicationPathConstant,
+    DecodeRejectionFile,
+    DecodeRejectionStructName,
+    DecodeRejectionDecodeFunction,
+    DecodeRejectionPathConstant,
+    HashToScalarFile,
+    HashToScalarStructName,
+    HashToScalarDecodeFunction,
+    HashToScalarPathConstant,
+    IdentityMappingFile,
+    IdentityMappingStructName,
+    IdentityMappingDecodeFunction,
+    IdentityMappingPathConstant,
+    PossessionFile,
+    PossessionStructName,
+    PossessionDecodeFunction,
+    PossessionPathConstant,
+    ChallengeFile,
+    ChallengeStructName,
+    ChallengeDecodeFunction,
+    ChallengePathConstant,
+    MintProofFile,
+    MintProofStructName,
+    MintProofDecodeFunction,
+    MintProofPathConstant,
+    TransferProofFile,
+    TransferProofStructName,
+    TransferProofDecodeFunction,
+    TransferProofPathConstant,
+    CellValuesFile,
+    CellValuesStructName,
+    CellValuesDecodeFunction,
+    CellValuesPathConstant,
+}
+
+impl GenerateSettingIdentifier {
+    pub const fn name(&self) -> &'static str {
+        match *self {
+            GenerateSettingIdentifier::CompilerVersion => "compiler_version",
+            GenerateSettingIdentifier::License => "license",
+            GenerateSettingIdentifier::FoundryRoot => "foundry_root",
+            GenerateSettingIdentifier::GeneratedDirectory => "generated_directory",
+            GenerateSettingIdentifier::ConstantsLibraryFile => "constants_library.file",
+            GenerateSettingIdentifier::ConstantsLibraryLibrary => "constants_library.library",
+            GenerateSettingIdentifier::RecordsLibraryFile => "records_library.file",
+            GenerateSettingIdentifier::RecordsLibraryLibrary => "records_library.library",
+            GenerateSettingIdentifier::G1AdditionFile => "kinds.G1Addition.file",
+            GenerateSettingIdentifier::G1AdditionStructName => "kinds.G1Addition.struct_name",
+            GenerateSettingIdentifier::G1AdditionDecodeFunction => {
+                "kinds.G1Addition.decode_function"
+            }
+            GenerateSettingIdentifier::G1AdditionPathConstant => "kinds.G1Addition.path_constant",
+            GenerateSettingIdentifier::G1MultiplicationFile => "kinds.G1Multiplication.file",
+            GenerateSettingIdentifier::G1MultiplicationStructName => {
+                "kinds.G1Multiplication.struct_name"
+            }
+            GenerateSettingIdentifier::G1MultiplicationDecodeFunction => {
+                "kinds.G1Multiplication.decode_function"
+            }
+            GenerateSettingIdentifier::G1MultiplicationPathConstant => {
+                "kinds.G1Multiplication.path_constant"
+            }
+            GenerateSettingIdentifier::PairingCheckFile => "kinds.PairingCheck.file",
+            GenerateSettingIdentifier::PairingCheckStructName => "kinds.PairingCheck.struct_name",
+            GenerateSettingIdentifier::PairingCheckDecodeFunction => {
+                "kinds.PairingCheck.decode_function"
+            }
+            GenerateSettingIdentifier::PairingCheckPathConstant => {
+                "kinds.PairingCheck.path_constant"
+            }
+            GenerateSettingIdentifier::G2AdditionFile => "kinds.G2Addition.file",
+            GenerateSettingIdentifier::G2AdditionStructName => "kinds.G2Addition.struct_name",
+            GenerateSettingIdentifier::G2AdditionDecodeFunction => {
+                "kinds.G2Addition.decode_function"
+            }
+            GenerateSettingIdentifier::G2AdditionPathConstant => "kinds.G2Addition.path_constant",
+            GenerateSettingIdentifier::G1MultiScalarMultiplicationFile => {
+                "kinds.G1MultiScalarMultiplication.file"
+            }
+            GenerateSettingIdentifier::G1MultiScalarMultiplicationStructName => {
+                "kinds.G1MultiScalarMultiplication.struct_name"
+            }
+            GenerateSettingIdentifier::G1MultiScalarMultiplicationDecodeFunction => {
+                "kinds.G1MultiScalarMultiplication.decode_function"
+            }
+            GenerateSettingIdentifier::G1MultiScalarMultiplicationPathConstant => {
+                "kinds.G1MultiScalarMultiplication.path_constant"
+            }
+            GenerateSettingIdentifier::G2MultiScalarMultiplicationFile => {
+                "kinds.G2MultiScalarMultiplication.file"
+            }
+            GenerateSettingIdentifier::G2MultiScalarMultiplicationStructName => {
+                "kinds.G2MultiScalarMultiplication.struct_name"
+            }
+            GenerateSettingIdentifier::G2MultiScalarMultiplicationDecodeFunction => {
+                "kinds.G2MultiScalarMultiplication.decode_function"
+            }
+            GenerateSettingIdentifier::G2MultiScalarMultiplicationPathConstant => {
+                "kinds.G2MultiScalarMultiplication.path_constant"
+            }
+            GenerateSettingIdentifier::DecodeRejectionFile => "kinds.DecodeRejection.file",
+            GenerateSettingIdentifier::DecodeRejectionStructName => {
+                "kinds.DecodeRejection.struct_name"
+            }
+            GenerateSettingIdentifier::DecodeRejectionDecodeFunction => {
+                "kinds.DecodeRejection.decode_function"
+            }
+            GenerateSettingIdentifier::DecodeRejectionPathConstant => {
+                "kinds.DecodeRejection.path_constant"
+            }
+            GenerateSettingIdentifier::HashToScalarFile => "kinds.HashToScalar.file",
+            GenerateSettingIdentifier::HashToScalarStructName => "kinds.HashToScalar.struct_name",
+            GenerateSettingIdentifier::HashToScalarDecodeFunction => {
+                "kinds.HashToScalar.decode_function"
+            }
+            GenerateSettingIdentifier::HashToScalarPathConstant => {
+                "kinds.HashToScalar.path_constant"
+            }
+            GenerateSettingIdentifier::IdentityMappingFile => "kinds.IdentityMapping.file",
+            GenerateSettingIdentifier::IdentityMappingStructName => {
+                "kinds.IdentityMapping.struct_name"
+            }
+            GenerateSettingIdentifier::IdentityMappingDecodeFunction => {
+                "kinds.IdentityMapping.decode_function"
+            }
+            GenerateSettingIdentifier::IdentityMappingPathConstant => {
+                "kinds.IdentityMapping.path_constant"
+            }
+            GenerateSettingIdentifier::PossessionFile => "kinds.Possession.file",
+            GenerateSettingIdentifier::PossessionStructName => "kinds.Possession.struct_name",
+            GenerateSettingIdentifier::PossessionDecodeFunction => {
+                "kinds.Possession.decode_function"
+            }
+            GenerateSettingIdentifier::PossessionPathConstant => "kinds.Possession.path_constant",
+            GenerateSettingIdentifier::ChallengeFile => "kinds.Challenge.file",
+            GenerateSettingIdentifier::ChallengeStructName => "kinds.Challenge.struct_name",
+            GenerateSettingIdentifier::ChallengeDecodeFunction => "kinds.Challenge.decode_function",
+            GenerateSettingIdentifier::ChallengePathConstant => "kinds.Challenge.path_constant",
+            GenerateSettingIdentifier::MintProofFile => "kinds.MintProof.file",
+            GenerateSettingIdentifier::MintProofStructName => "kinds.MintProof.struct_name",
+            GenerateSettingIdentifier::MintProofDecodeFunction => "kinds.MintProof.decode_function",
+            GenerateSettingIdentifier::MintProofPathConstant => "kinds.MintProof.path_constant",
+            GenerateSettingIdentifier::TransferProofFile => "kinds.TransferProof.file",
+            GenerateSettingIdentifier::TransferProofStructName => "kinds.TransferProof.struct_name",
+            GenerateSettingIdentifier::TransferProofDecodeFunction => {
+                "kinds.TransferProof.decode_function"
+            }
+            GenerateSettingIdentifier::TransferProofPathConstant => {
+                "kinds.TransferProof.path_constant"
+            }
+            GenerateSettingIdentifier::CellValuesFile => "kinds.CellValues.file",
+            GenerateSettingIdentifier::CellValuesStructName => "kinds.CellValues.struct_name",
+            GenerateSettingIdentifier::CellValuesDecodeFunction => {
+                "kinds.CellValues.decode_function"
+            }
+            GenerateSettingIdentifier::CellValuesPathConstant => "kinds.CellValues.path_constant",
+        }
+    }
+}
+
+pub const GENERATE_SETTING_IDENTIFIERS: &[GenerateSettingIdentifier] = &[
+    GenerateSettingIdentifier::CompilerVersion,
+    GenerateSettingIdentifier::License,
+    GenerateSettingIdentifier::FoundryRoot,
+    GenerateSettingIdentifier::GeneratedDirectory,
+    GenerateSettingIdentifier::ConstantsLibraryFile,
+    GenerateSettingIdentifier::ConstantsLibraryLibrary,
+    GenerateSettingIdentifier::RecordsLibraryFile,
+    GenerateSettingIdentifier::RecordsLibraryLibrary,
+    GenerateSettingIdentifier::G1AdditionFile,
+    GenerateSettingIdentifier::G1AdditionStructName,
+    GenerateSettingIdentifier::G1AdditionDecodeFunction,
+    GenerateSettingIdentifier::G1AdditionPathConstant,
+    GenerateSettingIdentifier::G1MultiplicationFile,
+    GenerateSettingIdentifier::G1MultiplicationStructName,
+    GenerateSettingIdentifier::G1MultiplicationDecodeFunction,
+    GenerateSettingIdentifier::G1MultiplicationPathConstant,
+    GenerateSettingIdentifier::PairingCheckFile,
+    GenerateSettingIdentifier::PairingCheckStructName,
+    GenerateSettingIdentifier::PairingCheckDecodeFunction,
+    GenerateSettingIdentifier::PairingCheckPathConstant,
+    GenerateSettingIdentifier::G2AdditionFile,
+    GenerateSettingIdentifier::G2AdditionStructName,
+    GenerateSettingIdentifier::G2AdditionDecodeFunction,
+    GenerateSettingIdentifier::G2AdditionPathConstant,
+    GenerateSettingIdentifier::G1MultiScalarMultiplicationFile,
+    GenerateSettingIdentifier::G1MultiScalarMultiplicationStructName,
+    GenerateSettingIdentifier::G1MultiScalarMultiplicationDecodeFunction,
+    GenerateSettingIdentifier::G1MultiScalarMultiplicationPathConstant,
+    GenerateSettingIdentifier::G2MultiScalarMultiplicationFile,
+    GenerateSettingIdentifier::G2MultiScalarMultiplicationStructName,
+    GenerateSettingIdentifier::G2MultiScalarMultiplicationDecodeFunction,
+    GenerateSettingIdentifier::G2MultiScalarMultiplicationPathConstant,
+    GenerateSettingIdentifier::DecodeRejectionFile,
+    GenerateSettingIdentifier::DecodeRejectionStructName,
+    GenerateSettingIdentifier::DecodeRejectionDecodeFunction,
+    GenerateSettingIdentifier::DecodeRejectionPathConstant,
+    GenerateSettingIdentifier::HashToScalarFile,
+    GenerateSettingIdentifier::HashToScalarStructName,
+    GenerateSettingIdentifier::HashToScalarDecodeFunction,
+    GenerateSettingIdentifier::HashToScalarPathConstant,
+    GenerateSettingIdentifier::IdentityMappingFile,
+    GenerateSettingIdentifier::IdentityMappingStructName,
+    GenerateSettingIdentifier::IdentityMappingDecodeFunction,
+    GenerateSettingIdentifier::IdentityMappingPathConstant,
+    GenerateSettingIdentifier::PossessionFile,
+    GenerateSettingIdentifier::PossessionStructName,
+    GenerateSettingIdentifier::PossessionDecodeFunction,
+    GenerateSettingIdentifier::PossessionPathConstant,
+    GenerateSettingIdentifier::ChallengeFile,
+    GenerateSettingIdentifier::ChallengeStructName,
+    GenerateSettingIdentifier::ChallengeDecodeFunction,
+    GenerateSettingIdentifier::ChallengePathConstant,
+    GenerateSettingIdentifier::MintProofFile,
+    GenerateSettingIdentifier::MintProofStructName,
+    GenerateSettingIdentifier::MintProofDecodeFunction,
+    GenerateSettingIdentifier::MintProofPathConstant,
+    GenerateSettingIdentifier::TransferProofFile,
+    GenerateSettingIdentifier::TransferProofStructName,
+    GenerateSettingIdentifier::TransferProofDecodeFunction,
+    GenerateSettingIdentifier::TransferProofPathConstant,
+    GenerateSettingIdentifier::CellValuesFile,
+    GenerateSettingIdentifier::CellValuesStructName,
+    GenerateSettingIdentifier::CellValuesDecodeFunction,
+    GenerateSettingIdentifier::CellValuesPathConstant,
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SettingStatement {
-    pub name: &'static str,
+    pub setting: GenerateSettingIdentifier,
     pub disposition: SettingDisposition,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GenerateDeclaration {
-    pub identifier: GenerateConcreteKind,
-    pub name: &'static str,
+    pub concrete: GenerateConcrete,
     pub kinds: &'static [VectorKindDeclaration],
     pub adapter_version: u32,
     pub interface_version: u32,
     pub encoding_identifier: EncodingIdentifier,
     pub chain_forms_identifier: ChainFormsIdentifier,
-    pub contract_suite: &'static str,
+    pub contract_suite: ContractSuiteIdentifier,
     pub settings: &'static [SettingStatement],
 }
 
@@ -185,6 +538,22 @@ pub enum VectorKindQuantity {
     MessageLength,
 }
 
+impl VectorKindQuantity {
+    pub const fn name(&self) -> &'static str {
+        match *self {
+            VectorKindQuantity::Count => "count",
+            VectorKindQuantity::Terms => "terms",
+            VectorKindQuantity::MessageLength => "message_length",
+        }
+    }
+}
+
+pub const VECTOR_KIND_QUANTITIES: &[VectorKindQuantity] = &[
+    VectorKindQuantity::Count,
+    VectorKindQuantity::Terms,
+    VectorKindQuantity::MessageLength,
+];
+
 pub struct EmitParams;
 
 pub struct EmitPayload<'a, F: IChainForms> {
@@ -201,7 +570,7 @@ pub struct EmitSuccessReturn {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EmittedFile {
-    pub kind: Option<VectorKind>,
+    pub kind: Option<&'static str>,
     pub path: PathBuf,
 }
 
@@ -239,16 +608,26 @@ pub trait IGenerateAdapter {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GenerateConcreteKind {
+pub enum GenerateConcrete {
     Solidity,
     #[cfg(any(test, feature = "mocks"))]
     Mock,
 }
 
-pub const GENERATE_CONCRETES: &[GenerateConcreteKind] = &[GenerateConcreteKind::Solidity];
+impl GenerateConcrete {
+    pub const fn name(self) -> &'static str {
+        match self {
+            GenerateConcrete::Solidity => "solidity",
+            #[cfg(any(test, feature = "mocks"))]
+            GenerateConcrete::Mock => "mock",
+        }
+    }
+}
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GenerateConcrete {
+pub const GENERATE_CONCRETES: &[GenerateConcrete] = &[GenerateConcrete::Solidity];
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum GenerateSelection {
     Solidity {
         settings: Box<SolidityGenerateSettings>,
     },
@@ -274,8 +653,9 @@ pub trait IGenerateConsumer<F: IChainForms> {
 
 pub struct ConsumeGenerateParams;
 
-pub struct ConsumeGeneratePayload<G: IGenerateAdapter> {
+pub struct ConsumeGeneratePayload<G> {
     pub adapter: G,
+    pub declaration: GenerateDeclaration,
 }
 
 pub struct CreateGenerateDeps<
@@ -300,7 +680,7 @@ pub struct CreateGenerateDeps<
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CreateGenerateParams {
-    pub concrete: GenerateConcrete,
+    pub concrete: GenerateSelection,
     pub kinds: Vec<VectorKindConfiguration>,
     pub statement_version: u16,
 }

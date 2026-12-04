@@ -1,16 +1,24 @@
 #![allow(clippy::expect_used)]
 
-use chain::{
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, IChainForms, IChainFormsConsumer,
-    build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, create_chain_forms,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, ChainFormsConcreteOverrides, ChainFormsIdentifier,
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsParamsOverrides,
+    IChainForms, IChainFormsConsumer, LookupChainFormsDeclarationParamsOverrides,
+    build_chain_forms_concrete, build_create_chain_forms_deps, build_create_chain_forms_params,
+    build_create_chain_forms_payload, build_lookup_chain_forms_declaration_deps,
+    build_lookup_chain_forms_declaration_params, build_lookup_chain_forms_declaration_payload,
+    create_chain_forms, lookup_chain_forms_declaration,
 };
 use encoding::{
     CanonicalFieldReaderErrorReturn, CanonicalFieldValue, CanonicalFields,
-    CanonicalFieldsOverrides, ConsumeEncodingParams, ConsumeEncodingPayload, FromFieldsReturn,
-    IDecoderAdapter, IEncoderAdapter, IEncodingConsumer, IEncodingContract, build_canonical_fields,
+    CanonicalFieldsOverrides, ConsumeEncodingParams, ConsumeEncodingPayload,
+    CreateEncodingParamsOverrides, ENCODING_CONCRETES, EncodingConcreteOverrides,
+    EncodingIdentifier, FromFieldsReturn, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
+    IEncodingContract, LookupEncodingDeclarationParamsOverrides, build_canonical_fields,
     build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
-    build_from_fields_params, build_to_fields_params, create_encoding,
+    build_encoding_concrete, build_from_fields_params, build_lookup_encoding_declaration_deps,
+    build_lookup_encoding_declaration_params, build_lookup_encoding_declaration_payload,
+    build_to_fields_params, create_encoding, lookup_encoding_declaration,
 };
 
 use super::super::render::provides::{
@@ -77,10 +85,38 @@ fn mint_proof_vector_description_maps_the_record_in_member_order() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms")
+            .expect("the declared EVM v1 chain-forms selection constructs")
             .output
         }
     }
@@ -107,11 +143,31 @@ fn mint_proof_vector_description_maps_the_record_in_member_order() {
 
     // Act
     let fields = create_encoding(
-        &build_create_encoding_deps(EncodingConsumer { vector: &vector }),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer { vector: &vector }, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder")
+    .expect("the declared Ethereum ABI v1 encoding selection constructs")
     .output;
 
     // Assert
@@ -208,10 +264,38 @@ fn mint_proof_vector_description_rebuilds_the_record_from_its_fields() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms")
+            .expect("the declared EVM v1 chain-forms selection constructs")
             .output
         }
     }
@@ -252,11 +336,31 @@ fn mint_proof_vector_description_rebuilds_the_record_from_its_fields() {
 
     // Act
     let described = create_encoding(
-        &build_create_encoding_deps(EncodingConsumer { fields }),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer { fields }, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder")
+    .expect("the declared Ethereum ABI v1 encoding selection constructs")
     .output;
 
     // Assert
@@ -338,10 +442,38 @@ fn mint_proof_vector_description_carries_the_readers_refusal() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms")
+            .expect("the declared EVM v1 chain-forms selection constructs")
             .output
         }
     }
@@ -381,11 +513,31 @@ fn mint_proof_vector_description_carries_the_readers_refusal() {
 
     // Act
     let result = create_encoding(
-        &build_create_encoding_deps(EncodingConsumer { fields }),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer { fields }, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder")
+    .expect("the declared Ethereum ABI v1 encoding selection constructs")
     .output;
 
     // Assert
@@ -545,20 +697,68 @@ fn mint_proof_vector_description_declares_one_name_per_field() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms");
+            .expect("the declared EVM v1 chain-forms selection constructs");
         }
     }
 
     // Act
     create_encoding(
-        &build_create_encoding_deps(EncodingConsumer),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder");
+    .expect("the declared Ethereum ABI v1 encoding selection constructs");
 }
 // mint_proof_vector_description_declares_one_name_per_field
 
@@ -613,10 +813,38 @@ fn transfer_proof_vector_description_maps_the_record_in_member_order() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms")
+            .expect("the declared EVM v1 chain-forms selection constructs")
             .output
         }
     }
@@ -643,11 +871,31 @@ fn transfer_proof_vector_description_maps_the_record_in_member_order() {
 
     // Act
     let fields = create_encoding(
-        &build_create_encoding_deps(EncodingConsumer { vector: &vector }),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer { vector: &vector }, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder")
+    .expect("the declared Ethereum ABI v1 encoding selection constructs")
     .output;
 
     // Assert
@@ -750,10 +998,38 @@ fn transfer_proof_vector_description_rebuilds_the_record_from_its_fields() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms")
+            .expect("the declared EVM v1 chain-forms selection constructs")
             .output
         }
     }
@@ -800,11 +1076,31 @@ fn transfer_proof_vector_description_rebuilds_the_record_from_its_fields() {
 
     // Act
     let described = create_encoding(
-        &build_create_encoding_deps(EncodingConsumer { fields }),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer { fields }, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder")
+    .expect("the declared Ethereum ABI v1 encoding selection constructs")
     .output;
 
     // Assert
@@ -888,10 +1184,38 @@ fn transfer_proof_vector_description_carries_the_readers_refusal() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms")
+            .expect("the declared EVM v1 chain-forms selection constructs")
             .output
         }
     }
@@ -937,11 +1261,31 @@ fn transfer_proof_vector_description_carries_the_readers_refusal() {
 
     // Act
     let result = create_encoding(
-        &build_create_encoding_deps(EncodingConsumer { fields }),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer { fields }, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder")
+    .expect("the declared Ethereum ABI v1 encoding selection constructs")
     .output;
 
     // Assert
@@ -1121,19 +1465,67 @@ fn transfer_proof_vector_description_declares_one_name_per_field() {
                     &payload.adapter,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    concrete: Some(
+                        build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES
+                                .iter()
+                                .copied()
+                                .find(|concrete| {
+                                    let Ok(looked_up) = lookup_chain_forms_declaration(
+                                        &build_lookup_chain_forms_declaration_deps(
+                                            Default::default(),
+                                        ),
+                                        build_lookup_chain_forms_declaration_params(
+                                            LookupChainFormsDeclarationParamsOverrides {
+                                                concrete: Some(*concrete),
+                                            },
+                                        ),
+                                        build_lookup_chain_forms_declaration_payload(
+                                            Default::default(),
+                                        ),
+                                    );
+                                    looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1
+                                })
+                                .expect("the declared chain-forms set carries EVM v1"),
+                            ChainFormsConcreteOverrides,
+                        ),
+                    ),
+                    identifier: Some(ChainFormsIdentifier::EvmV1),
+                    encoder: Some(payload.declaration.concrete),
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
-            .expect("the default selection constructs the chain forms");
+            .expect("the declared EVM v1 chain-forms selection constructs");
         }
     }
 
     // Act
     create_encoding(
-        &build_create_encoding_deps(EncodingConsumer),
-        build_create_encoding_params(Default::default()),
+        &build_create_encoding_deps(EncodingConsumer, Default::default()),
+        build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(build_encoding_concrete(
+                ENCODING_CONCRETES
+                    .iter()
+                    .copied()
+                    .find(|concrete| {
+                        let Ok(looked_up) = lookup_encoding_declaration(
+                            &build_lookup_encoding_declaration_deps(Default::default()),
+                            build_lookup_encoding_declaration_params(
+                                LookupEncodingDeclarationParamsOverrides {
+                                    concrete: Some(*concrete),
+                                },
+                            ),
+                            build_lookup_encoding_declaration_payload(Default::default()),
+                        );
+                        looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+                    })
+                    .expect("the declared encoding set carries Ethereum ABI v1"),
+                EncodingConcreteOverrides,
+            )),
+        }),
         build_create_encoding_payload(Default::default()),
     )
-    .expect("the default selection constructs the encoder");
+    .expect("the declared Ethereum ABI v1 encoding selection constructs");
 }
 // transfer_proof_vector_description_declares_one_name_per_field

@@ -1,6 +1,7 @@
 #![allow(clippy::expect_used)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
+use domain::Secret;
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::{
     CreateKeyAgreementParamsOverrides, GenerateKeysErrorReturn, IKeyAgreementAdapter,
@@ -9,9 +10,10 @@ use envelope::{
     WrapToErrorReturn, build_create_key_agreement_params,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, HashToScalarConcrete, HashToScalarParamsOverrides,
-    IHashToScalarAdapter, MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_deps,
-    build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, build_domain_tag,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarParamsOverrides,
+    HashToScalarConcrete, HashToScalarErrorReturn, IHashToScalarAdapter, IHashToScalarConsumer,
+    MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_deps,
+    build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload,
     build_hash_to_scalar_params, build_hash_to_scalar_payload, create_hash_to_scalar,
 };
 use hashing::build_root;
@@ -32,10 +34,11 @@ use proof::{
     build_delivery_context,
 };
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourceParamsOverrides, CreateRandomSourcePayload,
-    FillBytesParams, FillBytesPayloadOverrides, MockIRandomSourceAdapterFailureMode,
-    RandomSourceKind, build_create_random_source_params, build_fill_bytes_payload,
-    create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParamsOverrides,
+    CreateRandomSourcePayload, FillBytesErrorReturn, FillBytesParams, FillBytesPayloadOverrides,
+    IRandomSourceAdapter, IRandomSourceConsumer, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind, build_create_random_source_deps, build_create_random_source_params,
+    build_fill_bytes_payload, create_random_source,
 };
 
 use super::super::super::factory::provides::{
@@ -55,7 +58,7 @@ use super::proof_vectors;
 use crate::delivery::provides::MintErrorReturn;
 
 /// Contract: Mint delivery, the mint delivery's draw fails →
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::FillBytes(error)))`,
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::RandomSource(error)))`,
 ///   `error` unchanged.
 /// Arrange: `build_create_random_source_params` overriding `kind` with
 ///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
@@ -63,7 +66,7 @@ use crate::delivery::provides::MintErrorReturn;
 ///   source's `fill_bytes`, built over the same kind.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: the result equals `Err(ProofVectorsErrorReturn::Mint(
-///   MintErrorReturn::FillBytes(error)))` whole.
+///   MintErrorReturn::RandomSource(error)))` whole.
 /// Collaborators: every other family's mock concrete in its default mode
 ///   through its factory.
 #[test]
@@ -73,14 +76,13 @@ fn proof_vectors_return_the_draw_refusal_whole() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -94,8 +96,38 @@ fn proof_vectors_return_the_draw_refusal_whole() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let independent = create_random_source(
-                &CreateRandomSourceDeps,
+            struct RefusalConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for RefusalConsumer {
+                type Output = FillBytesErrorReturn;
+
+                fn consume_random_source<R: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<R>,
+                ) -> Self::Output {
+                    payload
+                        .source
+                        .fill_bytes(
+                            FillBytesParams,
+                            build_fill_bytes_payload(FillBytesPayloadOverrides {
+                                length: Some(self.length),
+                            }),
+                        )
+                        .err()
+                        .expect("the selected mode refuses")
+                }
+            }
+
+            let error = create_random_source(
+                &build_create_random_source_deps(
+                    RefusalConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(CreateRandomSourceParamsOverrides {
                     kind: Some(RandomSourceKind::Mock(
                         MockIRandomSourceAdapterFailureMode::FillBytesRefused,
@@ -103,150 +135,8 @@ fn proof_vectors_return_the_draw_refusal_whole() {
                 }),
                 CreateRandomSourcePayload,
             )
-            .expect("the refusal selection constructs the source");
-            let error = independent
-                .adapter
-                .fill_bytes(
-                    FillBytesParams,
-                    build_fill_bytes_payload(FillBytesPayloadOverrides {
-                        length: Some(<P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH),
-                    }),
-                )
-                .err()
-                .expect("the selected mode refuses");
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
-                DELIVERY_PURPOSE_TRANSFER,
-                Default::default(),
-            );
-
-            // Act
-            let returned = proof_vectors::<P, K, A, D>(
-                &build_proof_vectors_deps(
-                    pairing,
-                    kem,
-                    key_agreement,
-                    delivery_proof,
-                    random,
-                    Default::default(),
-                ),
-                build_proof_vectors_params(ProofVectorsParamsOverrides {
-                    mint_count: Some(build_vector_count(VectorCountConstructorParamsOverrides {
-                        count: Some(1),
-                    })),
-                    transfer_count: Some(build_vector_count(
-                        VectorCountConstructorParamsOverrides { count: Some(1) },
-                    )),
-                }),
-                build_proof_vectors_payload(
-                    &mint_context,
-                    &transfer_context,
-                    ProofVectorsPayloadOverrides {
-                        identity: Some(identity),
-                    },
-                ),
-            );
-
-            // Assert
-            assert_eq!(
-                returned,
-                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::FillBytes(
-                    error
-                )))
-            );
-        }
-    }
-
-    assert!(
-        run_proof_vectors_case(
-            &build_proof_vectors_case_deps(Consumer, Default::default()),
-            build_proof_vectors_case_params(ProofVectorsCaseParamsOverrides {
-                random_source: Some(build_create_random_source_params(
-                    CreateRandomSourceParamsOverrides {
-                        kind: Some(RandomSourceKind::Mock(
-                            MockIRandomSourceAdapterFailureMode::FillBytesRefused,
-                        )),
-                    },
-                )),
-                ..Default::default()
-            }),
-            build_proof_vectors_case_payload(
-                b"pkg@1.0.0#1",
-                &build_root(Default::default()),
-                Default::default(),
-            ),
-        )
-        .is_ok()
-    );
-    // proof_vectors_return_the_draw_refusal_whole
-}
-
-/// Contract: Mint delivery, its identity derivation fails →
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::DeriveIdentity(error)))`,
-///   `error` unchanged.
-/// Arrange: `scope` `IdentityScope::Entitlement` and
-///   `build_create_hash_to_scalar_params` overriding `concrete` with
-///   `HashToScalarConcrete::Mock(MockIHashToScalarAdapterFailureMode::
-///   SamplingRefused)`; the expected sampling refusal the `Err` of
-///   `hash_to_scalar` over `build_hash_to_scalar_params` and
-///   `build_hash_to_scalar_payload` at their defaults on an adapter built
-///   under the same mode.
-/// Act:    `proof_vectors`, once, in the case consumer's method.
-/// Assert: the result equals `Err(ProofVectorsErrorReturn::Mint(
-///   MintErrorReturn::DeriveIdentity(DeriveIdentityErrorReturn::HashToScalar(
-///   error))))` whole, `error` the expected sampling refusal.
-/// Collaborators: every other family's mock concrete in its default mode
-///   through its factory; the subject's randomness source, the randomness
-///   family's mock concrete at the default selection.
-#[test]
-fn proof_vectors_return_the_hash_to_scalar_refusal_of_identity_derivation_whole() {
-    struct Consumer;
-
-    impl IProofVectorsCaseConsumer for Consumer {
-        type Output = ();
-
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
-            &self,
-            _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
-        {
-            let pairing = payload.pairing;
-            let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
-            let delivery_proof = payload.delivery_proof;
-            let random = payload.random;
-            let identity = payload.identity;
-            // Arrange
-            let tag = build_domain_tag(Default::default());
-            let independent = create_hash_to_scalar::<P::Scalar>(
-                &build_create_hash_to_scalar_deps(Default::default()),
-                build_create_hash_to_scalar_params(CreateHashToScalarParamsOverrides {
-                    concrete: Some(HashToScalarConcrete::Mock(
-                        MockIHashToScalarAdapterFailureMode::SamplingRefused,
-                    )),
-                    ..Default::default()
-                }),
-                build_create_hash_to_scalar_payload(Default::default()),
-            )
-            .expect("the refusal selection constructs the adapter");
-            let error = independent
-                .adapter
-                .hash_to_scalar(
-                    build_hash_to_scalar_params(HashToScalarParamsOverrides { tag: Some(&tag) }),
-                    build_hash_to_scalar_payload(Default::default()),
-                )
-                .err()
-                .expect("the selected mode refuses");
+            .expect("the refusal selection constructs the source")
+            .output;
             let mint_context =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer_context = build_delivery_context::<F, TransferPurpose>(
@@ -285,7 +175,152 @@ fn proof_vectors_return_the_hash_to_scalar_refusal_of_identity_derivation_whole(
             assert_eq!(
                 returned,
                 Err(ProofVectorsErrorReturn::Mint(
-                    MintErrorReturn::DeriveIdentity(DeriveIdentityErrorReturn::HashToScalar(error))
+                    MintErrorReturn::RandomSource(error)
+                ))
+            );
+        }
+    }
+
+    assert!(
+        run_proof_vectors_case(
+            &build_proof_vectors_case_deps(Consumer, Default::default()),
+            build_proof_vectors_case_params(ProofVectorsCaseParamsOverrides {
+                random_source: Some(build_create_random_source_params(
+                    CreateRandomSourceParamsOverrides {
+                        kind: Some(RandomSourceKind::Mock(
+                            MockIRandomSourceAdapterFailureMode::FillBytesRefused,
+                        )),
+                    },
+                )),
+                ..Default::default()
+            }),
+            build_proof_vectors_case_payload(
+                b"pkg@1.0.0#1",
+                &build_root(Default::default()),
+                Default::default(),
+            ),
+        )
+        .is_ok()
+    );
+    // proof_vectors_return_the_draw_refusal_whole
+}
+
+/// Contract: Mint delivery, its identity derivation fails →
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::KemDerivation(error)))`,
+///   `error` unchanged.
+/// Arrange: `scope` `IdentityScope::Entitlement` and
+///   `build_create_hash_to_scalar_params` overriding `concrete` with
+///   `HashToScalarConcrete::Mock(MockIHashToScalarAdapterFailureMode::
+///   SamplingRefused)`; the expected sampling refusal the `Err` of
+///   `hash_to_scalar` over `build_hash_to_scalar_params` and
+///   `build_hash_to_scalar_payload` at their defaults on an adapter built
+///   under the same mode.
+/// Act:    `proof_vectors`, once, in the case consumer's method.
+/// Assert: the result equals `Err(ProofVectorsErrorReturn::Mint(
+///   MintErrorReturn::KemDerivation(DeriveIdentityErrorReturn::HashToScalar(
+///   error))))` whole, `error` the expected sampling refusal.
+/// Collaborators: every other family's mock concrete in its default mode
+///   through its factory; the subject's randomness source, the randomness
+///   family's mock concrete at the default selection.
+#[test]
+fn proof_vectors_return_the_hash_to_scalar_refusal_of_identity_derivation_whole() {
+    struct Consumer;
+
+    impl IProofVectorsCaseConsumer for Consumer {
+        type Output = ();
+
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
+            &self,
+            _params: ConsumeProofVectorsCaseParams,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            E: IEncoderAdapter + IDecoderAdapter,
+            F: IChainForms,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+        {
+            let pairing = payload.pairing;
+            let kem = payload.kem;
+            let key_agreement = payload.key_agreement;
+            let delivery_proof = payload.delivery_proof;
+            let random = payload.random;
+            let identity = payload.identity;
+            // Arrange
+            struct RefusalConsumer;
+
+            impl<S: ISampleUniformScalar + Clone> IHashToScalarConsumer<S> for RefusalConsumer {
+                type Output = HashToScalarErrorReturn;
+
+                fn consume_hash_to_scalar<K: IHashToScalarAdapter<S>>(
+                    &self,
+                    _params: ConsumeHashToScalarParams,
+                    payload: ConsumeHashToScalarPayload<S, K>,
+                ) -> Self::Output {
+                    payload
+                        .adapter
+                        .hash_to_scalar(
+                            build_hash_to_scalar_params(Default::default()),
+                            build_hash_to_scalar_payload(Default::default()),
+                        )
+                        .err()
+                        .expect("the selected mode refuses")
+                }
+            }
+
+            let error = create_hash_to_scalar::<P::Scalar, _>(
+                &build_create_hash_to_scalar_deps(RefusalConsumer, Default::default()),
+                build_create_hash_to_scalar_params(CreateHashToScalarParamsOverrides {
+                    concrete: Some(HashToScalarConcrete::Mock(
+                        MockIHashToScalarAdapterFailureMode::SamplingRefused,
+                    )),
+                    ..Default::default()
+                }),
+                build_create_hash_to_scalar_payload(Default::default()),
+            )
+            .expect("the refusal selection constructs the adapter")
+            .output;
+            let mint_context =
+                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
+            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+                DELIVERY_PURPOSE_TRANSFER,
+                Default::default(),
+            );
+
+            // Act
+            let returned = proof_vectors::<P, K, A, D>(
+                &build_proof_vectors_deps(
+                    pairing,
+                    kem,
+                    key_agreement,
+                    delivery_proof,
+                    random,
+                    Default::default(),
+                ),
+                build_proof_vectors_params(ProofVectorsParamsOverrides {
+                    mint_count: Some(build_vector_count(VectorCountConstructorParamsOverrides {
+                        count: Some(1),
+                    })),
+                    transfer_count: Some(build_vector_count(
+                        VectorCountConstructorParamsOverrides { count: Some(1) },
+                    )),
+                }),
+                build_proof_vectors_payload(
+                    &mint_context,
+                    &transfer_context,
+                    ProofVectorsPayloadOverrides {
+                        identity: Some(identity),
+                    },
+                ),
+            );
+
+            // Assert
+            assert_eq!(
+                returned,
+                Err(ProofVectorsErrorReturn::Mint(
+                    MintErrorReturn::KemDerivation(DeriveIdentityErrorReturn::HashToScalar(error))
                 ))
             );
         }
@@ -321,7 +356,7 @@ fn proof_vectors_return_the_hash_to_scalar_refusal_of_identity_derivation_whole(
 }
 
 /// Contract: Mint delivery, its setup fails →
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::Setup(error)))`,
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::KemSetup(error)))`,
 ///   `error` unchanged.
 /// Arrange: `build_create_pairing_params` overriding `concrete` with
 ///   `PairingConcrete::Mock(MockIPairingAdapterFailureMode::
@@ -330,7 +365,7 @@ fn proof_vectors_return_the_hash_to_scalar_refusal_of_identity_derivation_whole(
 ///   the independent source's first draw.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: the result equals `Err(ProofVectorsErrorReturn::Mint(
-///   MintErrorReturn::Setup(SetupErrorReturn::MasterScalarSampling(error))))`
+///   MintErrorReturn::KemSetup(SetupErrorReturn::MasterScalarSampling(error))))`
 ///   whole.
 /// Collaborators: every other family's mock concrete in its default mode
 ///   through its factory; the subject's randomness source, the randomness
@@ -343,14 +378,13 @@ fn proof_vectors_return_the_sampling_refusal_of_setup_whole() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -364,22 +398,43 @@ fn proof_vectors_return_the_sampling_refusal_of_setup_whole() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let independent = create_random_source(
-                &CreateRandomSourceDeps,
+            struct UniformConsumer {
+                length: usize,
+            }
+
+            impl IRandomSourceConsumer for UniformConsumer {
+                type Output = Secret<Vec<u8>>;
+
+                fn consume_random_source<R: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<R>,
+                ) -> Self::Output {
+                    payload
+                        .source
+                        .fill_bytes(
+                            FillBytesParams,
+                            build_fill_bytes_payload(FillBytesPayloadOverrides {
+                                length: Some(self.length),
+                            }),
+                        )
+                        .expect("the mock source fills")
+                        .bytes
+                }
+            }
+
+            let uniform = create_random_source(
+                &build_create_random_source_deps(
+                    UniformConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the default selection constructs the source");
-            let uniform = independent
-                .adapter
-                .fill_bytes(
-                    FillBytesParams,
-                    build_fill_bytes_payload(FillBytesPayloadOverrides {
-                        length: Some(<P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH),
-                    }),
-                )
-                .expect("the mock source fills")
-                .bytes;
+            .expect("the default selection constructs the source")
+            .output;
             let error = <P::Scalar as ISampleUniformScalar>::sample_from_uniform_bytes(
                 SampleUniformScalarParams,
                 SampleUniformScalarPayload { uniform },
@@ -423,7 +478,7 @@ fn proof_vectors_return_the_sampling_refusal_of_setup_whole() {
             // Assert
             assert_eq!(
                 returned,
-                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::Setup(
+                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::KemSetup(
                     SetupErrorReturn::MasterScalarSampling(error)
                 )))
             );
@@ -454,14 +509,14 @@ fn proof_vectors_return_the_sampling_refusal_of_setup_whole() {
 }
 
 /// Contract: Mint delivery, the recipient's key generation fails →
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::GenerateKeys(error)))`,
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::KeyAgreementKeys(error)))`,
 ///   `error` unchanged.
 /// Arrange: `build_create_key_agreement_params` overriding `concrete` with
 ///   `KeyAgreementConcrete::Mock(MockIKeyAgreementAdapterFailureMode::
 ///   NonceDrawRefused)`.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: the result equals `Err(ProofVectorsErrorReturn::Mint(
-///   MintErrorReturn::GenerateKeys(GenerateKeysErrorReturn::Mock(
+///   MintErrorReturn::KeyAgreementKeys(GenerateKeysErrorReturn::Mock(
 ///   MockIKeyAgreementAdapterGenerateKeysErrorReturn::NonceDrawRefused))))`
 ///   whole.
 /// Collaborators: every other family's mock concrete in its default mode
@@ -474,14 +529,13 @@ fn proof_vectors_return_the_nonce_draw_refusal_of_key_generation_whole() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -533,7 +587,7 @@ fn proof_vectors_return_the_nonce_draw_refusal_of_key_generation_whole() {
             assert_eq!(
                 returned,
                 Err(ProofVectorsErrorReturn::Mint(
-                    MintErrorReturn::GenerateKeys(GenerateKeysErrorReturn::Mock(
+                    MintErrorReturn::KeyAgreementKeys(GenerateKeysErrorReturn::Mock(
                         MockIKeyAgreementAdapterGenerateKeysErrorReturn::NonceDrawRefused
                     ))
                 ))
@@ -567,14 +621,14 @@ fn proof_vectors_return_the_nonce_draw_refusal_of_key_generation_whole() {
 }
 
 /// Contract: Mint delivery, its wrap fails →
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::WrapTo(error)))`,
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::KeyAgreementEnvelope(error)))`,
 ///   `error` unchanged.
 /// Arrange: `build_create_key_agreement_params` overriding `concrete` with
 ///   `KeyAgreementConcrete::Mock(MockIKeyAgreementAdapterFailureMode::
 ///   CoinDrawRefused)`.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: the result equals `Err(ProofVectorsErrorReturn::Mint(
-///   MintErrorReturn::WrapTo(WrapToErrorReturn::Mock(
+///   MintErrorReturn::KeyAgreementEnvelope(WrapToErrorReturn::Mock(
 ///   MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused))))` whole.
 /// Collaborators: every other family's mock concrete in its default mode
 ///   through its factory; the subject's randomness source, the randomness
@@ -586,14 +640,13 @@ fn proof_vectors_return_the_coin_draw_refusal_of_wrapping_whole() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -644,11 +697,11 @@ fn proof_vectors_return_the_coin_draw_refusal_of_wrapping_whole() {
             // Assert
             assert_eq!(
                 returned,
-                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::WrapTo(
-                    WrapToErrorReturn::Mock(
+                Err(ProofVectorsErrorReturn::Mint(
+                    MintErrorReturn::KeyAgreementEnvelope(WrapToErrorReturn::Mock(
                         MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused
-                    )
-                )))
+                    ))
+                ))
             );
         }
     }
@@ -679,14 +732,14 @@ fn proof_vectors_return_the_coin_draw_refusal_of_wrapping_whole() {
 }
 
 /// Contract: Mint delivery, its proof fails →
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::ProveMint(error)))`,
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::DeliveryProof(error)))`,
 ///   `error` unchanged.
 /// Arrange: `build_create_delivery_proof_params` overriding `concrete` with
 ///   `DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::
 ///   NonceDrawRefused)`.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: the result equals `Err(ProofVectorsErrorReturn::Mint(
-///   MintErrorReturn::ProveMint(ProveMintErrorReturn::Mock(
+///   MintErrorReturn::DeliveryProof(ProveMintErrorReturn::Mock(
 ///   MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused))))`
 ///   whole.
 /// Collaborators: every other family's mock concrete in its default mode
@@ -699,14 +752,13 @@ fn proof_vectors_return_the_nonce_draw_refusal_of_the_mint_prover_whole() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -757,11 +809,11 @@ fn proof_vectors_return_the_nonce_draw_refusal_of_the_mint_prover_whole() {
             // Assert
             assert_eq!(
                 returned,
-                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::ProveMint(
-                    ProveMintErrorReturn::Mock(
+                Err(ProofVectorsErrorReturn::Mint(
+                    MintErrorReturn::DeliveryProof(ProveMintErrorReturn::Mock(
                         MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused
-                    )
-                )))
+                    ))
+                ))
             );
         }
     }

@@ -7,10 +7,11 @@
 )]
 
 use chain::{
-    ChainFormsIdentifier, ConsumeChainFormsParams, ConsumeChainFormsPayload,
-    CreateChainFormsParams, IChainForms, IChainFormsConsumer, build_create_chain_forms_deps,
-    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsParams, IChainFormsConsumer,
+    build_create_chain_forms_deps, build_create_chain_forms_params,
+    build_create_chain_forms_payload, create_chain_forms,
 };
+use chain_forms::{ChainFormsIdentifier, IChainForms};
 use core::convert::Infallible;
 use core::marker::PhantomData;
 use encoding::{
@@ -60,18 +61,19 @@ use super::super::solidity::provides::{
 };
 use super::interface::{
     ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload, ConsumeGenerateParams,
-    ConsumeGeneratePayload, CreateGenerateCaseDeps, CreateGenerateCaseErrorReturn,
-    CreateGenerateCaseParams, CreateGenerateCasePayload, CreateGenerateCaseReturn,
-    CreateGenerateCaseSuccessReturn, CreateGenerateDeps, CreateGenerateFn, CreateGenerateParams,
-    CreateGeneratePayload, CreateGenerateReturn, CreateGenerateSuccessReturn, EmitErrorReturn,
-    EmitParams, EmitPayload, EmitReturn, EmitSuccessReturn, EmittedFile,
-    GENERATE_INTERFACE_VERSION, GenerateConcrete, GenerateConcreteKind, GenerateDeclaration,
-    ICreateGenerateCaseConsumer, IGenerateAdapter, IGenerateConsumer,
-    MockIGenerateAdapterEmitErrorReturn, MockIGenerateAdapterFailureMode, MsmTermCount,
-    MsmTermCountConstructorParams, RunCreateGenerateCaseFn, SettingBounds, SettingDisposition,
-    SettingStatement, SettingVersion, VectorCount, VectorCountConstructorParams, VectorKind,
-    VectorKindConfiguration, VectorKindDeclaration, VectorKindQuantities, VectorKindSettings,
-    VectorKindSize, VectorKindSizing,
+    ConsumeGeneratePayload, ContractSuiteIdentifier, CreateGenerateCaseDeps,
+    CreateGenerateCaseErrorReturn, CreateGenerateCaseParams, CreateGenerateCasePayload,
+    CreateGenerateCaseReturn, CreateGenerateCaseSuccessReturn, CreateGenerateDeps,
+    CreateGenerateFn, CreateGenerateParams, CreateGeneratePayload, CreateGenerateReturn,
+    CreateGenerateSuccessReturn, EmitErrorReturn, EmitParams, EmitPayload, EmitReturn,
+    EmitSuccessReturn, EmittedFile, GENERATE_INTERFACE_VERSION, GenerateConcrete,
+    GenerateDeclaration, GenerateSelection, GenerateSettingIdentifier, ICreateGenerateCaseConsumer,
+    IGenerateAdapter, IGenerateConsumer, MockIGenerateAdapterEmitErrorReturn,
+    MockIGenerateAdapterFailureMode, MsmTermCount, MsmTermCountConstructorParams,
+    RunCreateGenerateCaseFn, SettingBounds, SettingDisposition, SettingStatement, SettingVersion,
+    VectorCount, VectorCountConstructorParams, VectorKind, VectorKindConfiguration,
+    VectorKindDeclaration, VectorKindQuantities, VectorKindSettings, VectorKindSize,
+    VectorKindSizing,
 };
 use crate::delivery::provides::{AdmittedKemIdentity, build_admitted_kem_identity};
 
@@ -218,23 +220,19 @@ fn vector_kind_size_value(size: &VectorKindSize) -> Value {
 
 #[derive(Default)]
 pub struct GenerateDeclarationOverrides {
-    pub identifier: Option<GenerateConcreteKind>,
-    pub name: Option<&'static str>,
+    pub concrete: Option<GenerateConcrete>,
     pub kinds: Option<&'static [VectorKindDeclaration]>,
     pub adapter_version: Option<u32>,
     pub interface_version: Option<u32>,
     pub encoding_identifier: Option<EncodingIdentifier>,
     pub chain_forms_identifier: Option<ChainFormsIdentifier>,
-    pub contract_suite: Option<&'static str>,
+    pub contract_suite: Option<ContractSuiteIdentifier>,
     pub settings: Option<&'static [SettingStatement]>,
 }
 
 pub fn build_generate_declaration(overrides: GenerateDeclarationOverrides) -> GenerateDeclaration {
     GenerateDeclaration {
-        identifier: overrides
-            .identifier
-            .unwrap_or(GenerateConcreteKind::Solidity),
-        name: overrides.name.unwrap_or("Solidity"),
+        concrete: overrides.concrete.unwrap_or(GenerateConcrete::Solidity),
         kinds: overrides.kinds.unwrap_or(&[]),
         adapter_version: overrides.adapter_version.unwrap_or(1),
         interface_version: overrides
@@ -246,7 +244,9 @@ pub fn build_generate_declaration(overrides: GenerateDeclarationOverrides) -> Ge
         chain_forms_identifier: overrides
             .chain_forms_identifier
             .unwrap_or(ChainFormsIdentifier::EvmV1),
-        contract_suite: overrides.contract_suite.unwrap_or("evm"),
+        contract_suite: overrides
+            .contract_suite
+            .unwrap_or(ContractSuiteIdentifier::Evm),
         settings: overrides.settings.unwrap_or(&[]),
     }
 }
@@ -350,13 +350,13 @@ pub fn invalidate_vector_kind_quantities(corruptions: VectorKindQuantitiesCorrup
 
 #[derive(Default)]
 pub struct EmittedFileOverrides {
-    pub kind: Option<Option<VectorKind>>,
+    pub kind: Option<Option<&'static str>>,
     pub path: Option<PathBuf>,
 }
 
 pub fn build_emitted_file(overrides: EmittedFileOverrides) -> EmittedFile {
     EmittedFile {
-        kind: overrides.kind.unwrap_or(Some(VectorKind::G1Addition)),
+        kind: overrides.kind.unwrap_or(Some("G1Addition")),
         path: overrides
             .path
             .unwrap_or_else(|| PathBuf::from("g1_addition.txt")),
@@ -375,7 +375,7 @@ pub fn invalidate_emitted_file(corruptions: EmittedFileCorruptions) -> Value {
     fields.insert(
         "kind".to_string(),
         match file.kind {
-            Some(kind) => vector_kind_value(kind),
+            Some(kind) => Value::from(kind),
             None => Value::Null,
         },
     );
@@ -472,13 +472,15 @@ pub fn build_setting_version(overrides: SettingVersionOverrides) -> SettingVersi
 
 #[derive(Default)]
 pub struct SettingStatementOverrides {
-    pub name: Option<&'static str>,
+    pub setting: Option<GenerateSettingIdentifier>,
     pub disposition: Option<SettingDisposition>,
 }
 
 pub fn build_setting_statement(overrides: SettingStatementOverrides) -> SettingStatement {
     SettingStatement {
-        name: overrides.name.unwrap_or("license"),
+        setting: overrides
+            .setting
+            .unwrap_or(GenerateSettingIdentifier::License),
         disposition: overrides
             .disposition
             .unwrap_or(SettingDisposition::Settable {
@@ -490,7 +492,7 @@ pub fn build_setting_statement(overrides: SettingStatementOverrides) -> SettingS
 
 pub(crate) const MOCK_FIXED_LICENSE_SETTING_STATEMENTS: &[SettingStatement] = &[
     SettingStatement {
-        name: "compiler_version",
+        setting: GenerateSettingIdentifier::CompilerVersion,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::VersionWithin {
                 at_least: SettingVersion {
@@ -508,48 +510,48 @@ pub(crate) const MOCK_FIXED_LICENSE_SETTING_STATEMENTS: &[SettingStatement] = &[
         },
     },
     SettingStatement {
-        name: "license",
+        setting: GenerateSettingIdentifier::License,
         disposition: SettingDisposition::Fixed {
             value: "Apache-2.0",
         },
     },
     SettingStatement {
-        name: "foundry_root",
+        setting: GenerateSettingIdentifier::FoundryRoot,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::Unbounded,
             default: "contracts/evm",
         },
     },
     SettingStatement {
-        name: "generated_directory",
+        setting: GenerateSettingIdentifier::GeneratedDirectory,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::Unbounded,
             default: "generated",
         },
     },
     SettingStatement {
-        name: "constants_library.file",
+        setting: GenerateSettingIdentifier::ConstantsLibraryFile,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::Unbounded,
             default: "Constants.sol",
         },
     },
     SettingStatement {
-        name: "constants_library.library",
+        setting: GenerateSettingIdentifier::ConstantsLibraryLibrary,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::Unbounded,
             default: "Constants",
         },
     },
     SettingStatement {
-        name: "records_library.file",
+        setting: GenerateSettingIdentifier::RecordsLibraryFile,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::Unbounded,
             default: "VectorRecords.sol",
         },
     },
     SettingStatement {
-        name: "records_library.library",
+        setting: GenerateSettingIdentifier::RecordsLibraryLibrary,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::Unbounded,
             default: "VectorRecords",
@@ -558,8 +560,7 @@ pub(crate) const MOCK_FIXED_LICENSE_SETTING_STATEMENTS: &[SettingStatement] = &[
 ];
 
 pub(crate) const MOCK_I_GENERATE_ADAPTER_DECLARATION: GenerateDeclaration = GenerateDeclaration {
-    identifier: GenerateConcreteKind::Mock,
-    name: "Mock",
+    concrete: GenerateConcrete::Mock,
     kinds: &[
         VectorKindDeclaration {
             kind: VectorKind::G1Addition,
@@ -589,19 +590,21 @@ pub(crate) const MOCK_I_GENERATE_ADAPTER_DECLARATION: GenerateDeclaration = Gene
     ],
     adapter_version: 1,
     interface_version: GENERATE_INTERFACE_VERSION,
-    encoding_identifier: EncodingIdentifier::Mock,
+    encoding_identifier: EncodingIdentifier::EthereumAbiV1,
     chain_forms_identifier: ChainFormsIdentifier::EvmV1,
-    contract_suite: "evm",
+    contract_suite: ContractSuiteIdentifier::Evm,
     settings: &[],
 };
 
 pub(crate) struct MockIGenerateAdapterConstructorParams {
     pub failure_mode: MockIGenerateAdapterFailureMode,
+    pub declaration: GenerateDeclaration,
 }
 
 #[derive(Default)]
 pub struct MockIGenerateAdapterConstructorParamsOverrides {
     pub failure_mode: Option<MockIGenerateAdapterFailureMode>,
+    pub declaration: Option<GenerateDeclaration>,
 }
 
 pub(crate) fn build_mock_i_generate_adapter_constructor_params(
@@ -611,11 +614,15 @@ pub(crate) fn build_mock_i_generate_adapter_constructor_params(
         failure_mode: overrides
             .failure_mode
             .unwrap_or(MockIGenerateAdapterFailureMode::NoFailure),
+        declaration: overrides
+            .declaration
+            .unwrap_or(MOCK_I_GENERATE_ADAPTER_DECLARATION),
     }
 }
 
 pub(crate) struct MockIGenerateAdapter<F: IChainForms> {
     pub(super) failure_mode: MockIGenerateAdapterFailureMode,
+    pub(super) declaration: GenerateDeclaration,
     pub(super) forms: PhantomData<F>,
 }
 
@@ -627,6 +634,7 @@ impl<F: IChainForms> MockIGenerateAdapter<F> {
     ) -> MockIGenerateAdapterTryNewReturn<F> {
         Ok(MockIGenerateAdapter {
             failure_mode: params.failure_mode,
+            declaration: params.declaration,
             forms: PhantomData,
         })
     }
@@ -653,12 +661,15 @@ impl<F: IChainForms> IGenerateAdapter for MockIGenerateAdapter<F> {
             MockIGenerateAdapterFailureMode::NoFailure => {
                 Ok(build_emit_success_return(EmitSuccessReturnOverrides {
                     files: Some(
-                        Self::DECLARATION
+                        self.declaration
                             .kinds
                             .iter()
-                            .map(|declaration| EmittedFile {
-                                kind: Some(declaration.kind),
-                                path: PathBuf::from(format!("{:?}", declaration.kind)),
+                            .map(|declaration| {
+                                let kind = declaration.kind;
+                                EmittedFile {
+                                    kind: Some(kind.name()),
+                                    path: PathBuf::from(kind.name()),
+                                }
                             })
                             .collect(),
                     ),
@@ -694,7 +705,7 @@ fn build_quantities_for_sizing(sizing: VectorKindSizing) -> VectorKindQuantities
 
 #[derive(Default)]
 pub struct CreateGenerateParamsOverrides {
-    pub concrete: Option<GenerateConcrete>,
+    pub concrete: Option<GenerateSelection>,
     pub kinds: Option<Vec<VectorKindConfiguration>>,
     pub statement_version: Option<u16>,
 }
@@ -703,7 +714,7 @@ pub fn build_create_generate_params(
     overrides: CreateGenerateParamsOverrides,
 ) -> CreateGenerateParams {
     CreateGenerateParams {
-        concrete: overrides.concrete.unwrap_or(GenerateConcrete::Mock(
+        concrete: overrides.concrete.unwrap_or(GenerateSelection::Mock(
             MockIGenerateAdapterFailureMode::NoFailure,
         )),
         kinds: overrides.kinds.unwrap_or_else(|| {
@@ -737,7 +748,7 @@ pub fn invalidate_create_generate_params(corruptions: CreateGenerateParamsCorrup
     fields.insert(
         "concrete".to_string(),
         match &params.concrete {
-            GenerateConcrete::Solidity { .. } => {
+            GenerateSelection::Solidity { .. } => {
                 let mut variant = Map::new();
                 variant.insert(
                     "settings".to_string(),
@@ -747,7 +758,7 @@ pub fn invalidate_create_generate_params(corruptions: CreateGenerateParamsCorrup
                 outer.insert("Solidity".to_string(), Value::Object(variant));
                 Value::Object(outer)
             }
-            GenerateConcrete::Mock(failure_mode) => {
+            GenerateSelection::Mock(failure_mode) => {
                 let mut outer = Map::new();
                 outer.insert(
                     "Mock".to_string(),
@@ -832,15 +843,15 @@ pub fn invalidate_vector_kind_configuration(
 pub struct GenerateConcreteOverrides;
 
 pub fn build_generate_concrete(
-    identifier: GenerateConcreteKind,
+    identifier: GenerateConcrete,
     _overrides: GenerateConcreteOverrides,
-) -> GenerateConcrete {
+) -> GenerateSelection {
     match identifier {
-        GenerateConcreteKind::Solidity => GenerateConcrete::Solidity {
+        GenerateConcrete::Solidity => GenerateSelection::Solidity {
             settings: Box::new(build_solidity_generate_settings(Default::default())),
         },
-        GenerateConcreteKind::Mock => {
-            GenerateConcrete::Mock(MockIGenerateAdapterFailureMode::NoFailure)
+        GenerateConcrete::Mock => {
+            GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure)
         }
     }
 }
@@ -849,11 +860,11 @@ pub fn build_generate_concrete(
 pub struct GenerateKindConfigurationsOverrides;
 
 pub fn build_generate_kind_configurations(
-    kind: GenerateConcreteKind,
+    kind: GenerateConcrete,
     _overrides: GenerateKindConfigurationsOverrides,
 ) -> Vec<VectorKindConfiguration> {
     match kind {
-        GenerateConcreteKind::Solidity => SOLIDITY_GENERATE_DECLARATION
+        GenerateConcrete::Solidity => SOLIDITY_GENERATE_DECLARATION
             .kinds
             .iter()
             .map(|declaration| {
@@ -863,7 +874,7 @@ pub fn build_generate_kind_configurations(
                 })
             })
             .collect(),
-        GenerateConcreteKind::Mock => MOCK_I_GENERATE_ADAPTER_DECLARATION
+        GenerateConcrete::Mock => MOCK_I_GENERATE_ADAPTER_DECLARATION
             .kinds
             .iter()
             .map(|declaration| {
@@ -896,13 +907,20 @@ pub fn build_consume_generate_params(
 }
 
 #[derive(Default)]
-pub struct ConsumeGeneratePayloadOverrides;
+pub struct ConsumeGeneratePayloadOverrides {
+    pub declaration: Option<GenerateDeclaration>,
+}
 
 pub fn build_consume_generate_payload<G: IGenerateAdapter>(
     adapter: G,
-    _overrides: ConsumeGeneratePayloadOverrides,
+    overrides: ConsumeGeneratePayloadOverrides,
 ) -> ConsumeGeneratePayload<G> {
-    ConsumeGeneratePayload { adapter }
+    ConsumeGeneratePayload {
+        adapter,
+        declaration: overrides
+            .declaration
+            .unwrap_or(MOCK_I_GENERATE_ADAPTER_DECLARATION),
+    }
 }
 
 #[derive(Default)]

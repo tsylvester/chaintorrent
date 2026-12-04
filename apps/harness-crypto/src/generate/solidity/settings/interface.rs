@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use chain::ChainFormsIdentifier;
+use chain_forms::ChainFormsIdentifier;
 use encoding::EncodingIdentifier;
 
 use super::super::super::factory::provides::{
-    GENERATE_INTERFACE_VERSION, GenerateConcreteKind, GenerateDeclaration, SettingBounds,
-    SettingDisposition, SettingStatement, SettingVersion, VectorKind, VectorKindDeclaration,
-    VectorKindSizing,
+    ContractSuiteIdentifier, GENERATE_INTERFACE_VERSION, GenerateConcrete, GenerateDeclaration,
+    GenerateSettingIdentifier, SettingBounds, SettingDisposition, SettingStatement, SettingVersion,
+    VectorKind, VectorKindDeclaration, VectorKindSizing,
 };
 use super::super::render::provides::{
     SolidityCompilerVersion, SolidityConstantName, SolidityConstantNameTryNewErrorReturn,
@@ -154,47 +154,47 @@ pub struct AdmitSolidityGenerateSettingsSuccessReturn {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AdmitSolidityGenerateSettingsErrorReturn {
-    UndeclaredSetting {
-        setting: String,
-    },
     UnknownKind {
         text: String,
     },
+    UndeclaredSetting {
+        setting: GenerateSettingIdentifier,
+    },
     FixedSetting {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         supplied: String,
     },
     OutOfBounds {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         supplied: String,
     },
     CompilerVersionParts {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         text: String,
     },
     CompilerVersionPart {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         index: usize,
         text: String,
     },
     FileName {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         error: GeneratedFileNameTryNewErrorReturn,
     },
     TypeName {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         error: SolidityTypeNameTryNewErrorReturn,
     },
     MemberName {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         error: SolidityMemberNameTryNewErrorReturn,
     },
     ConstantName {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         error: SolidityConstantNameTryNewErrorReturn,
     },
     LibraryName {
-        setting: String,
+        setting: GenerateSettingIdentifier,
         error: SolidityLibraryNameTryNewErrorReturn,
     },
     DirectorySegment {
@@ -291,9 +291,9 @@ const SOLIDITY_VECTOR_KIND_DECLARATIONS: &'static [VectorKindDeclaration] = &[
     },
 ];
 
-const fn unbounded(name: &'static str, default: &'static str) -> SettingStatement {
+const fn unbounded(setting: GenerateSettingIdentifier, default: &'static str) -> SettingStatement {
     SettingStatement {
-        name,
+        setting,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::Unbounded,
             default,
@@ -303,7 +303,7 @@ const fn unbounded(name: &'static str, default: &'static str) -> SettingStatemen
 
 const SOLIDITY_SETTING_STATEMENTS: &'static [SettingStatement] = &[
     SettingStatement {
-        name: "compiler_version",
+        setting: GenerateSettingIdentifier::CompilerVersion,
         disposition: SettingDisposition::Settable {
             bounds: SettingBounds::VersionWithin {
                 at_least: SettingVersion {
@@ -320,124 +320,240 @@ const SOLIDITY_SETTING_STATEMENTS: &'static [SettingStatement] = &[
             default: "0.8.38",
         },
     },
-    unbounded("license", "UNLICENSED"),
-    unbounded("foundry_root", "contracts/evm"),
-    unbounded("generated_directory", "generated"),
-    unbounded("constants_library.file", "Constants.sol"),
-    unbounded("constants_library.library", "Constants"),
-    unbounded("records_library.file", "VectorRecords.sol"),
-    unbounded("records_library.library", "VectorRecords"),
-    unbounded("kinds.G1Addition.file", "g1_addition.txt"),
-    unbounded("kinds.G1Addition.struct_name", "G1AdditionVector"),
-    unbounded("kinds.G1Addition.decode_function", "decodeG1Addition"),
-    unbounded("kinds.G1Addition.path_constant", "G1_ADDITION_PATH"),
-    unbounded("kinds.G1Multiplication.file", "g1_multiplication.txt"),
+    unbounded(GenerateSettingIdentifier::License, "UNLICENSED"),
+    unbounded(GenerateSettingIdentifier::FoundryRoot, "contracts/evm"),
+    unbounded(GenerateSettingIdentifier::GeneratedDirectory, "generated"),
     unbounded(
-        "kinds.G1Multiplication.struct_name",
+        GenerateSettingIdentifier::ConstantsLibraryFile,
+        "Constants.sol",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::ConstantsLibraryLibrary,
+        "Constants",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::RecordsLibraryFile,
+        "VectorRecords.sol",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::RecordsLibraryLibrary,
+        "VectorRecords",
+    ),
+    unbounded(GenerateSettingIdentifier::G1AdditionFile, "g1_addition.txt"),
+    unbounded(
+        GenerateSettingIdentifier::G1AdditionStructName,
+        "G1AdditionVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::G1AdditionDecodeFunction,
+        "decodeG1Addition",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::G1AdditionPathConstant,
+        "G1_ADDITION_PATH",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::G1MultiplicationFile,
+        "g1_multiplication.txt",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::G1MultiplicationStructName,
         "G1MultiplicationVector",
     ),
     unbounded(
-        "kinds.G1Multiplication.decode_function",
+        GenerateSettingIdentifier::G1MultiplicationDecodeFunction,
         "decodeG1Multiplication",
     ),
     unbounded(
-        "kinds.G1Multiplication.path_constant",
+        GenerateSettingIdentifier::G1MultiplicationPathConstant,
         "G1_MULTIPLICATION_PATH",
     ),
-    unbounded("kinds.PairingCheck.file", "pairing_check.txt"),
-    unbounded("kinds.PairingCheck.struct_name", "PairingCheckVector"),
-    unbounded("kinds.PairingCheck.decode_function", "decodePairingCheck"),
-    unbounded("kinds.PairingCheck.path_constant", "PAIRING_CHECK_PATH"),
-    unbounded("kinds.G2Addition.file", "g2_addition.txt"),
-    unbounded("kinds.G2Addition.struct_name", "G2AdditionVector"),
-    unbounded("kinds.G2Addition.decode_function", "decodeG2Addition"),
-    unbounded("kinds.G2Addition.path_constant", "G2_ADDITION_PATH"),
     unbounded(
-        "kinds.G1MultiScalarMultiplication.file",
+        GenerateSettingIdentifier::PairingCheckFile,
+        "pairing_check.txt",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::PairingCheckStructName,
+        "PairingCheckVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::PairingCheckDecodeFunction,
+        "decodePairingCheck",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::PairingCheckPathConstant,
+        "PAIRING_CHECK_PATH",
+    ),
+    unbounded(GenerateSettingIdentifier::G2AdditionFile, "g2_addition.txt"),
+    unbounded(
+        GenerateSettingIdentifier::G2AdditionStructName,
+        "G2AdditionVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::G2AdditionDecodeFunction,
+        "decodeG2Addition",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::G2AdditionPathConstant,
+        "G2_ADDITION_PATH",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::G1MultiScalarMultiplicationFile,
         "g1_multi_scalar_multiplication.txt",
     ),
     unbounded(
-        "kinds.G1MultiScalarMultiplication.struct_name",
+        GenerateSettingIdentifier::G1MultiScalarMultiplicationStructName,
         "G1MultiScalarMultiplicationVector",
     ),
     unbounded(
-        "kinds.G1MultiScalarMultiplication.decode_function",
+        GenerateSettingIdentifier::G1MultiScalarMultiplicationDecodeFunction,
         "decodeG1MultiScalarMultiplication",
     ),
     unbounded(
-        "kinds.G1MultiScalarMultiplication.path_constant",
+        GenerateSettingIdentifier::G1MultiScalarMultiplicationPathConstant,
         "G1_MULTI_SCALAR_MULTIPLICATION_PATH",
     ),
     unbounded(
-        "kinds.G2MultiScalarMultiplication.file",
+        GenerateSettingIdentifier::G2MultiScalarMultiplicationFile,
         "g2_multi_scalar_multiplication.txt",
     ),
     unbounded(
-        "kinds.G2MultiScalarMultiplication.struct_name",
+        GenerateSettingIdentifier::G2MultiScalarMultiplicationStructName,
         "G2MultiScalarMultiplicationVector",
     ),
     unbounded(
-        "kinds.G2MultiScalarMultiplication.decode_function",
+        GenerateSettingIdentifier::G2MultiScalarMultiplicationDecodeFunction,
         "decodeG2MultiScalarMultiplication",
     ),
     unbounded(
-        "kinds.G2MultiScalarMultiplication.path_constant",
+        GenerateSettingIdentifier::G2MultiScalarMultiplicationPathConstant,
         "G2_MULTI_SCALAR_MULTIPLICATION_PATH",
     ),
-    unbounded("kinds.DecodeRejection.file", "decode_rejection.txt"),
-    unbounded("kinds.DecodeRejection.struct_name", "DecodeRejectionVector"),
     unbounded(
-        "kinds.DecodeRejection.decode_function",
+        GenerateSettingIdentifier::DecodeRejectionFile,
+        "decode_rejection.txt",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::DecodeRejectionStructName,
+        "DecodeRejectionVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::DecodeRejectionDecodeFunction,
         "decodeDecodeRejection",
     ),
     unbounded(
-        "kinds.DecodeRejection.path_constant",
+        GenerateSettingIdentifier::DecodeRejectionPathConstant,
         "DECODE_REJECTION_PATH",
     ),
-    unbounded("kinds.HashToScalar.file", "hash_to_scalar.txt"),
-    unbounded("kinds.HashToScalar.struct_name", "HashToScalarVector"),
-    unbounded("kinds.HashToScalar.decode_function", "decodeHashToScalar"),
-    unbounded("kinds.HashToScalar.path_constant", "HASH_TO_SCALAR_PATH"),
-    unbounded("kinds.IdentityMapping.file", "identity_mapping.txt"),
-    unbounded("kinds.IdentityMapping.struct_name", "IdentityMappingVector"),
     unbounded(
-        "kinds.IdentityMapping.decode_function",
+        GenerateSettingIdentifier::HashToScalarFile,
+        "hash_to_scalar.txt",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::HashToScalarStructName,
+        "HashToScalarVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::HashToScalarDecodeFunction,
+        "decodeHashToScalar",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::HashToScalarPathConstant,
+        "HASH_TO_SCALAR_PATH",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::IdentityMappingFile,
+        "identity_mapping.txt",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::IdentityMappingStructName,
+        "IdentityMappingVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::IdentityMappingDecodeFunction,
         "decodeIdentityMapping",
     ),
     unbounded(
-        "kinds.IdentityMapping.path_constant",
+        GenerateSettingIdentifier::IdentityMappingPathConstant,
         "IDENTITY_MAPPING_PATH",
     ),
-    unbounded("kinds.Possession.file", "possession.txt"),
-    unbounded("kinds.Possession.struct_name", "PossessionVector"),
-    unbounded("kinds.Possession.decode_function", "decodePossession"),
-    unbounded("kinds.Possession.path_constant", "POSSESSION_PATH"),
-    unbounded("kinds.Challenge.file", "challenge.txt"),
-    unbounded("kinds.Challenge.struct_name", "ChallengeVector"),
-    unbounded("kinds.Challenge.decode_function", "decodeChallenge"),
-    unbounded("kinds.Challenge.path_constant", "CHALLENGE_PATH"),
-    unbounded("kinds.MintProof.file", "mint_proof.txt"),
-    unbounded("kinds.MintProof.struct_name", "MintProofVector"),
-    unbounded("kinds.MintProof.decode_function", "decodeMintProof"),
-    unbounded("kinds.MintProof.path_constant", "MINT_PROOF_PATH"),
-    unbounded("kinds.TransferProof.file", "transfer_proof.txt"),
-    unbounded("kinds.TransferProof.struct_name", "TransferProofVector"),
-    unbounded("kinds.TransferProof.decode_function", "decodeTransferProof"),
-    unbounded("kinds.TransferProof.path_constant", "TRANSFER_PROOF_PATH"),
-    unbounded("kinds.CellValues.file", "cell_values.txt"),
-    unbounded("kinds.CellValues.struct_name", "CellValuesVector"),
-    unbounded("kinds.CellValues.decode_function", "decodeCellValues"),
-    unbounded("kinds.CellValues.path_constant", "CELL_VALUES_PATH"),
+    unbounded(GenerateSettingIdentifier::PossessionFile, "possession.txt"),
+    unbounded(
+        GenerateSettingIdentifier::PossessionStructName,
+        "PossessionVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::PossessionDecodeFunction,
+        "decodePossession",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::PossessionPathConstant,
+        "POSSESSION_PATH",
+    ),
+    unbounded(GenerateSettingIdentifier::ChallengeFile, "challenge.txt"),
+    unbounded(
+        GenerateSettingIdentifier::ChallengeStructName,
+        "ChallengeVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::ChallengeDecodeFunction,
+        "decodeChallenge",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::ChallengePathConstant,
+        "CHALLENGE_PATH",
+    ),
+    unbounded(GenerateSettingIdentifier::MintProofFile, "mint_proof.txt"),
+    unbounded(
+        GenerateSettingIdentifier::MintProofStructName,
+        "MintProofVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::MintProofDecodeFunction,
+        "decodeMintProof",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::MintProofPathConstant,
+        "MINT_PROOF_PATH",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::TransferProofFile,
+        "transfer_proof.txt",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::TransferProofStructName,
+        "TransferProofVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::TransferProofDecodeFunction,
+        "decodeTransferProof",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::TransferProofPathConstant,
+        "TRANSFER_PROOF_PATH",
+    ),
+    unbounded(GenerateSettingIdentifier::CellValuesFile, "cell_values.txt"),
+    unbounded(
+        GenerateSettingIdentifier::CellValuesStructName,
+        "CellValuesVector",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::CellValuesDecodeFunction,
+        "decodeCellValues",
+    ),
+    unbounded(
+        GenerateSettingIdentifier::CellValuesPathConstant,
+        "CELL_VALUES_PATH",
+    ),
 ];
 
-pub const SOLIDITY_GENERATE_DECLARATION: GenerateDeclaration = GenerateDeclaration {
-    identifier: GenerateConcreteKind::Solidity,
-    name: "Solidity",
+pub(crate) const SOLIDITY_GENERATE_DECLARATION: GenerateDeclaration = GenerateDeclaration {
+    concrete: GenerateConcrete::Solidity,
     kinds: SOLIDITY_VECTOR_KIND_DECLARATIONS,
     adapter_version: 1,
     interface_version: GENERATE_INTERFACE_VERSION,
     encoding_identifier: EncodingIdentifier::EthereumAbiV1,
     chain_forms_identifier: ChainFormsIdentifier::EvmV1,
-    contract_suite: "evm",
+    contract_suite: ContractSuiteIdentifier::Evm,
     settings: SOLIDITY_SETTING_STATEMENTS,
 };

@@ -161,6 +161,13 @@ fn emit_refuses_settings_missing_an_emitted_kind() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     ..Default::default()
@@ -289,6 +296,13 @@ fn emit_refuses_sizes_missing_an_emitted_kind() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     sizes: Some(self.sizes.clone()),
@@ -339,10 +353,10 @@ fn emit_refuses_sizes_missing_an_emitted_kind() {
 ///   handle at its function mock.
 /// Act:    `emit`, once, in the case consumer's method.
 /// Assert: the result is `Ok` and the `kind` of each entry of `files` equals,
-///   in order, `Some(VectorKind::G1Addition)`, `Some(VectorKind::G1Multiplication)`,
-///   `Some(VectorKind::PairingCheck)`, `Some(VectorKind::DecodeRejection)`, `Some(VectorKind::HashToScalar)`,
-///   `Some(VectorKind::IdentityMapping)`, `Some(VectorKind::Possession)`, `Some(VectorKind::Challenge)`,
-///   `Some(VectorKind::MintProof)`, `Some(VectorKind::TransferProof)`, `Some(VectorKind::CellValues)`,
+///   in order, `Some("G1Addition")`, `Some("G1Multiplication")`,
+///   `Some("PairingCheck")`, `Some("DecodeRejection")`, `Some("HashToScalar")`,
+///   `Some("IdentityMapping")`, `Some("Possession")`, `Some("Challenge")`,
+///   `Some("MintProof")`, `Some("TransferProof")`, `Some("CellValues")`,
 ///   `None`, and `None`.
 #[test]
 fn emit_hands_second_group_settings_only_where_the_pairing_has_both_groups() {
@@ -401,6 +415,13 @@ fn emit_hands_second_group_settings_only_where_the_pairing_has_both_groups() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     group_vectors: Some(second_group_refused),
                     settings: Some(self.settings.clone()),
@@ -441,17 +462,17 @@ fn emit_hands_second_group_settings_only_where_the_pairing_has_both_groups() {
             .map(|file| file.kind)
             .collect::<Vec<_>>(),
         vec![
-            Some(VectorKind::G1Addition),
-            Some(VectorKind::G1Multiplication),
-            Some(VectorKind::PairingCheck),
-            Some(VectorKind::DecodeRejection),
-            Some(VectorKind::HashToScalar),
-            Some(VectorKind::IdentityMapping),
-            Some(VectorKind::Possession),
-            Some(VectorKind::Challenge),
-            Some(VectorKind::MintProof),
-            Some(VectorKind::TransferProof),
-            Some(VectorKind::CellValues),
+            Some("G1Addition"),
+            Some("G1Multiplication"),
+            Some("PairingCheck"),
+            Some("DecodeRejection"),
+            Some("HashToScalar"),
+            Some("IdentityMapping"),
+            Some("Possession"),
+            Some("Challenge"),
+            Some("MintProof"),
+            Some("TransferProof"),
+            Some("CellValues"),
             None,
             None,
         ]
@@ -531,7 +552,7 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
     }
 
     impl ISolidityGenerateCaseConsumer for Case {
-        type Output = (EmitReturn, usize);
+        type Output = EmitReturn;
 
         fn consume_solidity_generate_case<P, E, F, K, A, D>(
             &self,
@@ -692,6 +713,13 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     sizes: Some(self.sizes.clone()),
@@ -714,42 +742,42 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
                     },
                 ),
             );
-            let decoded_len = match &result {
-                Ok(success) => {
-                    let file = success
-                        .files
-                        .iter()
-                        .find(|file| file.kind == Some(VectorKind::HashToScalar))
-                        .expect("the hash-to-scalar file is written");
-                    let contents =
-                        std::fs::read_to_string(&file.path).expect("the file is readable");
-                    let line = contents.lines().next().expect("the file holds a line");
-                    let bytes: Vec<u8> = (2..line.len())
-                        .step_by(2)
-                        .map(|index| {
-                            u8::from_str_radix(&line[index..index + 2], 16)
-                                .expect("the line is lowercase hex")
-                        })
-                        .collect();
-                    let decoded = payload
-                        .decoder
-                        .decode(
-                            build_decode_params(&build_hash_to_scalar_vector_description(
-                                Default::default(),
-                            )),
-                            &bytes,
-                        )
-                        .expect("the first line decodes under its description");
-                    decoded.described.message.len()
-                }
-                Err(_) => usize::MAX,
-            };
-            (result, decoded_len)
+            if let Ok(success) = &result {
+                let file = success
+                    .files
+                    .iter()
+                    .find(|file| file.kind == Some("HashToScalar"))
+                    .expect("the hash-to-scalar file is written");
+                let contents = std::fs::read_to_string(&file.path).expect("the file is readable");
+                let line = contents.lines().next().expect("the file holds a line");
+                let bytes: Vec<u8> = (2..line.len())
+                    .step_by(2)
+                    .map(|index| {
+                        u8::from_str_radix(&line[index..index + 2], 16)
+                            .expect("the line is lowercase hex")
+                    })
+                    .collect();
+                let decoded = payload
+                    .decoder
+                    .decode(
+                        build_decode_params(&build_hash_to_scalar_vector_description(
+                            Default::default(),
+                        )),
+                        &bytes,
+                    )
+                    .expect("the first line decodes under its description");
+                assert_eq!(
+                    decoded.described.message.len(),
+                    37,
+                    "the first line's message holds the admitted message length"
+                );
+            }
+            result
         }
     }
 
     // Act
-    let (result, decoded_len) = run_solidity_generate_case(
+    let result = run_solidity_generate_case(
         &build_solidity_generate_case_deps(
             Case {
                 settings: settings.clone(),
@@ -768,15 +796,15 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
         panic!("emit admits the case's arrangement")
     };
     for (kind, expected) in [
-        (VectorKind::G1Addition, 3),
-        (VectorKind::G1Multiplication, 5),
-        (VectorKind::PairingCheck, 7),
-        (VectorKind::HashToScalar, 11),
-        (VectorKind::IdentityMapping, 2),
-        (VectorKind::Possession, 13),
-        (VectorKind::Challenge, 17),
-        (VectorKind::MintProof, 19),
-        (VectorKind::TransferProof, 23),
+        ("G1Addition", 3),
+        ("G1Multiplication", 5),
+        ("PairingCheck", 7),
+        ("HashToScalar", 11),
+        ("IdentityMapping", 2),
+        ("Possession", 13),
+        ("Challenge", 17),
+        ("MintProof", 19),
+        ("TransferProof", 23),
     ] {
         let file = success
             .files
@@ -789,7 +817,6 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
             .count();
         assert_eq!(lines, expected, "the {kind:?} file holds {expected} lines");
     }
-    assert_eq!(decoded_len, 37);
 }
 // emit_routes_each_kinds_admitted_size_to_its_function
 
@@ -797,10 +824,10 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
 ///   `Err(EmitErrorReturn::Solidity(SolidityGenerateErrorReturn::Constants(error)))`,
 ///   the error whole.
 /// Arrange: `constants` overridden with a `ConstantsFn` declared in the block
-///   that returns `Err(UnsupportedStatementVersion { version: 7 })`, every
+///   that returns `Err(ScalarFieldOrderLength { actual: 7 })`, every
 ///   other handle at its function mock.
 /// Act:    `emit`, once, in the case consumer's method.
-/// Assert: `matches!` on the refusal with `version` `7` and the root does not
+/// Assert: `matches!` on the refusal with `actual` `7` and the root does not
 ///   exist.
 #[test]
 fn emit_returns_a_constants_refusal_unchanged_and_writes_nothing() {
@@ -838,7 +865,7 @@ fn emit_returns_a_constants_refusal_unchanged_and_writes_nothing() {
                 _params: ConstantsParams,
                 _payload: ConstantsPayload<'_>,
             ) -> ConstantsReturn {
-                Err(ConstantsErrorReturn::UnsupportedStatementVersion { version: 7 })
+                Err(ConstantsErrorReturn::ScalarFieldOrderLength { actual: 7 })
             }
 
             let mint =
@@ -855,6 +882,13 @@ fn emit_returns_a_constants_refusal_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     constants: Some(refusing_constants),
                     settings: Some(self.settings.clone()),
@@ -889,7 +923,7 @@ fn emit_returns_a_constants_refusal_unchanged_and_writes_nothing() {
         result,
         Err(EmitErrorReturn::Solidity(
             SolidityGenerateErrorReturn::Constants(
-                ConstantsErrorReturn::UnsupportedStatementVersion { version: 7 }
+                ConstantsErrorReturn::ScalarFieldOrderLength { actual: 7 }
             )
         ))
     ));
@@ -958,6 +992,13 @@ fn emit_returns_a_group_vectors_refusal_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     group_vectors: Some(refusing_group_vectors),
                     settings: Some(self.settings.clone()),
@@ -1063,6 +1104,13 @@ fn emit_returns_a_rejection_vectors_refusal_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     rejection_vectors: Some(refusing_rejection_vectors),
                     settings: Some(self.settings.clone()),
@@ -1172,6 +1220,13 @@ fn emit_returns_a_mapping_vectors_refusal_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     mapping_vectors: Some(refusing_mapping_vectors),
                     settings: Some(self.settings.clone()),
@@ -1279,6 +1334,13 @@ fn emit_returns_a_possession_vectors_refusal_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     possession_vectors: Some(refusing_possession_vectors),
                     settings: Some(self.settings.clone()),
@@ -1325,7 +1387,7 @@ fn emit_returns_a_possession_vectors_refusal_unchanged_and_writes_nothing() {
 ///   `Err(EmitErrorReturn::Solidity(SolidityGenerateErrorReturn::ChallengeVectors(error)))`,
 ///   the error whole.
 /// Arrange: `challenge_vectors` overridden with a `ChallengeVectorsFn` declared
-///   in the block that returns `Err(UnsupportedStatementVersion { version: 9 })`,
+///   in the block that returns `Err(ScalarLength { actual: 9 })`,
 ///   every other handle at its function mock.
 /// Act:    `emit`, once, in the case consumer's method.
 /// Assert: `matches!` on the refusal and the root does not exist.
@@ -1370,7 +1432,7 @@ fn emit_returns_a_challenge_vectors_refusal_unchanged_and_writes_nothing() {
                 _params: ChallengeVectorsParams,
                 _payload: ChallengeVectorsPayload<'_, F>,
             ) -> ChallengeVectorsReturn {
-                Err(ChallengeVectorsErrorReturn::UnsupportedStatementVersion { version: 9 })
+                Err(ChallengeVectorsErrorReturn::ScalarLength { actual: 9 })
             }
 
             let mint =
@@ -1387,6 +1449,13 @@ fn emit_returns_a_challenge_vectors_refusal_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     challenge_vectors: Some(refusing_challenge_vectors),
                     settings: Some(self.settings.clone()),
@@ -1421,7 +1490,7 @@ fn emit_returns_a_challenge_vectors_refusal_unchanged_and_writes_nothing() {
         result,
         Err(EmitErrorReturn::Solidity(
             SolidityGenerateErrorReturn::ChallengeVectors(
-                ChallengeVectorsErrorReturn::UnsupportedStatementVersion { version: 9 }
+                ChallengeVectorsErrorReturn::ScalarLength { actual: 9 }
             )
         ))
     ));
@@ -1496,6 +1565,13 @@ fn emit_returns_a_proof_vectors_refusal_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     proof_vectors: Some(refusing_proof_vectors),
                     settings: Some(self.settings.clone()),
@@ -1593,6 +1669,13 @@ fn emit_refuses_a_repeated_struct_name_with_its_indexes_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     ..Default::default()
@@ -1679,54 +1762,54 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order() {
         root.clone()
             .join("suite")
             .join("generated")
-            .join("mock_concrete")
+            .join("mock")
             .join("mock")
             .join(file)
     };
     let library = |file: &str| root.clone().join("suite").join("generated").join(file);
     let expected = vec![
         EmittedFile {
-            kind: Some(VectorKind::G1Addition),
+            kind: Some("G1Addition"),
             path: cell("g1_addition.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::G1Multiplication),
+            kind: Some("G1Multiplication"),
             path: cell("g1_multiplication.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::PairingCheck),
+            kind: Some("PairingCheck"),
             path: cell("pairing_check.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::DecodeRejection),
+            kind: Some("DecodeRejection"),
             path: cell("decode_rejection.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::HashToScalar),
+            kind: Some("HashToScalar"),
             path: cell("hash_to_scalar.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::IdentityMapping),
+            kind: Some("IdentityMapping"),
             path: cell("identity_mapping.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::Possession),
+            kind: Some("Possession"),
             path: cell("possession.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::Challenge),
+            kind: Some("Challenge"),
             path: cell("challenge.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::MintProof),
+            kind: Some("MintProof"),
             path: cell("mint_proof.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::TransferProof),
+            kind: Some("TransferProof"),
             path: cell("transfer_proof.txt"),
         },
         EmittedFile {
-            kind: Some(VectorKind::CellValues),
+            kind: Some("CellValues"),
             path: cell("cell_values.txt"),
         },
         EmittedFile {
@@ -1773,6 +1856,13 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     ..Default::default()
@@ -1821,7 +1911,7 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order() {
 /// Act:    `emit`, once, in the case consumer's method.
 /// Assert: the result is `Ok`, every vector-file entry's `path` is the root
 ///   joined with the generated directory's segments, the concrete-name literal
-///   `"mock_concrete"`, and the encoding-name literal `"mock"`, the two
+///   `"mock"`, and the encoding-name literal `"mock"`, the two
 ///   library entries sit directly under the generated directory at their
 ///   configured file names, and no other directory exists under the generated
 ///   directory.
@@ -1870,6 +1960,13 @@ fn emit_derives_the_cell_directory_from_the_received_declarations() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     ..Default::default()
@@ -1903,7 +2000,7 @@ fn emit_derives_the_cell_directory_from_the_received_declarations() {
         panic!("emit admits the case's arrangement")
     };
     let generated = root.join("generated");
-    let cell = generated.join("mock_concrete").join("mock");
+    let cell = generated.join("mock").join("mock");
     for file in &success.files[..success.files.len() - 2] {
         assert_eq!(file.path.parent(), Some(cell.as_path()));
     }
@@ -1915,7 +2012,7 @@ fn emit_derives_the_cell_directory_from_the_received_declarations() {
         .map(|entry| entry.expect("each entry reads").file_name())
         .filter(|name| generated.join(name).is_dir())
         .collect();
-    assert_eq!(directories, vec![std::ffi::OsString::from("mock_concrete")]);
+    assert_eq!(directories, vec![std::ffi::OsString::from("mock")]);
 }
 // emit_derives_the_cell_directory_from_the_received_declarations
 
@@ -1940,7 +2037,7 @@ fn emit_returns_a_directory_creation_failure_with_its_path() {
     let root = settings.foundry_root.clone();
     let _ = std::fs::remove_dir_all(&root);
     std::fs::write(&root, b"not-a-directory").expect("the blocker file is written");
-    let expected_path = root.join("generated").join("mock_concrete").join("mock");
+    let expected_path = root.join("generated").join("mock").join("mock");
     let canonicals: &[&[u8]] = &[b"canonical-one".as_slice(), b"canonical-two".as_slice()];
 
     struct Case {
@@ -1977,6 +2074,13 @@ fn emit_returns_a_directory_creation_failure_with_its_path() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     ..Default::default()
@@ -2043,7 +2147,7 @@ fn emit_returns_a_file_write_failure_with_its_path() {
     let _ = std::fs::remove_dir_all(&root);
     let blocked = root
         .join("generated")
-        .join("mock_concrete")
+        .join("mock")
         .join("mock")
         .join("g1_addition.txt");
     std::fs::create_dir_all(&blocked).expect("the blocker directory is created");
@@ -2083,6 +2187,13 @@ fn emit_returns_a_file_write_failure_with_its_path() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     ..Default::default()
@@ -2401,6 +2512,13 @@ fn each_record_member_carries_the_encoders_type_name_for_its_kind() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     render: Some(checking_render::<F>),
                     settings: Some(self.settings.clone()),

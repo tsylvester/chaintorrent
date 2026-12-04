@@ -1,15 +1,15 @@
 #![allow(clippy::expect_used)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use domain::{
-    ParameterSetIdentifierConstructorParamsOverrides, SuiteIdentifierConstructorParamsOverrides,
-    build_parameter_set_identifier, build_suite_identifier,
+    ParameterSetIdentifierConstructorParamsOverrides, Secret,
+    SuiteIdentifierConstructorParamsOverrides, build_parameter_set_identifier,
+    build_suite_identifier,
 };
 use encoding::{
     CanonicalFieldValue, ICanonicalField, IDecoderAdapter, IEncoderAdapter, build_from_field_params,
 };
 use envelope::IKeyAgreementAdapter;
-use hash_to_scalar::IHashToScalarAdapter;
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
     CreateKemParamsOverrides, DeriveIdentityPayloadOverrides, ICredentialKemAdapter, IdentityScope,
@@ -21,8 +21,11 @@ use kem::{
 use pairing::{
     CreatePairingParamsOverrides, EncodeG1Params, EncodeG1PayloadOverrides, EncodeG2Params,
     EncodeG2PayloadOverrides, G2GeneratorParams, G2GeneratorPayload, IPairingArithmetic,
-    IPairingReference, ISampleUniformScalar, PAIRING_CONCRETES, VerifierGroupArithmetic,
-    build_create_pairing_params, build_encode_g1_payload, build_encode_g2_payload,
+    IPairingReference, ISampleUniformScalar, LookupPairingDeclarationParamsOverrides,
+    PAIRING_CONCRETES, VerifierGroupArithmetic, build_create_pairing_params,
+    build_encode_g1_payload, build_encode_g2_payload, build_lookup_pairing_declaration_deps,
+    build_lookup_pairing_declaration_params, build_lookup_pairing_declaration_payload,
+    lookup_pairing_declaration,
 };
 use proof::{
     DELIVERY_PURPOSE_GRANT, DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_REPLACEMENT,
@@ -30,8 +33,10 @@ use proof::{
     TransferPurpose, build_delivery_context,
 };
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourcePayload, FillBytesParams, FillBytesPayloadOverrides,
-    build_create_random_source_params, build_fill_bytes_payload, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourcePayload,
+    FillBytesParams, FillBytesPayloadOverrides, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params, build_fill_bytes_payload,
+    create_random_source,
 };
 
 use super::super::super::factory::provides::{
@@ -65,14 +70,13 @@ fn proof_vectors_emit_the_configured_counts_of_mint_and_transfer_records() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -162,14 +166,13 @@ fn proof_vectors_draw_each_record_the_uniforms_of_its_calls_at_the_declared_leng
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -260,14 +263,13 @@ fn proof_vectors_record_the_draws_in_the_sequence_the_source_yields() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -281,30 +283,55 @@ fn proof_vectors_record_the_draws_in_the_sequence_the_source_yields() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            struct IndependentSourceConsumer {
+                length: usize,
+                count: usize,
+            }
+
+            impl IRandomSourceConsumer for IndependentSourceConsumer {
+                type Output = Vec<Secret<Vec<u8>>>;
+
+                fn consume_random_source<R: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<R>,
+                ) -> Self::Output {
+                    let mut calls = Vec::with_capacity(self.count);
+                    for _ in 0..self.count {
+                        calls.push(
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    build_fill_bytes_payload(FillBytesPayloadOverrides {
+                                        length: Some(self.length),
+                                    }),
+                                )
+                                .expect("the source yields")
+                                .bytes,
+                        );
+                    }
+                    calls
+                }
+            }
+
             let independent = create_random_source(
-                &CreateRandomSourceDeps,
+                &build_create_random_source_deps(
+                    IndependentSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                        count: 30,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the default selection constructs the source");
-            let uniform_length = <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH;
-            let mut calls = Vec::with_capacity(30);
-            for _ in 0..30 {
-                calls.push(
-                    independent
-                        .adapter
-                        .fill_bytes(
-                            FillBytesParams,
-                            build_fill_bytes_payload(FillBytesPayloadOverrides {
-                                length: Some(uniform_length),
-                            }),
-                        )
-                        .expect("the source yields")
-                        .bytes
-                        .expose()
-                        .clone(),
-                );
-            }
+            .expect("the default selection constructs the source")
+            .output;
+            let calls = independent
+                .iter()
+                .map(|bytes| bytes.expose().clone())
+                .collect::<Vec<_>>();
             let expected = |offset: usize, count: usize| calls[offset..offset + count].concat();
             let mint_context =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
@@ -387,14 +414,13 @@ fn proof_vectors_place_each_contexts_configured_values_in_its_records() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -602,14 +628,13 @@ fn proof_vectors_carry_the_identity_element_of_an_entitlement_identity() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -623,24 +648,53 @@ fn proof_vectors_carry_the_identity_element_of_an_entitlement_identity() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            struct IndependentSourceConsumer {
+                length: usize,
+                count: usize,
+            }
+
+            impl IRandomSourceConsumer for IndependentSourceConsumer {
+                type Output = Vec<Secret<Vec<u8>>>;
+
+                fn consume_random_source<R: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<R>,
+                ) -> Self::Output {
+                    let mut calls = Vec::with_capacity(self.count);
+                    for _ in 0..self.count {
+                        calls.push(
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    build_fill_bytes_payload(FillBytesPayloadOverrides {
+                                        length: Some(self.length),
+                                    }),
+                                )
+                                .expect("the source yields")
+                                .bytes,
+                        );
+                    }
+                    calls
+                }
+            }
+
             let independent = create_random_source(
-                &CreateRandomSourceDeps,
+                &build_create_random_source_deps(
+                    IndependentSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                        count: 30,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the default selection constructs the source");
-            let draw = || {
-                independent
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        build_fill_bytes_payload(FillBytesPayloadOverrides {
-                            length: Some(<P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH),
-                        }),
-                    )
-                    .expect("the source yields")
-                    .bytes
-            };
+            .expect("the default selection constructs the source")
+            .output;
+            let mut draws = independent.into_iter();
+            let mut draw = || draws.next().expect("the source yields");
             let parameter_set = kem
                 .setup(
                     build_setup_params(SetupParamsOverrides {
@@ -727,7 +781,9 @@ fn proof_vectors_carry_the_identity_element_of_an_entitlement_identity() {
             // Assert
             assert_eq!(
                 success.mint[0].identity_element.as_slice(),
-                expected.as_ref()
+                expected.as_ref(),
+                "the bytes are derived under the declared identity tag {:?}",
+                payload.kem_declaration.identity_tag,
             );
         }
     }
@@ -768,14 +824,13 @@ fn proof_vectors_carry_the_identity_element_of_an_asset_identity() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -789,24 +844,53 @@ fn proof_vectors_carry_the_identity_element_of_an_asset_identity() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            struct IndependentSourceConsumer {
+                length: usize,
+                count: usize,
+            }
+
+            impl IRandomSourceConsumer for IndependentSourceConsumer {
+                type Output = Vec<Secret<Vec<u8>>>;
+
+                fn consume_random_source<R: IRandomSourceAdapter>(
+                    &self,
+                    _params: ConsumeRandomSourceParams,
+                    payload: ConsumeRandomSourcePayload<R>,
+                ) -> Self::Output {
+                    let mut calls = Vec::with_capacity(self.count);
+                    for _ in 0..self.count {
+                        calls.push(
+                            payload
+                                .source
+                                .fill_bytes(
+                                    FillBytesParams,
+                                    build_fill_bytes_payload(FillBytesPayloadOverrides {
+                                        length: Some(self.length),
+                                    }),
+                                )
+                                .expect("the source yields")
+                                .bytes,
+                        );
+                    }
+                    calls
+                }
+            }
+
             let independent = create_random_source(
-                &CreateRandomSourceDeps,
+                &build_create_random_source_deps(
+                    IndependentSourceConsumer {
+                        length: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                        count: 30,
+                    },
+                    Default::default(),
+                ),
                 build_create_random_source_params(Default::default()),
                 CreateRandomSourcePayload,
             )
-            .expect("the default selection constructs the source");
-            let draw = || {
-                independent
-                    .adapter
-                    .fill_bytes(
-                        FillBytesParams,
-                        build_fill_bytes_payload(FillBytesPayloadOverrides {
-                            length: Some(<P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH),
-                        }),
-                    )
-                    .expect("the source yields")
-                    .bytes
-            };
+            .expect("the default selection constructs the source")
+            .output;
+            let mut draws = independent.into_iter();
+            let mut draw = || draws.next().expect("the source yields");
             let parameter_set = kem
                 .setup(
                     build_setup_params(SetupParamsOverrides {
@@ -893,7 +977,9 @@ fn proof_vectors_carry_the_identity_element_of_an_asset_identity() {
             // Assert
             assert_eq!(
                 success.mint[0].identity_element.as_slice(),
-                expected.as_ref()
+                expected.as_ref(),
+                "the bytes are derived under the declared identity tag {:?}",
+                payload.kem_declaration.identity_tag,
             );
         }
     }
@@ -941,14 +1027,13 @@ fn proof_vectors_carry_second_group_first_messages_in_the_first_group_only_form_
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -961,7 +1046,9 @@ fn proof_vectors_carry_second_group_first_messages_in_the_first_group_only_form_
             let delivery_proof = payload.delivery_proof;
             let random = payload.random;
             let identity = payload.identity;
-            if P::DECLARATION.verifier_group_arithmetic != VerifierGroupArithmetic::FirstGroupOnly {
+            if payload.pairing_declaration.verifier_group_arithmetic
+                != VerifierGroupArithmetic::FirstGroupOnly
+            {
                 return;
             }
 
@@ -1065,14 +1152,13 @@ fn proof_vectors_carry_second_group_first_messages_in_the_first_group_only_form_
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -1085,7 +1171,9 @@ fn proof_vectors_carry_second_group_first_messages_in_the_first_group_only_form_
             let delivery_proof = payload.delivery_proof;
             let random = payload.random;
             let identity = payload.identity;
-            if P::DECLARATION.verifier_group_arithmetic != VerifierGroupArithmetic::FirstGroupOnly {
+            if payload.pairing_declaration.verifier_group_arithmetic
+                != VerifierGroupArithmetic::FirstGroupOnly
+            {
                 return;
             }
 
@@ -1192,14 +1280,13 @@ fn proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_fo
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -1212,7 +1299,9 @@ fn proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_fo
             let delivery_proof = payload.delivery_proof;
             let random = payload.random;
             let identity = payload.identity;
-            if P::DECLARATION.verifier_group_arithmetic != VerifierGroupArithmetic::BothGroups {
+            if payload.pairing_declaration.verifier_group_arithmetic
+                != VerifierGroupArithmetic::BothGroups
+            {
                 return;
             }
 
@@ -1260,26 +1349,38 @@ fn proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_fo
         }
     }
 
-    for concrete in PAIRING_CONCRETES.iter().copied() {
-        assert!(
-            run_proof_vectors_case(
-                &build_proof_vectors_case_deps(Consumer, Default::default()),
-                build_proof_vectors_case_params(ProofVectorsCaseParamsOverrides {
-                    pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    })),
-                    ..Default::default()
+    let concrete = PAIRING_CONCRETES
+        .iter()
+        .copied()
+        .find(|concrete| {
+            let Ok(looked_up) = lookup_pairing_declaration(
+                &build_lookup_pairing_declaration_deps(Default::default()),
+                build_lookup_pairing_declaration_params(LookupPairingDeclarationParamsOverrides {
+                    concrete: Some(*concrete),
                 }),
-                build_proof_vectors_case_payload(
-                    b"pkg@1.0.0#1",
-                    &build_root(Default::default()),
-                    Default::default(),
-                ),
-            )
-            .is_ok()
-        );
-    }
+                build_lookup_pairing_declaration_payload(Default::default()),
+            );
+            looked_up.declaration.verifier_group_arithmetic == VerifierGroupArithmetic::BothGroups
+        })
+        .expect("the declared pairing set carries a both-groups member");
+    assert!(
+        run_proof_vectors_case(
+            &build_proof_vectors_case_deps(Consumer, Default::default()),
+            build_proof_vectors_case_params(ProofVectorsCaseParamsOverrides {
+                pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
+                    concrete: Some(concrete),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),
+            build_proof_vectors_case_payload(
+                b"pkg@1.0.0#1",
+                &build_root(Default::default()),
+                Default::default(),
+            ),
+        )
+        .is_ok()
+    );
     // proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_for_a_mint
 }
 
@@ -1298,14 +1399,13 @@ fn proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_fo
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -1318,7 +1418,9 @@ fn proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_fo
             let delivery_proof = payload.delivery_proof;
             let random = payload.random;
             let identity = payload.identity;
-            if P::DECLARATION.verifier_group_arithmetic != VerifierGroupArithmetic::BothGroups {
+            if payload.pairing_declaration.verifier_group_arithmetic
+                != VerifierGroupArithmetic::BothGroups
+            {
                 return;
             }
 
@@ -1366,25 +1468,37 @@ fn proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_fo
         }
     }
 
-    for concrete in PAIRING_CONCRETES.iter().copied() {
-        assert!(
-            run_proof_vectors_case(
-                &build_proof_vectors_case_deps(Consumer, Default::default()),
-                build_proof_vectors_case_params(ProofVectorsCaseParamsOverrides {
-                    pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                        concrete: Some(concrete),
-                        ..Default::default()
-                    })),
-                    ..Default::default()
+    let concrete = PAIRING_CONCRETES
+        .iter()
+        .copied()
+        .find(|concrete| {
+            let Ok(looked_up) = lookup_pairing_declaration(
+                &build_lookup_pairing_declaration_deps(Default::default()),
+                build_lookup_pairing_declaration_params(LookupPairingDeclarationParamsOverrides {
+                    concrete: Some(*concrete),
                 }),
-                build_proof_vectors_case_payload(
-                    b"pkg@1.0.0#1",
-                    &build_root(Default::default()),
-                    Default::default(),
-                ),
-            )
-            .is_ok()
-        );
-    }
+                build_lookup_pairing_declaration_payload(Default::default()),
+            );
+            looked_up.declaration.verifier_group_arithmetic == VerifierGroupArithmetic::BothGroups
+        })
+        .expect("the declared pairing set carries a both-groups member");
+    assert!(
+        run_proof_vectors_case(
+            &build_proof_vectors_case_deps(Consumer, Default::default()),
+            build_proof_vectors_case_params(ProofVectorsCaseParamsOverrides {
+                pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
+                    concrete: Some(concrete),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),
+            build_proof_vectors_case_payload(
+                b"pkg@1.0.0#1",
+                &build_root(Default::default()),
+                Default::default(),
+            ),
+        )
+        .is_ok()
+    );
     // proof_vectors_carry_no_second_group_first_messages_in_the_both_groups_form_for_a_transfer
 }

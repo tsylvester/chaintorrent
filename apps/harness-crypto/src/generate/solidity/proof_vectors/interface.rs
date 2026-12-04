@@ -1,6 +1,6 @@
-use chain::IChainForms;
+use chain_forms::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
 use core::marker::PhantomData;
 use encoding::{CanonicalFieldReaderErrorReturn, CanonicalFieldValue};
@@ -17,14 +17,15 @@ use hash_to_scalar::{
 use hashing::Root;
 use kem::ICredentialKemAdapter;
 #[cfg(any(test, feature = "mocks"))]
-use kem::{CreateKemErrorReturn, CreateKemParams};
+use kem::{CreateKemErrorReturn, CreateKemParams, KemDeclaration};
 use pairing::IPairingAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
+    PairingDeclaration,
 };
 #[cfg(any(test, feature = "mocks"))]
-use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
+use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, DeliveryProofDeclaration};
 use proof::{
     DeliveryContext, DeliveryRelation, IDeliveryProofAdapter, MintPurpose, TransferPurpose,
 };
@@ -262,14 +263,13 @@ pub type ProofVectorsFn<'a, P, K, A, D> = fn(
 pub trait IProofVectorsCaseConsumer {
     type Output;
 
-    fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+    fn consume_proof_vectors_case<P, E, F, K, A, D>(
         &self,
         params: ConsumeProofVectorsCaseParams,
-        payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+        payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
-        H: ?Sized + IHashToScalarAdapter<P::Scalar>,
         E: IEncoderAdapter + IDecoderAdapter,
         F: IChainForms,
         K: ICredentialKemAdapter<Pairing = P>,
@@ -281,23 +281,25 @@ pub trait IProofVectorsCaseConsumer {
 pub struct ConsumeProofVectorsCaseParams;
 
 #[cfg(any(test, feature = "mocks"))]
-pub struct ConsumeProofVectorsCasePayload<'a, P, H, E, K, A, D>
+pub struct ConsumeProofVectorsCasePayload<'a, P, E, K, A, D>
 where
     P: IPairingArithmetic + IPairingReference,
-    H: ?Sized + IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
     D: IDeliveryProofAdapter<Pairing = P>,
 {
     pub pairing: &'a P,
-    pub hash_to_scalar: &'a H,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
     pub encoder: &'a E,
     pub decoder: &'a E,
     pub kem: &'a K,
     pub key_agreement: &'a A,
     pub delivery_proof: &'a D,
     pub random: &'a dyn IRandomSourceAdapter,
+    pub pairing_declaration: PairingDeclaration,
+    pub kem_declaration: KemDeclaration,
+    pub proof_declaration: DeliveryProofDeclaration,
     pub identity: AdmittedKemIdentity<'a>,
 }
 
@@ -311,11 +313,18 @@ pub struct ProofVectorsCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: ProofVectorsChainFormsCaseParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
     pub delivery_proof: CreateDeliveryProofParams,
     pub random_source: CreateRandomSourceParams,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProofVectorsChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -332,14 +341,14 @@ pub struct ProofVectorsCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum ProofVectorsCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
-    CreateKem(CreateKemErrorReturn),
-    CreateKeyAgreement(CreateKeyAgreementErrorReturn),
-    CreateDeliveryProof(CreateDeliveryProofErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    Kem(CreateKemErrorReturn),
+    KeyAgreement(CreateKeyAgreementErrorReturn),
+    DeliveryProof(CreateDeliveryProofErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -347,7 +356,7 @@ pub type ProofVectorsCaseReturn<O> =
     Result<ProofVectorsCaseSuccessReturn<O>, ProofVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunProofVectorsCaseFn<C> =
+pub type RunProofVectorsCaseFn<C: IProofVectorsCaseConsumer> =
     fn(
         &ProofVectorsCaseDeps<C>,
         ProofVectorsCaseParams,

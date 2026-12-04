@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use super::super::super::factory::provides::VECTOR_KINDS;
 use super::super::render::provides::{
     SolidityCompilerVersionOverrides, SolidityConstantNameConstructorParamsOverrides,
     SolidityLibraryNameConstructorParamsOverrides, SolidityMemberNameConstructorParamsOverrides,
@@ -18,7 +19,8 @@ use super::mock::*;
 ///   order and each default admitted by its real constructor.
 /// Arrange: `build_solidity_generate_settings_document(Default::default())`.
 /// Act:    `admit_solidity_generate_settings`.
-/// Assert: the entries' kinds equal the declared kinds, each entry's names
+/// Assert: the entries' kinds equal each member of `VECTOR_KINDS` in order,
+///   each entry's names
 ///   equal the names `build_generated_file_name`, `build_solidity_type_name`,
 ///   `build_solidity_member_name`, and `build_solidity_constant_name` return
 ///   for the kind's default texts stated as independent literals, and the
@@ -136,7 +138,7 @@ fn the_declared_defaults_are_admitted_by_the_real_constructors() {
     for (index, (file, struct_name, decode_function, path_constant)) in expected.iter().enumerate()
     {
         let entry = &settings.kinds[index];
-        assert_eq!(entry.kind, SOLIDITY_VECTOR_KINDS[index]);
+        assert_eq!(entry.kind, VECTOR_KINDS[index]);
         assert_eq!(
             entry.names.file_name,
             build_generated_file_name(GeneratedFileNameConstructorParamsOverrides {

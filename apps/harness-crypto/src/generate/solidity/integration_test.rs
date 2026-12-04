@@ -1,25 +1,32 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
-};
+use chain_forms::{CHAIN_FORMS_CONCRETES, ChainFormsIdentifier, IChainForms};
 use encoding::{
-    CanonicalFieldKind, CreateEncodingParamsOverrides, DECLARED_ENCODING_SELECTIONS, DecodeParams,
-    EncodingConcrete, IDecoderAdapter, IEncoderAdapter, IEncodingContract,
-    build_create_encoding_params,
+    CanonicalFieldKind, CreateEncodingParamsOverrides, DecodeParams, ENCODING_CONCRETES,
+    EncodingConcrete, EncodingIdentifier, IDecoderAdapter, IEncoderAdapter, IEncodingContract,
+    LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload,
+    build_create_encoding_params, lookup_encoding_declaration,
 };
-use envelope::{DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter};
+use envelope::{
+    CreateKeyAgreementParamsOverrides, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES,
+    build_create_key_agreement_params,
+};
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete,
-    HashToScalarErrorReturn, HashToScalarIdentifier, MockIHashToScalarAdapterFailureMode,
-    build_create_hash_to_scalar_params,
+    CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarErrorReturn, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_params,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
-use kem::{DECLARED_KEM_SELECTIONS, ICredentialKemAdapter};
+use kem::{
+    CreateKemParams, CreateKemParamsOverrides, ICredentialKemAdapter, KEM_CONCRETES,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
+    build_create_kem_params, lookup_kem_declaration,
+};
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference, ISampleUniformScalar,
-    PAIRING_CONCRETES, PairingConcrete, SampleUniformScalarErrorReturn,
+    PAIRING_CONCRETES, SampleUniformScalarErrorReturn,
     TargetGroupEncodingIdentifier, VerifierGroupArithmetic, build_create_pairing_params,
 };
 use proof::{
@@ -40,8 +47,8 @@ use super::super::factory::provides::{
 };
 use super::challenge_vectors::provides::{build_challenge_vector_description, challenge_vectors};
 use super::constants::provides::{
-    CellValuesDescriptionConstructorParamsOverrides, ConstantsErrorReturn,
-    build_cell_values_description, constants,
+    CellValuesDescriptionConstructorParamsOverrides, ConstantsDeps, ConstantsErrorReturn,
+    ConstantsParams, ConstantsPayload, ConstantsReturn, build_cell_values_description, constants,
 };
 use super::group_vectors::provides::{
     build_group_operation_vector_description, build_pairing_check_vector_description, group_vectors,
@@ -85,10 +92,12 @@ use super::settings::provides::{
 ///   directory, each existing.
 /// Arrange: `generated_directory` of two distinct segments and file names
 ///   distinct across the kinds and the libraries; every case the private
-///   surface names: `PAIRING_CONCRETES` × the
-///   `DECLARED_HASH_TO_SCALAR_SELECTIONS` that declare `Keccak256V1` ×
-///   `DECLARED_ENCODING_SELECTIONS` × `CHAIN_FORMS_CONCRETES` ×
-///   `DECLARED_KEM_SELECTIONS` × `DECLARED_KEY_AGREEMENT_SELECTIONS` ×
+///   surface names: `PAIRING_CONCRETES` × the members of
+///   `HASH_TO_SCALAR_CONCRETES` whose looked-up declarations carry
+///   `Keccak256V1` × the members of `ENCODING_CONCRETES` whose looked-up
+///   declarations carry `EthereumAbiV1` × `CHAIN_FORMS_CONCRETES` ×
+///   `KEM_CONCRETES` over the scopes each looked-up declaration reports ×
+///   `KEY_AGREEMENT_CONCRETES` ×
 ///   `DELIVERY_PROOF_CONCRETES` over every member of `RANDOM_SOURCE_KINDS`.
 /// Act:    `emit(build_emit_params(Default::default()), payload)` in the case
 ///   consumer's method, once per case through `run_solidity_generate_case`.
@@ -159,6 +168,56 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -182,8 +241,11 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            *self.cell.borrow_mut() = Some((P::DECLARATION.concrete_name, E::DECLARATION.name));
-            *self.arithmetic.borrow_mut() = Some(P::DECLARATION.verifier_group_arithmetic);
+            *self.cell.borrow_mut() = Some((
+                payload.pairing_declaration.concrete.name(),
+                payload.encoding_declaration.concrete.name(),
+            ));
+            *self.arithmetic.borrow_mut() = Some(payload.pairing_declaration.verifier_group_arithmetic);
             let mint =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer = build_delivery_context::<F, TransferPurpose>(
@@ -198,6 +260,13 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -228,14 +297,11 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let deps = build_solidity_generate_case_deps(
                                         Case {
@@ -258,29 +324,37 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -340,7 +414,7 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
                                             .join(concrete_name)
                                             .join(encoding_name)
                                             .join(names.file_name.as_str());
-                                        assert_eq!(success.files[index].kind, Some(*kind));
+                                        assert_eq!(success.files[index].kind, Some(kind.name()));
                                         assert_eq!(success.files[index].path, expected);
                                         assert!(expected.exists());
                                     }
@@ -449,22 +523,23 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
             size: Some(VectorKindSize::Enumerated),
         }),
     ];
-    let expected_lines = |kind: VectorKind| -> usize {
+    let expected_lines = |kind: &str| -> usize {
         match kind {
-            VectorKind::G1Addition => 3,
-            VectorKind::G1Multiplication => 5,
-            VectorKind::PairingCheck => 7,
-            VectorKind::G2Addition => 11,
-            VectorKind::G1MultiScalarMultiplication => 13,
-            VectorKind::G2MultiScalarMultiplication => 17,
-            VectorKind::DecodeRejection => usize::MAX,
-            VectorKind::HashToScalar => 5 * 29,
-            VectorKind::IdentityMapping => 2,
-            VectorKind::Possession => 31,
-            VectorKind::Challenge => 2 * 37,
-            VectorKind::MintProof => 41,
-            VectorKind::TransferProof => 43,
-            VectorKind::CellValues => 1,
+            "G1Addition" => 3,
+            "G1Multiplication" => 5,
+            "PairingCheck" => 7,
+            "G2Addition" => 11,
+            "G1MultiScalarMultiplication" => 13,
+            "G2MultiScalarMultiplication" => 17,
+            "DecodeRejection" => usize::MAX,
+            "HashToScalar" => 5 * 29,
+            "IdentityMapping" => 2,
+            "Possession" => 31,
+            "Challenge" => 2 * 37,
+            "MintProof" => 41,
+            "TransferProof" => 43,
+            "CellValues" => 1,
+            _ => panic!("an emitted kind's spelling is one the block names"),
         }
     };
     let settings = build_solidity_generate_settings(SolidityGenerateSettingsOverrides {
@@ -479,6 +554,56 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         sizes: Vec<VectorKindSettings>,
@@ -503,7 +628,7 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
         {
             *self.rejection_lines.borrow_mut() = Some(
                 2 + usize::from(
-                    P::DECLARATION.target_group_encoding
+                    payload.pairing_declaration.target_group_encoding
                         == TargetGroupEncodingIdentifier::Bls12381V1,
                 ),
             );
@@ -521,6 +646,13 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     sizes: Some(self.sizes.clone()),
                     render: Some(render),
@@ -551,14 +683,11 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let deps = build_solidity_generate_case_deps(
                                         Case {
@@ -580,29 +709,37 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -642,7 +779,7 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
                                         let text = std::fs::read_to_string(&file.path)
                                             .expect("the kind's file was written");
                                         let lines: Vec<&str> = text.lines().collect();
-                                        if kind == VectorKind::DecodeRejection {
+                                        if kind == "DecodeRejection" {
                                             assert_eq!(lines.len(), rejection_lines);
                                         } else {
                                             assert_eq!(lines.len(), expected_lines(kind));
@@ -674,7 +811,8 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
 ///   decodes through the case's encoder under the description of the kind
 ///   that wrote it.
 /// Arrange: the default `sizes`; every case the private surface names, so
-///   every member of `DECLARED_ENCODING_SELECTIONS` runs.
+///   every member of `ENCODING_CONCRETES` whose declaration carries
+///   `EthereumAbiV1` runs.
 /// Act:    `emit` in the case consumer's method, once per case.
 /// Assert: every written file's lines, read back from their hex into bytes,
 ///   each return `Ok` from `decode` under the kind's description, and the
@@ -696,6 +834,56 @@ fn every_written_line_decodes_under_its_kinds_description() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case;
 
@@ -729,6 +917,13 @@ fn every_written_line_decodes_under_its_kinds_description() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     render: Some(render),
                     constants: Some(constants::<P, E, F>),
@@ -782,11 +977,11 @@ fn every_written_line_decodes_under_its_kinds_description() {
                     let text =
                         std::fs::read_to_string(&file.path).expect("the kind's file was written");
                     let decoded = match kind {
-                        VectorKind::G1Addition
-                        | VectorKind::G1Multiplication
-                        | VectorKind::G2Addition
-                        | VectorKind::G1MultiScalarMultiplication
-                        | VectorKind::G2MultiScalarMultiplication => {
+                        "G1Addition"
+                        | "G1Multiplication"
+                        | "G2Addition"
+                        | "G1MultiScalarMultiplication"
+                        | "G2MultiScalarMultiplication" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -804,7 +999,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::PairingCheck => {
+                        "PairingCheck" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -822,7 +1017,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::DecodeRejection => {
+                        "DecodeRejection" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -840,7 +1035,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::HashToScalar => {
+                        "HashToScalar" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -858,7 +1053,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::IdentityMapping => {
+                        "IdentityMapping" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -876,7 +1071,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::Possession => {
+                        "Possession" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -894,7 +1089,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::Challenge => {
+                        "Challenge" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -912,7 +1107,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::MintProof => {
+                        "MintProof" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -930,7 +1125,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::TransferProof => {
+                        "TransferProof" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -948,7 +1143,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        VectorKind::CellValues => {
+                        "CellValues" => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -966,6 +1161,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
+                        _ => panic!("an emitted kind's spelling is one the block names"),
                     };
                     assert_eq!(decoded, text.lines().count());
                 }
@@ -977,14 +1173,11 @@ fn every_written_line_decodes_under_its_kinds_description() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let result = run_solidity_generate_case(
                                         &build_solidity_generate_case_deps(
@@ -1002,29 +1195,37 @@ fn every_written_line_decodes_under_its_kinds_description() {
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -1120,6 +1321,56 @@ fn the_constants_library_opens_with_the_configured_license_version_and_name_and_
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -1142,7 +1393,7 @@ fn the_constants_library_opens_with_the_configured_license_version_and_name_and_
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            *self.challenge_tag.borrow_mut() = Some(D::DECLARATION.challenge_tag);
+            *self.challenge_tag.borrow_mut() = Some(payload.proof_declaration.challenge_tag);
             let mint =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer = build_delivery_context::<F, TransferPurpose>(
@@ -1157,6 +1408,13 @@ fn the_constants_library_opens_with_the_configured_license_version_and_name_and_
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -1187,14 +1445,11 @@ fn the_constants_library_opens_with_the_configured_license_version_and_name_and_
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let deps = build_solidity_generate_case_deps(
                                         Case {
@@ -1216,29 +1471,37 @@ fn the_constants_library_opens_with_the_configured_license_version_and_name_and_
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -1321,7 +1584,7 @@ fn the_constants_library_opens_with_the_configured_license_version_and_name_and_
 ///   `    string internal constant POSSESSION_PATH = "` followed by
 ///   `possession.txt` and `";`, and
 ///   `    function decodePossession(bytes memory line) internal pure returns (PossessionVector memory) {`,
-///   and holds `G2AddVector` only where the case's pairing declares
+///   and holds `G2AdditionVector` only where the case's pairing declares
 ///   second-group arithmetic.
 /// Boundary: `emit` and the real chain the private surface names.
 /// Mocked:   the filesystem and the operating system's generator, running real.
@@ -1375,6 +1638,56 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -1397,7 +1710,7 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            *self.arithmetic.borrow_mut() = Some(P::DECLARATION.verifier_group_arithmetic);
+            *self.arithmetic.borrow_mut() = Some(payload.pairing_declaration.verifier_group_arithmetic);
             let mint =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer = build_delivery_context::<F, TransferPurpose>(
@@ -1412,6 +1725,13 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -1442,14 +1762,11 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let deps = build_solidity_generate_case_deps(
                                         Case {
@@ -1471,29 +1788,37 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -1533,6 +1858,13 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
                                     let text = std::fs::read_to_string(&library_path)
                                         .expect("the records library was written");
                                     assert!(text.contains(&format!(
+                                        "// SPDX-License-Identifier: {}\npragma solidity {}.{}.{};",
+                                        settings.license.as_str(),
+                                        settings.compiler_version.major,
+                                        settings.compiler_version.minor,
+                                        settings.compiler_version.patch,
+                                    )));
+                                    assert!(text.contains(&format!(
                                         "library {} {{\n",
                                         settings.records_library.library_name.as_str()
                                     )));
@@ -1555,7 +1887,7 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
                                     "    function decodePossession(bytes memory line) internal pure returns (PossessionVector memory) {"
                                 ));
                                     assert_eq!(
-                                        text.contains("G2AddVector"),
+                                        text.contains("G2AdditionVector"),
                                         matches!(arithmetic, VerifierGroupArithmetic::BothGroups)
                                     );
                                 }
@@ -1569,15 +1901,17 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
 }
 // the_records_library_declares_each_written_kinds_struct_decode_function_and_path
 
-/// Contract: a statement version other than `DELIVERY_STATEMENT_VERSION_ONE`
-///   → `Err(EmitErrorReturn::Solidity(SolidityGenerateErrorReturn::Constants(
-///   ConstantsErrorReturn::UnsupportedStatementVersion { version })))`, the
-///   error whole, before any filesystem touch.
-/// Arrange: `statement_version` overridden to `2`; every case the private
-///   surface names.
+/// Contract: `constants` returns an error → `Err(EmitErrorReturn::Solidity(
+///   SolidityGenerateErrorReturn::Constants(error)))`, the error whole, before
+///   any filesystem touch.
+/// Arrange: `constants` overridden with a `ConstantsFn` declared in the block
+///   that returns `Err(ConstantsErrorReturn::ScalarFieldOrderLength { actual: 2 })`,
+///   every other handle the real function of its module; every pairing
+///   concrete returning its order as 32 bytes so no selection reaches the arm;
+///   every case the private surface names.
 /// Act:    `emit` in the case consumer's method, once per case.
 /// Assert: the runner's return `is_ok()`;
-///   `matches!(result, Err(EmitErrorReturn::Solidity(SolidityGenerateErrorReturn::Constants(ConstantsErrorReturn::UnsupportedStatementVersion { version: 2 }))))`
+///   `matches!(result, Err(EmitErrorReturn::Solidity(SolidityGenerateErrorReturn::Constants(ConstantsErrorReturn::ScalarFieldOrderLength { actual: 2 }))))`
 ///   and the root does not exist.
 /// Boundary: `emit` and the real chain the private surface names.
 /// Mocked:   the filesystem and the operating system's generator, running real.
@@ -1596,6 +1930,56 @@ fn a_constants_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case;
 
@@ -1615,6 +1999,14 @@ fn a_constants_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
+            fn refusing_constants<'a, P: IPairingReference, E: IEncoderAdapter>(
+                _deps: &ConstantsDeps<'a, P, E>,
+                _params: ConstantsParams,
+                _payload: ConstantsPayload<'_>,
+            ) -> ConstantsReturn {
+                Err(ConstantsErrorReturn::ScalarFieldOrderLength { actual: 2 })
+            }
+
             let mint =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer = build_delivery_context::<F, TransferPurpose>(
@@ -1629,10 +2021,16 @@ fn a_constants_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
-                    statement_version: Some(2),
                     render: Some(render),
-                    constants: Some(constants::<P, E, F>),
+                    constants: Some(refusing_constants),
                     group_vectors: Some(group_vectors),
                     rejection_vectors: Some(rejection_vectors),
                     mapping_vectors: Some(mapping_vectors),
@@ -1659,14 +2057,11 @@ fn a_constants_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let result = run_solidity_generate_case(
                                         &build_solidity_generate_case_deps(
@@ -1684,29 +2079,37 @@ fn a_constants_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -1738,8 +2141,8 @@ fn a_constants_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
                                         result,
                                         Err(EmitErrorReturn::Solidity(
                                             SolidityGenerateErrorReturn::Constants(
-                                                ConstantsErrorReturn::UnsupportedStatementVersion {
-                                                    version: 2
+                                                ConstantsErrorReturn::ScalarFieldOrderLength {
+                                                    actual: 2
                                                 }
                                             )
                                         ))
@@ -1788,6 +2191,56 @@ fn a_mapping_vectors_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case;
 
@@ -1821,6 +2274,13 @@ fn a_mapping_vectors_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     render: Some(render),
                     constants: Some(constants::<P, E, F>),
@@ -1863,15 +2323,13 @@ fn a_mapping_vectors_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
+                                    let _ = hash_to_scalar_concrete;
                                     let result = run_solidity_generate_case(
                                     &build_solidity_generate_case_deps(Case, Default::default()),
                                     build_solidity_generate_case_params(
@@ -1888,26 +2346,32 @@ fn a_mapping_vectors_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
                                                         concrete: Some(HashToScalarConcrete::Mock(
                                                             MockIHashToScalarAdapterFailureMode::SamplingRefused,
                                                         )),
-                                                        identifier: Some(HashToScalarIdentifier::Mock),
                                                     },
                                                 ),
                                             ),
                                             encoding: Some(build_create_encoding_params(
                                                 CreateEncodingParamsOverrides {
-                                                    concrete: Some(encoding_selection.concrete),
-                                                    identifier: Some(encoding_selection.identifier),
+                                                    selection: Some(*encoding_concrete),
                                                 },
                                             )),
                                             chain_forms: Some(
-                                                build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
+                                                build_solidity_chain_forms_case_params(
+                                                    SolidityChainFormsCaseParamsOverrides {
                                                         concrete: Some(*forms_concrete),
-                                                        ..Default::default()
+                                                        identifier: Some(
+                                                            ChainFormsIdentifier::EvmV1,
+                                                        ),
                                                     },
                                                 ),
                                             ),
-                                            kem: Some(*kem_selection),
-                                            key_agreement: Some(*agreement_selection),
+                                            kem: Some(kem_case),
+                                            key_agreement: Some(
+                                                build_create_key_agreement_params(
+                                                    CreateKeyAgreementParamsOverrides {
+                                                        concrete: Some(*key_agreement_concrete),
+                                                    },
+                                                ),
+                                            ),
                                             delivery_proof: Some(
                                                 build_create_delivery_proof_params(
                                                     CreateDeliveryProofParamsOverrides {
@@ -1992,6 +2456,56 @@ fn a_repeated_struct_name_is_refused_with_its_indexes_and_writes_nothing() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -2027,6 +2541,13 @@ fn a_repeated_struct_name_is_refused_with_its_indexes_and_writes_nothing() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -2057,14 +2578,11 @@ fn a_repeated_struct_name_is_refused_with_its_indexes_and_writes_nothing() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let result = run_solidity_generate_case(
                                         &build_solidity_generate_case_deps(
@@ -2084,29 +2602,37 @@ fn a_repeated_struct_name_is_refused_with_its_indexes_and_writes_nothing() {
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -2191,6 +2717,56 @@ fn a_repeated_decode_function_name_is_refused_with_its_indexes_and_writes_nothin
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -2226,6 +2802,13 @@ fn a_repeated_decode_function_name_is_refused_with_its_indexes_and_writes_nothin
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -2256,14 +2839,11 @@ fn a_repeated_decode_function_name_is_refused_with_its_indexes_and_writes_nothin
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let result = run_solidity_generate_case(
                                         &build_solidity_generate_case_deps(
@@ -2283,29 +2863,37 @@ fn a_repeated_decode_function_name_is_refused_with_its_indexes_and_writes_nothin
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -2390,6 +2978,56 @@ fn a_repeated_path_constant_name_is_refused_with_its_indexes_and_writes_nothing(
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -2425,6 +3063,13 @@ fn a_repeated_path_constant_name_is_refused_with_its_indexes_and_writes_nothing(
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -2455,14 +3100,11 @@ fn a_repeated_path_constant_name_is_refused_with_its_indexes_and_writes_nothing(
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let result = run_solidity_generate_case(
                                         &build_solidity_generate_case_deps(
@@ -2482,29 +3124,37 @@ fn a_repeated_path_constant_name_is_refused_with_its_indexes_and_writes_nothing(
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -2595,6 +3245,56 @@ fn a_repeated_struct_name_is_refused_before_a_repeated_decode_function_name() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -2630,6 +3330,13 @@ fn a_repeated_struct_name_is_refused_before_a_repeated_decode_function_name() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -2660,14 +3367,11 @@ fn a_repeated_struct_name_is_refused_before_a_repeated_decode_function_name() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let result = run_solidity_generate_case(
                                         &build_solidity_generate_case_deps(
@@ -2687,29 +3391,37 @@ fn a_repeated_struct_name_is_refused_before_a_repeated_decode_function_name() {
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -2790,6 +3502,56 @@ fn a_root_that_is_a_file_refuses_directory_creation_with_its_path() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
 
     struct Case {
         settings: SolidityGenerateSettings,
@@ -2812,7 +3574,10 @@ fn a_root_that_is_a_file_refuses_directory_creation_with_its_path() {
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            *self.cell.borrow_mut() = Some((P::DECLARATION.concrete_name, E::DECLARATION.name));
+            *self.cell.borrow_mut() = Some((
+                payload.pairing_declaration.concrete.name(),
+                payload.encoding_declaration.concrete.name(),
+            ));
             let mint =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer = build_delivery_context::<F, TransferPurpose>(
@@ -2827,6 +3592,13 @@ fn a_root_that_is_a_file_refuses_directory_creation_with_its_path() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -2857,14 +3629,11 @@ fn a_root_that_is_a_file_refuses_directory_creation_with_its_path() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                     let deps = build_solidity_generate_case_deps(
                                         Case {
@@ -2886,29 +3655,37 @@ fn a_root_that_is_a_file_refuses_directory_creation_with_its_path() {
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {
@@ -2996,6 +3773,56 @@ fn a_directory_at_a_kinds_file_path_refuses_the_write_with_its_path() {
         bytes: Some([0x11; 32]),
     });
     let roots: &[&Root] = &[&root_alpha, &root_beta];
+    let keccak_selections: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupHashToScalarDeclarationPayload,
+            )
+            .expect("every declared hash-to-scalar concrete has a declaration")
+            .declaration
+            .identifier
+                == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let abi_selections: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
+                LookupEncodingDeclarationPayload,
+            )
+            .expect("every declared encoding concrete has a declaration")
+            .declaration
+            .identifier
+                == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let mut kem_cases: Vec<CreateKemParams> = Vec::new();
+    for kem_concrete in KEM_CONCRETES.iter().copied() {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: kem_concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            kem_cases.push(build_create_kem_params(CreateKemParamsOverrides {
+                concrete: Some(kem_concrete),
+                scope: Some(*scope),
+            }));
+        }
+    }
     let first_file_name = settings.kinds[0].names.file_name.as_str().to_owned();
 
     struct Case {
@@ -3032,6 +3859,13 @@ fn a_directory_at_a_kinds_file_path_refuses_the_write_with_its_path() {
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
+                payload.generate_declaration,
+                payload.pairing_declaration,
+                payload.encoding_declaration,
+                payload.chain_forms_declaration,
+                payload.kem_declaration,
+                payload.key_agreement_declaration,
+                payload.proof_declaration,
                 SolidityGenerateConstructorParamsOverrides {
                     settings: Some(self.settings.clone()),
                     render: Some(render),
@@ -3062,30 +3896,14 @@ fn a_directory_at_a_kinds_file_path_refuses_the_write_with_its_path() {
     // Act
     for random_source_kind in RANDOM_SOURCE_KINDS {
         for pairing_concrete in PAIRING_CONCRETES {
-            for hash_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-                if hash_selection.identifier != HashToScalarIdentifier::Keccak256V1 {
-                    continue;
-                }
-                for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+            for hash_to_scalar_concrete in &keccak_selections {
+                for encoding_concrete in &abi_selections {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
-                        for kem_selection in DECLARED_KEM_SELECTIONS {
-                            for agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                        for kem_case in kem_cases.iter().copied() {
+                            for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                                 for proof_concrete in DELIVERY_PROOF_CONCRETES {
-                                    let concrete_name = match pairing_concrete {
-                                        PairingConcrete::Bn254Arkworks => "bn254_arkworks",
-                                        PairingConcrete::Bn254Halo2curves => "bn254_halo2curves",
-                                        PairingConcrete::Bls12381Arkworks => "bls12381_arkworks",
-                                        PairingConcrete::Bls12381Halo2curves => {
-                                            "bls12_381_halo2curves"
-                                        }
-                                        PairingConcrete::Mock(_)
-                                        | PairingConcrete::MockShortUniform(_) => "mock_concrete",
-                                    };
-                                    let encoding_name = match encoding_selection.concrete {
-                                        EncodingConcrete::Abi => "abi",
-                                        #[cfg(any(test, feature = "mocks"))]
-                                        EncodingConcrete::Mock => "mock",
-                                    };
+                                    let concrete_name = pairing_concrete.name();
+                                    let encoding_name = encoding_concrete.name();
                                     let file_path = root
                                         .join("generated")
                                         .join(concrete_name)
@@ -3111,29 +3929,37 @@ fn a_directory_at_a_kinds_file_path_refuses_the_write_with_its_path() {
                                                 hash_to_scalar: Some(
                                                     build_create_hash_to_scalar_params(
                                                         CreateHashToScalarParamsOverrides {
-                                                            concrete: Some(hash_selection.concrete),
-                                                            identifier: Some(
-                                                                hash_selection.identifier,
+                                                            concrete: Some(
+                                                                *hash_to_scalar_concrete,
                                                             ),
                                                         },
                                                     ),
                                                 ),
                                                 encoding: Some(build_create_encoding_params(
                                                     CreateEncodingParamsOverrides {
-                                                        concrete: Some(encoding_selection.concrete),
-                                                        identifier: Some(
-                                                            encoding_selection.identifier,
-                                                        ),
+                                                        selection: Some(*encoding_concrete),
                                                     },
                                                 )),
-                                                chain_forms: Some(build_create_chain_forms_params(
-                                                    CreateChainFormsParamsOverrides {
-                                                        concrete: Some(*forms_concrete),
-                                                        ..Default::default()
-                                                    },
-                                                )),
-                                                kem: Some(*kem_selection),
-                                                key_agreement: Some(*agreement_selection),
+                                                chain_forms: Some(
+                                                    build_solidity_chain_forms_case_params(
+                                                        SolidityChainFormsCaseParamsOverrides {
+                                                            concrete: Some(*forms_concrete),
+                                                            identifier: Some(
+                                                                ChainFormsIdentifier::EvmV1,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
+                                                kem: Some(kem_case),
+                                                key_agreement: Some(
+                                                    build_create_key_agreement_params(
+                                                        CreateKeyAgreementParamsOverrides {
+                                                            concrete: Some(
+                                                                *key_agreement_concrete,
+                                                            ),
+                                                        },
+                                                    ),
+                                                ),
                                                 delivery_proof: Some(
                                                     build_create_delivery_proof_params(
                                                         CreateDeliveryProofParamsOverrides {

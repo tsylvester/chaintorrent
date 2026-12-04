@@ -1,32 +1,35 @@
+use chain_forms::ChainFormsDeclaration;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams, IChainForms};
+use chain_forms::{
+    ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn, IChainForms,
+};
 use core::convert::Infallible;
 #[cfg(any(test, feature = "mocks"))]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
-use encoding::{EncodeErrorReturn, IEncoderAdapter};
-use envelope::IKeyAgreementAdapter;
+use encoding::{EncodeErrorReturn, EncodingDeclaration, IEncoderAdapter};
 #[cfg(any(test, feature = "mocks"))]
 use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams};
+use envelope::{IKeyAgreementAdapter, KeyAgreementDeclaration};
 use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 #[cfg(any(test, feature = "mocks"))]
 use hashing::Root;
-use kem::ICredentialKemAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use kem::{CreateKemErrorReturn, CreateKemParams};
+use kem::{ICredentialKemAdapter, KemDeclaration};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams};
-use pairing::{IPairingArithmetic, IPairingReference};
-use proof::IDeliveryProofAdapter;
+use pairing::{IPairingArithmetic, IPairingReference, PairingDeclaration};
 #[cfg(any(test, feature = "mocks"))]
 use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
+use proof::{DeliveryProofDeclaration, DeliveryStatementVersionIdentifier, IDeliveryProofAdapter};
 use random::IRandomSourceAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use std::path::PathBuf;
 
-use super::super::factory::provides::{VectorKind, VectorKindSettings};
+use super::super::factory::provides::{GenerateDeclaration, VectorKind, VectorKindSettings};
 use super::challenge_vectors::provides::{
     ChallengeVectorMemberNamesErrorReturn, ChallengeVectorsErrorReturn, ChallengeVectorsFn,
 };
@@ -49,9 +52,8 @@ use super::rejection_vectors::provides::{
     RejectionVectorMemberNamesErrorReturn, RejectionVectorsErrorReturn, RejectionVectorsFn,
 };
 use super::render::provides::{
-    RenderFn, SolidityAbiTypeTryNewErrorReturn, SolidityLibraryEntriesTryNewErrorReturn,
-    SolidityRecordDeclarationsTryNewErrorReturn, SolidityRecordMembersTryNewErrorReturn,
-    SolidityStringLiteralTryNewErrorReturn,
+    RenderFn, SolidityLibraryEntriesTryNewErrorReturn, SolidityRecordDeclarationsTryNewErrorReturn,
+    SolidityRecordMembersTryNewErrorReturn, SolidityStringLiteralTryNewErrorReturn,
 };
 #[cfg(any(test, feature = "mocks"))]
 use crate::delivery::provides::AdmittedKemIdentity;
@@ -81,7 +83,14 @@ pub struct SolidityGenerateConstructorParams<
     pub possession_vectors: PossessionVectorsFn<'a, P, A>,
     pub challenge_vectors: ChallengeVectorsFn<'a, P, E, <D as IDeliveryProofAdapter>::Forms>,
     pub proof_vectors: ProofVectorsFn<'a, P, K, A, D>,
-    pub statement_version: u16,
+    pub declaration: GenerateDeclaration,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoding_declaration: EncodingDeclaration,
+    pub chain_forms_declaration: ChainFormsDeclaration,
+    pub kem_declaration: KemDeclaration,
+    pub key_agreement_declaration: KeyAgreementDeclaration,
+    pub proof_declaration: DeliveryProofDeclaration,
+    pub statement_version: DeliveryStatementVersionIdentifier,
     pub settings: SolidityGenerateSettings,
     pub sizes: Vec<VectorKindSettings>,
 }
@@ -109,7 +118,14 @@ pub struct SolidityGenerate<
     pub(super) possession_vectors: PossessionVectorsFn<'a, P, A>,
     pub(super) challenge_vectors: ChallengeVectorsFn<'a, P, E, <D as IDeliveryProofAdapter>::Forms>,
     pub(super) proof_vectors: ProofVectorsFn<'a, P, K, A, D>,
-    pub(super) statement_version: u16,
+    pub(super) declaration: GenerateDeclaration,
+    pub(super) pairing_declaration: PairingDeclaration,
+    pub(super) encoding_declaration: EncodingDeclaration,
+    pub(super) chain_forms_declaration: ChainFormsDeclaration,
+    pub(super) kem_declaration: KemDeclaration,
+    pub(super) key_agreement_declaration: KeyAgreementDeclaration,
+    pub(super) proof_declaration: DeliveryProofDeclaration,
+    pub(super) statement_version: DeliveryStatementVersionIdentifier,
     pub(super) settings: SolidityGenerateSettings,
     pub(super) sizes: Vec<VectorKindSettings>,
 }
@@ -142,7 +158,6 @@ pub enum SolidityGenerateErrorReturn {
         expected: usize,
         actual: usize,
     },
-    AbiType(SolidityAbiTypeTryNewErrorReturn),
     RecordMembers(SolidityRecordMembersTryNewErrorReturn),
     Encode(EncodeErrorReturn),
     Entries(SolidityLibraryEntriesTryNewErrorReturn),
@@ -196,6 +211,13 @@ pub struct ConsumeSolidityGenerateCasePayload<
     pub key_agreement: &'a A,
     pub delivery_proof: &'a D,
     pub random: &'a dyn IRandomSourceAdapter,
+    pub generate_declaration: GenerateDeclaration,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoding_declaration: EncodingDeclaration,
+    pub chain_forms_declaration: ChainFormsDeclaration,
+    pub kem_declaration: KemDeclaration,
+    pub key_agreement_declaration: KeyAgreementDeclaration,
+    pub proof_declaration: DeliveryProofDeclaration,
     pub identities: Vec<AdmittedKemIdentity<'a>>,
 }
 
@@ -209,11 +231,17 @@ pub struct SolidityGenerateCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: SolidityChainFormsCaseParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
     pub delivery_proof: CreateDeliveryProofParams,
     pub random_source: CreateRandomSourceParams,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct SolidityChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
 }
 
 #[cfg(any(test, feature = "mocks"))]

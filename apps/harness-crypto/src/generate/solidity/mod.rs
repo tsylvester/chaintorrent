@@ -106,6 +106,13 @@ where
             possession_vectors: params.possession_vectors,
             challenge_vectors: params.challenge_vectors,
             proof_vectors: params.proof_vectors,
+            declaration: params.declaration,
+            pairing_declaration: params.pairing_declaration,
+            encoding_declaration: params.encoding_declaration,
+            chain_forms_declaration: params.chain_forms_declaration,
+            kem_declaration: params.kem_declaration,
+            key_agreement_declaration: params.key_agreement_declaration,
+            proof_declaration: params.proof_declaration,
             statement_version: params.statement_version,
             settings: params.settings,
             sizes: params.sizes,
@@ -126,11 +133,12 @@ where
     const DECLARATION: GenerateDeclaration = SOLIDITY_GENERATE_DECLARATION;
 
     fn emit(&self, _params: EmitParams, payload: EmitPayload<'_, Self::Forms>) -> EmitReturn {
-        let emitted: Vec<_> = Self::DECLARATION
+        let emitted: Vec<_> = self
+            .declaration
             .kinds
             .iter()
             .filter(
-                |declaration| match P::DECLARATION.verifier_group_arithmetic {
+                |declaration| match self.pairing_declaration.verifier_group_arithmetic {
                     VerifierGroupArithmetic::FirstGroupOnly => {
                         !declaration.requires_second_group_arithmetic
                     }
@@ -216,7 +224,7 @@ where
         let mint_count = count_of(VectorKind::MintProof)?;
         let transfer_count = count_of(VectorKind::TransferProof)?;
         let second_group: Option<SecondGroupVectorCounts> =
-            match P::DECLARATION.verifier_group_arithmetic {
+            match self.pairing_declaration.verifier_group_arithmetic {
                 VerifierGroupArithmetic::FirstGroupOnly => None,
                 VerifierGroupArithmetic::BothGroups => Some(SecondGroupVectorCounts {
                     g2_add: count_of(VectorKind::G2Addition)?,
@@ -234,9 +242,9 @@ where
                 statement_version: self.statement_version,
             },
             ConstantsPayload {
-                kem: &K::DECLARATION,
-                key_agreement: &A::DECLARATION,
-                delivery_proof: &D::DECLARATION,
+                kem: &self.kem_declaration,
+                key_agreement: &self.key_agreement_declaration,
+                delivery_proof: &self.proof_declaration,
             },
         ) {
             Ok(constants) => constants,
@@ -306,8 +314,8 @@ where
                 message_length,
             },
             MappingVectorsPayload {
-                key_agreement: &A::DECLARATION,
-                delivery_proof: &D::DECLARATION,
+                key_agreement: &self.key_agreement_declaration,
+                delivery_proof: &self.proof_declaration,
                 identities: payload.identities,
             },
         ) {
@@ -348,7 +356,7 @@ where
                 statement_version: self.statement_version,
             },
             ChallengeVectorsPayload {
-                delivery_proof: &D::DECLARATION,
+                delivery_proof: &self.proof_declaration,
                 mint: payload.mint,
                 transfer: payload.transfer,
             },
@@ -428,7 +436,7 @@ where
             for (name, field_kind) in names.into_iter().zip(fields.iter()) {
                 let Ok(named) = self.encoder.type_name(TypeNameParams, *field_kind);
                 let abi_type = match SolidityAbiType::try_new(SolidityAbiTypeConstructorParams {
-                    name: named.name.as_str().to_owned(),
+                    name: named.name.name().to_owned(),
                 }) {
                     Ok(abi_type) => abi_type,
                     Err(error) => {
@@ -939,7 +947,7 @@ where
 
         let concrete_segment =
             match GeneratedFileName::try_new(GeneratedFileNameConstructorParams {
-                text: P::DECLARATION.concrete_name.to_string(),
+                text: self.pairing_declaration.concrete.name().to_string(),
             }) {
                 Ok(name) => name,
                 Err(error) => {
@@ -950,7 +958,7 @@ where
             };
         let encoding_segment =
             match GeneratedFileName::try_new(GeneratedFileNameConstructorParams {
-                text: E::DECLARATION.name.to_string(),
+                text: self.encoding_declaration.concrete.name().to_string(),
             }) {
                 Ok(name) => name,
                 Err(error) => {
@@ -1049,7 +1057,7 @@ where
                 ));
             }
             files.push(EmittedFile {
-                kind: Some(name),
+                kind: Some(name.name()),
                 path: file_path,
             });
         }

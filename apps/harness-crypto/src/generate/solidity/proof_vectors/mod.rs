@@ -11,7 +11,7 @@ mod test_description;
 #[cfg(test)]
 mod test_error;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use core::marker::PhantomData;
 use encoding::{
     CanonicalFieldKind, CanonicalFieldReader, CanonicalFieldValue, CanonicalFields,

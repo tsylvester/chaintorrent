@@ -1,8 +1,10 @@
 #![allow(clippy::expect_used)]
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsConcreteOverrides, IChainForms,
+    LookupChainFormsDeclarationParamsOverrides, build_chain_forms_concrete,
+    build_lookup_chain_forms_declaration_deps, build_lookup_chain_forms_declaration_params,
+    build_lookup_chain_forms_declaration_payload, lookup_chain_forms_declaration,
 };
 use domain::{
     ParameterSetIdentifier, ParameterSetIdentifierConstructorParams,
@@ -11,10 +13,12 @@ use domain::{
     build_parameter_set_identifier, build_secret, build_suite_identifier,
 };
 use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, CreateEncodingParams, CreateEncodingParamsOverrides,
-    DECLARED_ENCODING_SELECTIONS, ICanonicalField, IDecoderAdapter, IEncoderAdapter,
-    IEncodingContract, ToFieldsParams, build_create_encoding_params, build_decode_params,
-    build_encode_params, build_from_field_params,
+    CanonicalFieldKind, CanonicalFieldValue, CreateEncodingParamsOverrides, ENCODING_CONCRETES,
+    EncodingConcrete, EncodingConcreteOverrides, EncodingIdentifier, ICanonicalField,
+    IDecoderAdapter, IEncoderAdapter, IEncodingContract, LookupEncodingDeclarationDeps,
+    LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, ToFieldsParams,
+    build_create_encoding_params, build_decode_params, build_encode_params,
+    build_encoding_concrete, build_from_field_params, lookup_encoding_declaration,
 };
 use envelope::{
     CreateKeyAgreementParams, DECLARED_KEY_AGREEMENT_SELECTIONS, EnvelopeComponents,
@@ -22,9 +26,11 @@ use envelope::{
     KeyPairPublicKeysPayload, PublicKeysComponents,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, CreateHashToScalarParamsOverrides,
-    DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarIdentifier, IHashToScalarAdapter,
-    build_create_hash_to_scalar_params,
+    CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarConcreteOverrides, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    build_create_hash_to_scalar_params, build_hash_to_scalar_concrete,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{Root, RootConstructorParams, RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -40,17 +46,19 @@ use pairing::{
     EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload, G1GeneratorParams,
     G1GeneratorPayload, G2GeneratorParams, G2GeneratorPayload, IPairingArithmetic,
     IPairingReference, ISampleUniformScalar, PAIRING_CONCRETES, PairingConcrete,
-    VerifierGroupArithmetic, build_create_pairing_params,
+    PairingConcreteOverrides, VerifierGroupArithmetic, build_create_pairing_params,
+    build_pairing_concrete,
 };
 use proof::{
     AlgebraicMintStatement, AlgebraicStatement, AlgebraicTransferStatement,
     CreateDeliveryProofParamsOverrides, DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_GRANT,
     DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_REPLACEMENT, DELIVERY_PURPOSE_TRANSFER,
     DeliveryContext, DeliveryContextOverrides, DeliveryProofComponents, DeliveryProofConcrete,
-    IDeliveryProofAdapter, MintPurpose, MintResponses, MintSecondGroupFirstMessages,
-    ProofFromComponentsParams, ProofFromComponentsPayload, TransferPurpose, TransferResponses,
-    TransferSecondGroupFirstMessages, VerifyParams, VerifyPayload,
-    build_create_delivery_proof_params, build_delivery_context,
+    DeliveryProofConcreteOverrides, IDeliveryProofAdapter, MintPurpose, MintResponses,
+    MintSecondGroupFirstMessages, ProofFromComponentsParams, ProofFromComponentsPayload,
+    TransferPurpose, TransferResponses, TransferSecondGroupFirstMessages, VerifyParams,
+    VerifyPayload, build_create_delivery_proof_params, build_delivery_context,
+    build_delivery_proof_concrete,
 };
 use random::{
     CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
@@ -66,57 +74,95 @@ use super::interface::{
     TransferProofVector,
 };
 use super::mock::{
-    ProofVectorContextOverrides, ProofVectorsCaseParamsOverrides, ProofVectorsParamsOverrides,
+    ProofVectorContextOverrides, ProofVectorsCaseParamsOverrides,
+    ProofVectorsChainFormsCaseParamsOverrides, ProofVectorsParamsOverrides,
     ProofVectorsPayloadOverrides, build_mint_proof_vector_description, build_proof_vector_context,
     build_proof_vectors_case_deps, build_proof_vectors_case_params,
-    build_proof_vectors_case_payload, build_proof_vectors_deps, build_proof_vectors_params,
-    build_proof_vectors_payload, build_transfer_proof_vector_description, run_proof_vectors_case,
+    build_proof_vectors_case_payload, build_proof_vectors_chain_forms_case_params,
+    build_proof_vectors_deps, build_proof_vectors_params, build_proof_vectors_payload,
+    build_transfer_proof_vector_description, run_proof_vectors_case,
 };
 use super::proof_vectors;
 use crate::delivery::provides::MintErrorReturn;
 
-struct DeliverySelections<'a> {
-    kem: &'a CreateKemParams,
-    key_agreement: &'a CreateKeyAgreementParams,
-    delivery_proof: &'a DeliveryProofConcrete,
+fn hash_to_scalar_declares_keccak256(concrete: HashToScalarConcrete) -> bool {
+    match lookup_hash_to_scalar_declaration(
+        &LookupHashToScalarDeclarationDeps,
+        LookupHashToScalarDeclarationParams { concrete },
+        LookupHashToScalarDeclarationPayload,
+    ) {
+        Ok(looked_up) => looked_up.declaration.identifier == HashToScalarIdentifier::Keccak256V1,
+        Err(_) => false,
+    }
+}
+
+fn encoding_declares_ethereum_abi(concrete: EncodingConcrete) -> bool {
+    match lookup_encoding_declaration(
+        &LookupEncodingDeclarationDeps,
+        LookupEncodingDeclarationParams { concrete },
+        LookupEncodingDeclarationPayload,
+    ) {
+        Ok(looked_up) => looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1,
+        Err(_) => false,
+    }
 }
 
 fn case_params(
     pairing_concrete: PairingConcrete,
-    hash_to_scalar: &CreateHashToScalarParams,
-    encoding_selection: &CreateEncodingParams,
+    hash_to_scalar_concrete: HashToScalarConcrete,
+    encoding_concrete: EncodingConcrete,
     forms_concrete: ChainFormsConcrete,
-    selections: DeliverySelections<'_>,
+    kem_selection: CreateKemParams,
+    key_agreement: CreateKeyAgreementParams,
+    delivery_proof: DeliveryProofConcrete,
     random_kind: RandomSourceKind,
 ) -> ProofVectorsCaseParams {
+    let forms_selection = build_chain_forms_concrete(forms_concrete, ChainFormsConcreteOverrides);
+    let Ok(looked_up_forms) = lookup_chain_forms_declaration(
+        &build_lookup_chain_forms_declaration_deps(Default::default()),
+        build_lookup_chain_forms_declaration_params(LookupChainFormsDeclarationParamsOverrides {
+            concrete: Some(forms_selection),
+        }),
+        build_lookup_chain_forms_declaration_payload(Default::default()),
+    );
     build_proof_vectors_case_params(ProofVectorsCaseParamsOverrides {
         pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-            concrete: Some(pairing_concrete),
+            concrete: Some(build_pairing_concrete(
+                pairing_concrete,
+                PairingConcreteOverrides,
+            )),
             ..Default::default()
         })),
         hash_to_scalar: Some(build_create_hash_to_scalar_params(
             CreateHashToScalarParamsOverrides {
-                concrete: Some(hash_to_scalar.concrete),
-                identifier: Some(hash_to_scalar.identifier),
+                concrete: Some(build_hash_to_scalar_concrete(
+                    hash_to_scalar_concrete,
+                    HashToScalarConcreteOverrides,
+                )),
             },
         )),
         encoding: Some(build_create_encoding_params(
             CreateEncodingParamsOverrides {
-                concrete: Some(encoding_selection.concrete),
-                identifier: Some(encoding_selection.identifier),
+                selection: Some(build_encoding_concrete(
+                    encoding_concrete,
+                    EncodingConcreteOverrides,
+                )),
             },
         )),
-        chain_forms: Some(build_create_chain_forms_params(
-            CreateChainFormsParamsOverrides {
-                concrete: Some(forms_concrete),
-                ..Default::default()
+        chain_forms: Some(build_proof_vectors_chain_forms_case_params(
+            ProofVectorsChainFormsCaseParamsOverrides {
+                concrete: Some(forms_selection),
+                identifier: Some(looked_up_forms.declaration.identifier),
             },
         )),
-        kem: Some(*selections.kem),
-        key_agreement: Some(*selections.key_agreement),
+        kem: Some(kem_selection),
+        key_agreement: Some(key_agreement),
         delivery_proof: Some(build_create_delivery_proof_params(
             CreateDeliveryProofParamsOverrides {
-                concrete: Some(*selections.delivery_proof),
+                concrete: Some(build_delivery_proof_concrete(
+                    delivery_proof,
+                    DeliveryProofConcreteOverrides,
+                )),
                 ..Default::default()
             },
         )),
@@ -130,25 +176,28 @@ fn case_params(
 
 fn run_case(kind: RandomSourceKind, run: &dyn Fn(ProofVectorsCaseParams) -> bool) {
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_to_scalar in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            if hash_to_scalar.identifier != HashToScalarIdentifier::Keccak256V1 {
-                continue;
-            }
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for hash_to_scalar_concrete in HASH_TO_SCALAR_CONCRETES
+            .iter()
+            .copied()
+            .filter(|concrete| hash_to_scalar_declares_keccak256(*concrete))
+        {
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .copied()
+                .filter(|concrete| encoding_declares_ethereum_abi(*concrete))
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
                     for kem_selection in DECLARED_KEM_SELECTIONS {
                         for key_agreement in DECLARED_KEY_AGREEMENT_SELECTIONS {
                             for delivery_proof in DELIVERY_PROOF_CONCRETES {
                                 assert!(run(case_params(
                                     *pairing_concrete,
-                                    hash_to_scalar,
-                                    encoding_selection,
+                                    hash_to_scalar_concrete,
+                                    encoding_concrete,
                                     *forms_concrete,
-                                    DeliverySelections {
-                                        kem: kem_selection,
-                                        key_agreement,
-                                        delivery_proof,
-                                    },
+                                    *kem_selection,
+                                    *key_agreement,
+                                    *delivery_proof,
                                     kind,
                                 )));
                             }
@@ -189,8 +238,15 @@ fn form_value(kind: CanonicalFieldKind, seed: u8) -> CanonicalFieldValue {
 ///   rebuilt from its bytes alone is a statement and proof `verify` accepts.
 /// Arrange: `mint_count` of `2` and `transfer_count` of `1`, the entitlement
 ///   scope, the contexts, purposes, and identity at their defaults; every case,
-///   each member of `PAIRING_CONCRETES` crossed with the selections the other
-///   families declare, so both curves and both verifier forms run.
+///   each member of `PAIRING_CONCRETES` crossed with the members of
+///   `CHAIN_FORMS_CONCRETES`, `KEM_CONCRETES` with each scope each looked-up
+///   declaration declares, `KEY_AGREEMENT_CONCRETES`, `DELIVERY_PROOF_CONCRETES`,
+///   and `RANDOM_SOURCE_KINDS`, encoding and hash-to-scalar members included
+///   only when their looked-up declarations carry
+///   `EncodingIdentifier::EthereumAbiV1` and `HashToScalarIdentifier::
+///   Keccak256V1`, and each member of `MINT_PURPOSES` and `TRANSFER_PURPOSES`,
+///   so both curves, both verifier forms, both scopes, and the declared
+///   purposes run.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: `mint` holds `2` records and each record's rebuild yields `is_valid`
 ///   true.
@@ -204,14 +260,13 @@ fn every_mint_record_is_a_statement_and_proof_the_delivery_proof_verifies() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -457,14 +512,13 @@ fn every_transfer_record_is_a_statement_and_proof_the_delivery_proof_verifies() 
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -704,7 +758,8 @@ fn every_transfer_record_is_a_statement_and_proof_the_delivery_proof_verifies() 
 ///   one `Root` → `Ok`, every record rebuilt and verified.
 /// Arrange: the KEM selection under `IdentityScope::Asset`, the root
 ///   `build_root` builds from the bytes `[0x44; 32]`, `mint_count` and
-///   `transfer_count` of `1`; every case that declares the asset scope.
+///   `transfer_count` of `1`; every member of `KEM_CONCRETES` whose looked-up
+///   declaration declares `IdentityScope::Asset`.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: the result is `Ok` and the mint record's and the transfer record's
 ///   rebuilds each yield `is_valid` true.
@@ -718,14 +773,13 @@ fn an_asset_identity_is_proved_under_the_asset_scope() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -1101,7 +1155,8 @@ fn an_asset_identity_is_proved_under_the_asset_scope() {
 
 /// Contract: each record's `draws`, split at `UNIFORM_BYTES_LENGTH` into the
 ///   uniforms of its calls in draw order and replayed through `setup` under the
-///   admitted identity's setup scope, `derive_identity` over its identity, and
+///   admitted identity's setup scope, `derive_identity` over its identity under
+///   the `identity_tag` the case payload's `kem_declaration` declares, and
 ///   `generate_keys` on the case's adapters, reproduce the record's `hpub`,
 ///   `identity_element`, and key fields.
 /// Arrange: `mint_count` and `transfer_count` of `1`, the entitlement scope,
@@ -1125,14 +1180,13 @@ fn every_record_draw_replays_to_the_statement_elements_it_produced() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -1284,7 +1338,9 @@ fn every_record_draw_replays_to_the_statement_elements_it_produced() {
             );
             assert_eq!(
                 mint_record.identity_element.as_slice(),
-                g1_bytes(&element).as_ref()
+                g1_bytes(&element).as_ref(),
+                "the replayed identity element is derived under the declared identity tag {:?}",
+                payload.kem_declaration.identity_tag,
             );
             let buyer_keys = replay_keys(draw(&mint_record.draws, 4), draw(&mint_record.draws, 5));
             assert_eq!(
@@ -1300,7 +1356,9 @@ fn every_record_draw_replays_to_the_statement_elements_it_produced() {
             let (_parameter_set, element) = replay_element(&transfer_record.draws);
             assert_eq!(
                 transfer_record.identity_element.as_slice(),
-                g1_bytes(&element).as_ref()
+                g1_bytes(&element).as_ref(),
+                "the replayed identity element is derived under the declared identity tag {:?}",
+                payload.kem_declaration.identity_tag,
             );
             let seller_keys = replay_keys(
                 draw(&transfer_record.draws, 4),
@@ -1342,17 +1400,20 @@ fn every_record_draw_replays_to_the_statement_elements_it_produced() {
 }
 // every_record_draw_replays_to_the_statement_elements_it_produced
 
-/// Contract: under a pairing whose declaration names the first-group-only
-///   verifier form each record's `second_group_first_messages` holds three
-///   second-group point encodings and the record with one byte of them changed
-///   is refused by `verify`; under both groups it is empty.
+/// Contract: under a pairing whose `pairing_declaration` the case payload
+///   carries names `VerifierGroupArithmetic::FirstGroupOnly` each record's
+///   `second_group_first_messages` holds three second-group point encodings
+///   and the record with one byte of them changed is refused by `verify`;
+///   under `VerifierGroupArithmetic::BothGroups` it is empty.
 /// Arrange: `mint_count` and `transfer_count` of `1`; every member of
 ///   `PAIRING_CONCRETES`, which holds both forms.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
-/// Assert: under the first-group-only form each record's
+/// Assert: where `payload.pairing_declaration` names
+///   `VerifierGroupArithmetic::FirstGroupOnly` each record's
 ///   `second_group_first_messages` is as long as `3` times the `encode_g2` of
 ///   the second-group generator and its rebuild with one byte changed yields
-///   `is_valid` false; under both groups it equals `Vec::new()`.
+///   `is_valid` false; where it names `VerifierGroupArithmetic::BothGroups` it
+///   equals `Vec::new()`.
 /// Boundary: `proof_vectors` and the chain of real functions the private
 ///   surface names.
 /// Mocked: nothing; each declared member's generator runs real.
@@ -1363,14 +1424,13 @@ fn every_record_carries_second_group_first_messages_exactly_in_the_first_group_o
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -1732,7 +1792,7 @@ fn every_record_carries_second_group_first_messages_exactly_in_the_first_group_o
             .expect("the run produces the records");
 
             // Assert
-            match P::DECLARATION.verifier_group_arithmetic {
+            match payload.pairing_declaration.verifier_group_arithmetic {
                 VerifierGroupArithmetic::FirstGroupOnly => {
                     for record in &success.mint {
                         assert_eq!(record.second_group_first_messages.len(), 3 * g2_length);
@@ -1798,14 +1858,13 @@ fn every_record_encodes_its_elements_in_the_selected_pairings_encodings() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -1983,14 +2042,13 @@ fn every_record_context_holds_the_fields_of_its_typed_context() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -2276,14 +2334,13 @@ fn every_run_emits_the_configured_count_of_records_with_distinct_draws() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -2367,12 +2424,12 @@ fn every_run_emits_the_configured_count_of_records_with_distinct_draws() {
 // every_run_emits_the_configured_count_of_records_with_distinct_draws
 
 /// Contract: a mint record from `proof_vectors`, encoded under
-///   `MintProofVectorDescription` by each concrete of
-///   `DECLARED_ENCODING_SELECTIONS` and decoded under the same description,
-///   equals itself.
+///   `MintProofVectorDescription` by each member of `ENCODING_CONCRETES` whose
+///   looked-up declaration carries `EncodingIdentifier::EthereumAbiV1` and
+///   decoded under the same description, equals itself.
 /// Arrange: `mint_count` and `transfer_count` of `1`; every case, each
-///   encoding selection crossed with each member of `PAIRING_CONCRETES`, the
-///   description built over the case's forms.
+///   filtered member of `ENCODING_CONCRETES` crossed with each member of
+///   `PAIRING_CONCRETES`, the description built over the case's forms.
 /// Act:    `encode` of the encoder the consumer received, over the record,
 ///   with `build_encode_params`.
 /// Assert: `decode` of the returned bytes, with `build_decode_params`, returns
@@ -2388,14 +2445,13 @@ fn a_mint_record_survives_its_description_round_trip() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -2472,9 +2528,9 @@ fn a_mint_record_survives_its_description_round_trip() {
 // a_mint_record_survives_its_description_round_trip
 
 /// Contract: a transfer record from `proof_vectors`, encoded under
-///   `TransferProofVectorDescription` by each concrete of
-///   `DECLARED_ENCODING_SELECTIONS` and decoded under the same description,
-///   equals itself.
+///   `TransferProofVectorDescription` by each member of `ENCODING_CONCRETES`
+///   whose looked-up declaration carries `EncodingIdentifier::EthereumAbiV1`
+///   and decoded under the same description, equals itself.
 /// Arrange: as the mint block.
 /// Act:    `encode` of the encoder the consumer received, over the record,
 ///   with `build_encode_params`.
@@ -2490,14 +2546,13 @@ fn a_transfer_record_survives_its_description_round_trip() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -2574,18 +2629,18 @@ fn a_transfer_record_survives_its_description_round_trip() {
 // a_transfer_record_survives_its_description_round_trip
 
 /// Contract: `proof_vectors` over a case whose source refuses its draws →
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::FillBytes(error)))`,
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::RandomSource(error)))`,
 ///   the mint delivery's refusal whole.
 /// Arrange: `build_create_random_source_params` overriding `kind` with
 ///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
 ///   FillBytesRefused)`, a selection by configuration, every other adapter at
 ///   the case's selection; `mint_count` and `transfer_count` of `1`; every
-///   member of `PAIRING_CONCRETES` with each scope of
-///   `DECLARED_KEM_SELECTIONS`; the expected `error` the literal
-///   `FillBytesErrorReturn::MockIRandomSourceAdapter`.
+///   member of `PAIRING_CONCRETES` with each member of `KEM_CONCRETES` and
+///   each scope its looked-up declaration declares; the expected `error` the
+///   literal `FillBytesErrorReturn::MockIRandomSourceAdapter`.
 /// Act:    `proof_vectors`, once, in the case consumer's method.
 /// Assert: the result equals
-///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::FillBytes(error)))`
+///   `Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::RandomSource(error)))`
 ///   whole, `error` the literal arranged.
 /// Boundary: `proof_vectors`, `mint`, and the chain of real functions the
 ///   private surface names.
@@ -2598,14 +2653,13 @@ fn a_refused_mint_draw_reaches_the_caller_through_the_mint_variant() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
@@ -2656,7 +2710,7 @@ fn a_refused_mint_draw_reaches_the_caller_through_the_mint_variant() {
             // Assert
             assert_eq!(
                 result,
-                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::FillBytes(
+                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::RandomSource(
                     FillBytesErrorReturn::MockIRandomSourceAdapter
                 ))),
             );
@@ -2697,14 +2751,13 @@ fn each_record_kind_declares_one_name_per_field_it_emits() {
     impl IProofVectorsCaseConsumer for Consumer {
         type Output = ();
 
-        fn consume_proof_vectors_case<P, H, E, F, K, A, D>(
+        fn consume_proof_vectors_case<P, E, F, K, A, D>(
             &self,
             _params: ConsumeProofVectorsCaseParams,
-            payload: ConsumeProofVectorsCasePayload<'_, P, H, E, K, A, D>,
+            payload: ConsumeProofVectorsCasePayload<'_, P, E, K, A, D>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
