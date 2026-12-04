@@ -10,8 +10,8 @@ use chain_forms::{
     ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ChainFormsConcrete, ChainFormsDeclaration,
     ChainFormsIdentifier, ConsumeChainFormsParams, ConsumeChainFormsPayload,
     CreateChainFormsDepsOverrides, CreateChainFormsParams, IChainForms, IChainFormsConsumer,
-    admit_chain_forms_composition, build_create_chain_forms_deps,
-    build_create_chain_forms_payload, create_chain_forms, lookup_chain_forms_declaration,
+    admit_chain_forms_composition, build_create_chain_forms_deps, build_create_chain_forms_payload,
+    create_chain_forms, lookup_chain_forms_declaration,
 };
 use core::marker::PhantomData;
 use encoding::{
@@ -70,18 +70,18 @@ use super::super::factory::provides::{
     build_msm_term_count, build_vector_count,
 };
 use super::super::lookup_generate_declaration::provides::{
-    LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams, LookupGenerateDeclarationPayload,
-    lookup_generate_declaration,
+    LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams,
+    LookupGenerateDeclarationPayload, lookup_generate_declaration,
 };
 use super::challenge_vectors::provides::{ChallengeVectorsFn, mock_challenge_vectors};
 use super::constants::provides::{ConstantsFn, mock_constants};
 use super::group_vectors::provides::{GroupVectorsFn, mock_group_vectors};
 use super::interface::{
     ConsumeSolidityGenerateCaseParams, ConsumeSolidityGenerateCasePayload,
-    ISolidityGenerateCaseConsumer, RunSolidityGenerateCaseFn, SolidityGenerate,
-    SolidityGenerateCaseDeps, SolidityGenerateCaseErrorReturn, SolidityGenerateCaseParams,
-    SolidityGenerateCasePayload, SolidityGenerateCaseReturn, SolidityGenerateCaseSuccessReturn,
-    SolidityChainFormsCaseParams, SolidityGenerateConstructorParams,
+    ISolidityGenerateCaseConsumer, RunSolidityGenerateCaseFn, SolidityChainFormsCaseParams,
+    SolidityGenerate, SolidityGenerateCaseDeps, SolidityGenerateCaseErrorReturn,
+    SolidityGenerateCaseParams, SolidityGenerateCasePayload, SolidityGenerateCaseReturn,
+    SolidityGenerateCaseSuccessReturn, SolidityGenerateConstructorParams,
 };
 use super::mapping_vectors::provides::{MappingVectorsFn, mock_mapping_vectors};
 use super::possession_vectors::provides::{PossessionVectorsFn, mock_possession_vectors};
@@ -209,9 +209,7 @@ pub(crate) fn build_solidity_generate_constructor_params<
             .unwrap_or(mock_challenge_vectors),
         proof_vectors: overrides.proof_vectors.unwrap_or(mock_proof_vectors),
         declaration: overrides.declaration.unwrap_or(declaration),
-        pairing_declaration: overrides
-            .pairing_declaration
-            .unwrap_or(pairing_declaration),
+        pairing_declaration: overrides.pairing_declaration.unwrap_or(pairing_declaration),
         encoding_declaration: overrides
             .encoding_declaration
             .unwrap_or(encoding_declaration),
@@ -233,7 +231,8 @@ pub(crate) fn build_solidity_generate_constructor_params<
             })
         }),
         sizes: overrides.sizes.unwrap_or_else(|| {
-            declaration.kinds
+            declaration
+                .kinds
                 .iter()
                 .map(|declaration| VectorKindSettings {
                     kind: declaration.kind,

@@ -4,8 +4,8 @@ use chain_forms::{CHAIN_FORMS_CONCRETES, ChainFormsIdentifier, IChainForms};
 use encoding::{
     CanonicalFieldKind, CreateEncodingParamsOverrides, DecodeParams, ENCODING_CONCRETES,
     EncodingConcrete, EncodingIdentifier, IDecoderAdapter, IEncoderAdapter, IEncodingContract,
-    LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload,
-    build_create_encoding_params, lookup_encoding_declaration,
+    LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, build_create_encoding_params, lookup_encoding_declaration,
 };
 use envelope::{
     CreateKeyAgreementParamsOverrides, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES,
@@ -26,8 +26,8 @@ use kem::{
 };
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference, ISampleUniformScalar,
-    PAIRING_CONCRETES, SampleUniformScalarErrorReturn,
-    TargetGroupEncodingIdentifier, VerifierGroupArithmetic, build_create_pairing_params,
+    PAIRING_CONCRETES, SampleUniformScalarErrorReturn, TargetGroupEncodingIdentifier,
+    VerifierGroupArithmetic, build_create_pairing_params,
 };
 use proof::{
     CreateDeliveryProofParamsOverrides, DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT,
@@ -245,7 +245,8 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
                 payload.pairing_declaration.concrete.name(),
                 payload.encoding_declaration.concrete.name(),
             ));
-            *self.arithmetic.borrow_mut() = Some(payload.pairing_declaration.verifier_group_arithmetic);
+            *self.arithmetic.borrow_mut() =
+                Some(payload.pairing_declaration.verifier_group_arithmetic);
             let mint =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer = build_delivery_context::<F, TransferPurpose>(
@@ -349,9 +350,7 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -734,9 +733,7 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -1220,9 +1217,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -1496,9 +1491,7 @@ fn the_constants_library_opens_with_the_configured_license_version_and_name_and_
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -1710,7 +1703,8 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            *self.arithmetic.borrow_mut() = Some(payload.pairing_declaration.verifier_group_arithmetic);
+            *self.arithmetic.borrow_mut() =
+                Some(payload.pairing_declaration.verifier_group_arithmetic);
             let mint =
                 build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
             let transfer = build_delivery_context::<F, TransferPurpose>(
@@ -1813,9 +1807,7 @@ fn the_records_library_declares_each_written_kinds_struct_decode_function_and_pa
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -2104,9 +2096,7 @@ fn a_constants_refusal_reaches_the_caller_unchanged_and_writes_nothing() {
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -2627,9 +2617,7 @@ fn a_repeated_struct_name_is_refused_with_its_indexes_and_writes_nothing() {
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -2888,9 +2876,7 @@ fn a_repeated_decode_function_name_is_refused_with_its_indexes_and_writes_nothin
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -3149,9 +3135,7 @@ fn a_repeated_path_constant_name_is_refused_with_its_indexes_and_writes_nothing(
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -3416,9 +3400,7 @@ fn a_repeated_struct_name_is_refused_before_a_repeated_decode_function_name() {
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -3680,9 +3662,7 @@ fn a_root_that_is_a_file_refuses_directory_creation_with_its_path() {
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),
@@ -3954,9 +3934,7 @@ fn a_directory_at_a_kinds_file_path_refuses_the_write_with_its_path() {
                                                 key_agreement: Some(
                                                     build_create_key_agreement_params(
                                                         CreateKeyAgreementParamsOverrides {
-                                                            concrete: Some(
-                                                                *key_agreement_concrete,
-                                                            ),
+                                                            concrete: Some(*key_agreement_concrete),
                                                         },
                                                     ),
                                                 ),

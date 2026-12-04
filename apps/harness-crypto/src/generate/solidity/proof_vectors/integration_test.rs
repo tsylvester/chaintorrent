@@ -2710,9 +2710,9 @@ fn a_refused_mint_draw_reaches_the_caller_through_the_mint_variant() {
             // Assert
             assert_eq!(
                 result,
-                Err(ProofVectorsErrorReturn::Mint(MintErrorReturn::RandomSource(
-                    FillBytesErrorReturn::MockIRandomSourceAdapter
-                ))),
+                Err(ProofVectorsErrorReturn::Mint(
+                    MintErrorReturn::RandomSource(FillBytesErrorReturn::MockIRandomSourceAdapter)
+                )),
             );
         }
     }

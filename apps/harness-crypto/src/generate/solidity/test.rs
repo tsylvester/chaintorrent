@@ -922,9 +922,9 @@ fn emit_returns_a_constants_refusal_unchanged_and_writes_nothing() {
     assert!(matches!(
         result,
         Err(EmitErrorReturn::Solidity(
-            SolidityGenerateErrorReturn::Constants(
-                ConstantsErrorReturn::ScalarFieldOrderLength { actual: 7 }
-            )
+            SolidityGenerateErrorReturn::Constants(ConstantsErrorReturn::ScalarFieldOrderLength {
+                actual: 7
+            })
         ))
     ));
     assert!(!root.exists());
