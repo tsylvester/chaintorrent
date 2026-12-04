@@ -1,0 +1,4430 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+%
+\documentclass[
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{lmodern}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math}
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage{longtable,booktabs,array}
+\usepackage{multirow}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>\textheight\textheight\else\Gin@nat@height\fi}
+\makeatother
+% Scale images if necessary, so that they will not overflow the page
+% margins by default, and it is still possible to overwrite the defaults
+% using explicit options in \includegraphics[width, height, ...]{}
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+% Set default figure placement to htbp
+\makeatletter
+\def\fps@figure{htbp}
+\makeatother
+\usepackage[normalem]{ulem}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\IfFileExists{bookmark.sty}{\usepackage{bookmark}}{\usepackage{hyperref}}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same} % disable monospaced font for URLs
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\begin{quote}
+\textbf{Fiat-Shamir Transformation of Multi-Round Interactive Proofs}
+
+Thomas Attema1\emph{,}3\emph{,}4\emph{,⋆}, Serge
+Fehr1\emph{,}3\emph{,⋆⋆}, and Michael Klooß2\emph{,⋆⋆⋆}
+
+1 CWI, Cryptology Group, Amsterdam, The Netherlands\\
+2 KASTEL, Karlsruhe Institute of Technology, Karlsruhe, Germany 3 Leiden
+University, Mathematical Institute, Leiden, The Netherlands 4 TNO, Cyber
+Security and Robustness, The Hague, The Netherlands
+\end{quote}
+
+Version 2 - February 16, 20221
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{1.0000} + 2\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Abstract.} The celebrated Fiat-Shamir transformation turns any
+public-coin interactive proof into a non-interactive one, which inherits
+the main security properties (in the random oracle model) of the
+interactive version. While originally considered in the context of
+3-move public-coin interactive proofs, i.e., so-called
+\emph{Σ}-protocols, it is now applied to multi-round protocols as well.
+Unfortunately, the security loss for a (2\emph{µ} + 1)-move protocol is,
+in general, \emph{Qµ}, where \emph{Q} is the number of oracle queries
+performed by the attacker. In general, this is the best one can hope
+for, as it is easy to see that this loss applies to the \emph{µ}-fold
+sequential repetition of \emph{Σ}-protocols, but it raises the question
+whether certain (natural) classes of interactive proofs feature a milder
+security loss.
+
+In this work, we give positive and negative results on this question. On
+the positive side, we show that for (\emph{k}1\emph{, . . . ,
+kµ})-special-sound protocols (which cover a broad class of use cases),
+the knowledge error degrades linearly in \emph{Q}, instead of \emph{Qµ}.
+On the negative side, we show that for \emph{t}-fold \emph{parallel
+repetitions} of typical (\emph{k}1\emph{, . . . , kµ})-special-sound
+protocols with \emph{t ≥µ} (and assuming for simplicity that \emph{t}
+and \emph{Q} are integer multiples of \emph{µ}), there is an attack that
+results in a security loss of approximately\uline{1
+2}\emph{Qµ/µµ}+\emph{t}.
+\end{quote}
+\end{minipage}} \\
+\midrule()
+\endhead
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{1}
+\end{quote}
+\end{minipage} & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Introduction}
+\end{quote}
+\end{minipage} \\
+\textbf{1.1} & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Background}
+\end{quote}
+\end{minipage} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{1.0000} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+The celebrated and broadly used Fiat-Shamir transformation turns any
+public-coin interactive proof into a \emph{non-interactive} proof, which
+inherits the main security properties (in the random oracle model) of
+the interactive version. The rough idea is to replace the random
+challenges, which are provided by the verifier in the interactive
+version, by the hash of the current message (concatenated with the
+messages from previous rounds). By a small adjustment, where also the
+to-be-signed message is included in the hashes, the trans-formation
+turns any public-coin interactive proof into a signature scheme. Indeed,
+the latter is a commonly used design principle for constructing very
+efficient signature schemes.
+
+While originally considered in the context of 3-move public-coin
+interactive proofs, i.e., so-called \emph{Σ}-protocols, the Fiat-Shamir
+transformation also applies to \emph{multi-round} protocols. However, a
+major drawback in the case of multi-round protocols is that, in general,
+the security loss obtained by applying the Fiat-Shamir transformation
+grows exponentially with the number of rounds. Concretely, for any
+(2\emph{µ}+1)-move interactive proof \emph{Π} (where we may assume that
+the prover speaks first and last, so that the number of communication
+rounds is indeed odd) that admits a cheating probability of at most
+\emph{ϵ}, captured by the knowledge or soundness error, the
+Fiat-Shamir-transformed protocol FS{[}\emph{Π}{]} admits a cheating
+probability of at most (\emph{Q}+1)\emph{µ·ϵ}, where \emph{Q} denotes
+the number of random-oracle queries admitted to the dishonest prover.
+Furthermore, there are (contrived) examples of multi-round protocols
+\emph{Π} for which this (\emph{Q} + 1)\emph{µ}security loss is almost
+tight. For
+\end{quote}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+\emph{⋆}thomas.attema@tno.nl
+
+\emph{⋆⋆}serge.fehr@cwi.nl
+\end{quote}
+
+\emph{⋆⋆⋆}michael.klooss@kit.edu\\
+1 \textbf{Change log} w.r.t. Version 1 - October 11, 2021: Simpler proof
+of Lemma 2, more precise treatment of the attack
+
+\begin{quote}
+in Section 7 (some details have been moved to appendix), considering
+\emph{adaptive} security as well, and editorial
+
+changes throughout.
+
+instance, the \emph{µ}-fold sequential repetition \emph{Π} of a
+special-sound \emph{Σ}-protocol with challenge space \emph{C} is
+\emph{ϵ}-sound with \emph{ϵ} =\\
+\emph{Q/µ} queries per round to try to find a ``good'' challenge, and
+assuming \emph{\textbar C\textbar{}} to be much larger than \emph{Q},
+its Fiat-Shamir transformation FS{[}\emph{Π}{]} can be broken with
+probability approximately
+
+For \emph{µ} beyond 1 or 2, let alone for non-constant \emph{µ} (e.g.,
+for Bulletproofs-like protocols {[}BCC+16,BBB+18{]}),
+\emph{µ\textbar C\textbar{}} \emph{µ} = \emph{µµ · ϵ}.2
+
+this is a very unfortunate situation when it comes to choosing concrete
+security parameters. If one wants to rely on the proven security
+reduction, one needs to choose a large security parameter for \emph{Π},
+in order to compensate for the order \emph{Qµ}security loss, effecting
+its efficiency; alternatively, one has to give up on proven security and
+simply \emph{assume} that the security loss is much milder than what the
+general bound suggests ---indeed, for the protocols one cares about, the
+\emph{known} attacks do not feature such a large security loss. The
+latter of simply \emph{assuming} the loss to be milder has become common
+practice.
+
+This situation gives rise to the following question: \emph{Do there
+exist natural classes of multi-round public-coin interactive proofs for
+which the security loss behaves more benign than what the general
+reduction suggests?} Ideally, the general \emph{Qµ}loss appears for
+contrived examples \emph{only}. So far, the only positive result in that
+direction is {[}GT21{]}, which shows an online/straight-line extractor
+for Bulletproofs and related protocols in the \emph{algebraic group
+model}. They prove a security loss linear in \emph{Q} (and linear in
+\emph{n}, the statement size).
+
+In this work, we address this question (in the plain random-oracle
+model), and give both positive and negative answers, as explained in
+more detail below.
+
+\textbf{1.2 Our Results}
+
+On the positive side, we show that the Fiat-Shamir transformation of any
+(\emph{k}1\emph{, . . . , kµ})-special-sound interac-tive proof has a
+security loss of at most \emph{Q}+1. More concretely, we consider the
+\emph{knowledge error κ} as the figure of merit, i.e., informally, the
+maximal probability of the verifier accepting the proof when the prover
+does not have a witness for the claimed statement, and we prove the
+following result. For any (\emph{k}1\emph{, . . . , kµ})-special-sound
+(2\emph{µ}+1)-move interactive proof \emph{Π} with knowledge error
+\emph{κ} (which is a known function of (\emph{k}1\emph{, . . . , kµ})),
+the Fiat-Shamir transformed protocol FS{[}\emph{Π}{]} has a knowledge
+error at most (\emph{Q} + 1) \emph{· κ}. Since in the Fiat-Shamir
+transformation of any (2\emph{µ}+1)-move protocol \emph{Π}, a dishonest
+prover can simulate any attack against \emph{Π}, and can try \emph{Q/µ}
+times when allowed to do \emph{Q} queries in total, our new upper bound
+
+(\emph{Q}+1)\emph{·κ} is close to the trivial lower bound 1\emph{−}(1
+\emph{−κ})\emph{Q/µ≈Qκ/µ}. Another, less explicit, security measure in
+the context of knowledge soundness is the run time of the knowledge
+extractor. Our bound on the knowledge error holds by means of a
+knowledge extractor that makes an expected number of \emph{K} + \emph{Q
+·} (\emph{K −}1) queries, where \emph{K} = \emph{k}1 \emph{· · · kµ}.
+This is a natural bound: \emph{K} is the number of necessary distinct
+``good'' transcripts (which form a certain tree-like structure). The
+loss of \emph{Q ·} (\emph{K −}1) captures the fact that a prover may
+finish different proofs, depending on the random oracle answers, and
+only one out of \emph{Q} proofs may be useful for extraction, as
+explained below.
+
+The construction of our knowledge extractor is motivated by the
+extractor from {[}ACK21{]} in the interactive case, but the analysis
+here in the context of a non-interactive proof is much more involved. We
+analyze the extractor in an inductive manner, and capture the induction
+step (and the base case) by means of an abstract experiment. The crucial
+idea for the analysis (and extractor) is how to deal with accepting
+transcripts which are not useful.
+
+To see the core problem, consider a \emph{Σ}-protocol, i.e., a 3-move
+\emph{k}-special-sound interactive proof, and a semi-honest prover that
+knows a witness and behaves as follows. It prepares, independently,
+\emph{Q} first messages \emph{a}1\emph{, . . . , aQ}and asks for all
+hashes \emph{ci}= RO(\emph{ai}), and then decides ``randomly'' (e.g.,
+using a hash over all random oracle answers) which thread to complete,
+i.e., for which \emph{i∗}to compute the response \emph{z} and then
+output the valid proof (\emph{ai∗, z}). When the extractor then
+reprograms the random oracle to try to obtain another valid response but
+now for a different challenge, this affects \emph{i∗}, and most likely
+the prover will then use a different thread \emph{j∗}and output the
+proof (\emph{aj∗, z′}) with \emph{aj∗̸}= \emph{ai∗}. More precisely,
+Pr(\emph{aj∗}= \emph{ai∗}) = 1\emph{/Q}. Hence, an overhead of \emph{Q}
+appears in the run-time.
+
+2 This is clearly a contrived example since the natural construction
+would be to apply the Fiat-Shamir transformation to the \emph{parallel}
+repetition of the original \emph{Σ}-protocol, where no such huge
+security loss would then occur.
+\end{quote}
+
+2
+
+\begin{quote}
+Perhaps surprisingly, when moving to \emph{multi-round} protocols,
+dealing with the knowledge error is relatively simple by recursively
+composing the extractor. However, controlling the run-time is intricate.
+If the extractor is recursively composed, i.e., it makes calls to a
+subextractor to obtain a subtree, then a naive construction and analysis
+gives a blow-up of \emph{Qµ}in the run-time. Intuitively, because only
+1\emph{/Q} of the subextractor runs produce useful subtrees, i.e.,
+subtrees which extend the current \emph{ai∗}. The other trees belong to
+some \emph{aj}with \emph{j ̸}= \emph{i∗}and are thus useless. This
+overhead of \emph{Q} then accumulates per round (i.e., per
+subextractor). The crucial observation that we exploit in order to
+overcome the above issue is that the very first (accepting) transcript
+sampled by a subextractor already determines whether a subtree will be
+(potentially) useful, or not. Thus, if this very first transcript
+already shows that the subtree will not be useful, there is no need to
+run the full-fledged subtree extractor, saving precious time.
+
+To formally capture the technical aspects behind the extractor analysis,
+we consider and analyze an abstract sampling game. The sampling game
+considers a high-dimensional array, where each entry contains a bit
+\emph{v} and a pointer \emph{i} to one of the many dimensions. The goal
+is to find, by means of a prescribed strategy (which reflects how the
+extractor proceeds), \emph{k} entries with \emph{v} = 1 and with
+pointers \emph{i to the same dimension}, and, on top, the entries need
+to be \emph{appropriately located} in the array, namely aligned along
+the dimension specified by the common pointer. The technical core of our
+proof then lies in analyzing certain figures of merit in this abstract
+experiment: the success probability and a cost function. Defining the
+cost function naively as the (expected) number of array entries that
+need to be visited is good enough for the analysis of the extractor of a
+\emph{Σ}-protocol, but would lead to the old \emph{Qµ}blow-up when
+analyzing the inductively defined extractor in that way. In order to
+capture the above idea of not running the full-fledged subtree extractor
+when it can be avoided, we introduce two weight functions and define the
+cost function by means of the total weight of the array entries visited
+by the extractor. The more general treatment, considering non-constant
+weight functions, significantly complicates the analysis of the abstract
+sampling game. Thus, the main technical core of our positive result lies
+in the analysis of this weighted cost function (Lemma 5).
+
+On the negative side, we show that the general exponential security loss
+of the Fiat-Shamir transformation, when applied to a multi-round
+protocol, is \emph{not} an artefact of contrived examples, but there
+exist \emph{natural} protocols that indeed have such an exponential
+loss. Concretely, we show that the \emph{t}-fold parallel
+repetition\emph{Πt}of a typical (\emph{k}1\emph{, . . . ,
+kµ})-special-sound (2\emph{µ} + 1)-move interactive proof \emph{Π}
+features this behavior when \emph{t ≥µ}. For simplicity, let us assume
+that \emph{t} and \emph{Q} are multiples of \emph{µ}. Then, in more
+detail, we show that for any typical (\emph{k}1\emph{, . . . ,
+kµ})-special-sound protocol \emph{Π} there exists a poly-time
+\emph{Q}-query prover \emph{P∗}against FS{[}\emph{Πt}{]} that succeeds
+in making the verifier accept with probability \emph{≈}\uline{1
+2}\emph{Qµκt/µµ}+\emph{t} for \emph{any} statement \emph{x}, where
+\emph{κ} is the knowledge error (as well as the soundness error) of
+\emph{Π}. Thus, with the claimed probability, \emph{P∗}succeeds in
+making the verifier accept for statements \emph{x} that are not in the
+language and/or for which \emph{P∗}does not know a witness. Given that
+\emph{κt}is the soundness error of \emph{Πt}(i.e., the soundness error
+of \emph{Πt}as an interactive proof), this shows that the
+\emph{soundness error} of \emph{Πt}grows proportionally with
+\emph{Qµ}when applying the Fiat-Shamir transformation. Recent work on
+the knowledge error of a parallel repetition {[}AF21{]} shows that
+\emph{κt}is also the knowledge error of \emph{Πt}, and so the above
+shows that the same exponential loss holds in the \emph{knowledge error}
+of the Fiat-Shamir transformation of a parallel repetition.
+
+\textbf{1.3 Related Work}
+
+\textbf{Independent Concurrent Work.} In independent and to a large
+extent concurrent work,3Wik-ström {[}Wik21{]} achieves a similar
+positive result on the Fiat-Shamir transformation, using a different
+ap-proach and different techniques: {[}Wik21{]} reduces non-interactive
+extraction to a form of interactive extraction and then applies a
+generalized version of {[}Wik18{]}, while our construction adapts the
+interactive extractor from {[}ACK21{]} and offers a direct analysis. One
+small difference in the results, which is mainly of theoretical
+interest, is that our result holds and is meaningful for \emph{any Q
+\textless{} N}, where \emph{N} is the size of the challenge set, whereas
+{[}Wik21{]} requires \emph{N} to be large.
+
+3 When finalizing our write-up, we were informed by Wikström that he
+derived similar results a few months earlier, subsequently made
+available online {[}Wik21{]}.
+\end{quote}
+
+3
+
+\textbf{The Forking Lemma.} Security of the Fiat--Shamir transformation
+of \emph{k}-special-sound 3-move proto-cols is widely used for
+construction of signatures. There, unforgeability is typically proven
+via a forking lemma {[}PS96,BN06{]}, which extracts, with probability
+roughly \emph{ϵk/Q}, a witness from a signature-forging ad-versary with
+success probability \emph{ϵ}, where \emph{Q} is the number of queries to
+the random oracle. The loss \emph{ϵk}is due to \emph{strict} polynomial
+time extraction (and can be decreased, but in general not down to
+\emph{ϵ}). Such a \emph{k}-th power loss in the success probability for
+a constant \emph{k} is fine in certain settings, e.g., for proving the
+security of signature schemes; however, not for proofs of knowledge
+(which, on the other hand, consider \emph{expected} polynomial time
+extraction {[}BL02{]}).
+
+A forking lemma for \emph{interactive} multi-round proofs was presented
+in {[}BCC+16{]} and its analysis was improved in a line of follow-up
+works {[}Wik18,HKR19,dLS19,JT20,AL21{]}. This forking lemma shows that
+multi-round special-sound interactive proofs satisfy a notion of
+knowledge soundness called \emph{witness extended emulation}.
+Eventually, it was shown that (\emph{k}1\emph{, . . . ,
+kµ})-special-soundness tightly implies knowledge sound-ness {[}ACK21{]}.
+
+We are not aware of forking lemmas being used in the context of the
+Fiat--Shamir transformation for multi-round interactive proofs, i.e.,
+for (2\emph{µ} + 1)-move protocols with \emph{µ \textgreater{}} 1. The
+aforementioned techniques for interactive proofs are not directly
+applicable to the Fiat-Shamir mode. First, incorporating the query
+complexity \emph{Q} of a dishonest prover \emph{P∗}attacking the
+non-interactive Fiat--Shamir transformation complicates the analysis.
+Second, a naive adaptation of the forking lemmas for interactive proofs
+gives a blow-up of \emph{Qµ}in the run-time.
+
+\textbf{2} \textbf{Preliminaries}
+
+\textbf{2.1 Interactive Proofs}
+
+Let \emph{R ⊆\{}0\emph{,} 1\emph{\}∗×\{}0\emph{,} 1\emph{\}∗}be a binary
+relation. Following standard conventions, we call (\emph{x}; \emph{w})
+\emph{∈R} a statement-witness pair, that is, \emph{x} is the
+\emph{statement} and \emph{w} is a \emph{witness} for \emph{x}. The set
+of valid witnesses for a statement \emph{x} is denoted by
+\emph{R}(\emph{x}), i.e., \emph{R}(\emph{x}) = \emph{\{w} : (\emph{x};
+\emph{w}) \emph{∈R\}}. A statement that admits a witness is said to be a
+\emph{true} or \emph{valid} statement; the set of true statements is
+denoted by \emph{LR}, i.e., \emph{LR} = \emph{\{x} : \emph{∃w} s.t.
+(\emph{x}; \emph{w}) \emph{∈R\}}. The relation \emph{R} is an NP
+relation if the validity of a witness \emph{w} can be verified in time
+polynomial in the size \emph{\textbar x\textbar{}} of the statement
+\emph{x}. From now on we assume all relations to be NP relations.
+
+In an interactive proof for a relation \emph{R}, a prover \emph{P} aims
+to convince a verifier \emph{V} that a statement \emph{x} admits a
+witness, or even that the prover \emph{knows} a witness \emph{w
+∈R}(\emph{x}).
+
+\textbf{Definition 1 (Interactive Proof).} \emph{An} interactive proof
+\emph{Π} = (\emph{P, V}) \emph{for relation R is an interactive protocol
+between two probabilistic machines, a prover P and a polynomial time
+verifier V. Both P and V take as public input a statement x and,
+additionally, P takes as private input a witness w ∈R}(\emph{x})\emph{.
+The verifier V either accepts or rejects and its output is denoted as}
+(\emph{P}(\emph{w})\emph{, V})(\emph{x})\emph{. Accordingly, we say the
+corresponding transcript (i.e., the set of all messages exchanged in the
+protocol execution) is} accepting \emph{or} rejecting\emph{.}
+
+Let us introduce some conventions and additional properties for
+interactive proof systems. We assume that the prover \emph{P} sends the
+first and the last message in any interactive proof \emph{Π} = (\emph{P,
+V}). Hence, the number of communication moves 2\emph{µ} + 1 is always
+odd. We also say \emph{Π} is a (2\emph{µ} + 1)-move protocol. We will
+refer to \emph{multi-round} protocols as a way of emphasizing that we
+are not restricting to 3-move protocols.
+
+the honest execution results in the verifier accepting with high
+probability. It is \emph{sound} if the verifier rejects Informally, an
+interactive proof \emph{Π} = (\emph{P, V}) is \emph{complete} if for any
+statement-witness pair (\emph{x}; \emph{w}) \emph{∈R}
+
+false statements, i.e., \emph{x /} nor soundness, as our main focus is
+\emph{knowledge soundness}. Intuitively, a protocol is knowledge sound
+if any\emph{∈LR}, with high probability. We do neither require (or
+formally define) completeness
+
+(potentially malicious) prover \emph{P∗}which convinces the verifier
+must ``know'' a witness \emph{w} such that (\emph{x, w}) \emph{∈R}.
+Informally, this means that any prover \emph{P∗}with Pr((\emph{P∗,
+V})(\emph{x}) = accept) large enough is able to efficiently compute a
+witness \emph{w ∈R}(\emph{x}).
+
+\textbf{Definition 2 (Knowledge Soundness).} \emph{An interactive proof}
+(\emph{P, V}) \emph{for relation R is} knowledge sound \emph{with
+knowledge error κ}: N \emph{→}{[}0\emph{,} 1{]} \emph{if there exists a
+positive polynomial q and an algorithm E, called a}
+
+4
+
+knowledge extractor\emph{, with the following properties. Given input x
+and black-box oracle access to a (potentially dishonest) prover P∗, the
+extractor E runs in an expected number of steps that is polynomial in
+\textbar x\textbar{} (counting queries to P∗as a single step) and
+outputs a witness w ∈R}(\emph{x}) \emph{with probability}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+Pr
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+(\emph{x}; \emph{EP∗}(\emph{x})) \emph{∈R}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{≥ϵ}(\emph{P∗, x}) \emph{−κ}(\emph{\textbar x\textbar{}})
+\emph{q}(\emph{\textbar x\textbar{}})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{,}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\emph{where ϵ}(\emph{P∗, x}) := Pr((\emph{P∗, V})(\emph{x}) =
+\emph{accept})\emph{.}
+
+\emph{Remark 1.} From the linearity of the expectation, it follows
+easily that it is sufficient to consider \emph{deterministic} provers
+\emph{P∗}in Definition 2.
+
+An important class of protocols have particularly simple verifiers:
+effectively stateless verifiers which send uniformly random challenges
+to the prover, and run an efficient verification function on the final
+transcript.
+
+\textbf{Definition 3 (Public-Coin).} \emph{An interactive proof Π} =
+(\emph{P, V}) \emph{is} public-coin \emph{if all of V's random choices
+are made public. The message ci ←R Ci of V in the} 2\emph{i-th move is
+called the i-th} challenge\emph{, and Ci is the} challenge set\emph{.}
+
+\textbf{2.2 Special-Sound Multi-Round Protocols}
+
+The class of interactive proofs we are interested in are those where
+knowledge soundness follows from another property, namely
+\emph{special-soundness}. Special-soundness is often simpler to verify,
+and many protocols satisfy this notion. Note that we require
+special-sound protocols to be public-coin.
+
+\textbf{Definition 4 (}\emph{k}\textbf{-out-of-}\emph{N}
+\textbf{Special-Soundness).} \emph{Let k, N ∈}N\emph{. A} 3\emph{-move
+public-coin interactive proofΠ} = (\emph{P, V}) \emph{for relation R,
+with challenge set of cardinality N ≥k, is k-out-of-N special-sound if
+there exists a polynomial time algorithm that, on input a statement x
+and k accepting transcripts} (\emph{a, c}1\emph{, z}1)\emph{, . . .}
+(\emph{a, ck, zk}) \emph{with common first message a and pairwise
+distinct challenges c}1\emph{, . . . , ck, outputs a witness w
+∈R}(\emph{x})\emph{. We also say Π is k-special-sound and, if k} =
+2\emph{, it is simply said to be special-sound.}
+
+We refer to a 3-move public-coin interactive proof as a
+\emph{Σ-protocol}. Note that often a \emph{Σ}-protocol is required to be
+(perfectly) complete, special-sound and special honest-verifier
+zero-knowledge (SHVZK) by definition. We do not require a
+\emph{Σ}-protocol to have these additional properties.
+
+\textbf{Definition 5 (}\emph{Σ}\textbf{-Protocol).} \emph{A Σ-protocol
+is a} 3\emph{-move public-coin interactive proof.}
+
+In order to generalize \emph{k}-special-soundness to multi-round
+protocols we introduce the notion of a tree of transcripts. We follow
+the definition of {[}ACK21{]}.
+
+\textbf{Definition 6 (Tree of Transcripts).} \emph{Let k}1\emph{, . . .
+, kµ ∈}N\emph{. A} (\emph{k}1\emph{, . . . , kµ})\emph{-tree of
+transcripts for a} (2\emph{µ}+1)\emph{-move public-coin interactive
+proof Π} = (\emph{P, V}) \emph{is a set of K} =\emph{µtree structure.
+The nodes in this tree correspond to the prover's messages and the edges
+to the verifier's i}=1\emph{ki transcripts arranged in the following}
+
+\emph{challenges. Every node at depth i has precisely ki children
+corresponding to ki pairwise distinct challenges. Every transcript
+corresponds to exactly one path from the root node to a leaf node. See
+Figure 1 for a graphical illustration. We refer to the corresponding
+tree of challenges as a} (\emph{k}1\emph{, . . . , kµ})\emph{-tree of
+challenges.}
+
+We will also write \textbf{k} = (\emph{k}1\emph{, . . . , kµ})
+\emph{∈}N\emph{µ}and refer to a \textbf{k}-tree of transcripts or a
+\textbf{k}-tree of challenges.
+
+\textbf{Definition 7 (}(\emph{k}1\emph{, . . . ,
+kµ})\textbf{-out-of-}(\emph{N}1\emph{, . . . , Nµ})
+\textbf{Special-Soundness).} \emph{Let k}1\emph{, . . . , kµ, N}1\emph{,
+. . . , Nµ ∈}N\emph{. A} (2\emph{µ} + 1)\emph{-move public-coin
+interactive proof Π} = (\emph{P, V}) \emph{for relation R, where V
+samples the i-th challenge from a set of cardinality Ni ≥ki for} 1
+\emph{≤i ≤µ, is} (\emph{k}1\emph{, . . . ,
+kµ})\emph{-out-of-}(\emph{N}1\emph{, . . . , Nµ}) \emph{special-sound if
+there exists a polynomial time algorithm that, on input a statement x
+and a} (\emph{k}1\emph{, . . . , kµ})\emph{-tree of accepting
+transcripts outputs a witness w ∈R}(\emph{x})\emph{. We also say Π is}
+(\emph{k}1\emph{, . . . , kµ})\emph{-special-sound.}
+
+5
+
+\includegraphics[width=3.19444in,height=2.41667in]{vertopal_fd02612fe97649f8a2cc8f11d16d9ed4/media/image1.png}
+
+\emph{a}1
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule()
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{c}1\emph{,}1 2
+\end{minipage}}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{c}1 1
+\end{minipage}} &
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{· · ·}
+\end{minipage}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{ck}1 1
+\end{minipage}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}@{}}{%
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{ck}1\emph{,k}2 2
+\end{quote}
+\end{minipage}}} \\
+& &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{a}1 2
+\end{quote}
+\end{minipage}} & &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{ak}1 2
+\end{minipage}} \\
+& &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{c}1\emph{,k}2 2
+\end{minipage}} & &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{ck}1\emph{,}1 2
+\end{minipage}} \\
+\midrule()
+\endhead
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\emph{a}1\emph{,}1 3} & \emph{· · ·} & \emph{a}1\emph{,k}2 3 & \emph{· ·
+·} & \emph{ak}1\emph{,}1 3 & \emph{· · ·} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{ak}1\emph{,k}2 3
+\end{quote}
+\end{minipage}} \\
+\emph{a}1\emph{,}1\emph{,...,}1\emph{µ}+1 & \emph{· · ·} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+1\emph{,}1\emph{,...,kµ}\\
+\emph{aµ}+1
+\end{quote}\strut
+\end{minipage}} & \emph{· · ·} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\emph{ak}1\emph{,k}2\emph{,...,}1\emph{µ}+1} & \emph{· · ·} &
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{k}1\emph{,k}2\emph{,...,kµ}\\
+\emph{aµ}+1
+\end{quote}\strut
+\end{minipage} \\
+\bottomrule()
+\end{longtable}
+
+\textbf{Fig. 1.} (\emph{k}1\emph{, . . . , kµ})-tree of transcripts of a
+(2\emph{µ} + 1)-move interactive proof {[}ACK21{]}.
+
+It is well known that, for 3-move protocols, \emph{k}-special-soundness
+implies knowledge soundness, but only recently it was shown that more
+generally, for public-coin (2\emph{µ} + 1)-move protocols,
+(\emph{k}1\emph{, . . . , kµ})-out-of-(\emph{N}1\emph{, . . . , Nµ})
+special-soundness tightly implies knowledge soundness {[}ACK21{]}, with
+knowledge error
+
+\begin{quote}
+\emph{µµ}
+
+Er(\emph{k}1\emph{, . . . , kµ}; \emph{N}1\emph{, . . . , Nµ}) = 1
+\emph{−i}=1 \emph{Ni −ki} + 1 \emph{Ni} = 1 \emph{−i}=1 1 \emph{−ki −}1
+\emph{,} (1)
+\end{quote}
+
+which matches the probability that at least one of the random challenges
+\emph{ci} hits a certain set \emph{Γi} of size \emph{ki −}1. Since
+typical protocols admit a trivial attack that succeeds if at least one
+of the random challenges \emph{ci} hits a certain set \emph{Γi} of size
+\emph{ki −}1 (we capture this by the special-\emph{un}soundness property
+in Section 7), the soundness/knowledge error Er is tight for general
+special-sound protocols.
+
+\begin{quote}
+Note that Er(\emph{k}; \emph{N}) = (\emph{k −}1)\emph{/N} and, for all 1
+\emph{≤m ≤µ},
+
+Er(\emph{km, . . . , kµ}; \emph{Nm, . . . , Nµ}) = 1 \emph{−Nm
+\sout{−}km} + 1 1 \emph{−}Er(\emph{km}+1\emph{, . . . , kµ};
+\emph{Nm}+1\emph{, . . . , Nµ}) \emph{,} (2)
+\end{quote}
+
+of size \emph{N}, we simply write Er(\emph{k}1\emph{, . . . , kµ};
+\emph{N}), or Er(\textbf{k}; \emph{N}) for \textbf{k} =
+(\emph{k}1\emph{, . . . , kµ}). where we define Er(\emph{∅}; \emph{∅}) =
+1. If \emph{N}1 = \emph{· · ·} = \emph{Nµ} = \emph{N}, i.e., if the
+verifier samples all \emph{µ} challenges from a set
+
+\textbf{2.3 Non-Interactive Random Oracle Proofs (NIROP)}
+
+In practice, interactive proofs are not typically used. Instead,
+transformations are used which turn them into non-interactive proofs in
+the random oracle model (ROM). We define non-interactive random oracle
+proofs (NIROP) as in {[}BCS16{]}. Their definition is a straightforward
+adaption of (non-)interactive proof systems to the ROM. The same holds
+for their properties. Every algorithm is augmented by access to a random
+oracle. In the \emph{random oracle model}, algorithms have black-box
+access to an oracle RO: \emph{\{}0\emph{,} 1\emph{\}∗→Y}, called the
+\emph{random oracle}, which is instantiated by a uniformly random
+function with domain \emph{\{}0\emph{,} 1\emph{\}∗}and codomain
+\emph{Y}. For convenience, we let the codomain \emph{Y} be an arbitrary
+finite set, while typically \emph{Y} = \emph{\{}0\emph{,} 1\emph{\}η}for
+some \emph{η ∈}N related to the security parameter. Equivalently, RO is
+instantiated by lazy sampling, i.e., for every bit-string \emph{x
+∈\{}0\emph{,} 1\emph{\}∗}, RO(\emph{x}) is chosen uniformly at random in
+\emph{Y} (and then fixed). To avoid technical difficulties, we limit the
+domain from \emph{\{}0\emph{,} 1\emph{\}∗}to \emph{\{}0\emph{,}
+1\emph{\}≤u}, the finite set of all bitstrings of length at most
+\emph{u}, for a sufficiently
+
+6
+
+\begin{quote}
+large \emph{u ∈}N. An algorithm \emph{A}ROthat is given black-box access
+to a random oracle is called a \emph{random-oracle algorithm}. We call
+\emph{A} a \emph{Q-query random-oracle algorithm}, if it makes at most
+\emph{Q} queries to RO (independent of RO).
+\end{quote}
+
+oracles RO1\emph{, . . . ,} RO\emph{µ}, possibly with different
+codomains.4The definitions below apply to this extension in A natural
+extension of the random oracle model is when \emph{A} is given access to
+\emph{multiple independent} random
+
+\begin{quote}
+the obvious way.
+\end{quote}
+
+\textbf{Definition 8 (Non-Interactive Random Oracle Proof (NIROP)).}
+\emph{A} non-interactive random oracle
+
+\begin{quote}
+proof \emph{for relation R is a pair} (\emph{P, V}) \emph{of
+(probabilistic) random-oracle algorithms, a prover P and a
+polynomial-time verifier V, such that: Given} (\emph{x}; \emph{w})
+\emph{∈R and access to a random oracle} RO\emph{, the prover
+P}RO(\emph{x}; \emph{w}) \emph{outputs a proof π. Given x ∈\{}0\emph{,}
+1\emph{\}∗, a purported proof π, and access to a random oracle}
+RO\emph{, the verifier V}RO(\emph{x, π}) \emph{outputs} 0 \emph{to
+reject or} 1 \emph{to accept the proof.}
+
+As for interactive definitions, a NIROP is complete if honestly
+generated proofs for (\emph{x}; \emph{w}) \emph{∈R} are accepted by
+\emph{V} with high probability. It is sound if it is infeasible to
+produce an accepting proof for a false statement. In the non-interactive
+setting, the soundness error, i.e., the success probability of a
+cheating
+\end{quote}
+
+prover necessarily depends on the number of queries it is allowed to
+make to the random oracle. The same
+
+\begin{quote}
+holds true for knowledge soundness of NIROPs.
+
+\textbf{Definition 9 (Knowledge Soundness - NIROP).} \emph{A
+non-interactive random oracle proof} (\emph{P, V}) \emph{for relation R
+is} knowledge sound \emph{with} knowledge error \emph{κ}: N \emph{×} N
+\emph{→}{[}0\emph{,} 1{]} \emph{if there exists a positive polynomial q
+and an algorithm E, called a} knowledge extractor\emph{, with the
+following properties: The extractor, given input x and oracle access to
+any (potentially dishonest) Q-query random oracle prover P∗, runs in an
+expected number of steps that is polynomial in \textbar x\textbar{} and
+Q and outputs a witness w ∈R}(\emph{x})\emph{, and satisfies}
+
+Pr (\emph{x}; \emph{w}) \emph{∈R} : \emph{w ←EP∗}(\emph{x})
+\emph{≥ϵ}(\emph{P∗, x}) \emph{−κ}(\emph{\textbar x\textbar, Q})
+\emph{q}(\emph{\textbar x\textbar{}})
+
+\emph{for all x ∈\{}0\emph{,} 1\emph{\}∗where ϵ}(\emph{P∗, x}) = Pr
+\emph{V}RO(\emph{x, P∗,}RO) = 1 \emph{. Here, E implements} RO \emph{for
+P∗, in particular, E can arbitrarily program} RO\emph{. Moreover, the
+randomness is over the randomness of E, V, P∗and} RO\emph{.}
+\end{quote}
+
+\emph{Remark 2.} As for the knowledge soundness of \emph{interactive}
+proofs (see Remark 1), it is sufficient to consider
+
+\begin{quote}
+\emph{deterministic} provers \emph{P∗}in Definition 9. Consequently, we
+will assume all dishonest provers \emph{P∗}to be de-terministic in order
+to simplify our analysis. Black-box access to \emph{P∗}then simply means
+black-box access to the next-message function of \emph{P∗}. This in
+particular means that \emph{E} can ``rewind'' \emph{P∗}to any state. We
+stress though that \emph{E} cannot depend on (or ``know'') certain
+properties of \emph{P∗}, such as \emph{Q} or the success
+probability\emph{ϵ}(\emph{P∗, x}).
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{2.4}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Adaptive Security}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{1.0000} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+Thus far, knowledge soundness has been defined with respect to
+\emph{static} or \emph{non-adaptive} provers \emph{P∗}attacking the
+considered (non-)interactive proof for a \emph{fixed} statement
+\emph{x}. However, in many practical scenarios the
+
+dishonest provers are free to \emph{choose} the statement \emph{x}
+adaptively. Hence, in these cases static security is not
+
+sufficient. For \emph{interactive} proofs, it is well-known that static
+knowledge soundness implies adaptive knowledge
+
+soundness. However, this does not carry over to non-interactive proofs.
+For instance, it is easy to see that
+
+\begin{quote}
+the static Fiat-Shamir transformation (see Definition 11) is in general
+not adaptively sound.
+
+For this reason, let us formalize adaptive knowledge soundness for
+non-interactive random oracle proofs.
+\end{quote}
+
+An adaptive prover \emph{P}aattacking the considered NIROP is given
+oracle access to a random oracle RO and outputs a statement \emph{x} of
+fixed length \emph{\textbar x\textbar{}} = \emph{n} together with a
+proof \emph{π}. As in the static definition, adaptive knowledge
+soundness requires the existence of a knowledge extractor. However,
+formalizing the
+
+4 In practice, these random oracles will be instantiated by one random
+oracle RO : \emph{\{}0\emph{,} 1\emph{\}∗→\{}0\emph{,} 1\emph{\}η} using
+standard techniques for domain separation and for sampling random
+elements from non-binary sets.
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+7
+
+requirements of this extractor introduces some subtle issues. Namely,
+because \emph{P}achooses the statement \emph{x} adaptively, it is not
+immediately clear for which statement the extractor should extract a
+witness. For instance, granting the extractor the same freedom of
+adaptively choosing the statement \emph{x}, for which it needs to
+extract a witness \emph{w}, renders knowledge extraction trivial; the
+extractor could simply output an arbitrary statement-witness pair
+(\emph{x}; \emph{w}). For this reason, we require the extractor to
+output statement-witness pairs (\emph{x}; \emph{w}) corresponding to the
+\emph{valid} pairs (\emph{x, π}) outputted by the adaptive prover
+\emph{P}a. To formalize these requirements, we also write (\emph{x, π,
+v}), with \emph{v ∈\{}0\emph{,} 1\emph{\}} indicating whether \emph{π}
+is a valid proof for statement \emph{x}. Given this notation, the
+extractor should output a triple (\emph{x, π, v}) with the same
+distribution as the triples (\emph{x, π, v}) produced by \emph{P}a;
+furthermore, if \emph{π} is a valid proof for statement \emph{x}, i.e.,
+\emph{v} = 1, then the extractor should additionally aim to output a
+witness \emph{w ∈R}(\emph{x}). As before, the success probability of the
+extractor is allowed to depend on the success probability of \emph{P}a.
+Finally, to ensure that the knowledge extractor can be used in
+compositional settings, where the NIROP is deployed as a component of a
+larger protocol, the prover \emph{P}a is also allowed to additionally
+output arbitrary auxiliary information aux \emph{∈\{}0\emph{,}
+1\emph{\}∗}and the extractor is then required to simulate the tuple
+(\emph{x, π,} aux\emph{, v}), rather than the triple (\emph{x, π, v}).
+The following definition formalizes adaptive knowledge soundness along
+these lines. For alternative definitions see, e.g., {[}Unr17,DFMS19{]}.
+
+\textbf{Definition 10 (Adaptive Knowledge Soundness - NIROP).} \emph{A
+non-interactive random oracle proof} (\emph{P, V}) \emph{for relation R
+is} adaptively knowledge sound \emph{with} knowledge error \emph{κ}: N
+\emph{×} N \emph{→}{[}0\emph{,} 1{]} \emph{if there exists a positive
+polynomial q and an algorithm E, called a} knowledge extractor\emph{,
+with the following properties: The extractor, given input n ∈}N
+\emph{and oracle access to any adaptive Q-query random oracle prover
+Pathat outputs statements x with \textbar x\textbar{}} = \emph{n, runs
+in an expected number of steps that is polynomial in n and Q and outputs
+a tuple} (\emph{x, π, aux, v}; \emph{w}) \emph{such that \{}(\emph{x, π,
+aux, v}) : (\emph{x, π, aux}) \emph{←Pa,}RO\emph{∧v ←V}RO(\emph{x,
+π})\emph{\} and \{}(\emph{x, π, aux, v}) : (\emph{x, π, aux, v};
+\emph{w}) \emph{←EPa}(\emph{n})\emph{\} are identically distributed and}
+
+\begin{quote}
+Pr \emph{v} = \emph{accept ∧}(\emph{x}; \emph{w}) \emph{∈R} : (\emph{x,
+π, aux, v}; \emph{w}) \emph{←EPa}(\emph{n}) \emph{≥ϵ}(\emph{Pa})
+\emph{−κ}(\emph{n, Q}) \emph{,}
+\end{quote}
+
+\emph{where ϵ}(\emph{Pa}) = Pr \emph{V}RO(\emph{x, π}) = 1 : (\emph{x,
+π}) \emph{←Pa,}RO \emph{. Here, E implements} RO \emph{for Pa, in
+particular, E can arbitrarily program} RO\emph{. Moreover, the
+randomness is over the randomness of E, V, Paand} RO\emph{.}
+
+\emph{Remark 3.} We note that, while the tuple (\emph{x, π,} aux\emph{,
+v}) is required to have the same distribution for \emph{P}aand
+\emph{E}(\emph{n}), by default the respective executions of \emph{P}aand
+\emph{E}(\emph{n}) give rise to two different probability spaces.
+Looking ahead though, we remark that the extractor that we eventually
+construct first does an honest run of \emph{P}aby faithfully simulating
+the answers to \emph{P}a's random oracle queries (this produces the
+tuple (\emph{x, π,} aux\emph{, v}) that \emph{E}(\emph{n}) eventually
+outputs and which so trivially has the right distribution), and then, if
+\emph{π} is a valid proof, \emph{E}(\emph{n}) starts rewinding
+\emph{P}aand reprogramming the random oracle to try to find enough valid
+proofs to compute a witness. Thus, in this sense, we can then say that
+\emph{E}(\emph{n}) aims to find a witness \emph{w ∈R}(\emph{x}) for
+\emph{the statement x outputted by Pa}.
+
+\textbf{2.5 Fiat--Shamir Transformations}
+
+The Fiat-Shamir transformation {[}FS87{]} turns a public-coin
+interactive proof into a non-interactive random oracle proof (NIROP).
+The general idea is to compute the \emph{i}-th challenge \emph{ci} as a
+hash of the \emph{i}-th prover message \emph{ai} and (some part of) the
+previous communication transcript. For a \emph{Σ}-protocol, the
+challenge \emph{c} is computed as \emph{c} = \emph{H}(\emph{a}) or as
+\emph{c} = \emph{H}(\emph{x, a}), where the former is sufficient for
+\emph{static} security, where the statement \emph{x} is given as input
+to the dishonest prover, and the latter is necessary for \emph{adaptive}
+security, where the dishonest prover can choose the statement \emph{x}
+for which it wants to forge a proof.
+
+For multi-round public-coin interactive proofs, there is some degree of
+freedom in the computation of the \emph{i}-th challenge. For
+concreteness and simplicity, we consider a particular version where all
+previous prover messages are hashed along with the current message. As
+for \emph{Σ}-protocols, we consider a static and an adaptive variant of
+this version of the Fiat-Shamir transformation. In contrast to the
+static variant, the adaptive Fiat-Shamir transformation includes the
+statement \emph{x} in all hash function evaluations. If it is not made
+explicit which variant is used, the considered result holds for both
+variants.
+
+8
+
+Let \emph{Π} = (\emph{P, V}) be a (2\emph{µ}+1)-move public-coin
+interactive proof, where the challenge from the \emph{i}-th round is
+sampled from set \emph{Ci}. For simplicity, we consider \emph{µ} random
+oracles RO\emph{i} : \emph{\{}0\emph{,} 1\emph{\}≤u→Ci}that map into the
+respective challenge spaces.
+
+\textbf{Definition 11 (Fiat-Shamir Transformation).} \emph{The static
+Fiat-Shamir transformation} FS{[}\emph{Π}{]} =
+
+(\emph{P}fs\emph{, V}fs) \emph{is the NIROP where
+P}RO1\emph{,...,}RO\emph{µlenge ci on message ai, the challenges are
+computed as} (\emph{x}; \emph{w}) \emph{runs P}(\emph{x}; \emph{w})
+\emph{but instead of asking the verifier for the chal-}
+
+\begin{quote}
+\emph{ci} = RO\emph{i}(\emph{a}1\emph{, . . . , ai−}1\emph{, ai}) ; (3)
+\end{quote}
+
+\emph{the output is then the proof π} = (\emph{a}1\emph{, . . . ,
+aµ}+1)\emph{. On input a statement x and a proof π} = (\emph{a}1\emph{,
+. . . , aµ}+1)\emph{,}
+
+\emph{V}RO1\emph{,...,}RO\emph{µIf the challenges are computed as}
+(\emph{x, π}) \emph{accepts if, for ci as above V accepts the
+transcript} (\emph{a}1\emph{, c}1\emph{, . . . , aµ, cµ, aµ}+1) \emph{on
+input x.}
+
+\begin{quote}
+\emph{ci} = RO\emph{i}(\emph{x, a}1\emph{, . . . , ai−}1\emph{, ai}) ;
+(4)
+
+\emph{the resulting NIROP is referred to as the} adaptive
+\emph{Fiat-Shamir transformation.}
+
+By means of reducing the security of other variants of the Fiat-Shamir
+transformation to Definition 11,
+\end{quote}
+
+appropriately adjusted versions of our results also apply to other
+variants of doing the ``chaining'' (Equations 3
+
+and 4) in the Fiat-Shamir transformation, for instance when \emph{ci} is
+computed as \emph{ci} = RO\emph{i}(\emph{i, ci−}1\emph{, ai}) or
+
+\emph{ci} = RO\emph{i}(\emph{x, i, ci−}1\emph{, ai}), where \emph{c}0 is
+the empty string.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{2.6}
+\end{minipage} &
+\multicolumn{5}{>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.8333} + 8\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Negative Hypergeometric Distribution}
+\end{quote}
+\end{minipage}} \\
+\midrule()
+\endhead
+\multicolumn{6}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{1.0000} + 10\tabcolsep}@{}}{%
+Consider a bucket containing \emph{ℓ}green balls and \emph{N −ℓ}red
+balls, i.e., a total of \emph{N} balls. In the negative hypergeometric
+experiment balls are drawn uniformly at random from this bucket, without
+replacement, until \emph{k} green balls have been found or until the
+bucket is empty. The number of red balls \emph{X} drawn in this
+experiment is said have a \emph{negative hypergeometric distribution}
+with parameters \emph{N, ℓ, k}, which is denoted by \emph{X
+∼}NHG(\emph{N, ℓ, k}).} \\
+\multicolumn{4}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.6667} + 6\tabcolsep}}{%
+\textbf{Lemma 1 (Negative Hypergeometric Distribution).} NHG(\emph{N, ℓ,
+k})\emph{. Then} E{[}\emph{X}{]}
+\emph{≤k\uline{N}\sout{−}\uline{ℓ}ℓ}\uline{+1}\emph{.}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.3333} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{Let N, ℓ, k ∈}N \emph{with ℓ, k ≤N, and let X ∼}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{6}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{1.0000} + 10\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\emph{Proof.} If \emph{ℓ\textless{} k}, it clearly holds that
+Pr(\emph{X} = \emph{N −ℓ}) = 1. Hence, in this case, E{[}\emph{X}{]} =
+\emph{N −ℓ≤k\uline{N}\sout{−}\uline{ℓ}}proves the claim. \emph{ℓ}+1,
+which
+
+\begin{quote}
+So let us now consider the case \emph{ℓ≥k}. Then, for all 0 \emph{≤x ≤N
+−ℓ},
+\end{quote}
+\end{minipage}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.3333} + 2\tabcolsep}}{%
+Pr(\emph{X} = \emph{x}) =} & \emph{x}+\emph{k−}1 \emph{x} & \emph{N} &
+\emph{N−x−k N−ℓ−x} & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{.}
+\end{quote}
+\end{minipage} \\
+\bottomrule()
+\end{longtable}
+
+\emph{N−ℓ}
+
+Hence,
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule()
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.6000} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+E{[}\emph{X}{]} = \emph{N−ℓ} \emph{x}=0 Pr(\emph{X} = \emph{x}) \emph{·
+x} = \emph{N−ℓ} \emph{x}=1 \emph{x} \emph{x}+\emph{k−}1 \emph{x}
+\emph{N−ℓ} \emph{N} \emph{N−x−k} \emph{N−ℓ−x}
+
+= \emph{k N −ℓℓ}+ 1 \emph{N−ℓ} \emph{x}=1 \emph{x} \emph{k}
+\emph{x}+\emph{k−}1 \emph{\uline{N}\sout{−}\uline{ℓ}ℓ}\uline{+1}
+\emph{x} \emph{N−ℓ} \emph{N} \emph{N−x−k} \emph{N−ℓ−x} = \emph{k N −ℓℓ}+
+1 \emph{N−ℓ} \emph{x}=1
+\end{quote}
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{x}+\emph{k−}1 \emph{N−x−k}
+
+\emph{x−}1 \emph{N N−ℓ−x}
+
+\emph{N−ℓ−}1
+\end{quote}
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+= \emph{k N −ℓℓ}+ 1
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{N−ℓ}
+\end{minipage} &
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{Y} = \emph{x −}1) = \emph{k N −ℓℓ}+ 1\emph{,}
+\end{quote}
+\end{minipage}} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+\emph{x}=1
+\end{minipage} \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.6000} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+where \emph{Y ∼}NHG(\emph{N, ℓ}+ 1\emph{, k −}1). This completes the
+proof of the lemma.
+\end{minipage}} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+9
+
+\emph{Remark 4.} Typically, negative hypergeometric experiments are
+restricted to the non-trivial case \emph{ℓ≥k}. For reasons to become
+clear later, we also allow parameter choices with \emph{ℓ\textless{} k}
+resulting in a trivial negative hypergeometric experiment in which all
+balls are always drawn.
+
+\emph{Remark 5.} The above has a straightforward generalization to
+buckets with balls of more than 2 colors: say\emph{ℓ}green balls and
+\emph{mi} balls of color \emph{i} for 1 \emph{≤i ≤M}. The experiment
+proceeds as before, i.e., drawing until either \emph{k} green balls have
+been found or the bucket is empty. Let \emph{Xi} be the number of balls
+of color \emph{i} that are drawn in this experiment. Then \emph{Xi
+∼}NHG(\emph{ℓ}+ \emph{mi, ℓ, k}) for all \emph{i}. To see this, simply
+run the generalized negative hypergeometric experiment without counting
+the balls that are neither green nor of color \emph{i}.
+
+\textbf{3} \textbf{An Abstract Sampling Game}
+
+Towards the goal of constructing and analyzing a knowledge extractor for
+the Fiat-Shamir transformation FS{[}\emph{Π}{]} of special-sound
+interactive proofs \emph{Π} = (\emph{P, V}), we define and analyze an
+abstract sampling game. Given access to a deterministic \emph{Q}-query
+prover \emph{P∗}, attacking the non-interactive random oracle proof
+FS{[}\emph{Π}{]}, our extractor will essentially play this abstract game
+in the case \emph{Π} is a \emph{Σ}-protocol, and it will play this game
+recursively in the general case of a multi-round protocol. The
+abstraction allows us to focus on the crucial properties of the
+extraction algorithm, without unnecessarily complicating the notation.
+
+The game considers an arbitrary but fixed \emph{U}-dimensional array
+\emph{M}, where, for all 1 \emph{≤j}1\emph{, . . . , jU ≤N}, indicating
+whether this entry is ``good'' or ``bad'', and the index \emph{i} points
+to one of the \emph{U} dimensions. The the entry
+\emph{M}(\emph{j}1\emph{, . . . , jU}) = (\emph{v, i}) contains a bit
+\emph{v ∈\{}0\emph{,} 1\emph{\}} and an index \emph{i ∈\{}1\emph{, . . .
+, U\}}. Think of the bit \emph{v} goal will be to find \emph{k} ``good''
+entries with the same index \emph{i}, and with all of them lying in the
+1-dimensional array \emph{M}(\emph{j}1\emph{, . . . , ji−}1\emph{, · ,
+ji}+1\emph{, . . . , jU}) for some 1 \emph{≤j}1\emph{, . . . ,
+ji−}1\emph{, ji}+1\emph{, . . . , jU ≤N}. Looking ahead, considering the
+case of a \emph{Σ}-protocol first, this game captures the task of our
+extractor to find \emph{k} proofs that are valid and feature the same
+first message but have different hash values assigned to the first
+message. Thus, in our application, the sequence \emph{j}1\emph{, . . . ,
+jU} specifies the function table of the random oracle\\
+RO: \emph{\{}1\emph{, . . . , U\} →\{}1\emph{, . . . , N\} , i →ji}\\
+while the entry \emph{M}(\emph{j}1\emph{, . . . , jU}) captures the
+relevant properties of the proof produced by the considered prover when
+interacting with that particular specification of the random oracle.
+Concretely, the bit \emph{v} indicates whether the proof is valid, and
+the index \emph{i} is the first message \emph{a} of the proof. Replacing
+\emph{ji} by \emph{j′i}then means to reprogram the random oracle at the
+point \emph{i} = \emph{a}. Note that after the reprogramming, we want to
+obtain another valid proof with the \emph{same} first message, i.e.,
+with the same index \emph{i} (but now a different challenge, due to the
+reprogramming).
+
+The game is formally defined in Figure 2 and its core properties are
+summarized in Lemma 2 below. Looking ahead, we note that for efficiency
+reasons, the extractor will naturally not sample the entire sequence
+\emph{j}1\emph{, . . . , jU} (i.e., function table), but will sample its
+components on the fly using lazy sampling.
+
+\begin{quote}
+To capture the main properties of the abstract sampling game, for all 1
+\emph{≤i ≤U}, we define the function \emph{ai} : \emph{\{}1\emph{, . . .
+, N\}U→}N\emph{≥}0\emph{,} (\emph{j}1\emph{, . . . , jU}) \emph{→}
+\emph{j} : \emph{M}(\emph{j}1\emph{, . . . , ji−}1\emph{, j,
+ji}+1\emph{, . . . , jU}) = (1\emph{, i}) \emph{.} (5)
+\end{quote}
+
+The value \emph{ai}(\emph{j}1\emph{, . . . , jU}) counts the number of
+entries that are ``good'' and have index \emph{i} in the 1-dimensional
+array \emph{M}(\emph{j}1\emph{, . . . , ji−}1\emph{, · , ji}+1\emph{, .
+. . , jU}). Note that \emph{ai} does not depend on the \emph{i}-th entry
+of the input vector (\emph{j}1\emph{, . . . , jU}), and so, by a slight
+abuse of notation, we sometimes also write \emph{ai}(\emph{j}1\emph{, .
+. . , ji−}1\emph{, ji}+1\emph{, . . . , jU}) instead.
+
+\textbf{Lemma 2 (Abstract Sampling Game).} \emph{Consider the game in
+Figure 2. Let J} = (\emph{J}1\emph{, . . . , JU}) \emph{be uni-formly
+distributed in \{}1\emph{, . . . , N\}U, indicating the first entry
+sampled, and let} (\emph{V, I}) = \emph{M}(\emph{J}1\emph{, . . . ,
+JU})\emph{. Further, for all} 1 \emph{≤i ≤U, let Ai} =
+\emph{ai}(\emph{J})\emph{. Moreover, let X be the number of entries of
+the form} (1\emph{, i}) \emph{with i} = \emph{I sampled (including the
+first one), and let Λ be the total number of entries sampled in this
+game. Then}
+
+\begin{quote}
+E{[}\emph{Λ}{]} \emph{≤}1 + (\emph{k −}1)\emph{P} \emph{and}
+
+Pr(\emph{X} = \emph{k}) \emph{≥N −k} + 1 Pr(\emph{V} = 1) \emph{−P ·k
+−}1 \emph{,}\\
+\emph{N}
+\end{quote}
+
+10
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Fig. 2.} Abstract Sampling Game.
+
+\begin{quote}
+\textbf{Parameters:} \emph{k, N, U ∈}N, and \emph{M} a
+\emph{U}-dimensional array with entries in \emph{M}(\emph{j}1\emph{, . .
+. , jU}) \emph{∈\{}0\emph{,} 1\emph{\} × \{}1\emph{, . . . , U\}} for
+all 1 \emph{≤j}1\emph{, . . . , jU ≤N}.
+
+\textbf{--} Sample (\emph{j}1\emph{, . . . , jU}) \emph{∈\{}1\emph{, . .
+. , N\}U}uniformly at random and set (\emph{v, i}) =
+\emph{M}(\emph{j}1\emph{, . . . , jU}).\textbf{--} If \emph{v} = 0,
+abort.
+
+\textbf{--} Else, repeat
+
+\emph{•} sample \emph{j′∈\{}1\emph{, . . . , N\} \textbackslash{}
+\{ji\}} (without replacement),\\
+\emph{•} compute (\emph{v′, i′}) = \emph{M}(\emph{j}1\emph{, . . . ,
+ji−}1\emph{, j′, ji}+1\emph{, . . . , jU}),\\
+until either \emph{k −}1 additional entries equal to (1\emph{, i}) have
+been found or until all indices \emph{j′}have been tried.
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{where P} =\emph{U i}=1Pr(\emph{Ai \textgreater{}} 0)\emph{.}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+Note the abstractly defined parameter \emph{P}. In our application,
+where \emph{M}(\emph{j}1\emph{, . . . , jU}) is determined by the output
+of an algorithm making no more than \emph{Q} queries to the random
+oracle with function table \emph{j}1\emph{, . . . , jU}, the parameter
+\emph{P} will be bounded by \emph{Q}+1. We show this formally (yet again
+somewhat abstractly) in Lemma 3. Intuitively, the reason is that the
+events \emph{Ai \textgreater{}} 0 are \emph{disjoint} for the all but
+\emph{Q} indices \emph{i} that the considered algorithm does \emph{not}
+query, and so their probabilities add up to at most 1. Indeed, if
+\emph{ai}(\emph{j}1\emph{, . . . , jU}) \emph{\textgreater{}} 0 for an
+index \emph{i} that the algorithm did \emph{not} query then
+\emph{M}(\emph{j}1\emph{, . . . , jU}) = (1\emph{, i}); namely, by
+choice of \emph{i}, the output of the algorithm is oblivious to the
+value of \emph{ji}. Therefore, given \emph{j}1\emph{, . . . , jU}, such
+an index \emph{i} as above is unique.
+
+\emph{Proof (of Lemma 2).} \textbf{Expected Number of Samples.} Let us
+first derive an upper bound on the expected value of \emph{Λ}. To this
+end, let \emph{X′}denote the number of sampled entries of the form
+(1\emph{, i}) with \emph{i} = \emph{I}, but, in contrast to \emph{X},
+\emph{without} counting the first one. Similarly, let \emph{Y′}denote
+the number of sampled entries of the form (\emph{v, i}) with \emph{v} =
+0 or \emph{i ̸}= \emph{I}, again without counting the first one. Then
+\emph{Λ} = 1 + \emph{X′}+ \emph{Y′}and
+
+Pr(\emph{X′}= 0 \emph{\textbar{} V} = 0) = Pr(\emph{Y′}= 0
+\emph{\textbar{} V} = 0) = 1 \emph{.}
+
+Hence, E{[}\emph{X′\textbar{} V} = 0{]} = E{[}\emph{Y′\textbar{} V} =
+0{]} = 0.
+
+Let us now consider the expected value E{[}\emph{Y′\textbar{} V} = 1{]}.
+To this end, we observe that, conditioned on the event \emph{V} = 1
+\emph{∧I} = \emph{i ∧Ai} = \emph{a} with \emph{a \textgreater{}} 0,
+\emph{Y′}follows a negative hypergeometric distribution with parameters
+\emph{N −}1, \emph{a −}1 and \emph{k −}1. Hence, by Lemma 1,
+
+E{[}\emph{Y′\textbar{} V} = 1 \emph{∧I} = \emph{i ∧Ai} = \emph{a}{]}
+\emph{≤}(\emph{k −}1)\emph{N −a ,}
+
+and thus, using that Pr(\emph{X′≤k −}1 \emph{\textbar{} V} = 1) = 1,
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+E{[}\emph{X′}+ \emph{Y′\textbar{} V} = 1 \emph{∧I} = \emph{i ∧Ai} =
+\emph{a}{]} \emph{≤}(\emph{k −}1) + (\emph{k −}1)\emph{N −a}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+= (\emph{k −}1)\emph{N a .}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+On the other hand
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+Pr(\emph{V} = 1 \emph{∧I} = \emph{i \textbar{} Ai} = \emph{a}) =\emph{a
+N}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+and thus
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{V} = 1 \emph{∧I} = \emph{i ∧Ai} = \emph{a}) = Pr(\emph{Ai} =
+\emph{a})\emph{a N .}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+(6)
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+11
+
+Therefore, and since Pr(\emph{V} = 1 \emph{∧I} = \emph{i ∧Ai} = 0) = 0,
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.5000} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{N}
+\end{minipage} &
+\multirow{5}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{V} = 1 \emph{∧I} = \emph{i ∧Ai} = \emph{a}) \emph{·}
+E{[}\emph{X′}+ \emph{Y′\textbar{} V} = 1 \emph{∧I} = \emph{i ∧Ai} =
+\emph{a}{]} Pr(\emph{Ai} = \emph{a})(\emph{k −}1)
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+
+\emph{i}=1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{Ai \textgreater{}} 0)
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+Pr(\emph{V} = 1) \emph{·} E{[}\emph{X′}+ \emph{Y′\textbar{} V} = 1{]} =
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{a}=1
+\end{minipage} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.5000} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{N}
+\end{minipage} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{≤}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{a}=1
+\end{minipage} \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.7500} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+= (\emph{k −}1)
+\end{minipage}} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+= (\emph{k −}1)\emph{P ,}\\
+where \emph{P} =\emph{U i}=1Pr(\emph{Ai \textgreater{}} 0). Hence,
+\end{quote}
+
+E{[}\emph{Λ}{]} = E{[}1 + \emph{X′}+ \emph{Y′}{]}\\
+= 1 + Pr(\emph{V} = 0) \emph{·} E{[}\emph{X′}+ \emph{Y′\textbar{} V} =
+0{]} + Pr(\emph{V} = 1) \emph{·} E{[}\emph{X′}+ \emph{Y′\textbar{} V} =
+1{]} \emph{≤}1 + (\emph{k −}1)\emph{P ,}\\
+which proves the claimed upper bound on E{[}\emph{Λ}{]}.
+
+\textbf{Success Probability.} Let us now find a lower bound for the
+``success probability'' Pr(\emph{X} = \emph{k}) of this game. Using (6)
+again, we can write
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+Pr(\emph{X} =) =
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pr(\emph{V} = 1\emph{I} = \emph{iAk}) =
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{N}
+\end{minipage} &
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{Ai} = \emph{a})\emph{a N .}
+\end{quote}
+\end{minipage}} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{X}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{V ∧I i ∧Ai ≥k}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{a}=\emph{k}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+Now, using \emph{a ≤N}, note that
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule()
+\multicolumn{9}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{1.0000} + 16\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{a} \emph{N}
+
+\emph{N}= 1 \emph{−} 1 \emph{−a N≥}1 \emph{−N −k} + 1 1 \emph{−a N}
+
+=
+
+\emph{N −k} + 1\\
+\emph{N N −k} + 1
+
+\emph{N} \emph{−}1 +\emph{a N} =
+
+\emph{N −k} + 1 \emph{N} \emph{N−k −}1 \emph{.}
+\end{quote}
+
+Therefore, combining the two, and using that the summand becomes
+negative for \emph{a \textless{} k} to argue the second
+
+inequality, and using (6) once more, we obtain\strut
+\end{minipage}} \\
+\midrule()
+\endhead
+\multirow{3}{*}{Pr(\emph{X} = \emph{k}) \emph{≥}} &
+\multirow{2}{*}{\emph{U}} & \multirow{2}{*}{\emph{N}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\multirow{3}{*}{Pr(\emph{Ai} = \emph{a})}} & \emph{N} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}@{}}{%
+\multirow{3}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{N−k −}1
+\end{quote}
+\end{minipage}}} \\
+& & & & & & \multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{N −k} + 1
+\end{quote}
+\end{minipage}} \\
+& \emph{i}=1 & \emph{a}=\emph{k} \\
+\multirow{3}{*}{\emph{≥}} & \multirow{2}{*}{\emph{U}} &
+\multirow{2}{*}{\emph{N}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\multirow{3}{*}{Pr(\emph{Ai} = \emph{a})}} & \emph{N} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}@{}}{%
+\multirow{3}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{N−k −}1
+\end{quote}
+\end{minipage}}} \\
+& & & & & & \multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{N −k} + 1
+\end{quote}
+\end{minipage}} \\
+& \emph{i}=1 & \emph{a}=1 \\
+\multirow{2}{*}{=} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\emph{N}} & \emph{U} & \emph{N} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}@{}}{%
+\multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{V} = 1 \emph{∧I} = \emph{i ∧Ai} = \emph{a})
+\emph{−}Pr(\emph{Ai} = \emph{a}) \emph{·k −}1
+\end{quote}
+\end{minipage}}} \\
+&
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\emph{N −k} + 1} & \emph{i}=1 & \emph{a}=1 \\
+\multirow{2}{*}{=} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\emph{N}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{V} = 1) \emph{−k −}1
+\end{quote}
+\end{minipage}}} & \multirow{2}{*}{\emph{U}
+
+\emph{i}=1} &
+\multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{Ai \textgreater{}} 0)
+\end{quote}
+\end{minipage}} \\
+&
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\multirow{2}{*}{\emph{N −k} + 1}} \\
+\multirow{3}{*}{=} & & & &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.4444} + 6\tabcolsep}}{%
+\multirow{3}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{V} = 1) \emph{−P ·k −}1
+\end{quote}
+\end{minipage}}} &
+\multirow{3}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{,}
+\end{quote}
+\end{minipage}} \\
+&
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\emph{N}} \\
+&
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\emph{N −k} + 1} \\
+\multicolumn{9}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{1.0000} + 16\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+where, as before, we have used that Pr(\emph{V} = 1 \emph{∧I} = \emph{i
+∧Ai} = 0) = 0 for all 1 \emph{≤i ≤U} to conclude the second equality,
+and finally that \emph{P} =\emph{U i}=1Pr(\emph{Ai \textgreater{}} 0).
+This completes the proof of the lemma.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+12
+
+\begin{quote}
+Our knowledge extractor will instantiate the abstract sampling game via
+a deterministic \emph{Q}-query prover
+\end{quote}
+
+\emph{P∗}attacking the Fiat-Shamir transformation FS{[}\emph{Π}{]}. The
+index \emph{i} of \emph{M}(\emph{v, i}) = (\emph{j}1\emph{, . . . , jU})
+is then determined
+
+by the output of \emph{P∗}, with the random oracle being given by the
+function table \emph{j}1\emph{, . . . , jU}. Since the index \emph{i} is
+thus determined by \emph{Q} queries to the random oracle, the following
+shows that the parameter \emph{P} will in this
+
+\begin{quote}
+case be bounded by \emph{Q} + 1.
+
+\textbf{Lemma 3.} \emph{Consider the game in Figure 2. Let v and idx be
+functions such that M}(\emph{j}) = \emph{v}(\emph{j})\emph{,
+idx}(\emph{j}) \emph{for}
+\end{quote}
+
+\emph{all j ∈\{}1\emph{, . . . , N\}U. Furthermore, let J} =
+(\emph{J}1\emph{, . . . , JU}) \emph{be uniformly distributed in
+\{}1\emph{, . . . , N\}U, and set}
+
+\emph{Ai} = \emph{ai}(\emph{J}) \emph{for all} 1 \emph{≤i ≤U. Let us
+additionally assume that for all j ∈\{}1\emph{, . . . , N\}Uthere exists
+a subset}
+
+\begin{quote}
+\emph{S}(\emph{j}) \emph{⊆\{}1\emph{, . . . , U\} of cardinality at most
+Q such that idx}(\emph{j}) = \emph{idx}(\emph{j′}) \emph{for all j′with
+j′Then} \emph{ℓ}= \emph{jℓfor all ℓ∈S}(\emph{j})\emph{.}
+\end{quote}
+
+\emph{U}
+
+\emph{P} =
+
+\emph{i}=1 Pr(\emph{Ai \textgreater{}} 0) \emph{≤Q} + 1 \emph{.}
+
+\begin{quote}
+\emph{Proof.} By basic probability theory, it follows that5
+
+\emph{U}
+
+\emph{P} = Pr(\emph{Ai \textgreater{}} 0)
+
+\emph{i}=1
+\end{quote}
+
+\emph{U}
+
+\begin{quote}
+=
+
+\emph{j∈\{}1\emph{,...,N\}U}\\
+Pr(\emph{J} = \emph{j})
+\end{quote}
+
+\emph{i}=1 Pr(\emph{Ai \textgreater{}} 0 \emph{\textbar{} J} = \emph{j})
+
+\begin{quote}
+= Pr(\emph{J} = \emph{j}) Pr(\emph{Ai \textgreater{}} 0 \emph{\textbar{}
+J} = \emph{j}) + Pr(\emph{Ai \textgreater{}} 0 \emph{\textbar{} J} =
+\emph{j})
+
+\emph{j i∈S}(\emph{j}) \emph{i/∈S}(\emph{j})
+
+\emph{≤}Pr(\emph{J} = \emph{j}) \emph{Q} + Pr(\emph{Ai \textgreater{}} 0
+\emph{\textbar{} J} = \emph{j})
+
+\emph{j} \emph{i/∈S}(\emph{j})
+
+\emph{≤Q} + Pr(\emph{J} = \emph{j}) Pr(\emph{Ai \textgreater{}} 0
+\emph{\textbar{} J} = \emph{j}) \emph{,}
+
+\emph{j i/∈S}(\emph{j})
+
+where the inequality follows from the fact that
+\emph{\textbar S}(\emph{j})\emph{\textbar{} ≤Q} for all \emph{j}.
+\end{quote}
+
+holds that Now note that, by definition of the sets \emph{S}(\emph{j}),
+for all \emph{j ∈\{}1\emph{, . . . , N\}U}, \emph{i /∈S}(\emph{j}) and
+\emph{ji ∈\{}1\emph{, . . . , N\}}, it
+
+\begin{quote}
+Pr \emph{idx}(\emph{J}1\emph{, . . . , Ji−}1\emph{, ji, Ji}+1\emph{, . .
+. , JU}) = \emph{idx}(\emph{j}) \emph{\textbar{} J} = \emph{j} = 1
+\emph{.}
+
+Therefore, for all \emph{i /∈S}(\emph{j})
+\emph{∪\{idx}(\emph{j})\emph{\}},
+
+Hence,
+
+Pr(\emph{Ai \textgreater{}} 0 \emph{\textbar{} J} = \emph{j}) = 0
+\emph{.}
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i/∈S}(\emph{j})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{Ai \textgreater{}} 0 \emph{\textbar{} J} = \emph{j})
+\emph{≤}Pr(\emph{Aidx}(\emph{j}) \emph{\textgreater{}} 0
+\emph{\textbar{} J} = \emph{j}) \emph{≤}1\emph{.}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+Altogether, it follows that
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+which completes the proof.
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{P ≤Q} +
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{j}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{J} = \emph{j}) = \emph{Q} + 1 \emph{,}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+5 The probabilities Pr(\emph{Ai \textgreater{}} 0 \emph{\textbar{} J} =
+\emph{j}) are all 0 or 1; however, it's still convenient to use
+probability notation here.
+
+13
+
+\textbf{4} \textbf{Fiat-Shamir Transformation of \emph{Σ}-Protocols}
+
+Let us first consider the Fiat-Shamir transformation of a
+\emph{k}-special-sound \emph{Σ}-protocol \emph{Π}, i.e., a 3-move in-
+
+teractive proof, with challenge set \emph{C}; subsequently, in Section
+6, we move to general \emph{multi-round} interactive proofs.
+
+mation FS{[}\emph{Π}{]} of \emph{Π} on input \emph{x}. Given a statement
+\emph{x} as input, after making \emph{Q} queries to the random oracle
+Let \emph{P∗}be a deterministic dishonest \emph{Q}-query random-oracle
+prover, attacking the Fiat-Shamir transfor-
+
+RO: \emph{\{}0\emph{,} 1\emph{\}≤u→C}, \emph{P∗}outputs a proof \emph{π}
+= (\emph{a, z}). For reasons to become clear later, we re-format (and
+partly rename) the output and consider
+
+\begin{quote}
+\emph{I} := \emph{a} and\emph{π}
+\end{quote}
+
+as \emph{P∗}'s output. We refer to the output \emph{I} as the
+\emph{index}.
+
+\begin{quote}
+Furthermore, we extend \emph{P∗}to an algorithm \emph{A} that
+additionally checks the correctness of the proof \emph{π}.
+\end{quote}
+
+Formally, \emph{A} runs \emph{P∗}to obtain \emph{I} and \emph{π},
+queries RO to obtain \emph{c} := RO(\emph{I}), and then outputs
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{I} = \emph{a ,}
+\end{minipage} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.3333} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{y} := (\emph{a, c, z})
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+and
+\end{minipage} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.3333} + 2\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{v} := \emph{V} (\emph{y}) \emph{,}
+\end{quote}
+\end{minipage}} \\
+\midrule()
+\endhead
+\multicolumn{6}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{1.0000} + 10\tabcolsep}@{}}{%
+where \emph{V} (\emph{y}) = 1 if \emph{y} is an accepting transcript for
+the interactive proof \emph{Π} on input \emph{x} and \emph{V} (\emph{y})
+= 0 otherwise.
+
+We will also write \emph{A}ROfor the algorithm that executes \emph{A}
+given a \emph{fixed} random oracle RO.
+
+Hence, \emph{A} is a random-oracle algorithm making at most \emph{Q} + 1
+queries; indeed, it relays the oracle queries done by \emph{P∗}and makes
+the one needed to do the verification. Moreover, \emph{A} has a
+naturally defined success probability} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.3333} + 2\tabcolsep}}{%
+\emph{ϵ}(\emph{A}) := Pr} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.5000} + 4\tabcolsep}}{%
+\emph{v} = 1 : (\emph{I, y, v}) \emph{←A}RO} &
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{,}
+\end{quote}
+\end{minipage} \\
+\multicolumn{6}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{1.0000} + 10\tabcolsep}@{}}{%
+where RO: \emph{\{}0\emph{,} 1\emph{\}≤u→C} is chosen uniformly at
+random. The probability \emph{ϵ}(\emph{A}) equals the success
+probability\emph{ϵ}(\emph{P∗, x}) of the random-oracle prover
+\emph{P∗}on input \emph{x}.
+
+output \emph{k} accepting transcripts \emph{y}1\emph{, . . . , yk} with
+common first message \emph{a} and distinct challenges. By the
+\emph{k}-Our goal is now to construct an extraction algorithm that, when
+given black-box access to \emph{A}, aims to special-soundness property
+of \emph{Π}, a witness for statement \emph{x} can be computed
+efficiently from these transcripts. The extractor \emph{E} is defined in
+Figure 3. We remark that, by construction of \emph{A}, \emph{A} does
+make a query to \emph{I}; thus, \emph{ci} is well defined in Figure 3.
+Also, since \emph{P∗}and thus \emph{A} is deterministic, in each
+iteration of the repeat loop \emph{A} is ensured to make the query to
+\emph{I} again.} \\
+\bottomrule()
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Fig. 3.} Extractor \emph{E}.
+
+\begin{quote}
+\textbf{Parameters:} \emph{k, Q ∈}N\\
+\textbf{Black-box access to:} \emph{A} as above
+
+\textbf{--} Run \emph{A} as follows to obtain (\emph{I, y}1\emph{, v}):
+answer all (distinct) oracle queries with uniformly random values in
+
+\textbf{--} If \emph{v} = 0, abort. \emph{C}. Set \emph{i} := \emph{I},
+and let \emph{ci} be the response to query \emph{i}.
+
+\textbf{--} Else, repeat
+
+\emph{•} sample \emph{c′•} run \emph{A} as follows to obtain (\emph{I′,
+y′, v′}): answer the query to \emph{i} with \emph{c′} \emph{i∈C
+\textbackslash{} \{ci\}} (without replacement); \emph{i}, while
+answering all other queries
+
+consistently if the query was performed by \emph{A} already on a
+previous run and with a fresh random value
+
+\textbf{--} In the former case, output the \emph{k} accepting
+transcripts \emph{y}1\emph{, . . . , yk}. until either \emph{k −}1
+additional challenges \emph{c′c′i∈C} have been tried. in \emph{C}
+otherwise; \emph{i}with \emph{v′} = 1 and \emph{I′} = \emph{I} have been
+found or until all challenges
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+A crucial observation is the following. Within a run of \emph{E}, all
+the queries that are made by the different invocations of \emph{A} are
+answered \emph{consistently} using lazy sampling, except for the queries
+to the index \emph{i}, where
+
+14
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{1.0000} + 4\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+different responses \emph{ci, c′i, . . .} are given. This is
+indistinguishable from having them answered by a full-fledged
+
+random oracle, i.e., by means of a pre-chosen function RO :
+\emph{\{}0\emph{,} 1\emph{\}≤u→C}, \emph{ℓ→jℓ}= RO(\emph{ℓ}), but then
+replacing \emph{ji} by fresh \emph{j′̸}= \emph{ji} for the runs of
+\emph{A} in the repeat loop. Thus, the extractor is actually running the
+abstract game from Figure 2 and bounds on the success probability and
+the expected run time (in terms of queries
+
+to \emph{A}) follow from Lemma 2 and Lemma 3. Altogether we obtain the
+following result.
+
+\textbf{Lemma 4 (Extractor).} \emph{The extractor E of Figure 3 makes an
+expected number of at most k} + \emph{Q ·} (\emph{k −}1) \emph{queries
+to A and succeeds in outputting k transcripts y}1\emph{, . . . , yk with
+common first message a and distinct challenges with probability at
+least}
+\end{minipage}} \\
+\midrule()
+\endhead
+\emph{N} & \multirow{2}{*}{\emph{ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1)
+\emph{·k −}1} &
+\multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{.}
+\end{quote}
+\end{minipage}} \\
+\emph{N −k} + 1 \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{1.0000} + 4\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\emph{Proof.} Let \emph{U} be the cardinality of the domain
+\emph{\{}0\emph{,} 1\emph{\}≤u}of a random oracle RO: \emph{\{}0\emph{,}
+1\emph{\}≤u→C}. Considering an arbitrary but fixed ordering
+\emph{ξ}1\emph{, . . . , ξU} of the bitstrings \emph{ξi ∈\{}0\emph{,}
+1\emph{\}≤u}, a vector \textbf{c} \emph{∈CU}then encodes the function
+table of the entire random oracle as RO(\emph{ξi}) = \emph{ci}. For this
+reason, we can also refer to \textbf{c} \emph{∈CU}as a (full-fledged)
+random oracle.
+
+Further, since \emph{P∗}is deterministic, the outputs \emph{I}, \emph{y}
+and \emph{v} of the algorithm \emph{A} can be viewed as functions taking
+as input a random oracle \textbf{c} \emph{∈CU}.
+
+a single run of the extractor is indistinguishable from playing the
+abstract sampling game of Figure 2 Let us now consider the following
+array \emph{M}(\textbf{c}) = \emph{I}(\textbf{c})\emph{, v}(\textbf{c})
+, indexed by random oracles \textbf{c} \emph{∈CU}. Then,
+
+instantiated with array \emph{M}. The only difference is that, in this
+sampling game, we consider full-fledged
+
+random oracles encoded by vectors \textbf{c} \emph{∈CU}, while the
+actual extractor implements these random oracles by lazy sampling.
+
+\begin{quote}
+Thus, we can apply Lemma 2 to obtain bounds on the success probability
+and the expected run time.
+\end{quote}
+
+However, in order to control the parameter \emph{P}, which occurs in the
+bound of Lemma 2, we make the following
+
+observation, so that we can apply Lemma 3 and prove that \emph{P ≤Q} +
+1.
+
+Namely, since \emph{P∗}is deterministic, its output can only change when
+the random oracle is reprogrammed at one of the indices \emph{i
+∈\{}0\emph{,} 1\emph{\}≤u}queried by \emph{P∗}. In other words, for
+every random oracle \textbf{c} \emph{∈CU}, there exists a subset
+\emph{S}(\textbf{c}) \emph{⊂\{}0\emph{,} 1\emph{\}≤u}(indicating the
+queries made by \emph{P∗}) such that \emph{P∗}'s output stays the same
+when the random oracle is reprogrammed at an index \emph{i
+/∈S}(\textbf{c}). In particular, \emph{I}(\textbf{c}) =
+\emph{I}(\textbf{c}\emph{′}) for all \textbf{c}\emph{,}
+\textbf{c}\emph{′}with \emph{ci} = \emph{c′i}
+
+for all \emph{i ∈S}(\textbf{c}). Hence, the conditions of Lemma 3 are
+satisfied and \emph{P ≤Q} + 1. The bounds on the success probability and
+the expected run time now follow, completing the proof.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+Given the existence of the above extractor, combined with the
+\emph{k}-special-soundness property, implies the following theorem.
+
+\textbf{Theorem 1 (Fiat-Shamir Transformation of a}
+\emph{Σ}\textbf{-Protocol).} \emph{The Fiat-Shamir transformation}
+FS{[}\emph{Π}{]} \emph{of a k-out-of-N special-sound Σ-protocol Π is
+knowledge sound with knowledge error}
+
+\emph{κ}fs(\emph{Q}) = (\emph{Q} + 1) \emph{· κ ,}
+
+\emph{where κ} := Er(\emph{k}; \emph{N}) = (\emph{k −}1)\emph{/N is the
+knowledge error of the (interactive) Σ-protocol Π.}
+
+\textbf{5} \textbf{Refined Analysis of the Abstract Sampling Game}
+
+Before we prove knowledge soundness of the Fiat-Shamir transformation of
+\emph{multi-round} interactive protocols, we reconsider the abstract
+game of Section 3, and consider a refined analysis of the cost of
+playing the game. The multi-round knowledge extractor will essentially
+play a recursive composition of this game; however, the analysis of
+Section 3 is insufficient for our purposes (resulting in a
+super-polynomial bound on the run-time of the knowledge extractor).
+Fortunately, it turns out that a refinement allows us to prove the
+required (polynomial) upper bound.
+
+15
+
+\begin{quote}
+In Section 3, the considered cost measure is the number of entries
+visited during the game. For \emph{Σ}-protocols,
+\end{quote}
+
+every entry corresponds to a single invocation of the dishonest prover
+\emph{P∗}. For multi-round protocols, every entry will correspond to a
+single invocation of a \emph{subtree extractor}. The key observation is
+that some invocations
+
+of the subtree extractor are \emph{expensive} while others are
+\emph{cheap}. For this reason, we introduce a cost function
+
+\emph{Γ} and a constant cost \emph{γ} to our abstract game, allowing us
+to differentiate between these two cases. \emph{Γ} and
+
+\emph{γ} assign a cost to every entry of the array \emph{M}; \emph{Γ}
+corresponds to the cost of an expensive invocation of the
+
+subtree extractor and \emph{γ} corresponds to the cost of a cheap
+invocation. While this refinement presents a
+
+natural generalization of the abstract game of Section 3, its analysis
+becomes significantly more involved.
+
+\begin{quote}
+The following lemma provides an upper bound for the total cost of
+playing the abstract game in terms
+\end{quote}
+
+of these two cost functions.
+
+\textbf{Lemma 5 (Abstract Sampling Game - Weighted Version).}
+\emph{Consider again the game of Figure 2, as}
+
+\emph{well a cost function Γ} : \emph{\{}1\emph{, . . . ,
+N\}U→}R\emph{≥}0 \emph{and a constant cost γ ∈}R\emph{≥}0\emph{. Let J}
+= (\emph{J}1\emph{, . . . , JU}) \emph{be uniformly}
+
+\emph{distributed in \{}1\emph{, . . . , N\}U, indicating the first
+entry sampled, and let} (\emph{V, I}) = \emph{M}(\emph{J}1\emph{, . . .
+, JU})\emph{. Further, for}
+
+\emph{all} 1 \emph{≤i ≤U, let Ai} = \emph{ai}(\emph{J})\emph{, where the
+function ai is as defined in Equation 5. We define the cost of sampling
+an entry M}(\emph{j}1\emph{, . . . , jU}) = (\emph{v, i}) \emph{with
+index i} = \emph{I to be Γ}(\emph{j}1\emph{, . . . , jU}) \emph{and}
+
+\emph{the cost of sampling an entry M}(\emph{j}1\emph{, . . . , jU}) =
+(\emph{v, i}) \emph{with index i ̸}= \emph{I to be γ. Let ∆be the total
+cost of playing this game. Then}
+
+E{[}\emph{∆}{]} \emph{≤k ·} E{[}\emph{Γ}(\emph{J}){]} + (\emph{k −}1)
+\emph{· T · γ}
+
+\emph{where T} =\emph{U i}=1Pr(\emph{I ̸}= \emph{i ∧Ai \textgreater{}}
+0) \emph{≤P.}
+
+\begin{quote}
+Note that the parameter \emph{T} in the statement here differs slightly
+from its counterpart \emph{P} = \emph{i}Pr(\emph{Ai \textgreater{}} 0)
+\end{quote}
+
+in Lemma 2. Recalling the informal discussion of \emph{P} right after
+Lemma 2 in the context of our application,
+
+we immediately see that now the defining events \emph{I ̸}= \emph{i ∧Ai
+\textgreater{}} 0 are all \emph{empty} for all but the \emph{Q} indices
+\emph{i} that
+
+the algorithm does not query, giving the bound \emph{T ≤Q} here,
+compared to the bound \emph{P ≤Q} + 1 on \emph{P}. The formal (and more
+abstract) statement and proof is given in Lemma 6.
+
+\emph{Proof.} Let us split up \emph{∆}into the cost measures \emph{∆}1,
+\emph{∆}2 and \emph{∆}3, defined as follows. \emph{∆}1 denotes the total
+
+costs of the elements \emph{M}(\emph{j}1\emph{, . . . , jU}) = (1\emph{,
+i}) with \emph{i} = \emph{I} sampled in the game, i.e., the elements
+with bit \emph{v} = 1
+
+and index \emph{i} = \emph{I}; correspondingly, \emph{X} denotes the
+number of entries of the form (1\emph{, i}) with \emph{i} = \emph{I}
+sampled
+
+(including the first one if \emph{V} = 1). Second, \emph{∆}2 denotes the
+total costs of the elements \emph{M}(\emph{j}1\emph{, . . . , jU}) =
+(0\emph{, i})
+
+with \emph{i} = \emph{I} sampled, i.e., the elements with bit \emph{v} =
+0 and index \emph{i} = \emph{I}; correspondingly, \emph{Y} denotes the
+number
+
+of entries of the form (0\emph{, i}) with \emph{i} = \emph{I} sampled
+(including the first one if \emph{V} = 0). Finally, \emph{∆}3 denotes
+the
+
+total costs of the elements \emph{M}(\emph{j}1\emph{, . . . , jU}) =
+(\emph{v, i}) with \emph{i ̸}= \emph{I} sampled; correspondingly,
+\emph{Z} denotes the number of entries of this form sampled.
+
+a similar manner, we now aim to relate E{[}\emph{∆}1{]} and
+E{[}\emph{∆}2{]} to E{[}\emph{Y} {]} and E{[}\emph{Z}{]}, respectively.
+However, since the Clearly \emph{∆}= \emph{∆}1 + \emph{∆}2 + \emph{∆}3.
+Moreover, since the cost \emph{γ} is constant, it follows that
+E{[}\emph{∆}3{]} = \emph{γ ·} E{[}\emph{Z}{]}. In
+
+cost function \emph{Γ} : \emph{\{}1\emph{, . . . , N\}U→}R\emph{≥}0 is
+not necessarily constant, this is more involved.
+
+\begin{quote}
+For 1 \emph{≤i ≤U} let us write \emph{J∗i}= (\emph{J}1\emph{, . . . ,
+Ji−}1\emph{, Ji}+1\emph{, . . . , JU}), which is uniformly random with
+support
+\end{quote}
+
+\emph{\{}1\emph{, . . . , N\}U−}1. Moreover, for all 1 \emph{≤i ≤U} and
+\emph{j∗}= (\emph{j∗}denote the event 1\emph{, . . . , j∗i−}1\emph{,
+j∗i}+1\emph{, · · · , jU}) \emph{∈\{}1\emph{, . . . , N\}U−}1, let
+\emph{Λ}(\emph{i, j∗})
+
+\emph{Λ}(\emph{i, j∗}) = {[}\emph{I} = \emph{i ∧J∗i}= \emph{j∗}{]}
+\emph{.}
+
+We note that conditioned on the event \emph{Λ}(\emph{i, j∗}), all
+samples are picked from the subarray
+
+\emph{M}(\emph{j∗}
+
+remaining ones (if \emph{V} = 1) uniformly at random (without
+replacement). 1\emph{, . . . , j∗i−}1\emph{, · , j∗i}+1\emph{, · · · ,
+j∗U}); the first one uniformly at random subject to the index \emph{I}
+being \emph{i}, and the
+
+\begin{quote}
+We first analyze and bound E{[}\emph{∆}1 \emph{\textbar{} Λ}(\emph{i,
+j∗}){]}. We observe that, for all \emph{i} and \emph{j∗}with
+Pr\emph{Λ}(\emph{i, j∗}) \emph{\textgreater{}} 0,
+\end{quote}
+
+\emph{N}
+
+\begin{quote}
+E{[}\emph{∆}1 \emph{\textbar{} Λ}(\emph{i, j∗}){]} =\emph{ℓ}=0 Pr
+\emph{X} = \emph{ℓ\textbar{} Λ}(\emph{i, j∗}) \emph{·} E{[}\emph{∆}1
+\emph{\textbar{} Λ}(\emph{i, j∗}) \emph{∧X} = \emph{ℓ}{]} \emph{.}
+\end{quote}
+
+16
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.0714}}@{}}
+\toprule()
+\multicolumn{14}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{1.0000} + 26\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+Since, conditioned on \emph{Λ}(\emph{i, j∗}) \emph{∧X} = \emph{ℓ}for
+\emph{ℓ∈\{}0\emph{, . . . , N\}}, any size-\emph{ℓ}subset of elements
+with \emph{v} = 1 and index \emph{i} is equally likely to be sampled, it
+follows that
+\end{minipage}} \\
+\midrule()
+\endhead
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Hence,
+\end{quote}
+\end{minipage} &
+\multicolumn{13}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.9286} + 24\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+E{[}\emph{∆}1 \emph{\textbar{} Λ}(\emph{i, j∗}) \emph{∧X} = \emph{ℓ}{]}
+= E{[}\emph{Γ}(\emph{J}) \emph{\textbar{} V} = 1 \emph{∧Λ}(\emph{i,
+j∗}){]} \emph{· ℓ.}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{8}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.5714} + 14\tabcolsep}}{%
+E{[}\emph{∆}1 \emph{\textbar{} Λ}(\emph{i, j∗}){]} =
+E{[}\emph{Γ}(\emph{J}) \emph{\textbar{} V} = 1 \emph{∧Λ}(\emph{i,
+j∗}){]} \emph{·}} & \emph{ℓ} & Pr &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.2143} + 4\tabcolsep}}{%
+\emph{X} = \emph{ℓ\textbar{} Λ}(\emph{i, j∗})} &
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{· ℓ}
+\end{quote}
+\end{minipage} \\
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Similarly,
+\end{quote}
+\end{minipage} &
+\multicolumn{13}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.9286} + 24\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+= E{[}\emph{Γ}(\emph{J}) \emph{\textbar{} V} = 1 \emph{∧Λ}(\emph{i,
+j∗}){]} \emph{·} E{[}\emph{X \textbar{} Λ}(\emph{i, j∗}){]} \emph{.}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{14}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{1.0000} + 26\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+E{[}\emph{∆}2 \emph{\textbar{} Λ}(\emph{i, j∗}){]} =
+E{[}\emph{Γ}(\emph{J}) \emph{\textbar{} V} = 0 \emph{∧Λ}(\emph{i,
+j∗}){]} \emph{·} E{[}\emph{Y \textbar{} Λ}(\emph{i, j∗}){]} \emph{.}
+
+\begin{quote}
+Next, we bound the expected values of \emph{X} and \emph{Y} conditioned
+on \emph{Λ}(\emph{i, j∗}). The analysis is a more fine-
+\end{quote}
+
+grained version of the proof of Lemma 2. Bounding E{[}\emph{X \textbar{}
+Λ}(\emph{i, j∗}){]} is quite easy: since \emph{V} = 0 implies \emph{X} =
+0
+
+\begin{quote}
+and \emph{V} = 1 implies \emph{X ≤k}, it immediately follows that
+
+E{[}\emph{X \textbar{} Λ}(\emph{i, j∗}){]} = Pr(\emph{V} = 0
+\emph{\textbar{} Λ}(\emph{i, j∗})) \emph{·} E{[}\emph{X \textbar{} V} =
+0 \emph{∧Λ}(\emph{i, j∗}){]}
+\end{quote}
+
++ Pr(\emph{V} = 1 \emph{\textbar{} Λ}(\emph{i, j∗})) \emph{·}
+E{[}\emph{X \textbar{} V} = 1 \emph{∧Λ}(\emph{i, j∗}){]}
+
+\emph{≤}Pr(\emph{V} = 1 \emph{\textbar{} Λ}(\emph{i, j∗})) \emph{· k .}
+
+\begin{quote}
+Hence,
+
+E{[}\emph{∆}1 \emph{\textbar{} Λ}(\emph{i, j∗}){]} \emph{≤k ·}
+Pr(\emph{V} = 1 \emph{\textbar{} Λ}(\emph{i, j∗})) \emph{·}
+E{[}\emph{Γ}(\emph{J}) \emph{\textbar{} V} = 1 \emph{∧Λ}(\emph{i,
+j∗}){]} \emph{.} (7)
+\end{quote}
+
+purpose, we introduce the following parameters. For the considered fixed
+choice of the index 1 \emph{≤i ≤U} and of \emph{j∗}= (\emph{j∗}Suitably
+bounding the expectation E{[}\emph{Y \textbar{} Λ}(\emph{i, j∗}){]}, and
+thus E{[}\emph{∆}2 \emph{\textbar{} Λ}(\emph{i, j∗}){]}, is more
+involved. For that
+
+\begin{quote}
+1\emph{, . . . , j∗i−}1\emph{, j∗i}+1\emph{, · · · , j∗U}), we let6
+
+\emph{a} := \emph{ai}(\emph{j∗}) = \emph{j} : (\emph{vj, ij}) =
+\emph{M}(\emph{j∗}1\emph{, . . . , j∗i−}1\emph{, j, j∗i}+1\emph{, . . .
+, j∗U}) = (1\emph{, i}) and
+
+\emph{b} := \emph{bi}(\emph{j∗}) := \emph{j} : (\emph{vj, ij}) =
+\emph{M}(\emph{j∗}1\emph{, . . . , j∗i−}1\emph{, j, j∗i}+1\emph{, . . .
+, j∗U}) = (0\emph{, i}) \emph{.}
+
+Let us first note that
+\end{quote}
+\end{minipage}} \\
+\multirow{2}{*}{Pr} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.1429} + 2\tabcolsep}}{%
+\multirow{2}{*}{\emph{V} = 1 \emph{\textbar{} Λ}(\emph{i, j∗})}} &
+\multirow{2}{*}{=} & \emph{a} & \multirow{2}{*}{and} &
+\multirow{2}{*}{Pr} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.2857} + 6\tabcolsep}}{%
+\multirow{2}{*}{\emph{V} = 0 \emph{\textbar{} Λ}(\emph{i, j∗})}} &
+\multirow{2}{*}{=} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.1429} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{b}
+\end{quote}
+\end{minipage}} \\
+& & & & \emph{a} + \emph{b} & & & & & & & &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.1429} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{a} + \emph{b}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{14}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{1.0000} + 26\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+for all \emph{i} and \emph{j∗}with Pr\emph{Λ}(\emph{i, j∗})
+\emph{\textgreater{}} 0. Therefore, if we condition on the event
+\emph{V} = 1 \emph{∧Λ}(\emph{i, j∗}) we implicitly assume that \emph{i}
+and \emph{j∗}are so that \emph{a} is positive. Now, towards bounding
+E{[}\emph{Y \textbar{} Λ}(\emph{i, j∗}){]}, we observe that condi-tioned
+on the event \emph{V} = 1 \emph{∧Λ}(\emph{i, j∗}), the random variable
+\emph{Y} follows a negative hypergeometric distribution with parameters
+\emph{a} + \emph{b −}1, \emph{a −}1 and \emph{k −}1 (see also Remark 5).
+Hence, by Lemma 1,
+\end{quote}
+
+E{[}\emph{Y \textbar{} V} = 1 \emph{∧Λ}(\emph{i, j∗}){]}
+\emph{≤}(\emph{k −}1)\emph{b a ,}
+
+\begin{quote}
+and thus
+
+E{[}\emph{Y \textbar{} Λ}(\emph{i, j∗}){]} = Pr(\emph{V} = 0
+\emph{\textbar{} Λ}(\emph{i, j∗})) \emph{·} E{[}\emph{Y \textbar{} V} =
+0 \emph{∧Λ}(\emph{i, j∗}){]}
+\end{quote}
+
++ Pr(\emph{V} = 1 \emph{\textbar{} Λ}(\emph{i, j∗})) \emph{·}
+E{[}\emph{Y \textbar{} V} = 1 \emph{∧Λ}(\emph{i, j∗}){]}
+
+\begin{quote}
+\emph{≤}Pr \emph{V} = 0 \emph{\textbar{} Λ}(\emph{i, j∗}) + Pr \emph{V}
+= 1 \emph{\textbar{} Λ}(\emph{i, j∗})\emph{·} (\emph{k −}1)\emph{b}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.1429} + 2\tabcolsep}}{%
+\multirow{2}{*}{=}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.1429} + 2\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{b}\\
+\emph{a} + \emph{b}+
+\end{quote}\strut
+\end{minipage}}} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.2857} + 6\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{a} + \emph{b·} (\emph{k −}1) \emph{b a}= \emph{k}
+\end{quote}
+\end{minipage}}} &
+\multicolumn{6}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.4286} + 10\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{b}
+\end{quote}
+\end{minipage}} \\
+& & & & & & & &
+\multicolumn{6}{>{\raggedright\arraybackslash}p{(\columnwidth - 26\tabcolsep) * \real{0.4286} + 10\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{a} + \emph{b}
+\end{quote}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+= \emph{k ·} Pr(\emph{V} = 0 \emph{\textbar{} Λ}(\emph{i, j∗}))
+\emph{,}\\
+6 Recall that we use \emph{ai}(\emph{j}1\emph{, . . . , jU}) and
+\emph{ai}(\emph{j}1\emph{, . . . , ji−}1\emph{, ji}+1\emph{, . . . ,
+jU}) interchangeably, exploiting that \emph{ai}(\emph{j}1\emph{, . . . ,
+jU}) does not depend on the \emph{i}-th input \emph{ji}.
+\end{quote}
+
+17
+
+where we use that E{[}\emph{Y \textbar{} V} = 0 \emph{∧Λ}(\emph{i,
+j∗}){]} = 1. Hence,\\
+E{[}\emph{∆}2 \emph{\textbar{} Λ}(\emph{i, j∗}){]} \emph{≤k ·}
+Pr(\emph{V} = 0 \emph{\textbar{} Λ}(\emph{i, j∗})) \emph{·}
+E{[}\emph{Γ}(\emph{J}) \emph{\textbar{} V} = 0 \emph{∧Λ}(\emph{i,
+j∗}){]} \emph{,} and thus, combined with Equation 7,
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule()
+\multicolumn{9}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{1.0000} + 16\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+E{[}\emph{∆}1 + \emph{∆}2 \emph{\textbar{} Λ}(\emph{i, j∗}){]} \emph{≤k
+·} E{[}\emph{Γ}(\emph{J}) \emph{\textbar{} Λ}(\emph{i, j∗}){]} \emph{.}
+
+Since this inequality holds for all \emph{i} and \emph{j∗}with
+Pr\emph{Λ}(\emph{i, j∗}) \emph{\textgreater{}} 0, it follows that
+
+E{[}\emph{∆}1 + \emph{∆}2{]} \emph{≤k ·} E{[}\emph{Γ}(\emph{J}){]}
+\emph{.}
+
+\begin{quote}
+What remains is to show that E{[}\emph{Z}{]} \emph{≤}(\emph{k
+−}1)\emph{T}, and thus E{[}\emph{∆}3{]} = \emph{γ} E{[}\emph{Z}{]}
+\emph{≤}(\emph{k −}1)\emph{Tγ}. The slightly
+\end{quote}
+
+weaker bound E{[}\emph{Z}{]} \emph{≤}(\emph{k −}1)\emph{P} follows
+immediately from observing that \emph{Z ≤Y′}for \emph{Y′}as in the proof
+of Lemma 2 (the number of entries counted by \emph{Z} is a subset of
+those counted by \emph{Y′}), and using that
+
+E{[}\emph{Y′}{]} \emph{≤}E{[}\emph{X′}+ \emph{Y′}{]} \emph{≤}(\emph{k
+−}1)\emph{P} as derived in the proof of Lemma 2. bound in terms of
+\emph{T}, we bound E{[}\emph{Z}{]} from scratch below. We use a similar
+approach as above for bounding In order to get the slightly better
+
+the expectation of \emph{Y} . Thus, we consider a fixed choice of
+\emph{i} and \emph{j∗}and set \emph{a} := \emph{ai}(\emph{j∗}) and
+\emph{b} := \emph{bi}(\emph{j∗}).
+
+Then, conditioned on \emph{V} = 1 \emph{∧Λ}(\emph{i, j∗}), also \emph{Z}
+follows a negative hypergeometric distribution, but now with
+
+parameters \emph{N −b −}1, \emph{a −}1 and \emph{k −}1. Therefore, for
+all \emph{i} and \emph{j∗}with Pr \emph{V} = 1 \emph{∧Λ}(\emph{i, j∗})
+\emph{\textgreater{}} 0,
+\end{minipage}} \\
+\midrule()
+\endhead
+\multicolumn{7}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.7778} + 12\tabcolsep}}{%
+E{[}\emph{Z \textbar{} V} = 1 \emph{∧Λ}(\emph{i, j∗}){]}
+\emph{≤}(\emph{k −}1)\emph{N −a −b}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{.}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{4}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.4444} + 6\tabcolsep}}{%
+Using that E{[}\emph{Z \textbar{} V} = 0\emph{∧Λ}(\emph{i, j∗}){]} = 0,
+but also recalling that Pr Pr(\emph{I} = \emph{i \textbar{} J∗i}=
+\emph{j∗}) = (\emph{a} + \emph{b})\emph{/N}, it follows that} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.4444} + 6\tabcolsep}}{%
+\emph{V} = 1 \emph{\textbar{} Λ}(\emph{i, j∗})} & =
+\emph{a/}(\emph{a}+\emph{b}) and exploiting \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+E{[}\emph{Z \textbar{} Λ}(\emph{i, j∗}){]} = Pr} & \emph{V} = 1
+\emph{\textbar{} Λ}(\emph{i, j∗}) &
+\multicolumn{6}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.6667} + 10\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{·} E{[}\emph{Z \textbar{} V} = 1 \emph{∧Λ}(\emph{i, j∗}){]}
+\end{quote}
+\end{minipage}} \\
+\emph{≤} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.4444} + 6\tabcolsep}}{%
+\emph{a} + \emph{b·} (\emph{k −}1) \emph{· N −a −b}} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.4444} + 6\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+= (\emph{k −}1) \emph{·N −a −b}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{9}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{1.0000} + 16\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+1\\
+= (\emph{k −}1) \emph{·}Pr(\emph{I} = \emph{i \textbar{} J∗i}=
+\emph{j∗}) \emph{−}1
+
+= (\emph{k −}1) \emph{·}Pr(\emph{J∗i}= \emph{j∗}) \emph{−}Pr(\emph{I} =
+\emph{i ∧J∗} Pr(\emph{Λ}(\emph{i, j∗})) \emph{i}= \emph{j∗})
+\end{quote}\strut
+\end{minipage}} \\
+\multicolumn{6}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.6667} + 10\tabcolsep}}{%
+= (\emph{k −}1) \emph{·}Pr(\emph{I ̸}= \emph{i ∧J∗}Pr(\emph{Λ}(\emph{i,
+j∗})) \emph{i}= \emph{j∗})} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{.}
+\end{quote}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+We recall that the above holds for all \emph{i} and \emph{j∗}for which
+\emph{a} = \emph{ai}(\emph{j∗}) \emph{\textgreater{}} 0, so that
+Pr(\emph{V} = 1 \emph{∧Λ}(\emph{i, j∗})) \emph{\textgreater{}} 0. For
+\emph{i} and \emph{j∗}with \emph{a} = \emph{ai}(\emph{j∗}) = 0, it holds
+that \emph{Λ}(\emph{i, j∗}) implies \emph{V} = 0, and thus E{[}\emph{Z
+\textbar{} Λ}(\emph{i, j∗}){]} = 0. Therefore
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\toprule()
+\multicolumn{7}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.8750} + 12\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+\end{minipage}} &
+\multirow{7}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+E{[}\emph{Z}{]} =
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2500} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{j∗}s.t.
+
+\emph{ai}(\emph{j∗})\emph{\textgreater{}}0
+\end{minipage}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.3750} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr{[}\emph{Λ}(\emph{i, j∗}){]} \emph{·} E{[}\emph{Z \textbar{}
+Λ}(\emph{i, j∗}){]}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{7}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.8750} + 12\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+\end{minipage}} \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.3750} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+= (\emph{k −}1) \emph{·}
+\end{minipage}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2500} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{j∗}s.t.
+
+\emph{ai}(\emph{j∗})\emph{\textgreater{}}0
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{I ̸}= \emph{i ∧J∗i}= \emph{j∗})
+\end{quote}
+\end{minipage} \\
+\multicolumn{7}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.8750} + 12\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{U}
+\end{minipage}} \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.3750} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{≤}(\emph{k −}1) \emph{·}
+\end{minipage}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2500} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2500} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Pr(\emph{I ̸}= \emph{i ∧Ai \textgreater{}} 0) = (\emph{k −}1) \emph{· T
+.}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{7}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.8750} + 12\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+Hence E{[}\emph{∆}3{]} \emph{≤}(\emph{k −}1) \emph{· T · γ}, as
+intended, and altogether it follows that\\
+E{[}\emph{∆}{]} = E{[}\emph{∆}1 + \emph{∆}2 + \emph{∆}3{]} \emph{≤k ·}
+E{[}\emph{Γ}(\emph{J}){]} + (\emph{k −}1) \emph{· T · γ ,} which
+completes the proof of the lemma.\strut
+\end{minipage}} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+18
+
+\textbf{Lemma 6.} \emph{Consider the game in Figure 2. Let v and idx be
+functions such that M}(\emph{j}) = \emph{v}(\emph{j})\emph{,
+idx}(\emph{j})
+
+\emph{for all j ∈\{}1\emph{, . . . , N\}U. Furthermore, let J} =
+(\emph{J}1\emph{, . . . , JU}) \emph{be uniformly distributed in
+\{}1\emph{, . . . , N\}Uand set}
+
+\emph{Ai} = \emph{ai}(\emph{J}) \emph{for all} 1 \emph{≤i ≤U as in
+Equation 5. Let us additionally assume that for all j ∈\{}1\emph{, . . .
+, N\}Uthere}
+
+\emph{exists a subset S}(\emph{j}) \emph{⊆\{}1\emph{, . . . , U\} of
+cardinality at most Q such that idx}(\emph{j}) = \emph{idx}(\emph{j′})
+\emph{for all j, j′with jℓ}= \emph{j′ℓ}
+
+\emph{for all ℓ∈S}(\emph{j})\emph{. Then}
+
+\emph{U}
+
+\emph{T} =
+
+\begin{quote}
+\emph{i}=1 Pr \emph{idx}(\emph{J}) \emph{̸}= \emph{i ∧Ai \textgreater{}}
+0 \emph{≤Q .}
+\end{quote}
+
+\emph{Proof.} The proof is analogous to the proof of Lemma 3. By basic
+probability theory, it follows that
+
+\begin{quote}
+\emph{U}
+
+\emph{T} =
+
+\emph{i}=1 Pr \emph{idx}(\emph{J}) \emph{̸}= \emph{i ∧Ai \textgreater{}}
+0
+
+= Pr(\emph{J} = \emph{j}) Pr \emph{idx}(\emph{J}) \emph{̸}= \emph{i ∧Ai
+\textgreater{}} 0 \emph{\textbar{} J} = \emph{j} + Pr
+\emph{idx}(\emph{J}) \emph{̸}= \emph{i ∧Ai \textgreater{}} 0
+\emph{\textbar{} J} = \emph{j}
+
+\emph{j i∈S}(\emph{j}) \emph{i/∈S}(\emph{j})
+
+\emph{≤Q} + Pr(\emph{J} = \emph{j}) Pr \emph{idx}(\emph{J}) \emph{̸}=
+\emph{i ∧Ai \textgreater{}} 0 \emph{\textbar{} J} = \emph{j} \emph{,}
+
+\emph{j} \emph{i/∈S}(\emph{j})
+\end{quote}
+
+where the inequality follows from the fact that
+\emph{\textbar S}(\emph{j})\emph{\textbar{} ≤Q} for all \emph{j}.
+
+holds that Now note that, by definition of the sets \emph{S}(\emph{j}),
+for all \emph{j ∈\{}1\emph{, . . . , N\}U}, \emph{i /∈S}(\emph{j}) and
+\emph{ji ∈\{}1\emph{, . . . , N\}}, it
+
+\begin{quote}
+Pr \emph{idx}(\emph{J}1\emph{, . . . , Ji−}1\emph{, ji, Ji}+1\emph{, . .
+. , JU}) = \emph{idx}(\emph{j}) \emph{\textbar{} J} = \emph{j} = 1
+\emph{.}
+\end{quote}
+
+Therefore, for all \emph{i /∈S}(\emph{j})
+\emph{∪\{idx}(\emph{j})\emph{\}},
+
+Pr(\emph{Ai \textgreater{}} 0 \emph{\textbar{} J} = \emph{j}) = 0
+\emph{.}
+
+Hence,
+
+\begin{quote}
+Pr \emph{idx}(\emph{J}) \emph{̸}= \emph{i ∧Ai \textgreater{}} 0
+\emph{\textbar{} J} = \emph{j} \emph{≤}Pr \emph{idx}(\emph{J}) \emph{̸}=
+\emph{idx}(\emph{j}) \emph{∧Aidx}(\emph{j}) \emph{\textgreater{}} 0
+\emph{\textbar{} J} = \emph{j} = 0\emph{.}
+
+\emph{i/∈S}(\emph{j})
+
+Altogether, it follows that
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\toprule()
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2500} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{T ≤Q} +
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{j}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pr(\emph{J} = \emph{j})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{i/∈S}(\emph{j})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pr
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{idx}(\emph{J}) \emph{̸}= \emph{i ∧Ai \textgreater{}} 0
+\emph{\textbar{} J} = \emph{j}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+= \emph{Q ,}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.2500} + 2\tabcolsep}}{%
+which completes the proof.} &
+\multicolumn{6}{>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.7500} + 10\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\textbf{6} &
+\multicolumn{7}{>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.8750} + 12\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Fiat-Shamir Transformation of Multi-Round Protocols}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{8}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{1.0000} + 14\tabcolsep}@{}}{%
+Let us now move to multi-round interactive proofs. More precisely, we
+consider the Fiat-Shamir transfor-mation FS{[}\emph{Π}{]} of a
+\textbf{k}-special-sound (2\emph{µ} + 1)-move interactive proof
+\emph{Π}, with \textbf{k} = (\emph{k}1\emph{, . . . , kµ}). While the
+multi-round extractor has a natural recursive construction, it requires
+a more fine-grained analysis to show that it indeed implies knowledge
+soundness.
+
+To avoid a cumbersome notation, in Section 6.1 we first handle
+(2\emph{µ} + 1)-move interactive proofs in which the verifier samples
+all \emph{µ} challenges uniformly at random from the \emph{same} set
+\emph{C}. Subsequently, in Section 6.2, we argue that our techniques
+have a straightforward generalization to interactive proofs where the
+verifier samples its challenges from different challenge sets. In
+Section 6.3, we show that our results extend to \emph{adaptive} security
+in a straightforward way.} \\
+\bottomrule()
+\end{longtable}
+
+19
+
+\textbf{6.1 Multi-Round Protocols with a Single Challenge Set}
+
+Consider a deterministic dishonest \emph{Q}-query random-oracle prover
+\emph{P∗}, attacking the Fiat-Shamir transforma-tion FS{[}\emph{Π}{]} of
+a \textbf{k}-special-sound interactive proof \emph{Π} on input \emph{x}.
+We assume all challenges to be elements in
+
+the same set \emph{C}. After making at most \emph{Q} queries to the
+random oracle, \emph{P∗}outputs a proof \emph{π} = (\emph{a}1\emph{, . .
+. , aµ}+1). We re-format the output and consider
+
+\begin{quote}
+\emph{I}1 := \emph{a}1 \emph{, I}2 := (\emph{a}1\emph{, a}2) \emph{, . .
+. , Iµ} := (\emph{a}1\emph{, . . . , aµ}) and\emph{π}
+\end{quote}
+
+as \emph{P∗}'s output. Sometimes it will be convenient to also consider
+\emph{Iµ}+1 := (\emph{a}1\emph{, . . . , aµ}+1). Furthermore, we extend
+\emph{P∗}to a random-oracle algorithm \emph{A} that additionally checks
+the correctness of the proof \emph{π}. Formally, relaying all the random
+oracle queries that \emph{P∗}is making, \emph{A} runs \emph{P∗}to obtain
+\textbf{I} = (\emph{I}1\emph{, . . . , Iµ}) and \emph{π}, additionally
+queries the random oracle to obtain \emph{c}1 := RO(\emph{I}1)\emph{, .
+. . , cµ} := RO(\emph{Iµ}), and then outputs
+
+\begin{quote}
+\textbf{I} \emph{,} \emph{y} := (\emph{a}1\emph{, c}1\emph{, . . . , aµ,
+cµ, aµ}+1) and \emph{v} := \emph{V} (\emph{x, y}) \emph{,}
+\end{quote}
+
+where \emph{V} (\emph{x, y}) = 1 if \emph{y} is an accepting transcript
+for the interactive proof \emph{Π} on input \emph{x} and \emph{V}
+(\emph{x, y}) = 0
+
+otherwise. Hence, \emph{A} makes at most \emph{Q} + \emph{µ} queries
+(the queries done by \emph{P∗}, and the queries to \emph{I}1\emph{, . .
+. , Iµ}). Moreover, \emph{A} has a naturally defined success probability
+
+\begin{quote}
+\emph{ϵ}(\emph{A}) := Pr \emph{v} = 1 : (\emph{I, y, v}) \emph{←A}RO
+\emph{,}
+\end{quote}
+
+where RO: \emph{\{}0\emph{,} 1\emph{\}≤u→C} is distributed uniformly. As
+before, \emph{ϵ}(\emph{A}) = \emph{ϵ}(\emph{P∗, x}).
+
+Our goal is now to construct an extraction algorithm that, when given
+black-box access to \emph{A}, and thus to \emph{P∗}, aims to output a
+\textbf{k}-tree of accepting transcripts (Definition 6). By the
+\textbf{k}-special-soundness property of \emph{Π}, a witness for
+statement \emph{x} can then be computed efficiently from these
+transcripts.
+
+to find a (1\emph{, . . . ,} 1\emph{, km, . . . , kµ})-tree of accepting
+transcripts. The main idea behind this recursion is To this end, we
+recursively introduce a sequence of ``subextractors'' \emph{E}1\emph{, .
+. . , Eµ}, where \emph{Em} aims
+
+that such a (1\emph{, . . . ,} 1\emph{, km, . . . , kµ})-tree of
+accepting transcripts is the composition of \emph{km} appropriate
+
+(1\emph{, . . . ,} 1\emph{, km}+1\emph{, . . . , kµ})-trees.
+
+For technical reasons, we define the subextractors \emph{Em} as
+\emph{random-oracle} algorithms, each one making
+\emph{Q}+\emph{µ}queries to a random oracle. As we will see, the
+recursive definition of \emph{Em} is very much like the extractor from
+the 3-move case, but with \emph{A} replaced by the subextractor
+\emph{Em}+1; however, for this to work we need the subextractor to be
+the same kind of object as \emph{A}, thus a random-oracle algorithm
+making the same number of queries. As base for the recursion, we
+consider the algorithm \emph{A} (which outputs a single transcript,
+i.e., a (1\emph{, . . . ,} 1)-tree); thus, the subextractor \emph{Eµ}
+(which outputs a (1\emph{, . . . ,} 1\emph{, kµ})-tree) is essentially
+the extractor of the 3-move case, but with \emph{A} now outputting an
+index \emph{vector} \textbf{I} = (\emph{I}1\emph{, . . . , Iµ}), and
+with \emph{Eµ} being a \emph{random-oracle} algorithm, so that we can
+recursively replace the random-oracle algorithm \emph{A} by \emph{Eµ} to
+obtain \emph{Eµ−}1, etc.
+
+Formally, the recursive definition of \emph{Em} from \emph{Em}+1 is
+given in Figure 4, where \emph{Eµ}+1 (the base case) is set to
+\emph{Eµ}+1 := \emph{A}, and where \emph{Em} exploits the following
+\emph{early abort} feature of \emph{Em}+1: like \emph{A}, the
+subextractor \emph{Em}+1 computes the index vector it eventually outputs
+by running \emph{P∗as its first step} (see Lemma 7 below). This allows
+the executions of \emph{Em}+1 in the repeat loop in Fig. 4 to abort
+after a single run of \emph{P∗}if the requirement \emph{I′m}=
+\emph{Im}on its index vector \textbf{I} is not satisfied, without
+proceeding to produce the remaining parts \emph{y′, v′} of
+
+the output (which would invoke more calls to \emph{P∗}).
+
+being answered using lazy-sampling. The actual extractor \emph{E} is
+then given by a run of \emph{E}1, with the \emph{Q} + \emph{µ}
+random-oracle queries made by \emph{E}1
+
+\emph{Remark 6.} Let us emphasize that within \emph{one} run of
+\emph{Em}, except for the query to \emph{i} for which the response is
+``reprogrammed'', all the queries made by the multiple runs of the
+subextractor \emph{Em}+1 in the repeat loop are answered
+\emph{consistently}, both with the run of \emph{Em}+1 in the first step
+and among the runs in the repeat loop. This means, a query to a value
+\emph{ξ} that has been answered by \emph{η} in a previous run on
+\emph{Em}+1 (within the considered run of \emph{Em}) is again answered
+by \emph{η}, and a query to a value \emph{ξ′}that has not been queried
+yet in a
+
+20
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Fig. 4.} Subextractor \emph{Em}, as a (\emph{Q} +
+\emph{µ})-query random-oracle algorithm.
+
+\begin{quote}
+\textbf{Parameters:} \emph{km, Q ∈}N\\
+\textbf{Black-box access to:} \emph{Em}+1 \textbf{Random oracle
+queries:} \emph{Q} + \emph{µ}
+
+\textbf{--} Run \emph{Em}+1 as follows to obtain (\textbf{I}\emph{,
+y}1\emph{, v}): relay the \emph{Q} + \emph{µ} queries to the random
+oracle and record all query-response pairs. Set \emph{i} := \emph{Im},
+and let \emph{ci} be the response to query \emph{i}.
+
+\textbf{--} If \emph{v} = 0, abort with output \emph{v} = 0.
+
+\textbf{--} Else, repeat
+
+\emph{•} sample \emph{c′•} run \emph{Em}+1 as follows to obtain
+(\textbf{I}\emph{′, y′, v′}), aborting right after the initial run of
+\emph{P∗}if \emph{I′}the query to \emph{i} with \emph{c′i∈C
+\textbackslash{} \{ci\}} (without replacement);
+
+\emph{i}, while answering all other queries consistently if the query
+was performed by \emph{m̸}= \emph{Im}: answer
+
+\textbf{--} In the former case, output \textbf{I}, the \emph{km}
+accepting (1\emph{, . . . ,} 1\emph{, km}+1\emph{, . . . , kµ})-trees
+\emph{y}1\emph{, . . . , ykm}, and \emph{v} := 1; in the until either
+\emph{km −}1 additional challenges \emph{c′c′i∈C} have been tried.
+\emph{Em}+1 already on a previous run and with a fresh random value in
+\emph{C} otherwise; \emph{i}with \emph{v′} = 1 and \emph{I′m}=
+\emph{Im}have been found or until all challenges
+
+latter case, output \emph{v} := 0.
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+previous run on \emph{Em}+1 (within the considered run of \emph{Em}) is
+answered with a freshly chosen uniformly random\emph{η′∈C}. In
+\emph{multiple} runs of \emph{Em}, very naturally the random tape of
+\emph{Em} will be refreshed, and thus there is no guaranteed consistency
+among the answers to the query calls of \emph{Em}+1 across multiple runs
+of \emph{Em}.
+
+The following lemma captures some technical property of the
+subextractors \emph{Em}. Subsequently, Propo-sition 1 shows that
+\emph{Em}, if successful, indeed outputs a (1\emph{, . . . ,} 1\emph{,
+km . . . , kµ})-tree of accepting transcripts. Proposition 2 bounds the
+success probability and expected run time of \emph{Em}. All statements
+are understood to hold for any statement \emph{x} and any \emph{m
+∈\{}1\emph{, . . . , µ} + 1\emph{\}}.
+
+\textbf{Lemma 7 (Consistency of} \emph{P∗}\textbf{and}
+\emph{Em}\textbf{).} \emph{Em obtains the index vector}
+\textbf{I}\emph{, which it eventually outputs, by running}
+(\textbf{I}\emph{, π}) \emph{←P∗as its first step. In particular, for
+any fixed choice of the random oracle} RO\emph{, the index vector}
+\textbf{I} \emph{output by E}RO \emph{matches the one output by
+P∗,}RO\emph{.}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{Proof.} The first claim holds for \emph{Eµ}+1 = \emph{A} by
+definition of \emph{A}, and it holds for \emph{Em} with \emph{m ≤µ} by
+induction, given that \emph{Em} runs \emph{Em}+1 as a first step. The
+claim on the matching index vectors then follows trivially.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\textbf{Proposition 1 (Correctness).} \emph{For any fixed choice of the
+random oracle let} (\textbf{I}\emph{, y}1\emph{, . . . , ykm, v})
+\emph{←E}RO \emph{If v} = 1 \emph{then} (\emph{y}1\emph{, . . . , ykm})
+\emph{forms a} (1\emph{, . . . ,} 1\emph{, km, . . . , kµ})\emph{-tree
+of accepting transcripts.} \emph{m}(\emph{x})\emph{.}
+
+\emph{Proof.} All \emph{km}+1 \emph{· · · kµ} transcripts in a (1\emph{,
+. . . ,} 1\emph{, km}+1\emph{, . . . , kµ})-tree contain the same
+partial transcript (\emph{a}1\emph{, c}1\emph{, . . . , cm, am}+1),
+i.e., the first 2\emph{m −}1 messages in all these transcripts coincide.
+Hence, any (1\emph{, . . . ,} 1\emph{, km}+1\emph{, . . . , kµ})-tree of
+transcripts has a well-defined \emph{trunk} (\emph{a}1\emph{, c}1\emph{,
+. . . , cm, am}+1).
+
+\begin{quote}
+By induction on \emph{m}, we will prove that if \emph{v} = 1 then
+(\emph{y}1\emph{, . . . , ykm}) forms a (1\emph{, . . . ,} 1\emph{, km,
+. . . , kµ})-tree
+\end{quote}
+
+of accepting transcripts with trunk (\emph{a}1\emph{,}
+RO(\emph{I}1)\emph{, . . . ,} RO(\emph{Im−}1)\emph{, am}), where
+\emph{Im}+1 = (\emph{a}1\emph{, . . . , am}+1). This obviously implies
+the correctness claim.
+
+(\textbf{I}\emph{, y, v}), if \emph{v} = 1 then \emph{y} is an accepting
+transcript, and thus a (1\emph{, . . . ,} 1)-tree of accepting
+transcripts with For the base case \emph{m} = \emph{µ} + 1, recall that
+\emph{Eµ}+1 = \emph{A}, and that by definition of \emph{A} and its
+output
+
+(\emph{a}1\emph{,} RO(\emph{I}1)\emph{, . . . ,} RO(\emph{Iµ})\emph{,
+aµ}+1) as trunk where \emph{Iµ}+1 = (\emph{a}1\emph{, . . . , aµ}+1), by
+definition of \textbf{I} = (\emph{I}1\emph{, . . . , Iµ}).
+
+a (1\emph{, . . . ,} 1\emph{, km}+1\emph{, . . . , kµ})-tree of
+accepting transcripts with trunk (\emph{a}1\emph{,} RO(\emph{I}1)\emph{,
+. . . , am,} RO(\emph{Im})\emph{, am}+1), where For the induction step,
+by the induction hypothesis on \emph{Em}+1 and its output
+(\textbf{I}\emph{, y, v}), if \emph{v} = 1 then \emph{y} is
+
+\emph{Im}+1 = (\emph{a}1\emph{, . . . , am}+1). This holds for
+(\textbf{I}\emph{, y}1\emph{, v}) output by \emph{Em}+1 in the first
+step of \emph{Em}, but also for any invoca-tion of \emph{Em}+1 in the
+repeat loop with output (\textbf{I}\emph{′, y′, v′}), here with trunk
+(\emph{a′}where \emph{I′}
+
+RO\emph{′}(\emph{Im}) = \emph{c′}
+
+that \emph{Im} = \emph{I′}\\
+\emph{m}+1= (\emph{a′}
+
+\begin{quote}
+\emph{m}. \emph{i}. By definition of the output of \emph{Em}, for
+\emph{y}1 and \emph{y′} occurring in the output of \emph{Em}, it is
+ensured 1\emph{, . . . , a′m}+1) and RO\emph{′} is such that
+RO\emph{′}(\emph{Ij}) = RO(\emph{Ij}) for all \emph{j ̸}= \emph{m},
+while RO(\emph{Im}) = \emph{ci}and 1\emph{,}
+RO\emph{′}(\emph{I′}1)\emph{, . . . , a′m,}
+RO\emph{′}(\emph{I′m})\emph{, a′m}+1),
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+21
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{1.0000} + 2\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Now note that, by Lemma 7, for the purpose of the argument, \emph{Em}
+could have run \emph{P∗}instead of \emph{Em}+1 to obtain \textbf{I} and
+\textbf{I}\emph{′}. Therefore, by definition of the index vectors
+outputted by \emph{P∗}, which is such that \emph{Ij} is a (fixed-size)
+prefix of \emph{Im} for \emph{j \textless{} m}, it follows that also
+\emph{Ij} = \emph{I′j}for all \emph{j \textless{} m}.
+
+trunk (\emph{a}1\emph{,} RO(\emph{I}1)\emph{, . . . , am−}1\emph{,}
+RO(\emph{Im−}1)\emph{, am}), where \emph{Im} = (\emph{a}1\emph{, . . . ,
+am}). This completes the proof.\\
+Therefore, the output \emph{y}1\emph{, . . . , ykm} of \emph{Em} forms a
+(1\emph{, . . . ,} 1\emph{, km, . . . , kµ})-tree of accepting
+transcripts with
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+\textbf{Proposition 2 (Run Time and Success Probability).} \emph{Let Km}
+= \emph{km · · · kµ. The extractor Em makes an expected number of at
+most Km} + \emph{Q ·} (\emph{Km −}1) \emph{queries to A (and thus to P∗)
+and successfully outputs v} = 1 \emph{with probability at least}
+\end{quote}
+
+\emph{ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1) \emph{· κm}
+
+1 \emph{−κm}
+
+\begin{quote}
+\emph{where κm} := Er(\emph{km, . . . , kµ}; \emph{N}) \emph{is as
+defined in Equation 1.}
+\end{quote}
+
+\emph{Proof.} The proof goes by induction on \emph{m}. The base case
+\emph{m} = \emph{µ} + 1 holds trivially, understanding that
+
+\emph{Kµ}+1 = 1 and Er(\emph{∅, N}) = 0. Indeed, \emph{Eµ}+1 makes 1
+call to \emph{A} and outputs \emph{v} = 1 with probability
+\emph{ϵ}(\emph{A}). Alternatively, we can take \emph{m} = \emph{µ} as
+base case, which follows immediately from Lemma 4.
+
+\begin{quote}
+For the induction step, we assume now that the lemma is true for
+\emph{m′}= \emph{m} + 1 and consider the extractor
+\end{quote}
+
+\emph{Em}. As in the 3-move case, we observe that, within a run of
+\emph{Em}, all the queries that are made by the different invocations of
+\emph{Em}+1 are answered \emph{consistently} using lazy sampling, except
+for the queries to the index \emph{i}, which is answered with different
+responses \emph{c′i}. This is indistinguishable from having them
+answered by a
+
+\begin{quote}
+full-fledged random oracle \textbf{c} \emph{∈CU}, where we recall that
+\emph{U} = \emph{\textbar\{}0\emph{,} 1\emph{\}≤u\textbar{}} and
+therefore a full-fledged random oracle corresponds to a vector
+\textbf{c} \emph{∈CU}encoding its function table. Thus, the extractor is
+actually running the abstract sampling game from Figure 2.
+
+However, in contrast to the instantiation of Section 4, the entries of
+the array \emph{M} are now \emph{probabilistic}.
+\end{quote}
+
+Namely, while \emph{A} is deterministic, the extractor \emph{Em}+1 is a
+probabilistic algorithm. Fortunately, this does not influence the key
+properties of the abstract sampling game. For the purpose of the
+analysis we may namely
+
+fix the randomness of the extractor \emph{Em}+1. By linearity of the
+success probability and the expected run time, the bounds that hold for
+any fixed choice of randomness also hold when averaged over the
+randomness. Thus,
+
+\begin{quote}
+we can apply Lemma 2 and Lemma 5 to bound the success probability and
+the expected run time.7
+
+To control the parameters \emph{P} and \emph{T}, which occur in the
+bounds of these lemmas, we make the following
+
+observation. A similar observation was required in the proof of Lemma 4.
+
+First, by Lemma 7, the index vector \textbf{I} outputted by \emph{Em}+1
+matches the index vector outputted by \emph{P∗}, when given the same
+random oracle \textbf{c} \emph{∈CU}. Second, since \emph{P∗}is
+deterministic, its output can only change when the random oracle is
+reprogrammed at one of the indices \emph{i ∈\{}0\emph{,}
+1\emph{\}≤u}queried by \emph{P∗}. Therefore, for every random oracle
+\textbf{c} \emph{∈CU}, there exists a subset \emph{S}(\textbf{c})
+\emph{⊂\{}0\emph{,} 1\emph{\}≤u}(indicating the queries made by
+\emph{P∗}) such that \emph{P∗}'s output stays the same when the random
+oracle is reprogrammed at an index \emph{i /∈S}(\textbf{c}). In
+particular, \emph{Ij}(\textbf{c}) = \emph{Ij}(\textbf{c}\emph{′}) for
+all 1 \emph{≤j ≤µ} and \textbf{c}\emph{,} \textbf{c}\emph{′∈CU}with
+\emph{ci} = \emph{c′i}for all \emph{i ∈S}(\textbf{c}). Hence, the
+conditions of Lemma 3 and Lemma 6 are satisfied, and it follows that
+\emph{P ≤Q} + 1 and \emph{T ≤Q}. We are now ready to analyze the success
+probability and the expected number of \emph{A} queries of \emph{Em}.
+
+\textbf{Success Probability.} By the induction hypothesis, the success
+probability \emph{pm}+1 of \emph{Em}+1 is bounded by
+\end{quote}\strut
+\end{minipage}} \\
+\midrule()
+\endhead
+\emph{pm}+1 \emph{≥ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1) \emph{· κm}+1 1
+\emph{−κm}+1 & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{.}
+\end{quote}
+\end{minipage} \\
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+Then, by Lemma 2 and Lemma 3, the success probability of \emph{Em} is
+bounded by
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{pm ≥N −km} + 1\\
+\emph{N}
+
+\emph{pm}+1 \emph{−}(\emph{Q} + 1)\emph{km \sout{−}}1 \emph{≥N −km} + 1
+\emph{N} \emph{ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1) \emph{· κm}+1
+
+1 \emph{−κm}+1 \emph{−}(\emph{Q} + 1)\emph{km \sout{−}}1 \emph{.}
+\end{quote}
+
+7 To be more precise, to allow for fresh randomness in the different
+runs of \emph{Em}+1 within \emph{Em}, we first replace the
+
+\begin{quote}
+randomness of \emph{Em}+1 by \emph{F}(\textbf{c}) for a random function
+\emph{F}, where \textbf{c} \emph{∈CU}is the random oracle providing the
+answers to
+
+\emph{Em}+1's queries, and then we fix the choice of \emph{F} and
+average over \emph{F} after having applied Lemma 2 and Lemma 5.
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+22
+
+By the recursive property (2) of \emph{κm} = Er(\emph{km, . . . , kµ};
+\emph{N, . . . , N} , it follows that
+
+\emph{N −km} + 1
+
+\begin{quote}
+\emph{N} (1 \emph{−κm}+1) = 1 \emph{−κm .}
+\end{quote}
+
+Hence,
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule()
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{pm ≥ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1) \emph{· κm}+1 1 \emph{−κm}
+\end{quote}
+\end{minipage}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{−}(\emph{Q} + 1)
+\end{minipage}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{km −}1\\
+\emph{N −km} + 1\strut
+\end{minipage}} &
+\multirow{5}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{km −}1\\
+\emph{N −km} + 1\strut
+\end{minipage}} \\
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+=
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+1
+\end{minipage} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1) \emph{·}
+\end{minipage}}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.3333} + 4\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{κm}+1 + (1 \emph{−κm})
+\end{quote}
+\end{minipage}}} &
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{km −}1\\
+\emph{N −km} + 1\strut
+\end{minipage}} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+1 \emph{−κm}
+\end{minipage} \\
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+=
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+1
+\end{minipage} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1) \emph{·}
+\end{minipage}}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+1 \emph{−}(1 \emph{−κm}) \emph{·}
+\end{minipage}}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{N}\\
+\emph{N −km} \sout{+ 1}+ (1 \emph{−κm})
+\end{quote}\strut
+\end{minipage}}} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+1 \emph{−κm}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+=\emph{ϵ}(\emph{A}) \emph{−}(\emph{Q} + 1) \emph{· κm ,}
+
+1 \emph{−κm}
+\end{quote}
+
+which proves the claimed success probability.
+
+\textbf{Expected Number of} \emph{A}\textbf{-Queries.} Let the random
+variable \emph{Tm} denote the number of \emph{A}-queries made by
+extractor \emph{Em}. By the induction hypothesis, it holds that
+
+E{[}\emph{Tm}+1{]} \emph{≤Km}+1 + \emph{Q ·} (\emph{Km}+1 \emph{−}1)
+\emph{.}
+
+\begin{quote}
+We make one crucial observation, allowing us to achieve the claimed
+query complexity, linear in \emph{Q}. Namely,
+\end{quote}
+
+we can view the run of a (sub)extractor as a \emph{two-stage} algorithm
+that allows an \emph{early abort}. By Lemma 7,
+
+after only one \emph{A}-query \emph{Em}+1 already returns the index
+\emph{Im}. At this stage, \emph{Em} can decide whether to continue the
+execution of \emph{Em}+1 or to \emph{early abort} this execution. If the
+index is incorrect, i.e., it does not match the one obtained in the
+first invocation of \emph{Em}+1, then \emph{Em} early aborts the
+execution of \emph{Em}+1. Only if the index is correct, the \emph{Em}+1
+execution has to be finished.
+
+For this reason, we define the function \textbf{c}
+\emph{→Γ}(\textbf{c}), where \emph{Γ}(\textbf{c}) is the (expected)
+costs of running \emph{Em}+1 (completely) with random oracle \textbf{c}
+\emph{∈CU}. Moreover, we set \emph{γ} = 1 indicating the cost of an
+early abort invocation of \emph{Em}+1. These cost functions measure the
+expected number of calls to \emph{A}.
+
+\begin{quote}
+Hence, by Lemma 5 and Lemma 6, the expected cost of running \emph{Em} is
+at most
+\end{quote}
+
+E{[}\emph{Tm}{]} \emph{≤km ·} E{[}\emph{Γ}(\emph{C}){]} + \emph{γ · Q ·}
+(\emph{km −}1) = \emph{km ·} E{[}\emph{Tm}+1{]} + \emph{Q ·} (\emph{km
+−}1)
+
+\begin{quote}
+\emph{≤Km} + \emph{Q ·} (\emph{Km −km}) + \emph{Q ·} (\emph{km −}1) =
+\emph{Km} + \emph{Q ·} (\emph{Km −}1) \emph{,}
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+where \emph{C} is distributed uniformly at random in \emph{CU}. This
+completes the proof.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage} \\
+\midrule()
+\endhead
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{1.0000} + 2\tabcolsep}@{}}{%
+theorem shows that the Fiat-Shamir security loss for
+\textbf{k}-out-of-\textbf{N} special-sound (2\emph{µ} + 1)-round
+interactive The existence of extractor \emph{E}1, combined with the
+\textbf{k}-special-soundness property, implies the following. This
+
+proofs is \emph{Q}+1, i.e., the security loss is linear in the query
+complexity \emph{Q} of provers \emph{P∗}attacking the considered
+non-interactive random oracle proof FS{[}\emph{Π}{]}. In particular, the
+Fiat-Shamir security loss is independent of the
+
+number of rounds (2\emph{µ} + 1) of the interactive proof \emph{Π}.} \\
+\bottomrule()
+\end{longtable}
+
+\textbf{Theorem 2 (FS Transformation of a} (\emph{k}1\emph{, . . . ,
+kµ})\textbf{-Special-Sound Protocol).} \emph{The Fiat-Shamir trans-}
+
+\emph{formation} FS{[}\emph{Π}{]} \emph{of a} \textbf{k} =
+(\emph{k}1\emph{, . . . , kµ})\emph{-special-sound interactive proof Π,
+in which all challenges are sampled}
+
+\emph{from a set C of size N, is knowledge sound with knowledge error}
+
+\emph{κ}fs(\emph{Q}) = (\emph{Q} + 1)\emph{κ ,}
+
+\emph{where κ} := Er(\textbf{k}; \emph{N}) \emph{is the knowledge error
+of the interactive proof Π.}
+
+23
+
+\textbf{6.2 Multi-Round Protocols with Arbitrary Challenge Sets}
+
+Thus far, we considered and analyzed multi-round interactive proofs in
+which all challenges are sampled uniformly at random from the
+\emph{same} set \emph{C} of cardinality \emph{N}. However, it is
+straightforward to verify that our techniques also apply to multi-round
+interactive proofs with different challenge sets, i.e., where the
+\emph{i}-th challenge is sampled from a set \emph{Ci} of cardinality
+\emph{Ni}.
+
+of one. Besides some additional bookkeeping, all the reasoning goes
+through unchanged. Indeed, everything A natural first step in this
+generalization is to consider \emph{µ} random oracles RO\emph{i} :
+\emph{\{}0\emph{,} 1\emph{\}≤u→Ci} instead
+
+works as is when the prover \emph{P∗}has the additional freedom to
+choose which random oracle it queries. Thus, we obtain the following
+generalization of Theorem 2.
+
+\textbf{Theorem 3 (FS Transformation of a k-out-of-N Special-Sound
+Interactive Proof).} \emph{The Fiat-Shamir transformation of a}
+\textbf{k}\emph{-out-of-}\textbf{N} \emph{special-sound interactive
+proof Π is knowledge sound with knowledge error}\\
+\emph{κ}fs(\emph{Q}) = (\emph{Q} + 1)\emph{κ ,}
+
+\emph{where κ} := Er(\textbf{k}; \textbf{N}) \emph{is the knowledge
+error of the interactive proof Π.}
+
+\emph{Remark 7.} Alternatively, one could fix \emph{µ} mappings
+\emph{fi} : \emph{\{}0\emph{,} 1\emph{\}∗→Ci} and define the random
+oracle to output sufficiently long bit-strings. As before, this allows
+the prover \emph{P∗}to take as input a single random oracle. Of course,
+this approach closely resembles practice, where the random oracles are
+replaced hash functions. However, one must be careful, since distinct
+bit-strings do not necessarily map to distinct challenges and uniformly
+random bit-strings do not necessary correspond to uniformly random
+challenges.
+
+\textbf{6.3 Adaptive Security}
+
+Thus far, we restricted our extractor analysis to the \emph{static} or
+\emph{non-adaptive} knowledge soundness notion of Definition 9. More
+precisely, our knowledge extractor takes as input a fixed statement
+\emph{x}, is given oracle access to a \emph{static} dishonest prover
+\emph{P∗}attacking the considered protocol on input \emph{x}, and aims
+to output a witness \emph{w} for \emph{x}.
+
+However, our approach is easily modified towards proving \emph{adaptive}
+knowledge soundness (Definition 10). To this end, let \emph{P}abe an
+adaptive \emph{Q}-query prover attacking the adaptive Fiat-Shamir
+transformation FS{[}\emph{Π}{]} of a \textbf{k}-out-of-\textbf{N}
+special-sound interactive proof, i.e., \emph{P}atakes no input and
+outputs a statement-proof pair (\emph{x, π}), with
+\emph{\textbar x\textbar{}} = \emph{n} for some fixed \emph{n}, together
+with some auxiliary information aux. The random oracle algorithm
+\emph{A} is defined to run (\emph{x, π,} aux) \emph{←P}aand verify that
+\emph{π} is a valid proof for statement \emph{x}. The main difference
+with the static case is that the indices are now defined as
+
+\emph{I}1 := (\emph{x, a}1) \emph{, I}2 := (\emph{x, a}1\emph{, a}2)
+\emph{, . . . , Iµ} := (\emph{x, a}1\emph{, . . . , aµ}) \emph{,}
+
+so as to match up with(4), i.e., with the adaptive Fiat-Shamir
+transformation.
+
+The statement \emph{x} can thus be considered as part of the first
+message (\emph{x, a}1). Since all transcripts in a tree of transcripts
+have a common first message, it is easily seen that the extractor of
+Section 6, if successfully applied to this adaptive instantiation of
+\emph{A}, outputs a well-defined statement \emph{x} together with a tree
+of accepting transcripts for this statement \emph{x}. Moreover, \emph{x}
+is the statement outputted by the extractor's first invocation of
+\emph{P}a. For this reason, it immediately follows that our knowledge
+extractor, when applied to adaptive \emph{Q}-query Shamir transformation
+of a special-sound interactive proof is adaptively knowledge sound.
+provers \emph{P}a, has the required properties. This proves the
+following theorem, showing that the adaptive Fiat-
+
+\textbf{Theorem 4 (FS Transformation - Adaptive Knowledge Soundness).}
+\emph{The} adaptive \emph{Fiat-Shamir transformation of a}
+\textbf{k}\emph{-out-of-}\textbf{N} \emph{special-sound interactive
+proof Π is} adaptively \emph{knowledge sound with know-ledge error}\\
+\emph{κ}fs(\emph{Q}) = (\emph{Q} + 1)\emph{κ ,}
+
+\emph{where κ} := Er(\textbf{k}; \textbf{N}) \emph{is the knowledge
+error of the interactive proof Π.}
+
+24
+
+\begin{quote}
+\textbf{7} \textbf{The Fiat-Shamir Transformation of Parallel
+Repetitions}
+
+In the previous sections we have established a positive result; for a
+broad class of interactive proofs the Fiat-Shamir security loss is only
+linear in the query complexity \emph{Q} and independent of the number of
+rounds. One might therefore wonder whether the generic (\emph{Q} +
+1)\emph{µ}security loss, for (2\emph{µ} + 1)-move protocols, is only
+tight for contrived examples. In this section, we show that this is
+\emph{not} the case. We demonstrate a non-trivial attack on the
+Fiat--Shamir transformation of the \emph{parallel repetition} of
+\textbf{k}-special-sound protocols.
+
+Let \emph{Π} = (\emph{P, V}) be a (2\emph{µ} + 1)-move
+\textbf{k}-special-sound interactive proof. We write \emph{Πt}=
+(\emph{Pt, Vt}) for its \emph{t}-fold parallel repetition. That is, the
+prover \emph{Pt}(\emph{x}; \emph{w}) runs \emph{t} instances of
+\emph{P}(\emph{x}; \emph{w}), i.e., each message is a tuple
+(\emph{a}1\emph{, . . . , at}) of messages, one for each parallel thread
+of execution. Likewise, the verifier \emph{Vt}(\emph{x}) runs \emph{t}
+instances of \emph{V}(\emph{x}) in parallel, i.e., each challenge is a
+tuple (\emph{c}1\emph{, . . . , ct}) of challenges, one for each
+parallel thread of the execution. Finally, the verifier accepts if all
+parallel instances are accepting.
+
+Assuming certain natural properties on \emph{Π}, which are satisfied by
+typical examples, and assuming again for simplicity that the challenge
+spaces \emph{Ci} all have the same cardinality \emph{N}, we show that,
+when \emph{t ≥µ}, there exists a malicious \emph{Q}-query prover
+\emph{P∗}, attacking FS{[}\emph{Πt}{]}, that, for any statement
+\emph{x}, succeeds in convincing the verifier with probability at
+least\\
+1 \emph{Qµ}
+\end{quote}
+
+2\emph{µt}+\emph{µ} Er(\textbf{k}; \emph{N})\emph{t ,}
+
+\begin{quote}
+assuming some mild conditions on the parameters. Given that
+Er(\textbf{k}; \emph{N})\emph{t}equals the soundness as well as the
+knowledge error of \emph{Πt},8our attack shows that the security loss of
+the Fiat-Shamir transformation, when applied to the \emph{t}-fold
+parallel repetition of \emph{Π}, is at least\uline{1
+2}\emph{Qµ/µt}+\emph{µ} (both, as a proof of language membership as well
+as a proof of knowledge). This stands in stark contrast to a single
+execution of a \textbf{k}-special-sound protocol, where the loss is
+linear in \emph{Q} and independent of \emph{µ}.
+
+We go on to discuss the kind of \textbf{k}-special-sound protocols
+\emph{Π} for which our attack applies. For simplicity, we restrict our
+attention here to \textbf{k} = (\emph{k, . . . , k}) and assume \emph{t}
+and \emph{Q} to be multiples of \emph{µ}. In Appendix A.3, we consider
+the case of arbitrary \textbf{k}, and the restrictions on \emph{t} and
+\emph{Q} can be easily avoided with some adjustments to the bound and
+the reasoning. Let \emph{\textbf{ℓ}}= (\emph{ℓ, . . . , ℓ}) where
+\emph{ℓ≤k −}1. The attack on FS{[}\emph{Πt}{]} uses a property most
+\textbf{k}-special-sound protocols \emph{Π} satisfy, namely that there
+exists an efficient attack strategy \emph{A} against \emph{Π}which tries
+to guess challenges up front so that:
+
+1. In any round, \emph{A} can prepare and send a message so that if he
+is lucky and the next challenge falls in a certain set \emph{Γ} of
+cardinality \emph{ℓ}, \emph{A} will be able to complete the protocol and
+have the verifier accept (no matter what challenges \emph{A} encounters
+in the remaining rounds), and\\
+2. until \emph{A} is lucky in the above sense, in any round \emph{A} can
+actually prepare \emph{B} distinct messages as above, for a given
+parameter \emph{B}.
+
+We call protocols which admit such an attack strategy
+\emph{\textbf{ℓ}-special-unsound with B potential responses per round}
+(see Appendix A.1 for a formal definition). The first point in
+particular implies an attack strategy for the interactive proof \emph{Π}
+that succeeds with probability Er(\emph{\textbf{ℓ}}+ 1\emph{, N}). Since
+many \textbf{k}-special-sound interactive proofs \emph{Π} are
+\emph{\textbf{ℓ}}-special-unsound with \emph{\textbf{ℓ}}=
+\textbf{k}\emph{−}1, this confirms the tightness of the knowledge error
+Er(\textbf{k}\emph{, N}), as already mentioned at the end of Section
+2.2. The second point implies that in the context of the Fiat-Shamir
+transformation, an attacker can produce and try multiple
+message-challenge pairs in any round.
+
+These requirements are very common (for non-trivial \emph{\textbf{ℓ}}and
+large \emph{B}). For example, the folding technique of {[}BCC+16{]},
+when used to fold two parts into one, satisfies (3\emph{, . . . ,}
+3)-special-soundness and (2\emph{, . . . ,} 2)-special-unsoundness with
+an exponential parameter \emph{B}; we discuss this in detail in Appendix
+A.2. Note that, while the \emph{honest} prover in {[}BCC+16{]} is
+\emph{deterministic}, a dishonest prover can produce different messages
+(and hope to be lucky with one of the corresponding challenges).
+
+The following theorem gives a lower bound for the success probability of
+our attack on the Fiat-Shamir transformation FS{[}\emph{Πt}{]} of the
+\emph{t}-fold parallel repetition \emph{Πt}of an interactive proof
+\emph{Π} with certain common soundness and unsoundness properties.
+
+8 The soundness and knowledge error of a single invocation of \emph{Π}
+are both equal to Er(\textbf{k}; \emph{N}). Therefore, it immediately
+follows that the soundness error of the parallel repetition \emph{Πt}is
+Er(\textbf{k}; \emph{N})\emph{t}. The fact that the knowledge error of
+\emph{Πt} also equals Er(\textbf{k}; \emph{N})\emph{t}follows from the
+recent work {[}AF21{]}.
+\end{quote}
+
+25
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.0556}}@{}}
+\toprule()
+\multicolumn{18}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{1.0000} + 34\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Theorem 5.} \emph{Let Π be a} (2\emph{µ} + 1)\emph{-move}
+(\emph{k, . . . , k})\emph{-out-of-}(\emph{N, . . . , N})
+\emph{special-sound interactive proof that is} (\emph{ℓ, . . . ,
+ℓ})\emph{-special-unsound with B responses per round for ℓ}= \emph{k
+−}1\emph{. Furthermore, let t, Q ∈}N \emph{be integer multiples of µ
+such that Q ·} \emph{N} \emph{t/µ ≤}1\emph{/}4 \emph{and B ≥Q. Then
+there exists a Q-query dishonest prover P∗against} (\emph{P, V}) =
+FS{[}\emph{Πt}{]} \emph{such that, for any statement x ∈\{}0\emph{,}
+1\emph{\}∗,}
+\end{minipage}} \\
+\midrule()
+\endhead
+\emph{ϵ}(\emph{P∗, x}) = Pr &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.1111} + 2\tabcolsep}}{%
+\emph{V}RO(\emph{x, P∗,}RO) = 1} & \emph{≥} & 1 \emph{−} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.1111} + 2\tabcolsep}}{%
+1 \emph{−}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.1111} + 2\tabcolsep}}{%
+\emph{k −}1 \emph{N}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.1667} + 4\tabcolsep}}{%
+\emph{t/µQ/µµ}} & \emph{≥}1 &
+\multicolumn{5}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.2778} + 8\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\emph{Qµ}\\
+\emph{µt}+\emph{µ} Er(\textbf{k}; \emph{N})\emph{t .}\strut
+\end{minipage}} \\
+\multicolumn{18}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{1.0000} + 34\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{The run-time of P∗is at most tQ times the run-time of attack
+strategy A against Π.}
+\end{quote}
+
+\emph{Proof.} The basic idea of the attack is that (groups of) parallel
+threads can be attacked individually and
+
+independently from each other over the different rounds of the protocol.
+Concretely, the attack is given by
+
+the adversary \emph{P∗}against FS{[}\emph{Πt}{]}, which makes up to
+\emph{Q} = \emph{µ · Q′}queries, defined as follows: \emph{P∗}runs
+attack strategy \emph{A} in parallel against all \emph{t} = \emph{µ ·
+t′}threads. Let us call a thread \emph{green} if strategy \emph{A}
+succeeds in guessing the challenge for that thread (and hence, \emph{V}
+will eventually accept for that thread). Otherwise, a thread is
+\emph{red}. All threads start out red, and the goal of \emph{P∗}is to
+turn all threads green. To do so, in every round \emph{P∗}tries to turn
+at least \emph{t′}= \emph{t/µ} red threads into green threads (or all
+red threads into green threads if fewer than \emph{t/µ} remain). For
+this, \emph{P∗}uses \emph{A} to get the messages which it feeds to the
+random oracle. If \emph{P∗}was lucky with the received challenges for at
+least \emph{t′}= \emph{t/µ} threads, then enough red threads turn green.
+Else, \emph{P∗}tries the considered round again, exploiting that
+\emph{A} can produce up to \emph{B} distinct messages that give him a
+chance, each one giving a fresh challenge from the random oracle. The
+dishonest prover \emph{P∗}tries up to \emph{Q′}= \emph{Q/µ} times per
+round until it gives up (and fails).
+
+The number of queries \emph{P∗}makes to the random oracle is at most
+\emph{Q}, hence \emph{P∗}is a \emph{Q}-query adversary. The probability
+that \emph{P∗}succeeds for any try in any round to turn at least
+\emph{t′}= \emph{t/µ} red threads into green threads is at least
+(\emph{\uline{ℓ}N})\emph{t′} = \emph{λt′}, where we introduce \emph{λ} =
+
+since \emph{P∗}makes at most \emph{Q′}= \emph{Q/µ} queries in every
+round, the success probability for any fixed round is at least
+
+\begin{quote}
+1 \emph{−} 1 \emph{−λt′Q′} \emph{≥Q′λt′−}2 \emph{Q′}2\emph{λ}2\emph{t′}=
+\emph{Q′λt′}1 \emph{−}2 \emph{Q′λt′} \emph{.} (8)
+\end{quote}
+
+where the inequality follows from the fact that 1 \emph{−}(1
+\emph{−x})\emph{n≥nx −}2\emph{n}2\emph{x}2, which can be shown to hold
+when \emph{nx ≤}1\emph{/}2 (see Appendix A), which is (more than)
+satisfied for \emph{x} = \emph{λt′}and \emph{n} = \emph{Q′}by
+assumption. Hence, \emph{P∗}succeeds (in all \emph{µ} rounds) with
+probability at least
+\end{minipage}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.1111} + 2\tabcolsep}}{%
+\emph{Q′µλt}} &
+\multicolumn{5}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.2778} + 8\tabcolsep}}{%
+1 \emph{−}2 \emph{Q′λt′µ≥Q′µλt}} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.2222} + 6\tabcolsep}}{%
+1 \emph{−}2\emph{Qλt′}} &
+\multicolumn{7}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.3889} + 12\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{≥}1 2\emph{Q′µλt ,}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{15}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.8333} + 28\tabcolsep}}{%
+\multirow{2}{*}{where we use that (1\emph{−z})\emph{n≥}1\emph{−nz} for
+\emph{n ∈}N and \emph{z ∈}{[}0\emph{,} 1{]} to argue the first
+inequality, and \emph{Q·}for the second. To complete the analysis of
+\emph{P∗}'s success probability, we observe that}} & \emph{ℓ} &
+\emph{t′} & \multirow{2}{*}{\emph{≤}1\emph{/}4} \\
+& & & & & & & & & & & & & & & \emph{N} & \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.1667} + 4\tabcolsep}}{%
+Er(\textbf{k}; \emph{N}) = 1 \emph{−}} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.1111} + 2\tabcolsep}}{%
+1 \emph{−k −}1} & \emph{µ} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.2222} + 6\tabcolsep}}{%
+\emph{≤µ ·k −}1} &
+\multicolumn{8}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.4444} + 14\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+= \emph{µ ·ℓN}= \emph{µ · λ .}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{8}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.4444} + 14\tabcolsep}}{%
+Hence, the success probability of \emph{P∗}is at least\uline{1
+2}\emph{Q′µ}Er(\textbf{k};\emph{N})} &
+\multicolumn{5}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.2778} + 8\tabcolsep}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{t}, as claimed.
+\end{quote}
+\end{minipage}} &
+\multicolumn{5}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.2778} + 8\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\multicolumn{18}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{1.0000} + 34\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Recall that we assume \emph{t} and \emph{Q} to be divisible by \emph{µ};
+this is mainly for simplicity. In general, i.e., when
+\end{quote}
+\end{minipage}} \\
+\multicolumn{13}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.7222} + 24\tabcolsep}}{%
+dropping this assumption, the success probability has lower bound
+1\emph{/}2 \emph{· ⌊Q/µ⌋µ·}} &
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Er(\textbf{k}; \emph{N})\emph{/µ}
+\end{quote}
+\end{minipage} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 34\tabcolsep) * \real{0.2222} + 6\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{⌈t/µ⌉µ}.
+\end{quote}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+\textbf{Acknowledgments}
+
+The first author was supported by EU H2020 project No. 780701
+(PROMETHEUS) and the Vraaggestuurd Programma Cyber Security \&
+Resilience, part of the Dutch Top Sector High Tech Systems and
+Materi-als program. The third author was supported by the topic
+Engineering Secure Systems (46.23.01) of the Helmholtz Association (HGF)
+and by KASTEL Security Research Labs.
+
+26
+
+\textbf{References}
+
+AC20. Thomas Attema and Ronald Cramer. Compressed \emph{Σ}-protocol
+theory and practical application to plug \& play secure algorithmics. In
+Daniele Micciancio and Thomas Ristenpart, editors, \emph{CRYPTO 2020,
+Part III}, volume 12172 of \emph{LNCS}, pages 513--543. Springer,
+Heidelberg, August 2020.
+
+ACK21. Thomas Attema, Ronald Cramer, and Lisa Kohl. A compressed
+\emph{Σ}-protocol theory for lattices. In Tal Malkin and Chris Peikert,
+editors, \emph{CRYPTO 2021, Part II}, volume 12826 of \emph{LNCS}, pages
+549--579, Virtual Event, August 2021. Springer, Heidelberg.
+
+AF21. Thomas Attema and Serge Fehr. Parallel repetition of
+(\emph{k}1\emph{, . . . , kµ})-special-sound multi-round interactive
+proofs. Cryptology ePrint Archive, Report 2021/1259, 2021..
+
+AL21. Martin R. Albrecht and Russell W. F. Lai. Subtractive sets r-like
+arguments over lattices. In Tal Malkin and Chris Peikert, editors,
+\emph{CRYPTO 2021, Part II}, volume 12826 of \emph{LNCS}, pages
+519--548, Virtual Event, August 2021. Springer, Heidelberg.
+
+BBB+18. Benedikt Bünz, Jonathan Bootle, Dan Boneh, Andrew Poelstra,
+Pieter Wuille, and Greg Maxwell. Bul-letproofs: Short proofs for
+confidential transactions and more. In \emph{2018 IEEE Symposium on
+Security and Privacy}, pages 315--334. IEEE Computer Society Press, May
+2018.
+
+BCC+16. Jonathan Bootle, Andrea Cerulli, Pyrros Chaidos, Jens Groth, and
+Christophe Petit. Efficient zero- knowledge arguments for arithmetic
+circuits in the discrete log setting. In Marc Fischlin and
+Jean-Sébastien Coron, editors, \emph{EUROCRYPT 2016, Part II}, volume
+9666 of \emph{LNCS}, pages 327--357. Springer, Heidelberg, May 2016.
+
+BCS16. Eli Ben-Sasson, Alessandro Chiesa, and Nicholas Spooner.
+Interactive oracle proofs. In Martin Hirt and Adam D. Smith, editors,
+\emph{TCC 2016-B, Part II}, volume 9986 of \emph{LNCS}, pages 31--60.
+Springer, Heidelberg, October / November 2016.
+
+BL02. Boaz Barak and Yehuda Lindell. Strict polynomial-time in
+simulation and extraction. In \emph{34th ACM STOC}, pages 484--493. ACM
+Press, May 2002.
+
+BN06. Mihir Bellare and Gregory Neven. Multi-signatures in the plain
+public-key model and a general forking lemma. In Ari Juels, Rebecca N.
+Wright, and Sabrina De Capitani di Vimercati, editors, \emph{ACM CCS
+2006}, pages 390--399. ACM Press, October / November 2006.
+
+DFMS19. Jelle Don, Serge Fehr, Christian Majenz, and Christian
+Schaffner. Security of the Fiat-Shamir transfor-mation in the quantum
+random-oracle model. In Alexandra Boldyreva and Daniele Micciancio,
+editors, \emph{CRYPTO 2019, Part II}, volume 11693 of \emph{LNCS}, pages
+356--383. Springer, Heidelberg, August 2019.
+
+dLS19. Rafa´'el del Pino, Vadim Lyubashevsky, and Gregor Seiler. Short
+discrete log proofs for FHE and ring-LWE ciphertexts. In Dongdai Lin and
+Kazue Sako, editors, \emph{PKC 2019, Part I}, volume 11442 of
+\emph{LNCS}, pages 344--373. Springer, Heidelberg, April 2019.
+
+FS87. Amos Fiat and Adi Shamir. How to prove yourself: Practical
+solutions to identification and signature problems. In Andrew M.
+Odlyzko, editor, \emph{CRYPTO 1986}, volume 263 of \emph{LNCS}, pages
+186--194. Springer, Heidelberg, August 1987.
+
+GT21. Ashrujit Ghoshal and Stefano Tessaro. Tight state-restoration
+soundness in the algebraic group model. In Tal Malkin and Chris Peikert,
+editors, \emph{CRYPTO 2021, Part III}, volume 12827 of \emph{LNCS},
+pages 64--93, Virtual Event, August 2021. Springer, Heidelberg.
+
+HKR19. Max Hoffmann, Michael Klooß, and Andy Rupp. Efficient
+zero-knowledge arguments in the discrete log setting, revisited. In
+Lorenzo Cavallaro, Johannes Kinder, XiaoFeng Wang, and Jonathan Katz,
+editors, \emph{ACM CCS 2019}, pages 2093--2110. ACM Press, November
+2019.
+
+JT20. Joseph Jaeger and Stefano Tessaro. Expected-time cryptography:
+Generic techniques and applications to concrete soundness. In Rafael
+Pass and Krzysztof Pietrzak, editors, \emph{TCC 2020, Part III}, volume
+12552 of \emph{LNCS}, pages 414--443. Springer, Heidelberg, November
+2020.
+
+PS96. David Pointcheval and Jacques Stern. Security proofs for signature
+schemes. In Ueli M. Maurer, editor, \emph{EUROCRYPT 1996}, volume 1070
+of \emph{LNCS}, pages 387--398. Springer, Heidelberg, May 1996.
+
+Unr17. Dominique Unruh. Post-quantum security of Fiat-Shamir. In
+Tsuyoshi Takagi and Thomas Peyrin, editors, \emph{ASIACRYPT 2017, Part
+I}, volume 10624 of \emph{LNCS}, pages 65--95. Springer, Heidelberg,
+December 2017.
+
+Wik18. Douglas Wikström. Special soundness revisited. Cryptology ePrint
+Archive, Report 2018/1157, 2018. .
+
+Wik21. in the random oracle modeld. Cryptology ePrint Archive, Report
+2021/1265, 2021..
+
+27
+
+\begin{quote}
+\textbf{A Detailed Discussion of the Attack}
+\end{quote}
+
+We discuss our attack in more detail, but also in more generality, here.
+Let \emph{Π} be a (2\emph{µ}+1)-move public-coin
+
+interactive proof for relation \emph{R} with challenge sets
+\emph{C}1\emph{, . . . , Cµ}. In Appendix A.1, we give a formal
+definition of the unsoundness property required for our attack to
+
+succeed. In Appendix A.2, we give an example of a multi-round protocol
+satisfying this unsoundness property,
+
+i.e., a protocol to which our attack applies. In Appendix A.3, we
+generalize the attack to a broader class of
+
+\begin{quote}
+protocols and describe the properties of this generalization.
+
+\textbf{A.1} \textbf{Special-Unsoundness with Multiple Potential
+Responses}
+
+For simplicity, we assume perfect correctness. The attack applies when
+\emph{Π} satisfies the following property.
+\end{quote}
+
+\textbf{Definition 12 (\emph{ℓ}-special-unsoundness with} \emph{B}
+\textbf{potential responses per round).} \emph{We say that Π has}
+
+\begin{quote}
+\emph{\textbf{ℓ}}-special-unsoundness \emph{for \textbf{ℓ}}=
+(\emph{ℓ}1\emph{, . . . , ℓµ}) \emph{∈}N\emph{µif there exists a
+dishonest prover A of the following form, and so that in the execution
+with V and input x the following holds:}
+
+\textbf{--} \emph{A starts off in} active mode\emph{, which is so that
+in every round} 2\emph{i −}1 \emph{when A sends the response ai to V,}
+\emph{there exists a subset Γi ⊆Ci of cardinality ℓi (defined as a
+function of the state of A at that point) such that if the subsequent
+challenge ci is in Γi then A switches into} passive mode\emph{.}\\
+\textbf{--} \emph{If A switches to} passive mode \emph{then it remains
+in} passive mode\emph{, and V will accept at the end of the protocol
+execution.}
+
+\emph{We say Π is \textbf{ℓ}-special-unsound with B} potential responses
+per round \emph{if additionally the following holds:}
+
+\emph{As long as A is in active mode, the computation of ai involves a
+designated} seed \emph{si, which is chosen arbitrarily from some set Si.
+By redoing the computation with different seeds (but fixed randomness),
+A can obtain at least B} distinct \emph{ai's satisfying the properties
+specified above (i.e., existence of Γi such that A switches to passive
+mode if ci ∈Γi). Moreover, we require that distinct seeds produce
+distinct ai, that is, the mapping from seed si to message ai is
+injective.}
+
+The ``\emph{B} potential responses per round'', which can be derived by
+changing the seed \emph{s}, are used so that
+\end{quote}
+
+\emph{A} can ``retry'' each round at least \emph{B} times. This will be
+used to obtain fresh challenges from the random oracles. The requirement
+that different seeds produce different \emph{ai} will simplify
+statements and proofs, but
+
+it will be evident that it is stronger than necessary. One can relax the
+definition as long as \emph{A} can produce distinct \emph{ai}
+efficiently, say by picking a few seeds at random; the (run-time)
+analysis must then take these
+
+\begin{quote}
+additional tries into account.
+
+Protocols that are (\emph{k}1\emph{, . . . , kµ})-special-sound are
+often (\emph{k}1 \emph{−}1\emph{, . . . , kµ −}1)-special-unsound. For
+example, \emph{k}-special-sound \emph{Σ}-protocols are typically
+(\emph{k −}1)-special-unsound in that a dishonest prover can first pick
+an arbitrary subset \emph{Γ ⊂C} of cardinality \emph{k −}1, then choose
+an arbitrary response \emph{z}, and finally compute a first message
+\emph{a} (as a function of \emph{Γ} and \emph{z}), so that (\emph{a, c,
+z}) is an accepting conversation whenever \emph{c ∈Γ}.9 Furthermore,
+different choices (possibly of a certain form) of the pre-chosen
+response \emph{z} typically lead to
+
+different values of \emph{a}, thus satisfying the multiple responses per
+round property as well.
+\end{quote}
+
+successful in one round, it has all the information needed to continue
+as an honest prover, and the verifier will For multi-round
+\textbf{k}-special-sound protocols, this kind of attack often extends in
+such a way that once \emph{A} is
+
+accept. In other words, the \emph{passive mode} of \emph{A} usually
+corresponds to following the remainder of the protocol honestly. Below,
+we discuss in detail that in particular Bulletproofs-like protocols
+satisfy the Definition 12.
+
+\begin{quote}
+\textbf{A.2} \textbf{An Example Protocol}
+\end{quote}
+
+Bulletproofs-like protocols are typically (2\emph{, . . . ,}
+2)-special-unsound (or worse), as we explain here. At the core
+
+of these protocols is the folding technique of {[}BCC+16{]}. Here, we
+describe the adaptation considered {[}AC20{]},
+
+\begin{quote}
+9 For 2-special-sound \emph{Σ}-protocols, this is very much in line with
+being \emph{special honest-verifier zero-knowledge}.
+\end{quote}
+
+28
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule()
+\multicolumn{9}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{1.0000} + 16\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+which, in the plain DL-setting, is the following 3-special-sound
+\emph{Σ}-protocol for proving knowledge of \textbf{x} \emph{∈}F\emph{n}
+with \textbf{gx}= \emph{h}; we refer to this protocol as the
+\emph{folding protocol} in the remainder. Here, \textbf{g} =
+(\emph{g}1\emph{, . . . , gn}) \emph{∈}G\emph{n} and \emph{h ∈}G are
+publicly known, where G is a group with prime order \emph{q}, and
+\textbf{gx}:= \emph{gx}1\emph{· · · gxn} is assumed (w.l.o.g.) that
+\emph{n} is a power of 2, and so in particular \emph{n} is even and we
+can write \textbf{g}\emph{L} = (\emph{g}1\emph{, . . . , gn/}2)
+\emph{n}; furthermore, it
+
+and \textbf{g}\emph{R} = (\emph{gn/}2+1\emph{, . . . , gn/}2), and
+similarly for \textbf{x}, so that \textbf{gx}is the component-wise
+product \textbf{gx}= \textbf{gx}\emph{L} of \textbf{gx}\emph{L} so there
+is nothing for the prover to prove. \emph{L} and \textbf{gx}\emph{R R}.
+Lastly, we may assume that \textbf{g} \emph{̸}= (1\emph{, . . . ,} 1),
+since in this case the relation \textbf{gx} = \emph{h} is trivial and
+
+In the considered folding protocol, the honest prover first sends
+\emph{a} := \textbf{gx}\emph{L R}and \emph{b} := \textbf{gx}\emph{R} to
+the verifier and then answers the challenge \emph{c ←R} F\emph{q} with
+\textbf{z} := \textbf{x}\emph{L} + \emph{c} \textbf{x}\emph{R}, and the
+verifier accepts if and only if
+
+\begin{quote}
+\textbf{g}\emph{c L⊙}\textbf{g}\emph{R} \textbf{z} = \emph{ahcbc}2
+\emph{,} (9)
+\end{quote}
+
+where \textbf{g}\emph{cΣ}-protocol can now be improved by not sending
+the answer \textbf{z}, but instead proving knowledge of
+˜\emph{L⊙}\textbf{g}\emph{R} denotes the component-wise product of
+\textbf{g}\emph{c L}and \textbf{g}\emph{R}. The communication complexity
+of this \textbf{x} with \textbf{g}˜but now with the smaller witness
+˜\textbf{x} = ˜\emph{h} := \emph{ahcbc}2for ˜\textbf{g} :=
+\textbf{g}\emph{c L⊙}\textbf{g}\emph{R}; the latter is done by means of
+running another instance of the protocol \textbf{x} = \textbf{z}. But
+then, also in this instance, instead of sending the answer one can run
+yet another instance of the protocol to prove knowledge of the answer,
+etc. This results in a \emph{compressed} multi-round interactive proof
+of knowledge with communication complexity logarithmically in \emph{n}
+(instead of linear).
+
+Towards arguing unsoundness, i.e., Definition 12, it follows directly
+from the construction design for the compression protocol that once a
+dishonest prover holds the correct answer, then he can honestly follow
+the remainder of the protocol and the verifier will accept. Thus, this
+defines the \emph{passive mode}. For the \emph{active mode}, we observe
+that the following holds for the folding protocol. For any two
+\emph{c}1\emph{, c}2 \emph{∈}F\emph{q} with \emph{c}2 with ˜\textbf{z}
+\emph{∈}F\emph{n/}2 \textbf{g}1 := \textbf{g}\emph{c}1 and solve the
+equation system \emph{L⊙}\textbf{g}\emph{R} and ˜\textbf{g}2 :=
+\textbf{g}\emph{c}2 \emph{L⊙}\textbf{g}\emph{R} both not being equal to
+(1\emph{, . . . ,} 1), \emph{A} can pick an arbitrary answer 1\emph{̸}=
+\emph{c}2 2and
+
+\begin{quote}
+\emph{abc}2 1 = ˜\textbf{gz} 1\emph{h−c}1\\
+\emph{abc}2 2 = ˜\textbf{gz} 2\emph{h−c}2
+\end{quote}
+
+for \emph{a} and \emph{b} by applying the inverse of the matrix 1
+\emph{c}2
+
+\begin{quote}
+1 \emph{c}2\\
+1
+
+2\\
+to both sides ``in the exponent''.
+\end{quote}
+
+Then, by construction, the pre-chosen answer \textbf{z} satisfies (9) if
+the verifier's challenge \emph{c} happens to be in\emph{Γ} =
+\emph{\{c}1\emph{, c}2\emph{\}}, and thus by switching to the
+\emph{passive mode} now if this happens to be the case and following the
+remainder of the protocol honestly, \emph{A} will make the verifier
+accept, as required by Definition 12. Also, if desired, \emph{A} can
+solve the above equation system with a different choice of \textbf{z} to
+obtain a new pair (\emph{a, b}). More precisely, let \emph{i
+∈\{}1\emph{, . . . , n/}2\emph{\}} be so that the \emph{i}-th coordinate
+of, say, ˜\textbf{g}1 is not 1 (which exists by choice of \emph{c}1),
+then the \emph{q} possible choices of the \emph{i}-th coordinate
+\emph{zi ∈}F\emph{q} of \textbf{z} lead to \emph{q distinct}
+right-hand-sides in the above equation system, and thus to \emph{q
+distinct} pairs (\emph{a, b}), when keeping the remaining coordinates of
+\textbf{z} fixed.\strut
+\end{minipage}} \\
+\midrule()
+\endhead
+\textbf{A.3} &
+\multicolumn{8}{>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.8889} + 14\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Generalizing Theorem 5 to Arbitrary Special-Unsound Protocols}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{9}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{1.0000} + 16\tabcolsep}@{}}{%
+Theorem 6 removes the restriction \emph{ℓ}1 = \emph{· · ·} = \emph{ℓµ}
+in Theorem 5. Indeed, it considers a (\emph{ℓ}1\emph{, . . . ,
+ℓµ})-special-unsound protocol with arbitrary \emph{ℓi}'s.
+
+\textbf{Theorem 6.} \emph{Let Π be a} (2\emph{µ}+1)\emph{-move
+public-coin interactive proof with challenge spaces C}1\emph{, . . . ,
+Cµ. SupposeΠ has} (\emph{ℓ}1\emph{, . . . ,
+ℓµ})\emph{-special-unsoundness with B responses per round. Let Πtbe the
+t-fold parallel repetition}
+
+\emph{of Π. Let m}1\emph{, . . . , mµ ∈}N \emph{such thatµQ′µ}
+
+\emph{for every statement x i}=1\emph{αi \textless{}} 1\emph{/}4
+\emph{and Q′ ≤B. Then there is a Q-query dishonest prover P∗against}
+(\emph{P, V}) = FS{[}\emph{Πt}{]} \emph{so that i}=1\emph{mi} = \emph{t,
+and set αi} = ( \emph{ℓi \textbar Ci\textbar{}})\emph{mi. Let Q} =
+\emph{µQ′ for Q′ ∈}N \emph{with}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\multirow{2}{*}{\emph{ϵ}(\emph{P∗, x}) = Pr}} &
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+RO(\emph{x,∗,}RO) = 1
+\end{quote}
+\end{minipage} & 1 & \emph{Q} & \emph{µ} & & \emph{µ} &
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{α.}
+\end{quote}
+\end{minipage} \\
+& & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{V P}
+\end{quote}
+\end{minipage} & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{≥}
+\end{quote}
+\end{minipage} & \emph{µ} & & \emph{·} & \emph{i}=1 &
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{i}
+\end{quote}
+\end{minipage} \\
+\bottomrule()
+\end{longtable}
+
+29
+
+\emph{The run-time of P∗is O}(\emph{t·Q·TA})\emph{, where TA is an
+upper-bound on the run-time of some \textbf{ℓ}-special-unsoundness
+dishonest prover A attacking the (interactive) proof system Π (i.e.,
+when A computes} one \emph{message ai per round).}
+
+\begin{quote}
+We recover the statement of Theorem 5 by considering \emph{Π} that is
+(\emph{ℓ, . . . , ℓ})-special-unsound and has
+\end{quote}
+
+challenge spaces of fixed size \emph{\textbar Ci\textbar{}} = \emph{N},
+and by setting \emph{m}1 = \emph{. . .} = \emph{mµ} = \emph{t/µ} and
+thus \emph{α}1 = \emph{. . .} = \emph{αµ} =
+(\emph{\uline{k}\sout{−}}\uline{1} \emph{N})\emph{t/µ} then. In general,
+the freedom in choosing \emph{m}1\emph{, . . . , mµ} allows to adapt the
+number of threads that
+
+should be successfully attacked in each round, which is useful when the
+\emph{\textbar Ci\textbar{}}'s and/or the \emph{ℓi}'s vary over the
+different rounds.
+
+\emph{Proof.} The proof is analogous to the proof of Theorem 5, with the
+attack working in a thread by thread
+
+manner. Let \emph{A} be an (\emph{ℓ}1\emph{, . . . ,
+ℓµ})-special-unsoundness malicious prover for \emph{Π} with \emph{B}
+potential responses per round. Let \emph{P∗}be the adversary defined as
+follows:
+
+1. Start \emph{t} parallel instances \emph{A} with input \emph{x},
+denoted as \emph{A}1\emph{, . . . , At}. We write \emph{aj} message of
+the \emph{j}-th instance, and similarly for the corresponding
+unsoundness set \emph{Γj i}for the (2\emph{i −}1)-th move
+
+\emph{i}.
+
+\begin{quote}
+2. From \emph{i} = 1, repeat until \emph{i} = \emph{µ}
+
+\textbf{--} Try up to \emph{Q/µ} times:
+
+\emph{•} For all \emph{Aj} which are in active mode, pick a seed
+\emph{sj i∈S}, distinct from all seeds previously chosen for \emph{Aj}
+in this round.
+
+\emph{•} Run all \emph{Aj} to obtain the (2\emph{i−}1)-th move message
+\emph{aj cj i}for all threads \emph{j}. \emph{i}for all \emph{i, j}.
+Moreover, compute the challenges
+
+\emph{•} If, after receiving the challenges \emph{cj} the challenges and
+increase \emph{i} (i.e., move on to attacking the next round). In
+particular, if at least \emph{i}, at least\emph{i k}=1\emph{mk} of the
+\emph{Aj}'s would be in \emph{passive mode}, send
+
+\emph{mi Aj}'s switch from active to passive, \emph{i} will increase.
+
+3. \emph{P∗}receives \emph{ajµ}+1from \emph{Aj} (for \emph{j} = 1\emph{,
+. . . , t}) and completes the fake proof.
+\end{quote}
+
+First, let us analyze the efficiency of \emph{P∗}. Clearly, \emph{P∗}is
+a \emph{Q}-query random-oracle algorithm. Moreover, \emph{P∗}emulates at
+most \emph{t · Q} (partial) runs of the
+\emph{\textbf{ℓ}}-special-unsoundness malicious prover instances
+\emph{Aj}.
+
+at most \emph{Q′∈}N times, where \emph{Q} = \emph{µQ′}by definition.
+Moreover, for each retry, at least one message \emph{aj} different from
+its previous choices. (Because different seeds \emph{sj}\\
+Now, let us analyze the success probability. For the \emph{i}-th
+challenge, \emph{P∗}will execute the inner loop body
+
+\begin{quote}
+\emph{i}lead to different \emph{aj i}for any \emph{Aj} which is in\\
+\emph{i}is
+\end{quote}
+
+active mode, and at least one \emph{Aj} is still in active mode, because
+otherwise the inner loop increases \emph{i}). Thus, the random oracle
+queries provide fresh random challenges. The probability that an inner
+iteration in move
+
+2\emph{i −}1 succeeds for a uniformly random challenge choice is at
+least \emph{αi} = (\emph{ℓi/\textbar Ci\textbar{}})\emph{mi}, since by
+construction at most \emph{mi} threads/instances \emph{Aj} need to be
+lucky in this round. Consequently, the probability that \emph{Q′}tries
+are sufficient to switch enough \emph{Aj} from active to passive mode in
+the \emph{i}-the iteration is
+
+\begin{quote}
+1 \emph{−}(1 \emph{−αi})\emph{Q′≥Q′αi −}2(\emph{Q′αi})2\emph{.} (10)
+\end{quote}
+
+For the inequality we used that 1 \emph{−}(1 \emph{−x})\emph{n≥nx
+−}2\emph{n}2\emph{x}2for any \emph{x ≥}0 and \emph{n ∈}N with 0
+\emph{≤nx ≤}1\emph{/}2, where the latter follows from
+
+\emph{n}
+
+\begin{quote}
+\emph{n n∞n}2\emph{x}2
+
+\emph{\textbar{}}1 \emph{−}(1 \emph{−x})\emph{n−nx\textbar{} ≤i}=2
+\emph{i xi≤i}=2 (\emph{nx})\emph{i≤i}=2 (\emph{nx})\emph{i}= 1
+\emph{−nx≤}2\emph{n}2\emph{x}2 \emph{.}
+\end{quote}
+
+Noting that \emph{Q′αi ≤Q′} \emph{iαi ≤}1\emph{/}4 \emph{≤}1\emph{/}2 by
+assumption, we can thus indeed conclude (10).
+
+\begin{quote}
+As every round must be successful for \emph{P∗}to succeed, the overall
+success probability of \emph{P∗}is thus at least
+
+\emph{µµ} \emph{µµ}
+
+\emph{i}=1 1 \emph{−}(1 \emph{−αi})\emph{Q′≥i}=1 \emph{Q′αi
+−}2(\emph{Q′αi})2 = \emph{Q′µ}
+\end{quote}
+
+\emph{i}=1\emph{αi ·i}=1 (1 \emph{−}2\emph{Q′αi}) \emph{.}
+
+30
+
+Using that\emph{µi}=1(1 \emph{−zi}) \emph{≥}1 \emph{−µi}=1\emph{zi} for
+\emph{zi ≥}0, we can further bound the right hand side as
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.0833}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{µ}
+\end{minipage} &
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{αi ·}
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{µ}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{µ}
+\end{minipage} &
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{αi ·}
+\end{minipage}} &
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+1 \emph{−}2
+\end{quote}
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{µ}
+\end{minipage} &
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{Q′αi}
+\end{minipage}} &
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{≥}1 2\emph{· Q′µ}
+\end{quote}
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{µ}
+\end{minipage} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{αi ,}
+\end{quote}
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage}} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{Q′µ}
+\end{minipage} & &
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1 (1 \emph{−}2\emph{Q′αi}) \emph{≥Q′µ}
+\end{minipage}} &
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage}} & & &
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage}} & & &
+\multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage}} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{i}=1
+\end{minipage} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+where we used again \emph{Q′}
+\end{minipage} &
+\multicolumn{8}{>{\raggedright\arraybackslash}p{(\columnwidth - 22\tabcolsep) * \real{0.6667} + 14\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{iαi ≤}1\emph{/}4 for the final inequality. This proves the claim.
+\end{quote}
+\end{minipage}} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+31
+
+\end{document}

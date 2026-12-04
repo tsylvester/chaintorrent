@@ -1,0 +1,4543 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+%
+\documentclass[
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{lmodern}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math}
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage{longtable,booktabs,array}
+\usepackage{multirow}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage[normalem]{ulem}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\IfFileExists{bookmark.sty}{\usepackage{bookmark}}{\usepackage{hyperref}}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same} % disable monospaced font for URLs
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\begin{quote}
+\textbf{Shorter Lattice-Based Group Signatures via ``Almost
+Free''Encryption and Other Optimizations}‹
+\end{quote}
+
+Vadim Lyubashevsky1, Ngoc Khanh Nguyen1\emph{,}2, Maxime
+Plancon1\emph{,}2, and Gregor Seiler1\emph{,}2
+
+\begin{quote}
+1 IBM Research Europe, Zurich, Switzerland\\
+2 ETH Zurich, Switzerland
+
+\textbf{Abstract.} We present an improved lattice-based group signature
+scheme whose parameter sizes and running times are independent of the
+group size. The signature length in our scheme is around 200KB, which is
+approximately a 3X reduction over the previously most compact such
+scheme, based on any quantum-safe assumption, of del Pino et al. (ACM
+CCS 2018). The improvement comes via several optimizations of some basic
+cryptographic components that make up group signature schemes, and we
+think that they will find other applications in privacy-based lattice
+cryptography.
+
+Keywords: Lattice Cryptography, Group Signatures, Zero-Knowledge
+
+\textbf{1} \textbf{Introduction}
+
+The eventual coming of quantum computers, combined with the ongoing
+shift to decentralization, makes designing efficient quantum-safe
+privacy-based primitives a highly pertinent problem. One of the more
+elementary privacy-preserving primitives is a group signature, and
+constructing such schemes has often been seen as an important stepping
+stone towards constructing more expressive primitives.
+
+In a group signature scheme, the setup authority gives out individual
+signing keys \emph{si} to users with identities \emph{mi}. User
+\emph{mi} can then utilize \emph{si} to create a signature \emph{σ} on a
+message \emph{µ} of his choosing. There is also an entity called the
+Opener (or Group Manager) who is able to derive the identity \emph{mi}
+of the user who created \emph{σ}. A basic group signature scheme has the
+following security properties:
+
+1. Anonymity. The adversary who knows all the signing keys \emph{si}
+cannot distinguish between signa- tures produced by user \emph{mi} or
+\emph{mi}1, for \emph{i, i}1of the adversary's choosing.
+
+2. Traceability. The adversary who possesses signing keys to all users
+in some set \emph{S}, and the Opener's secret key, cannot create a valid
+signature that the Opener will decrypt to some identity \emph{mi} R
+\emph{S} or to K (i.e. decryption will fail).
+
+While there exist fairly efficient group signatures based on standard
+assumptions (e.g. {[}CS97{]}), most of the early work in trying to
+construct lattice-based group signatures were efficient only in an
+asymptotic sense with concrete signature sizes being around 50MB (e.g.
+{[}GKV10, LLNW16{]}). More recently, some concretely efficient schemes
+appeared that lowered the signature sizes to a little over 1MB (c.f.
+{[}BCN18{]}), and the scheme with the smallest signature size, in which
+the parameters and computational complexity of signing and verifying do
+not depend on the group size, was proposed by del Pino et al.
+{[}dPLS18{]} in 2018, where signature sizes are approximately 580KB.
+
+Starting in 2019, the efficiency of lattice-based zero-knowledge proofs,
+which are important components of group signatures, has improved by
+several orders of magnitude (c.f. {[}YAZ`19, BLS19, ESLL19, ESS`19,
+ALS20, ENS20, LNS20{]}). The improvements have been dramatic-enough that
+one can now create sophisticated systems like lattice-based confidential
+transactions (i.e. a Monero-like
+
+‹ This is the full version of the paper presented at ASIACRYPT 2021.
+\end{quote}
+
+payment system based on the hardness of lattice problems) where the
+communication complexity of a transaction is under 30KB {[}EZS`19,
+LNS21b{]}.
+
+Using these same techniques, {[}EZS`19, ESZ21{]} improved on the
+efficiency of group signatures for the special case where the group size
+is not too large. While the signature size is smaller, the signing,
+verification, and opening times are linear in the number \emph{N} of
+group members. When the group size is \emph{N} « 210, the signature size
+is below 20KB and the scheme is reasonably efficient. The computational
+complexity of the scheme becomes prohibitive, however, as the group size
+approaches 220members. Independently, Beullens et al. {[}BDK`21{]}
+proposed a lattice-based group signature construction which enjoys not
+only smaller signatures than {[}EZS`19{]} for \emph{N} ą 221but also
+sublinear verification time. However, the signing complexity is still
+linear in \emph{N}.
+
+It is interesting that despite the recent progress in zero-knowledge
+proofs, there haven't been any improvements in general group signature
+constructions whose complexities are independent of the group size. One
+reason for this lack of progress might be that the techniques used in
+{[}dPLS18{]} are quite different than what has been improved upon. For
+example, a key component in that scheme an ABB-like {[}ABB10{]}
+selectively-secure signature scheme that uses the Micciancio-Peikert
+trapdoor generation procedure {[}MP12{]}, which has not been improved
+upon since it was first introduced. Furthermore, the utilized
+zero-knowledge proof in {[}dPLS18{]} requires proving equations of the
+form \emph{\textbf{As}} `` \emph{\textbf{t}} pmod \emph{q}q, where
+\emph{\textbf{s}} has very large coefficients, on the order of?\emph{q}.
+Most of the improvements in ZK proof constructions, on the other hand,
+only improved upon proofs of the above equation when \emph{\textbf{s}}
+has small (e.g. ´1\{0\{1) coefficients. And of course the state of the
+art of lattice-based encryption also hasn't changed since 2018.
+
+In this work, we improve the group signature scheme in {[}dPLS18{]} by
+approximately a 3X factor in the signature size. Our construction
+follows the framework from {[}dPLS18{]} and the signature size
+improvement comes from moderate improvements to many parts of that
+protocol. Similarly as in {[}dPLS18{]}, we fix an upper-bound on the
+number of users in the group (« 264) and thus the signature size,
+signing and verifying complexity do not depend on the actual group size.
+Since some of those parts are quite generic, we believe that our
+improvements could also find applications in other privacy-based
+protocols, including group signatures that satisfy stronger security
+notions (e.g. dynamic, corrupt setup authority, etc.). We will now give
+a high level overview of our signing algorithm and relate it to what was
+the state of the art in {[}dPLS18{]}.
+
+\textbf{1.1 The Scheme of {[}dPLS18{]} and Our Improvements}
+
+The master public key of the setup authority consists of a random matrix
+\emph{\textbf{A}} P \emph{Rα}ˆ2\emph{α}and \emph{\textbf{B}}
+``\emph{\textbf{AR}} P \emph{Rα}ˆ3\emph{α}, where \emph{\textbf{R}} is
+the master secret key and consists of polynomials in \emph{Rq} with
+small coefficients, and a random polynomial vector \emph{\textbf{u}} P
+\emph{R}2\emph{αq}. In our scheme, the ring \emph{Rq}is fixed to be
+Z\emph{q}r\emph{X}s\{p\emph{X}128` 1q, for \emph{q} « 264, and the
+security of the scheme is based on the Module-SIS / Module-LWE problems
+and varies with \emph{α}. This is similar to the setup in {[}dPLS18{]},
+except there the security was based on Ring-LWE.
+
+\begin{quote}
+The secret key of a user with identity \emph{m} P \emph{Rq} is a
+low-norm vector \emph{\textbf{s}} satisfying
+
+where \emph{\textbf{G}} is a ``gadget matrix'' which, together with the
+trapdoor matrix \emph{\textbf{R}}, is used to
+create``\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}‰\emph{\textbf{s}} `` \emph{\textbf{u},} (1)
+\end{quote}
+
+such an \emph{\textbf{s}} using the sampling algorithm of {[}MP12{]}.
+
+When creating a signature on a message \emph{µ}, the signer needs to
+prove knowledge of \emph{\textbf{s}} and \emph{m} that satisfy this
+equation and to also to create an encryption to this same \emph{m} under
+the public key
+
+2
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+1. The prover \emph{P} chooses a masking parameter \emph{\textbf{y}}
+(from some specified distribution), creates \emph{\textbf{w}} ``
+\emph{\textbf{A}}1\emph{\textbf{y}} and sends \emph{\textbf{w}} to the
+verifier
+
+2. The verifier chooses a random challenge \emph{c}
+
+3. The prover computes \emph{\textbf{z}} `` \emph{c\textbf{s}} `
+\emph{\textbf{y}}, performs rejection sampling to make sure
+\emph{\textbf{z}} does not leak information about \emph{\textbf{s}}, and
+sends \emph{\textbf{z}} to the verifier (or restarts).
+
+4. The verifier accepts if \}\emph{\textbf{z}}\} is small and
+\emph{\textbf{A}}1\emph{\textbf{z}} `` \emph{\textbf{w}} `
+\emph{c\textbf{u}}.
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Fig. 1.} Zero Knowledge Proof of Knowledge of low-norm
+\textbf{¯\emph{s}}\emph{,} ¯\emph{c} that satisfy
+\emph{\textbf{A}}1\textbf{¯\emph{s}} `` ¯\emph{c\textbf{u}}, when the
+prover has knowledge
+
+\begin{quote}
+of \emph{\textbf{s}} satisfying \emph{\textbf{A}}1\emph{\textbf{s}} ``
+\emph{\textbf{u}}.
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+of the opening authority.3As is often the case in lattice cryptography,
+it is more efficient to give a relaxed proof of (1) showing knowledge of
+an \textbf{¯\emph{s}} with a slightly larger norm, and a small ¯\emph{c}
+satisfying
+
+\begin{quote}
+The above is very similar in form to the basic lattice-based ZK relaxed
+proof that one uses to``\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}‰\emph{\textbf{s}} `` ¯\emph{c\textbf{u}.} (2)
+
+construct Schnorr-like signature schemes (c.f. {[}Lyu09, Lyu12,
+DKL`18{]}). The idea in those schemes is that a signer with a secret key
+\emph{\textbf{s}} satisfying \emph{\textbf{A}}1\emph{\textbf{s}} ``
+\emph{\textbf{u}}, where \emph{\textbf{A}}1and \emph{\textbf{u}} are
+public, can prove knowledge of \textbf{¯\emph{s}} and ¯\emph{c}
+satisfying \emph{\textbf{A}}1\textbf{¯\emph{s}} `` ¯\emph{c\textbf{u}}
+as described in Figure 1. It's a proof of knowledge because by rewinding
+the prover at step (2), the verifier can create a second equality
+\emph{\textbf{A}}1\emph{\textbf{z}}1`` \emph{\textbf{w}} `
+\emph{c}1\emph{\textbf{u}}, and subtract to obtain
+\emph{\textbf{A}}1\textbf{¯\emph{z}} `` ¯\emph{c\textbf{u}}, where
+\textbf{¯\emph{z}} `` \emph{\textbf{z}} ´ \emph{\textbf{z}}1and
+¯\emph{c} `` \emph{c} ´ \emph{c}1.
+
+One could hope to use the same approach for creating a proof for (2),
+but there is an important difference that doesn't allow a direct
+application of the same proof technique. In (2), the matrix on the left
+side is not public, as it contains the secret identity \emph{m}. The
+verifier would therefore have no way to perform the verification in step
+(4) of the above procedure. The solution in {[}dPLS18{]} was to commit
+to the vectors \emph{m\textbf{G}} using a BDLOP commitment {[}BDL`18{]}
+and then replace the value \emph{m\textbf{G}} with the commitment. Via
+some homomorphic properties of this commitment scheme, one can combine a
+zero-knowledge proof of the commitment with the zero-knowledge proof of
+(2) (with the modified left side) to conclude something similar to (2).
+The main downside of that approach is that the proof of knowledge for
+the commitment and (2) are both ``relaxed'', and therefore there is an
+additional ¯\emph{c} term that ends up multiplying into an extracted
+value and increasing the size of the extracted solution.
+
+\textbf{An improved proof of} (2)\textbf{.} As part of our improved
+protocol, we propose a simpler and more efficient technique for proving
+(2). The verification in step (4) of Figure 1 requires all the involved
+elements to be known to the verifier. If they are not known (as
+\emph{\textbf{A}}1:``then what we can instead do is to create a
+commitment to the part of \emph{\textbf{A}}1that is unknown, and also a
+commitment to \emph{\textbf{w}} (this is necessary to keep the unknown
+part of \emph{\textbf{A}}1hidden, and so in the first
+step,``\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}‰will not be),
+
+the prover sends the commitment to \emph{\textbf{w}} instead of
+\emph{\textbf{w}} itself), and then instead of the verifier doing the
+verification check himself, the prover sends him a zero-knowledge proof
+that \emph{\textbf{A}}1\emph{\textbf{z}} `` \emph{\textbf{w}} `
+\emph{c\textbf{u}}. If we use the BDLOP commitment scheme and the above
+equation is linear over the ring \emph{Rq}, then proving this relation
+does not add anything extra over just proving knowledge of the committed
+values.
+
+3 The message \emph{µ} enters the signature as an input to a hash
+function that is used to convert the interactive proof into a
+non-interactive one via the Fiat-Shamir transform.
+\end{quote}
+
+3
+
+\begin{quote}
+To go back to our example, if we create a BDLOP commitment of \emph{m}
+and \emph{\textbf{w}}, then the equation``this proof proves knowledge of
+\textbf{¯\emph{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}‰\emph{\textbf{z}} `` \emph{\textbf{w}}
+`\emph{c\textbf{u}} is indeed linear over \emph{Rq} in the committed
+values \emph{m} and \emph{\textbf{w}}. Thus sending \emph{\textbf{s}}
+and ¯\emph{c} satisfying (2) because one can do the extraction exactly
+in the same manner as for the protocol in Figure 1.
+
+\textbf{Proving Knowledge that the identity \emph{m} is in a ``Special''
+Set.} It is important for the security of our scheme, which will
+eventually be shown to be as hard to break as forging the ABB signature
+scheme, that the identity \emph{m} comes from a set \emph{S} Ă \emph{Rq}
+which satisfies that for \emph{m} ‰ \emph{m}1P \emph{S},
+\emph{m}´\emph{m}1is invertible in \emph{Rq}, and that
+\textbar{}\emph{S}\textbar{} is small. The security reduction of the ABB
+signature scheme loses a factor \textbar{}\emph{S}\textbar, one should
+ideally not have \emph{S} be too large.4A good compromise is therefore
+having \textbar{}\emph{S}\textbar{} `` \emph{q} « 264and one can define
+it to be all polynomials in \emph{Rq} of degree 0 (i.e. the integers
+modulo \emph{q}). Now one needs to prove that \emph{m} is indeed of this
+form. In {[}dPLS18{]}, this proof was performed by showing that \emph{m}
+is fixed under two specific automorphisms, and therefore must be an
+integer. But these ``automorphism stability'' proofs increased the size
+of the BDLOP opening proofs (unlike the linear relation proofs).
+
+In our current construction, we instead use the recent advances in ZK
+proofs for proving multi-plicative relations over \emph{Rq} {[}ALS20{]},
+as well as linear relations over the NTT coefficients {[}ENS20{]}, of
+polynomials committed using BDLOP commitments. The tools from {[}ALS20,
+ENS20{]} are quite powerful and the proof that a committed value is an
+integer follows quite easily (there may even be multiple equally good
+ways of doing it), but we give a sketch of one such approach anyway. If
+\emph{m} P \emph{Rq} is an integer, then NTT p\emph{m}q contains
+\emph{m} in all the slots. In other words,
+\end{quote}
+
+NTT p\emph{m}q ``»--------\emph{. . . . . . . . . . . . . . .} 1
+
+\begin{quote}
+1\\
+2
+
+2\\
+4
+
+4\\
+8 \emph{. . .}
+
+8 \emph{. . .} fi ffi fl¨ NTT p\emph{mbin}q \emph{,}\\
+1 2 4 8 \emph{. . .}
+
+where \emph{mbin} P \emph{Rq} is a polynomial all of whose NTT
+coefficients are 0\{1. The idea is then to include a commitment to the
+polynomial \emph{mbin} into the BDLOP commitment that we already use for
+proving (2), and then the above relation can pe proved using the
+techniques from {[}ENS20{]}. To prove that \emph{mbin} has 0\{1 NTT
+coefficients, we give a proof that p\emph{mbin}q¨p1´\emph{mbin}q `` 0 by
+using the multiplicative proof from {[}ALS20{]}.5\\
+Because we were already using a BDLOP commitment, committing to an extra
+\emph{Rq} polynomial and doing the above two proofs only adds a few
+extra kilobytes to the entire proof system.
+
+\textbf{Encryption (and Proof) of \emph{m} almost for free.} Our final
+improvement relates to the encryption procedure. A group signature
+scheme requires the signer to encrypt his identity \emph{m} under the
+opener's public key and give a zero-knowledge proof that the encryption
+is the same \emph{m} that was used in the proof of (2). A significant
+saving in the size of our signature, as compared to {[}dPLS18{]}, is
+that we show how the encryption and the proof of knowledge that the
+encryption is valid can already be mostly included in the commitment of
+\emph{m} that we created when proving (2).
+
+4 While it's insecure for \emph{S} `` \emph{Rq}, it's unclear whether
+the size of \emph{S} actually affects the real security of the scheme or
+it's just an artefact of the proof.
+
+5 Observe that we cannot use \emph{mbin} as our identity because the set
+of polynomials with 0\{1 NTT coefficients is not closed under
+subtraction -- hence this conversion is necessary.
+\end{quote}
+
+4
+
+\begin{quote}
+The BDLOP commitment to a message \emph{m} P \emph{Rq}, and other things
+that need to be included
+\end{quote}
+
+(e.g. the \emph{mbin} described in the previous section, the
+\emph{\textbf{w}} needed for the proof of (2), some ``garbage
+
+\begin{quote}
+terms'' that need to be committed to as part of the proofs, etc.) is of
+the form
+\end{quote}
+
+»-----\emph{\textbf{A}}0
+
+\emph{\textbf{b}T}
+
+\begin{quote}
+. . . 1 fi ffi fl ¨ \emph{\textbf{r}} ` »----- \emph{m}\\
+\textbf{0}
+\end{quote}
+
+. . . fi ffi fl ``»-----\emph{\textbf{t}}0
+
+\emph{t}1
+
+\begin{quote}
+. . . fi ffi fl \emph{,} (3)
+\end{quote}
+
+where \emph{\textbf{A}}0 and \emph{\textbf{b}}1 are random.6The
+important thing to note in the commitment scheme is that if
+
+we want to commit to an element in \emph{Rq}, then \emph{t}1 is just an
+element of the ring. On the other hand,
+
+the length of the vector \emph{\textbf{t}}0 needs to be large for the
+security (binding property) of the commitment
+
+\begin{quote}
+scheme. So if \emph{Rq} is a 128-dimensional ring, the size of
+\emph{\textbf{t}}0 could be 20 - 30 X larger than \emph{t}1.
+
+Another thing to notice is that (3) looks very similar to a Regev-type
+encryption scheme {[}Reg09{]}.
+
+In particular, if \emph{\textbf{b}T}
+
+computing \emph{t}1 ´\emph{\textbf{s}T} commitment both for committing
+to \emph{m} for the proof of (2) and for encrypting \emph{m}! The main
+savings 1\emph{\textbf{t}}0 `` \emph{\textbf{e}T}\\
+1`` \emph{\textbf{s}T} 1\emph{\textbf{A}}0 ` \emph{\textbf{e}T}
+
+1\emph{\textbf{r}} `\emph{m}. So if \emph{\textbf{b}T}\\
+1(where \emph{\textbf{e}T}
+
+1is part of the opener's public key, one can use the BDLOP 1has small
+coefficients) then one could ``decrypt'' by
+\end{quote}
+
+comes from the fact that we do not need to send two polynomial vectors
+of the form \emph{\textbf{t}}0, one for the
+
+encryption and one for the commitment. If the opener uses
+\emph{\textbf{A}}0 as part of his (Module)-LWE public
+
+key, then the same \emph{\textbf{t}}0 can be used for both, which
+results in a substantial saving. Since the binding
+
+property of the commitment scheme only depends on \emph{\textbf{A}}0, a
+malicious opener cannot do anything
+
+except possibly construct \emph{\textbf{b}}1 such that it does not hide
+\emph{m} -- but a malicious opener can anyway
+
+always construct a malformed public key that does the same thing. So
+there is no disadvantage to
+
+\begin{quote}
+combining the commitment and the encryption scheme into one.
+
+We are, however, not quite yet done. One issue that needs to be taken
+care of is that from (3),
+\end{quote}
+
+the opener can recover \emph{t}1 ´ \emph{\textbf{s}T} allow him to
+recover \emph{m} because \emph{m} is an arbitrary integer in Z\emph{q}.
+In order for the opener to be able to 1\emph{\textbf{t}}0 ``
+\emph{\textbf{e}T} 1\emph{\textbf{r}} ` \emph{m}, where
+\emph{\textbf{e}T} 1\emph{\textbf{r}} has small coefficients; but this
+does not
+
+recover \emph{m}, we need to employ an encryption scheme implicit in
+Gentry et al. {[}GSW13{]} which allows
+
+for encryptions of arbitrary-size messages. In particular, in addition
+to encrypting \emph{m}, the prover
+
+will also have to encrypt?\emph{qm} (it's really t?\emph{q}s, but we
+will omit the t¨s for the sake of readability) as \emph{\textbf{b}T}
+
+\begin{quote}
+\emph{\textbf{s}T} 1\emph{, \textbf{s}T} 2\emph{\textbf{r}} ` ?\emph{qm}
+`` \emph{t}2, where \emph{\textbf{b}T}
+
+2as before, to obtain 2`` \emph{\textbf{s}T} 2\emph{\textbf{A}}0 `
+\emph{\textbf{e}T} 2. Then to decrypt, the decryptor uses his secret
+keys
+
+\emph{u}1 `` \emph{\textbf{e}T} 1\emph{\textbf{r}} ` \emph{m} ``
+\emph{ϵ}1` \emph{m} pmod \emph{q}q
+
+\emph{u}2 `` \emph{\textbf{e}T} 2\emph{\textbf{r}} ` ?\emph{qm} ``
+\emph{ϵ}2` ?\emph{qm} pmod \emph{q}q\emph{,}
+\end{quote}
+
+and then compute \emph{u}2 ´ ?\emph{qu}1 `` \emph{ϵ}2 ´ ?\emph{qϵ}1 pmod
+\emph{q}q. If the size of \emph{ϵ}1\emph{, ϵ}2 ă ?\emph{q}\{4, then no
+reduction modulo \emph{q} takes place in the preceding equation. And
+furthermore, \emph{ϵ}1 and \emph{ϵ}2 can be easily recovered
+
+by computing the previous equation modulo?\emph{q}. And then one can
+recover \emph{m}. So in order to have
+
+the commitment scheme which commits to arbitrary-sized ring elements
+also be an encryption
+
+scheme, the prover just needs to create an additional commitment
+to?\emph{qm} (which is very cheap
+
+because it's just one ring element), and do a BDLOP linear proof over
+\emph{Rq} that the commitments to \emph{m} and?\emph{qm} are related by
+a factor of?\emph{q} (which does not add anything to the proof size).
+
+6 Sometimes to save on computation time, the vector \emph{\textbf{A}}0
+and \emph{\textbf{b}}1 can contain some polynomials that are just 0 or 1
+
+\begin{quote}
+(see {[}BDL`18{]}), but in our case we will need them to be uniformly
+random.
+\end{quote}
+
+5
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+1. The prover generates masking vector \emph{\textbf{y}} and computes
+\emph{\textbf{w}} ``2. The prover creates a BDLOP commitment \emph{f} to
+p\emph{m, m}?\emph{\uline{q}, mbin, \textbf{w}}q, and sends \emph{f} to
+the verifier.``\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}‰\emph{\textbf{y}}\\
+3. The verifier picks a random challenge \emph{c} and sends it to the
+prover.
+
+4. The prover computes \emph{\textbf{z}} `` \emph{c\textbf{s}} `
+\emph{\textbf{y}} and performs rejection sampling to make sure that the
+distribution of \emph{\textbf{z}} is independent of \emph{\textbf{s}}.
+
+5. The prover creates the following ZK proofs on the values committed in
+\emph{f}:\textbf{--} BDLOP proof of knowledge of the committed values\\
+\textbf{--} BDLOP linear proof that\textbf{--} BDLOP proof that?\emph{q}
+times the first committed value equals the
+second``\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}‰\emph{\textbf{z}} `` \emph{\textbf{w}} `
+\emph{c\textbf{u}}.
+
+\textbf{--} Multiplicative proof that \emph{mbin} ¨ p\emph{mbin} ´ 1q ``
+0 1 2 4 8 \emph{. . .}
+
+6. The prover sends \emph{\textbf{z}} and all the proofs to the
+verifier.\textbf{--} Linear proof that»-------- \emph{. . . . . . . . .
+. . . . . .} 1 1 2 2 4 4 8 \emph{. . .} 8 \emph{. . .} fi ffi fl¨ NTT
+p\emph{mbin}q `` NTT p\emph{m}q. 7. The verifier checks that
+\}\emph{\textbf{z}}\} is small and that all the proofs are valid.
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\textbf{Fig. 2.} The interactive protocol allowing a prover with
+identity \emph{m} and low-norm polynomial vector \emph{\textbf{s}}
+satisfying
+
+(1) to prove knowledge of low-norm \textbf{¯\emph{s}} and ¯\emph{c}
+satisfying (2). Additionally, the BLDOP proof of knowledge of the
+
+committed values implies a proof of knowledge of \textbf{¯\emph{r}},
+¯\emph{c} satisfying (4), which can be used by the opener to recover
+\emph{m}.
+
+The commitments to some ``garbage terms'' and other extraneous terms
+that are required for the scheme to work
+
+are omitted from this high level description. To convert this
+interactive protocol to a signing algorithm for the group
+
+signature, one applies the Fiat-Shamir transform and puts the message
+\emph{µ} to be signed as an input to the hash function.
+
+\begin{quote}
+There is still a second issue. When doing a proof of knowledge for the
+BDLOP commitment
+\end{quote}
+
+as in (3) (with the additional \emph{\textbf{b}T} 2line), the prover
+does not actually prove this equation. Instead,
+
+he gives a ``relaxed'' proof (analogously to (2)) showing the existence
+of a low-norm vector \textbf{¯\emph{r}} and
+
+polynomial ¯\emph{c} satisfying
+
+Because the opener does not know ¯»-----------\emph{\textbf{A}}0
+
+\emph{\textbf{b}T}
+
+\emph{\textbf{b}T}
+
+. . .
+
+1
+
+2
+
+\begin{quote}
+\emph{c}, he cannot perform decryption as above. He can, however, fi ffi
+ffi fl¨ \textbf{¯} \emph{\textbf{r}} ` ¯»----------- ?\emph{qm}
+\emph{m}\\
+\textbf{0}
+
+. . . fi ffi ffi fl`` ¯ »----------- \emph{\textbf{t}}0
+\end{quote}
+
+\emph{t}1
+
+\emph{t}2
+
+\begin{quote}
+. . . fi ffi ffi fl\emph{.} (4)
+\end{quote}
+
+perform a decryption of the type described in {[}LN17{]} where
+decryption involves guessing an element
+
+\emph{c}1from the challenge space and then trying to decrypt using it
+and the proof produced by the prover
+
+by constructing a ¯
+
+algorithm that was used in the group signatures of {[}dPLS18{]} and
+{[}EZS`19{]}. The encryption scheme \emph{c} `` \emph{c}´\emph{c}1and
+essentially testing whether (4) is satisfied. This is also the
+decryption
+
+used in {[}LN17{]} was the Regev scheme where the messages were small,
+but we prove that the same
+
+technique is also applicable in our case where the message is arbitrary
+in \emph{Rq}.
+
+\begin{quote}
+We summarize the high-level signing algorithm in Figure 2. The real
+algorithm described in
+\end{quote}
+
+Figure 5 includes the concrete ``garbage terms'' that one needs to
+include as part of the proof of all
+
+the parts we described, and also a modification to the public key that
+is necessary for the security
+
+proof to go through. Specifically, instead of the public key being
+r\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `` \emph{\textbf{AR}} s,
+it is of the form
+
+r\emph{\textbf{A}}\textbar{} \emph{\textbf{AR}} \textbar{}
+\emph{\textbf{B}}1s where \emph{\textbf{B}}1is a random matrix and
+serves no real purpose in the signing procedure. The
+
+reason for its inclusion is that proving security of the scheme requires
+doing game hops between the
+
+public key being r\emph{\textbf{A}}\textbar{} \emph{\textbf{AR}}s and
+r\emph{\textbf{A}}\textbar{}
+\emph{\textbf{AR}}`\emph{m}˚\emph{\textbf{G}}s for an arbitrary message
+\emph{m}. While these two public
+
+keys are indistinguishable based on the Module-LWE assumption, the game
+hops also require the
+
+extractor to be able to produce valid signatures -- and so some trapdoor
+needs to always be present.
+
+6
+
+\begin{quote}
+The only way that we know how to do such game hops is to embed a second
+trapdoor into \emph{\textbf{B}}1so that the extractor can always sign
+even when he loses access to the trapdoor \emph{\textbf{AR}}. It's
+interesting to note that if the parameters were set such that
+\emph{\textbf{AR}} were statistically-close to uniform, then we would
+not need to use a computational assumption and could simply replace
+\emph{\textbf{AR}} with \emph{\textbf{AR}} ` \emph{m}˚\emph{\textbf{G}}.
+But imposing that \emph{\textbf{AR}} is statistically-close to uniform
+would make the overall parameters significantly worse than just adding
+the useless \emph{\textbf{B}}1to the public key (and thus also
+increasing the dimension of the vector \emph{\textbf{s}} in (1)). If one
+chooses to remove this matrix \emph{\textbf{B}}1from the public key, one
+could save approximately 15\% in the size of the signature from the
+parameter computation in Section 4.2. Removing the need for such a
+\emph{\textbf{B}}1in the security proof (without affecting parameters)
+is a very good open problem.
+
+\textbf{1.2 Reducing the Public Key Size by Using Multiple Rings}
+
+For optimal efficiency of the protocol in Figure 2, we would like to
+create commitments of elements in a small ring, as certain parts of the
+proof are linear in the ring size. Working over small rings, however,
+has a negative effect on the public key size of the group signature
+scheme. The matrix \emph{\textbf{B}} comprising the public key contains
+a trapdoor, and therefore, unlike the \emph{\textbf{A}} and the
+\emph{\textbf{A}}0 in (4), it cannot be generated from a small seed. One
+therefore needs to store the entire matrix \emph{\textbf{B}} as part of
+the public key. In our sample instantiation (Table 2), the matrix
+\emph{\textbf{B}} consists of \emph{α}ˆ3\emph{α d}-dimensional
+polynomials. Since the modulus we're working with is « 264, \emph{α} ``
+24, and \emph{d} `` 128, storing this matrix requires 128 ¨ 3\emph{α}2¨
+64 bits, which is more than 1\emph{.}7MB.
+
+Since the security of the scheme is determined by the total dimension
+over Z of the matrix \emph{\textbf{B}}, which is \emph{αd}, it would be
+more advantageous to work over a larger ring, while having a smaller
+\emph{α}. For example, if we instead set \emph{d} `` 1024, and \emph{α}
+`` 3, the total dimension over Z of the matrix remains the same, yet the
+cost of storing it goes down to 216KB. And if we wanted to increase
+security to have \emph{αd} `` 4096, we could set \emph{α} `` 1 and
+\emph{d} `` 4096, and end up needing under 100KB to represent
+\emph{\textbf{B}}. Then, if we allow ternary coefficiens for
+\emph{\textbf{R}}, the secret key size becomes at most 6KB. Having a
+larger \emph{d}, though, would increase the signature size.7In short, we
+want \emph{d} to be small in order for the proofs to be more compact,
+but we want \emph{d} to be large in order to have a small public key.
+
+It turns out that we can have the best of both worlds. That is, we can
+still use small (e.g. 128-degree) rings for the commitment scheme in
+(3), while using larger rings in equations that use the non-compressible
+public key (1). The interaction between the committed elements in (3)
+and the equation in (1) is through the BDLOP proof of are in committed
+form and all the other variables are public. If the smaller ring
+\emph{S} is a sub-ring``\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}‰\emph{\textbf{z}} `` \emph{\textbf{w}} `
+\emph{c\textbf{u}}, where \emph{m} and \emph{\textbf{w}}
+
+of the larger one \emph{R} (e.g. \emph{S} `` Zr\emph{X}s\{p\emph{Xd}` 1q
+and \emph{R} `` Zr\emph{X}s\{p\emph{Xdk}` 1q), then one can show that
+there is a ring homomorphism between \emph{R} and \emph{Sk}, for an
+appropriately-defined multiplication over \emph{Sk}. In other words,
+whatever relation that we need to prove over \emph{R} can be proved by
+showing that some corresponding relations over \emph{S} hold true.
+Therefore we can use BDLOP commitments over \emph{S} to prove relations
+over \emph{R} at no extra cost. For simplicity, we describe our
+protocols in this paper entirely over the small ring \emph{S}, and give
+details about how one can express relations over \emph{R} in \emph{S} in
+Section 2.8.
+
+7 In principle, \emph{d} does not need to be a power-of-2, but then we
+could not work with the very convenient polynomial rings
+Zr\emph{X}s\{p\emph{Xd}`1q. We think that the slight saving in the
+public key size is not worth the extra hassle of working aver different
+rings, and so we only consider power-of-2 \emph{d}.
+\end{quote}
+
+7
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+Public key
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Secret key
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Signature
+\end{minipage} \\
+\midrule()
+\endhead
+96KB & 6KB & 203KB \\
+\bottomrule()
+\end{longtable}
+
+\textbf{Table 1.} Public key, user secret key and signature sizes of our
+group signature scheme.
+
+\textbf{2} \textbf{Preliminaries}
+
+\textbf{2.1 Notation}\\
+Let \emph{q} be an odd prime. We write \emph{x} Ð \emph{S} when \emph{x}
+P \emph{S} is sampled uniformly at random from the finite set \emph{S}
+and similarly \emph{x} Ð \emph{D} when \emph{x} is sampled according to
+the distribution \emph{D}. For \emph{a} ă \emph{b} and \emph{n} P N, we
+define r\emph{a, b}s :`` t\emph{a, a} ` 1 \emph{. . . , b}u and
+r\emph{n}s :`` r1\emph{, n}s. Given two functions \emph{f, g} : N Ñ
+r0\emph{,} 1s, we write \emph{f}p\emph{µ}q « \emph{g}p\emph{µ}q if
+\textbar{}\emph{f}p\emph{µ}q ´ \emph{g}p\emph{µ}q\textbar{} ă
+\emph{µ}´\emph{ω}p1q. A function \emph{f} is negligible if \emph{f} « 0.
+We write neglp\emph{n}q to denote an unspecified negligible function in
+\emph{n}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule()
+\multicolumn{5}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{1.0000} + 8\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+For a power of two \emph{d}, denote \emph{R} and \emph{Rq} respectively
+to be the rings Zr\emph{X}s\{p\emph{Xd}` 1q and
+Z\emph{q}r\emph{X}s\{p\emph{Xd}` 1q. Unless stated otherwise, lower-case
+letters denote elements in \emph{R} or \emph{Rq} and bold
+
+lower-case letters represent column vectors with coefficients in
+\emph{R} or \emph{Rq}. We also write bold upper-
+
+case letters for matrices in \emph{R} or \emph{Rq}.
+
+For an element \emph{w} P Z\emph{q}, we write \}\emph{w}\}8 to mean
+\textbar{}\emph{w} mod˘\emph{q}\textbar. Define the \emph{ℓ}8 and
+\emph{ℓp} norms for \emph{w} `` \emph{w}0 ` \emph{w}1\emph{X} ` \emph{.
+. .} ` \emph{wd}´1\emph{Xd}´1P \emph{R} as follows:
+
+\begin{quote}
+\}\emph{w}\}8 `` max \}\emph{wj}\}8\emph{,} \}\emph{w}\}\emph{p} ``b
+\}\emph{w}0\}\emph{p} 8` \emph{. . .} ` \}\emph{wd}´1\}\emph{p}
+8\emph{.}
+\end{quote}
+\end{minipage}} \\
+\midrule()
+\endhead
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.4000} + 2\tabcolsep}}{%
+If \emph{w} `` p\emph{w}1\emph{, . . . , wm}q P \emph{Rk}, then} & & &
+\multirow{3}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+a \}\emph{w}1\}\emph{p}` \emph{. . .} ` \}\emph{wk}\}\emph{p.}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.4000} + 2\tabcolsep}}{%
+\}\emph{\textbf{w}}\}8 `` max} & \multirow{2}{*}{\}\emph{wj}\}8\emph{,}}
+& \multirow{2}{*}{\}\emph{\textbf{w}}\}\emph{p} ``} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.4000} + 2\tabcolsep}}{%
+By default, we denote \}\emph{\textbf{w}}\} :``
+\}\emph{\textbf{w}}\}2.} \\
+\textbf{2.2} &
+\multicolumn{4}{>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.8000} + 6\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Cyclotomic Rings}
+\end{quote}
+\end{minipage}} \\
+\multicolumn{5}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{1.0000} + 8\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+Suppose \emph{q} splits into \emph{l} prime ideals of degree
+\emph{d}\{\emph{l} in \emph{R}. This means \emph{Xd}`1 '' \emph{φ}1
+\emph{. . . φl} pmod \emph{q}q with irreducible polynomials \emph{φj} of
+degree \emph{d}\{\emph{l} modulo \emph{q}. We assume that Z\emph{q}
+contains a primitive 2\emph{l}-th root of unity \emph{ζ} P Z\emph{q} but
+no elements whose order is a higher power of two, i.e. \emph{q} ´ 1 ''
+2\emph{l} pmod 4\emph{l}q.
+
+Therefore, we have
+
+\emph{Xd}` 1 ''
+
+\begin{quote}
+\emph{j}PZ\emph{l}ź´\emph{X l} ´ \emph{ζ}2\emph{j}`1¯pmod
+\emph{q}q\emph{.} (5) \emph{d}
+\end{quote}
+
+Let \emph{Mq} :`` t\emph{p} P Z\emph{q}r\emph{X}s : degp\emph{p}q ă
+\emph{d}\{\emph{l}u be the Z\emph{q}-module of polynomials of degree
+less than \emph{d}\{\emph{l}. We define the Number Theoretic Transform
+(NTT) of a polynomial \emph{p} P \emph{Rq} as follows:
+
+\begin{quote}
+NTT p\emph{p}q :``»-----\emph{pl}´1 \emph{p}0
+
+. . . fi fl P \emph{Ml} \emph{q}where NTT p\emph{p}q\emph{j}``
+ˆ\emph{pj} `` \emph{p} mod p\emph{X} \emph{d}
+\end{quote}
+
+\emph{l} ´ \emph{ζ}2\emph{j}`1q\emph{.}
+
+Furthermore, we expand the definition of NTT to vectors of polynomials
+\emph{\textbf{p}} P \emph{Rk q}, where the NTT
+
+operation is applied to each coefficient of \emph{\textbf{p}}, resulting
+in a vector in \emph{Mkl q}.
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+8
+
+\begin{quote}
+We also define the inverse NTT operation. Namely, for a vector \emph{⃗v}
+P \emph{Ml q}, NTT´1 p\emph{⃗v}q is the
+\end{quote}
+
+polynomial \emph{p} P \emph{Rq} such that NTT p\emph{p}q `` \emph{⃗v}.
+
+\begin{quote}
+Let \emph{⃗v} `` p\emph{v}0\emph{, . . . , vl}´1q\emph{, ⃗w} ``
+p\emph{w}0\emph{, . . . , wl}´1q P \emph{Ml q}. Then, we define the
+component-wise product
+\end{quote}
+
+\emph{v} ˝ \emph{⃗w} to be the vector \emph{⃗u} `` p\emph{u}0\emph{, . .
+. , ul}´1q P \emph{Ml q}such that
+
+\emph{\uline{d}}
+
+\emph{uj} `` \emph{vjwj} mod p\emph{X l} ´ \emph{ζ}2\emph{j}`1q
+
+for \emph{j} P Z\emph{l}. By definition, we have the following property
+of the inverse NTT operation:
+
+NTT´1p\emph{⃗v}q ¨ NTT´1p\emph{⃗w}q `` NTT´1p\emph{⃗v} ˝ \emph{⃗w}q
+\emph{.}
+
+Similarly, we define the \emph{inner product} as in {[}LNS21b{]}:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+x\emph{⃗v, ⃗w}y ``
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{l}´1 \emph{j}``0ÿ
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+´\emph{vjwj} mod p\emph{X}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{l} ´ \emph{ζ}2\emph{j}`1q¯\emph{\uline{d}}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{.}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+We point out that this operation is not an inner product in the strictly
+mathematical sense (e.g. it
+
+is not linear). Nevertheless, it has a few properties which are
+characteristic for an inner product. For
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule()
+\multicolumn{7}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{1.0000} + 12\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+instance, given arbitrary vectors \emph{⃗x, ⃗y, ⃗z} P \emph{Ml q}and
+scalar \emph{c} P Z\emph{q}we have: x\emph{⃗x, ⃗y}y `` x\emph{⃗y, ⃗x}y
+(symmetry),
+
+x\emph{⃗x}`\emph{⃗y, ⃗z}y `` x\emph{⃗x, ⃗z}y`x\emph{⃗y, ⃗z}y
+(distributive law) and x\emph{c⃗x, ⃗y}y `` \emph{c}x\emph{⃗x, ⃗z}y. We
+also remark that the definition
+
+of x¨\emph{,} ¨y depends on the factors of \emph{Xd}` 1 modulo \emph{q}.
+
+\begin{quote}
+We generalise the newly introduced operations to work for vectors
+\emph{⃗v} `` p\emph{⃗v}1\emph{, . . . ,⃗vk}q and \emph{⃗w} ``
+\end{quote}
+
+p\emph{⃗w}1\emph{, . . . , ⃗wk}q P \emph{Mkl} of length being a multiple
+of \emph{l} in the usual way. In particular x\emph{⃗v, ⃗w}y ``
+
+ř\emph{k}
+
+the matrix-vector operation:\\
+\emph{i}``1x\emph{⃗}
+
+\begin{quote}
+Eventually, for a matrix \emph{A} P \emph{Mn}ˆ\emph{kl}\\
+\emph{vi, ⃗wi}y.
+\end{quote}
+
+with rows \emph{⃗a}1\emph{, . . . ,⃗an} P \emph{Mkl q}and a vector
+\emph{⃗v} P \emph{Mkl q}, we define
+
+In proving linear relations, we will need the following two lemmas.
+\emph{A⃗v} ``¨˚˝x\emph{⃗}x\emph{⃗}
+
+\begin{quote}
+\emph{an,⃗}\\
+\emph{a}1\emph{,⃗}
+\end{quote}
+
+. . . \emph{v}y
+
+\begin{quote}
+\emph{v}y˛‚P \emph{Mn}\\
+\emph{q.}
+\end{quote}\strut
+\end{minipage}} \\
+\midrule()
+\endhead
+\multicolumn{6}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.8571} + 10\tabcolsep}}{%
+\textbf{Lemma 2.1 ({[}LNS21b{]}).} \emph{Let n, k} P N\emph{. Then, for
+any A} P \emph{Mnl}ˆ\emph{kl}} & \emph{,⃗v} P \emph{Mnl qand ⃗s} P
+Z\emph{kl qwe have} \\
+\multicolumn{7}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{1.0000} + 12\tabcolsep}@{}}{%
+x\emph{A⃗s,⃗v}y `` x\emph{⃗s, AT⃗v}y\emph{.}
+
+\textbf{Lemma 2.2 ({[}ENS20{]}).} \emph{Let p} `` \emph{p}0 `
+\emph{p}1\emph{X} ` \emph{. . .} ` \emph{pd}´1\emph{Xd}´1P \emph{Rq.
+Then,}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.2857} + 2\tabcolsep}}{%
+1} & ÿ & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+N
+\end{quote}
+\end{minipage} & \emph{d}\{\emph{l}´1 &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.2857} + 2\tabcolsep}@{}}{%
+\multirow{2}{*}{\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\emph{piXi.}
+\end{quote}
+\end{minipage}}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.2857} + 2\tabcolsep}}{%
+\emph{l}} & \emph{i}``0ÿ & N p\emph{p}q\emph{i} `` & \emph{i}``0ÿ \\
+\textbf{2.3} &
+\multicolumn{6}{>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.8571} + 10\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Challenge Space}
+\end{quote}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+Let \emph{C} :`` t´1\emph{,} 0\emph{,} 1u\emph{d}Ă \emph{Rq} be the
+challenge set of ternary polynomials with coefficients ´1\emph{,}
+0\emph{,} 1. We
+
+define the following probability distribution \emph{C} : \emph{C} Ñ
+r0\emph{,} 1s. The coefficients of a challenge \emph{c} Ð \emph{C}
+
+are independently identically distributed with Prp0q `` 1\{2 and Prp1q
+`` Prp´1q `` 1\{4. We write \emph{ω}
+
+such that Pr\emph{c}Ð\emph{C}p\}\emph{c}\}1 ď \emph{ω}q ď 2´\emph{λ}.
+
+\begin{quote}
+Consider the coefficients of the polynomial \emph{c} mod
+p\emph{Xd}\{\emph{l}´\emph{ζ}2\emph{j}`1q for \emph{c} Ð \emph{C}. Then,
+all coefficients
+\end{quote}
+
+follow the same distribution over Z\emph{q}. Let us write \emph{Y} for
+the random variable over Z\emph{q} that follows
+
+this distribution. Attema et al. {[}ALS20{]} give an upper bound on the
+maximum probability of \emph{Y} .
+
+9
+
+\textbf{Lemma 2.3.} \emph{Let the random variable Y over} Z\emph{q be
+defined as above. Then for all x} P Z\emph{q,}
+
+\begin{quote}
+\emph{l}´1 \emph{l}´1\\
+Prp\emph{Y} `` \emph{x}q ď1 \emph{q}` 2\emph{l}
+
+\emph{j}``0ÿź 2` 1 2 cos ` 2\emph{π}p2\emph{j} ` 1q\emph{yζi}\{\emph{q}˘
+\emph{.} (6)
+\end{quote}
+
+In particular, {[}ALS20, ENS20{]} computed that for \emph{q} « 232, the
+maximum probability for each
+
+coefficient of \emph{c} mod \emph{Xd}\{\emph{l}´ \emph{ζ}2\emph{j}`1is
+around 2´31\emph{.}4. In general, we will call this probability p.
+
+overwhelming probability as long as parameters \emph{q, d, l} are
+selected so that \emph{q}´\emph{d}\{\emph{l}is negligible. An immediate
+consequence of Lemma 2.3 is that polynomial \emph{c} Ð \emph{C} is
+invertible in \emph{Rq} with
+
+\textbf{2.4 Module-SIS and Module-LWE Problems}
+
+Security of the {[}BDL`18{]} commitment scheme used in our protocols
+relies on the well-known com-
+
+putational lattice problems, namely Module-LWE (MLWE) and Module-SIS
+(MSIS) {[}LS15{]}. Both
+
+problems are defined over \emph{Rq}.
+
+\textbf{Definition 2.4 (}MSIS\emph{κ,m,B}\textbf{).} \emph{Given
+\textbf{A}} Ð \emph{Rκ}ˆ\emph{m , the} Module-SIS \emph{problem with
+parameters κ, m} ą
+
+0 \emph{and} 0 ă \emph{B} ă \emph{q asks to find \textbf{z}} P \emph{Rm
+qsuch that \textbf{Az}} `` \textbf{0} \emph{over Rqand} 0 ă
+\}\emph{\textbf{z}}\} ď \emph{B. An algorithm}
+
+Adv \emph{is said to have advantage ϵ in solving} MSIS\emph{κ, m, B if}
+
+\textbf{Definition 2.5 (}MLWE\emph{m,λ,χ}\textbf{).} \emph{The}
+Module-LWE \emph{problem with parameters m, λ} ą 0 \emph{and an error}
+Pr``0 ă \}\emph{\textbf{z}}\} ď \emph{B} \^{} \emph{\textbf{Az}} ``
+\textbf{0}ˇˇ \emph{\textbf{A}} Ð \emph{Rκ}ˆ\emph{m} ; \emph{\textbf{z}}
+Ð Advp\emph{\textbf{A}}q‰ě \emph{ϵ.}
+
+\emph{distribution χ over R asks the adversary} Adv \emph{to distinguish
+between the following two cases: 1)}
+
+p\emph{\textbf{A}, \textbf{As}} ` \emph{\textbf{e}}q \emph{for
+\textbf{A}} Ð \emph{Rm}ˆ\emph{λ, a secret vector \textbf{s}} Ð
+\emph{χλand error vector \textbf{e}} Ð \emph{χm, and 2)}
+p\emph{\textbf{A}, \textbf{b}}q Ð
+
+\emph{Rm}ˆ\emph{λ}ˆ \emph{Rm q. Then,} Adv \emph{is said to have
+advantage ϵ in solving} MLWE\emph{m,λ,χif}
+
+\textbf{2.5 Probability Distributions}\\
+ˇˇˇPr''\emph{b} `` 1
+
+\begin{quote}
+´ Pr ˇˇ \emph{\textbf{A}} Ð \emph{Rm}ˆ\emph{λ}''ˇˇ \emph{\textbf{A}} Ð
+\emph{Rm}ˆ\emph{λ} ; \emph{\textbf{s}} Ð \emph{χλ}; \emph{\textbf{e}} Ð
+\emph{χm}; \emph{b} Ð Advp\emph{\textbf{A}, \textbf{As}} `
+\emph{\textbf{e}}q
+
+; \emph{\textbf{b}} Ð \emph{Rm q}; \emph{b} Ð Advp\emph{\textbf{A},
+\textbf{b}}qıˇˇˇ ě \emph{ϵ.}\\
+ı (7)
+\end{quote}
+
+In this paper we sample the coefficients of the random polynomials in
+the commitment scheme
+
+using the distribution \emph{χ} on t´1\emph{,} 0\emph{,} 1u where ˘1
+both have probability 5\{16 and 0 has probability
+
+6\{16 identically as in e.g. {[}BLS19, ALS20, ENS20{]}. We also write
+\emph{Sµ} the uniform distribution over
+
+the set t\emph{x} P \emph{Rq} \textbar{} \}\emph{x}\}8 ď \emph{µ}u.
+
+\emph{Discrete Gaussian distribution.} We now define the discrete
+Gaussian distribution used for the
+
+rejection sampling.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Definition 2.6.} \emph{The} discrete Gaussian distribution
+\emph{on} Z\emph{ℓcentered around ⃗v} P Z\emph{ℓwith standard}
+
+\emph{deviation} s ą 0 \emph{is given by}
+
+\emph{When it is centered around} \textbf{0} P Z\emph{ℓwe write
+DℓDℓv,}sp\emph{⃗z}q ``řs``
+\emph{Dℓz}1PZ\emph{ℓe}´\}\emph{⃗e}´\}\emph{⃗z}´\emph{⃗}
+
+\begin{quote}
+0\emph{,}s\\
+\emph{v}\}2\{2s2
+\end{quote}
+
+\emph{z}1\}2\{2s2 \emph{.}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+10
+
+\begin{quote}
+We will use the following tail bound, which follows from {[}Ban93, Lemma
+1.5(i){]}.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{1.0000} + 4\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Lemma 2.7.} \emph{Let \textbf{z}} Ð \emph{Dℓd} s\emph{. Then}
+\end{quote}
+\end{minipage}} \\
+\midrule()
+\endhead
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6667} + 2\tabcolsep}}{%
+Pr} & ''\emph{∥\textbf{z}∥}2 ď s ? 2\emph{ℓd}ı \\
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{2.6}
+\end{quote}
+\end{minipage} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6667} + 2\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Rejection Sampling}
+\end{quote}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+ě 1 ´ 2´ logp\emph{e}\{2q\emph{ℓd}\{4\emph{.}
+
+In lattice-based zero-knowledge proofs, the prover will want to output a
+vector \emph{\textbf{z}} whose distribution should be independent of a
+secret randomness vector \emph{\textbf{r}}, so that \emph{\textbf{z}}
+cannot be used to gain any information on the prover's secret. During
+the protocol, the prover computes \emph{\textbf{z}} `` \emph{\textbf{y}}
+` \emph{c\textbf{r}} where \emph{\textbf{r}} is the randomness used to
+commit to the prover's secret, \emph{c} Ð \emph{C} is a challenge
+polynomial, and \emph{\textbf{y}} is a ``masking'' vector. In order to
+remove the dependency of \emph{\textbf{z}} on \emph{\textbf{r}}, one
+applies \emph{rejection sampling} {[}Lyu12{]}.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Lemma 2.8 (Rejection Sampling).} \emph{Let V} Ď \emph{Rℓbe a set
+of polynomials with norm at most T and ρ}: \emph{V} Ñ r0\emph{,} 1s
+\emph{be a probability distribution. Now, sample \textbf{v}} Ð \emph{ρ
+and \textbf{y}} Ð \emph{Dℓd} s\emph{, set \textbf{z}} ``
+\emph{\textbf{y}}`\emph{\textbf{v}, and run b} Ð Rej0p\emph{\textbf{z},
+\textbf{v},} sq \emph{as defined in Fig. 3. Then, the probability that
+b} `` 0 \emph{is at least} p1 ´ 2´100q\{\emph{M and the distribution of}
+p\emph{\textbf{v}, \textbf{z}}q\emph{, conditioned on b} `` 0\emph{, is
+within statistical distance of} 2´100\{\emph{M of the product
+distribution ρ} ˆ \emph{Dℓd} s\emph{.}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule()
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Rej0p\emph{⃗z,⃗v,} sq
+
+01 \emph{u} Ð r0\emph{,} 1q
+\end{quote}
+
+02 If \emph{u} ą\emph{M}¨ exp
+
+\begin{quote}
+03 return 1
+\end{quote}
+\end{minipage}}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+´
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+´2x\emph{⃗z,⃗}
+\end{quote}
+
+2s2 \emph{v}y`\}\emph{⃗v}\}2
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+¯
+\end{quote}
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Rej1p\emph{⃗z,⃗v,} sq
+
+01 If x\emph{⃗z,⃗v}y ă 0
+
+02 return 1
+\end{quote}
+\end{minipage} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+´
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+´2x\emph{⃗z,⃗}
+\end{quote}
+
+2s2 \emph{v}y`\}\emph{⃗v}\}2
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+¯
+\end{quote}
+\end{minipage}} \\
+& & & & & \multirow{3}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+03 \emph{u} Ð r0\emph{,} 1q\\
+04 If \emph{u} ą\emph{M}¨ exp 05 return 1
+\end{quote}\strut
+\end{minipage}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2222} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+04 Else
+\end{quote}
+\end{minipage}} \\
+\begin{minipage}[b]{\linewidth}\raggedright
+05
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+return 0
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+06 Else
+
+\begin{quote}
+07 return 0
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+\textbf{Fig. 3.} Two rejection sampling algorithms: the one used
+generally in previous works {[}Lyu12{]} (left) and the one proposed
+recently in {[}LNS21a{]} (right).
+
+We recall how parameters s and \emph{M} in Lemma 2.8 are selected.
+Concretely, the repetition rate \emph{M} is chosen to be an upper-bound
+on:
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{Dℓd} sp\emph{\textbf{z}}q
+
+\emph{Dℓd \textbf{v},}sp\emph{\textbf{z}}q `` exp
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ˆ´2x\emph{\textbf{z}, \textbf{v}}y ` \}\emph{\textbf{v}}\}2
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+˙
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ď exp
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ˆ24s\}\emph{\textbf{v}}\} ` \}\emph{\textbf{v}}\}2
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+˙
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+`` \emph{M}8\emph{.}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+(8)
+\end{minipage} \\
+\midrule()
+\endhead
+\multicolumn{8}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{1.0000} + 14\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+For the inequality we used the tail bound which says that with
+probability at least 1´2100we have \textbar x\emph{\textbf{z},
+\textbf{v}}y\textbar{} ă 12s\}\emph{\textbf{v}}\} for \emph{\textbf{z}}
+Ð \emph{Dℓd} s{[}Ban93, Lyu12{]}. Hence, by setting s ``
+11\}\emph{\textbf{v}}\} we obtain \emph{M} « 3.
+\end{quote}
+\end{minipage}} \\
+\multicolumn{8}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{1.0000} + 14\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+8 Here, the inner product is over Z, i.e. x\emph{\textbf{z},
+\textbf{v}}y `` x\emph{⃗z,⃗v}y where vectors \emph{⃗z,⃗v} are polynomial
+coefficients of \emph{\textbf{z}} and \emph{\textbf{v}}
+
+\begin{quote}
+respectively.
+\end{quote}
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+11
+
+\textbf{2.7 BDLOP Commitment Scheme}
+
+We recall the BDLOP commitment scheme from {[}BDL`18{]}. Suppose that we
+want to commit to a
+
+message vector \emph{\textbf{m}} `` p\emph{m}1\emph{, . . . , mn}q P
+\emph{Rn q}for \emph{n} ě 1 and that module ranks of \emph{κ} and
+\emph{λ} are required for MSIS and MLWE security, respectively. Then, in
+the key generation, a matrix \emph{\textbf{A}}0 Ð
+\emph{Rκ}ˆp\emph{κ}`\emph{λ}`\emph{n}q and vectors
+\emph{\textbf{b}}1\emph{, . . . , \textbf{b}n} Ð
+\emph{Rκ}`\emph{λ}`\emph{n} could choose to generate
+\emph{\textbf{A}}0\emph{, \textbf{a}}1\emph{, . . . , \textbf{a}n} in a
+more structured way as in {[}BDL`18{]} since it saves are generated and
+output as public parameters. Note that one
+
+some computation. However, for readability, we write the commitment
+matrices in the ``Knapsack''
+
+form as above. In our case, the hiding property of the commitment scheme
+is established via the
+
+duality between the Knapsack and MLWE problems. We refer to {[}EZS`19,
+Appendix C{]} for a more
+
+detailed discussion.
+
+To commit to the message \emph{\textbf{m}}, we first sample
+\emph{\textbf{r}} Ð \emph{χd}¨p\emph{κ}`\emph{λ}`\emph{n}q. Now, there
+are two parts of the commitment scheme: the binding part and the message
+encoding part. In particular, we compute
+
+\begin{quote}
+\emph{\textbf{t}}0 `` \emph{\textbf{A}}0\emph{\textbf{r}} mod
+\emph{q,}\\
+\emph{ti} `` \emph{\textbf{a}T i\textbf{r}} ` \emph{mi}mod \emph{q,}
+\end{quote}
+
+for \emph{i} P r\emph{n}s, where \emph{\textbf{t}}0 forms the binding
+part and each \emph{ti} encodes a message polynomial \emph{mi}. In this
+paper, when we write that we compute a BDLOP commitment to a vector
+\emph{⃗m} `` p\emph{⃗m}1\emph{, . . . , ⃗mn}q P \emph{Mnl q},
+
+we mean that we commit to the vector of polynomials \emph{\textbf{m}} ``
+pNTT´1p\emph{⃗m}1q \emph{, . . . ,} NTT´1p\emph{⃗mn}qq P \emph{Rn} as
+above.
+
+\begin{quote}
+Next, we define the notion of a weak opening of the commitment
+{[}ALS20{]}.
+\end{quote}
+
+\textbf{Definition 2.9.} \emph{A} weak opening \emph{for the commitment
+\textbf{t}} `` \emph{\textbf{t}}0 \emph{∥t}1 \emph{∥}¨ ¨ ¨ \emph{∥tn
+consists of a polynomial c} P \emph{Rq, a randomness vector
+\textbf{r}}˚\emph{over Rq and messages m}˚1\emph{, . . . , m}˚\emph{n}P
+\emph{Rqsuch that}
+
+\emph{∥}¯\emph{c∥}1 ď 2\emph{d and} ¯\emph{c is invertible over Rq}
+
+\begin{quote}
+\emph{∥}¯\emph{c\textbf{r}}˚\emph{∥}2 ď 2\emph{β,}\\
+\emph{\textbf{A}}0\emph{\textbf{r}}˚`` \emph{\textbf{t}}0\emph{,}
+\end{quote}
+
+\emph{\textbf{a}T i\textbf{r}}˚ ` \emph{m}˚\emph{i}`` \emph{tifor i} P
+r\emph{n}s\emph{.}
+
+Attema et al. {[}ALS20{]} show that the commitment scheme is still
+binding with respect to weak
+
+openings if MSIS\emph{κ,} 8\emph{dβ} is hard.
+
+\textbf{2.8 Working Over Subrings}
+
+Let \emph{R} `` Zr\emph{X}s\{p\emph{Xdk}` 1q and \emph{S} ``
+Zr\emph{X}s\{p\emph{Xd}` 1q, where both \emph{d} and \emph{k} are powers
+of two. The goal of this section is to show how one can perform
+operations in \emph{R} by first mapping the elements to
+
+\emph{Sk}, performing operations over \emph{S}, and then (if needed)
+mapping back to \emph{R}. We mention that the
+
+results in this section are basic algebra, and we are merely stating
+them for completeness.
+
+\begin{quote}
+The operations that we are interested in is addition and multiplication.
+Notice that addition
+\end{quote}
+
+between two polynomials is exactly the same whether they are in \emph{R,
+S,} or Zr\emph{X}s, and so we only focus on multiplication, which is
+defined differently for each ring. We will denote the multiplication
+
+operations by b \emph{R,} b \emph{S,} and b for multiplication in
+\emph{R, S,} and Zr\emph{X}s, respectively. In what follows, rather
+
+than formally working with quotient rings \emph{R} and \emph{S}, we
+define the elements of \emph{R} (resp. \emph{S}) do simply
+
+be all polynomials in Zr\emph{X}s of degree less than \emph{dk} (resp.
+\emph{d}). And thus the multiplication b \emph{R}(resp.
+
+12
+
+b \emph{S}) is a multiplication of two polynomials in Zr\emph{X}s
+followed by a reduction modulo \emph{Xdk} ` 1 (resp.
+
+\emph{Xd}` 1) to obtain a polynomial of degree at most \emph{dk} (resp.
+\emph{d}).
+
+\begin{quote}
+The concrete relationship between \emph{S} and \emph{R} hinges on the
+way that one chooses to represent
+\end{quote}
+
+elements in \emph{R} by a combination of elements in \emph{S}. There
+are, of course, many ways to do so, but a
+
+particularly useful one is writing any element of \emph{r} P \emph{R} as
+
+\emph{k}´1
+
+\emph{r} ``
+
+\begin{quote}
+\emph{i}``0ÿ\emph{si}p\emph{Xk}q b \emph{RXi,} (9)
+\end{quote}
+
+where \emph{si} P \emph{S}. The algebraic perspective (which is not
+necessary in the sequel) is that \emph{si}p\emph{Xk}q is an embedding of
+\emph{S} into \emph{R} and the above equation shows how to write any
+element in \emph{R} as a
+
+combination of elements in \emph{S} with basis 1\emph{, X, . . . ,
+Xk}´1.
+
+\begin{quote}
+The key property of the embedding \emph{s}p\emph{Xk}q that we need is
+that it is a homomorphism.
+\end{quote}
+
+\textbf{Lemma 2.10.} \emph{For elements s,} ¯\emph{s} P \emph{S,}
+
+\emph{s}p\emph{Xk}q b \emph{R}¯\emph{s}p\emph{Xk}q `` p\emph{s} b
+\emph{S}¯\emph{s}qp\emph{Xk}q
+
+\emph{Proof.} We write out the multiplication p\emph{s} b
+\emph{S}¯\emph{s}q over Zr\emph{X}s as p\emph{s} b \emph{S}¯\emph{s}q ``
+\emph{s} b ¯\emph{s} ` \emph{g} b p\emph{Xd}` 1q, where
+
+\emph{g} is some polynomial in Zr\emph{X}s. Then
+
+\begin{quote}
+p\emph{s} b \emph{S}¯\emph{s}qp\emph{Xk}q `` p\emph{s} b ¯\emph{s} `
+\emph{g} b p\emph{Xd}` 1qqp\emph{Xk}q
+\end{quote}
+
+`` p\emph{s}p\emph{Xk}q b ¯\emph{s}p\emph{Xk}qq ` \emph{g}p\emph{Xk}q b
+p\emph{Xkd}` 1q
+
+`` \emph{s}p\emph{Xk}q b \emph{R}¯\emph{s}p\emph{Xk}q\emph{,}
+
+where the last equality holds because p\emph{Xkd}` 1q `` 0 in \emph{R}.
+\textbackslash{}
+
+\begin{quote}
+We now define a bijection
+\end{quote}
+
+\emph{σ} :\emph{R} Ø \emph{Sk}
+
+\emph{r} Ø p\emph{s}0\emph{, s}1\emph{, . . . , sk}´1q
+
+where the \emph{si} P \emph{S} are from (9). And we will finally show
+that multiplication between two elements \emph{r,} ¯\emph{r} P \emph{R}
+can be performed by mapping them to \emph{Sk}and then performing
+additions and multiplications
+
+in the ring \emph{S}. In other words, the function \emph{σ} is a
+homomorphism.
+
+\begin{quote}
+\emph{k}´1 \emph{k}´1
+\end{quote}
+
+\textbf{Lemma 2.11.} \emph{Let r} ``
+
+p\emph{s}0\emph{, s}1\emph{, . . . , sk}´1q P \emph{Skand
+σ}p¯\emph{i}``0ř\emph{si}p\emph{Xk}q b
+
+\begin{quote}
+\emph{r}q `` p¯\emph{s}0\emph{,} ¯\\
+\emph{RXi and} ¯
+\end{quote}
+
+\emph{s}1\emph{, . . . ,} ¯\emph{sk}´1q P \emph{Sk. r}
+``\emph{j}``0ř\emph{sj}p\emph{Xk}q b \emph{RXj, where si,} ¯\emph{sj} P
+\emph{S. Thus σ}p\emph{r}q ``
+
+\begin{quote}
+\emph{Define the operation} b \emph{Sk between two elements in Sk as}
+\end{quote}
+
+p\emph{s}0\emph{, . . . , sk}´1q b \emph{Sk} p¯\emph{s}0\emph{, . . . ,}
+¯\emph{sk}´1q `` p\emph{t}0\emph{, . . . , tk}´1q
+
+\emph{where for all} 0 ď \emph{ℓ}ă \emph{k,}
+
+\emph{tℓ}``
+
+\begin{quote}
+\emph{i}`\emph{j}''\emph{ℓ}mod \emph{k} 0ď\emph{i,j}ă\emph{k}ÿ \emph{si}
+b \emph{S}¯\emph{sj} b \emph{SX}t \emph{i}`\emph{j k}u\emph{.}
+\end{quote}
+
+\emph{Then σ}p\emph{r} b \emph{R}¯\emph{r}q `` \emph{σ}p\emph{r}q b
+\emph{Sk σ}p¯\emph{r}q\emph{.}
+
+13
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\multirow{5}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\emph{Proof.}
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{r} b \emph{R}¯\emph{r} ``
+\end{minipage} &
+\multirow{5}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+˜\emph{k}´1 \emph{i}``0ÿ\emph{si}p\emph{Xk}q b \emph{RXi}¸b˜\emph{k}´1
+\emph{j}``0ÿ\emph{sj}p\emph{Xk}q b \emph{RXj}¸
+
+0ď\emph{i,j}ă\emph{k}ÿ\emph{si}p\emph{Xk}q b
+\emph{R}¯\emph{sj}p\emph{Xk}q b \emph{RXi}`\emph{j}
+
+0ď\emph{i,j}ă\emph{k}
+
+\emph{i}`\emph{j}ă\emph{k}ÿ\emph{si}p\emph{Xk}q b
+\emph{R}¯\emph{sj}p\emph{Xk}q b \emph{RXi}`\emph{j}
+
+`
+
+0ď\emph{i,j}ă\emph{k}
+
+\emph{i}`\emph{j}ě\emph{k}ÿ\emph{si}p\emph{Xk}q b
+\emph{R}¯\emph{sj}p\emph{Xk}q b \emph{RXk} b
+\emph{RXi}`\emph{j}´\emph{k}
+
+0ď\emph{i,j}ă\emph{k}
+
+\emph{i}`\emph{j}ă\emph{k}ÿ p\emph{si} b \emph{S}¯\emph{sj}qp\emph{Xk}q
+b \emph{RXi}`\emph{j} `
+\end{quote}
+
+0ď\emph{i,j}ă\emph{k}
+
+\begin{quote}
+\emph{i}`\emph{j}ě\emph{k}ÿ p\emph{si} b \emph{S}¯\emph{sj} b
+\emph{SX}qp\emph{Xk}q b \emph{RXi}`\emph{j}´\emph{k}
+
+0ď\emph{i,j}ă\emph{k}ÿˆ\emph{si} b \emph{S}¯\emph{sj} b \emph{SX}t
+\emph{i}`\emph{j k}u˙p\emph{Xk}q b \emph{RX}p\emph{i}`\emph{j}q´t
+\emph{i}`\emph{j k}u\emph{k,}
+\end{quote}
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+(10)
+\end{minipage}} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+``
+\end{minipage} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+``
+\end{minipage} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+``
+\end{minipage} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+``
+\end{minipage} & & \begin{minipage}[b]{\linewidth}\raggedright
+(11)
+\end{minipage} \\
+\midrule()
+\endhead
+\multicolumn{4}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{1.0000} + 6\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+where (10) uses Lemma 2.10. The claim in the lemma follows by noticing
+that the exponent p\emph{i} ` \emph{j}q ´Y \emph{i}`\emph{j k} {]}
+\emph{k} in (11) will be equal to \emph{ℓ}exactly when \emph{i} `
+\emph{j} '' \emph{ℓ}pmod \emph{k}q. \textbackslash{}
+
+\begin{quote}
+Notice that the multiplication operation over b \emph{Sk} in the Lemma
+only uses multiplication over \emph{S}.
+\end{quote}
+
+Therefore performing multiplication in \emph{R} can be done by
+performing multiplications in \emph{S}, which is
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+what we wanted to show in this section.
+
+We should mention that in our application, we only have a very special
+case of multiplication involving committed elements. That is, we have a
+multiplication between a public element in \emph{R} and \emph{m}, whose
+representation in \emph{R} is simply \emph{m}p\emph{Xk}q. So the
+¯\emph{r} in Lemma 2.11 is simply p\emph{m,} 0\emph{, . . . ,} 0q.
+
+And therefore
+
+\begin{quote}
+\emph{r} b \emph{Rm}p\emph{Xk}q ``˜\emph{k}´1
+\emph{i}``0ÿ\emph{si}p\emph{Xk}q b \emph{RXi}¸b \emph{Rm}p\emph{Xk}q
+``\emph{k}´1
+\end{quote}
+
+\emph{i}``0ÿp\emph{si} b \emph{Sm}qp\emph{Xk}q b \emph{RXi,}
+
+and so the \emph{tℓ}`` \emph{sℓ}b \emph{Sm}.
+
+As mentioned in Section 1.2, we will not formally describe our
+construction with different rings \emph{S} and \emph{R}, but simply
+stick with the version using the smaller ring \emph{S} throughout.
+
+\textbf{3} \textbf{The group signature}
+
+A group signature is composed of four algorithms. The first one, which
+we write KeyGen is run by the group manager and is described in Figure
+4. In the end of this algorithm, the group manager generated a group
+public key, his own group manager secret and secret keys for all group
+members. The second one is the signature. The group member of identity
+\emph{m} was given his secret key, which he will prove knowledge of
+(among other statements) in the signature. The signature is a
+non-interactive version of the zero-knowledge proof \emph{π} described
+on Figure 5. Third, the verification is simply the verification of
+\emph{π}. Finally, the last algorithm GSdec described in Algorithm 1
+allows the group manager to reveal the identity at the origin of a
+signature. We will write?\emph{q} (respectively ?\emph{q}) the integer
+t?\emph{q}s (respectively t 3 ?\emph{q}s) for the sake of readability.
+
+14
+
+\textbf{3.1 All-in-one interactive zero-knowledge proof}
+
+In this subsection, we introduce a single zero-knowledge proof that
+encompasses all the proofs needed for our group signature scheme. From a
+high level, \emph{π} proves the following statements
+
+\begin{quote}
+1. Knowledge of an identity \emph{m}\\
+2. Knowledge of the secret key of \emph{m}\\
+3. The decryption of the identity of the prover is \emph{m}.
+\end{quote}
+
+Intuitively, these three statements are required to capture the security
+notions of a group signature.
+
+Each of these statements is proven by gathering more elementary
+zero-knowledge proofs from {[}LNS20, ALS20, BDL`18{]}. For completeness,
+we present an overview of the techniques in A.1. More specifically, we
+take \emph{I} the set of identities to be t0\emph{,} 1\emph{, . . . ,}
+2\emph{d}´ 1u Ă \emph{Rq} the set of degree zero polynomials of
+\emph{Rq} i.e Z\emph{q}; such that the binary representation of \emph{m}
+also fits in length as an element of \emph{Rq}. The prover will commit
+to \emph{m}, but also to \emph{m}bin `` NTT´1pbinaryp\emph{m}qq the
+inverse NTT of the binary representation of \emph{m}. This way, we need
+to prove two things : 1) \emph{m}bin's NTT is binary 2) we have the
+linear relation
+
+\begin{quote}
+\textbf{Q} NTT p\emph{m}binq `` NTT p\emph{m}q \emph{,} where \textbf{Q}
+``»-----------1 2 4 \emph{. . .} 2\emph{d}´1 1 2 4 \emph{. . .}
+2\emph{d}´1
+
+1 2 4 \emph{. . .} 2\emph{d}´1 . . . . . fi ffi ffi fl\emph{.}
+\end{quote}
+
+For 1), this proof is done using the product proof from {[}ALS20{]}. For
+2), we use the so called unstructured linear proof from {[}LNS20{]}.
+Notice that since all the NTT coefficients of \emph{m} are proven to be
+equal, \emph{m} has to be an integer. On top of that, since its binary
+representation has length \emph{d}, we indeed prove that \emph{m} P
+\emph{I}.
+
+3is done in two steps. The relation that these secret Proving knowledge
+of the short \textbf{s}\emph{m} 1\emph{,} \textbf{s}\emph{m} 2\emph{,}
+\textbf{s}\emph{m}\\
+vectors verify is \textbf{As}\emph{m} 1` p\textbf{B} `
+\emph{m}\textbf{G}q\textbf{s}\emph{m} 2` \textbf{B}1\textbf{s}\emph{m}
+3, where the identity \emph{m} is multiplied with the so called
+\emph{gadget matrix} :
+
+\textbf{G} `` \textbf{I}\emph{α} b r1 ?\emph{q} ?\emph{q}2s ``»----- 1
+?\emph{q} ?\emph{q}2 1 ?\emph{q} ?\emph{q}2 ... fi ffi fl\\
+The matrix
+r\textbf{A}\textbar{}\textbf{B}`\emph{m}\textbf{G}\textbar{}\textbf{B}1s
+depends on the committed identity \emph{m} and we can therefore not
+directly use the linear proof from {[}BDL`18{]}. To circumvent this
+problem, instead of sending some \textbf{w} ``\textbf{Ay}1
+`p\textbf{B}`\emph{m}\textbf{G}q\textbf{y}2 `\textbf{B}1\textbf{y}3 as
+in the BDLOP linear proof, we commit to this \textbf{w} and give a BDLOP
+linear proof that \textbf{Az}1 ` p\textbf{B} `
+\emph{m}\textbf{G}q\textbf{z}2 ` \textbf{B}1\textbf{z}3 `` \textbf{w} `
+\emph{c}\textbf{u}. This statement is indeed linear in the two committed
+values \emph{m} and \textbf{w}.
+
+The encryption of the identity \emph{m} is part of the commitments. In a
+nutshell, the group manager plants his decryption key in the public
+commitment matrix during the key generation. This way, it allows the
+commitment to \emph{m} by the prover to also be (part of) a ciphertext
+for the group manager to decrypt. The encryption involves two
+\emph{commitments}, one to \emph{m} and one to?\emph{qm}. To prove that
+the ciphertext is valid9reduces to proving the knowledge of the short
+randomness \textbf{r} in the commitment scheme and the linear relation
+between the committed \emph{m} and?\emph{qm}. The latter proofs almost
+come for free : the opening proof is anyway necessary for the other
+proofs, and the linear proof is very cheap since these committed values
+are polynomials from \emph{Rq}.
+
+15
+
+\textbf{Fig. 4.} KeyGenpq :
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Decryption secret keys}
+
+\textbf{h}1\emph{,} \textbf{h}2 Ð \emph{Sκµ,} \textbf{e}1\emph{,}
+\textbf{e}2Ð \emph{Sκ}`\emph{λ}`\emph{α}`5
+
+\textbf{Commitment public parameters}
+\end{quote}
+
+p\textbf{A}0\emph{,} \textbf{A}1\emph{,} \textbf{a}2\emph{,}
+\textbf{a}3\emph{,} \textbf{a}4q Ð
+\emph{Rκ}ˆp\emph{κ}`\emph{λ}`\emph{α}`5qˆ
+\emph{Rα}ˆp\emph{κ}`\emph{λ}`\emph{α}`5qˆ p\emph{Rκ}`\emph{λ}`\emph{α}`5
+q3
+
+\begin{quote}
+\textbf{t}1 `` \textbf{A}\emph{T} 0\textbf{h}1` \textbf{e}1\emph{,}
+\textbf{t}2`` \textbf{A}\emph{T} 0\textbf{h}2` \textbf{e}2
+
+\textbf{Group signature group manager key and public parameters}
+
+\textbf{R} Ð t\emph{x} P \emph{Rα}ˆ\emph{α}\textbar{} \}\emph{x}\}8 ď
+1u2ˆ3
+
+\textbf{A} Ð \emph{Rα}ˆ2\emph{α,} \textbf{B} `` \textbf{AR}\emph{,}
+\textbf{B}1Ð \emph{Rα}ˆ3\emph{α}
+
+p\textbf{s}gm 1\emph{,} \textbf{s}gm 2\emph{,} \textbf{s}gm 3q Ð
+\emph{D}2\emph{dα}ˆ \emph{D}3\emph{dα}ˆ \emph{D}3\emph{dα}
+
+\textbf{u} ``
+
+\textbf{Group members secret keys} ``\textbf{A}\textbar{} \textbf{B}
+\textbar{}\textbf{B}1‰»--\\
+\textbf{s}gm
+\end{quote}
+
+\textbf{s}gm
+
+\begin{quote}
+\textbf{s}gm\\
+1
+\end{quote}
+
+2
+
+\begin{quote}
+3 fi fl
+
+@\emph{m} P \emph{I,} use GPV trapdoor to sample p\textbf{s}\emph{m}
+1\emph{,} \textbf{s}\emph{m} 2\emph{,} \textbf{s}\emph{m} 3q such that
+
+``\textbf{A}\textbar{} \textbf{B} ` \emph{m}\textbf{G}
+\textbar{}\textbf{B}1‰»--\\
+\textbf{s}\emph{m}
+\end{quote}
+
+\textbf{s}\emph{m}
+
+\begin{quote}
+\textbf{s}\emph{m}\\
+1
+\end{quote}
+
+2
+
+3 fi fl `` \textbf{u}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+\textbf{Theorem 3.1.} \emph{The interactive proof π from Figure 5 is
+complete, sound and zero-knowledge.} \emph{More precisely, if the prover
+follows Figure 5 and does not abort, an honest verifier will output} 1
+\emph{with overwhelming probability.}
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{There exists a simulator S that without access to secret
+information outputs a distribution}
+\end{quote}
+
+\emph{that is, under the} MLWE \emph{assumption for parameters}
+p\emph{κ, κ} ` \emph{λ} ` \emph{α} ` 5\emph{, Sµ}q \emph{and} p\emph{κ}
+` \emph{α} ` 5\emph{, λ, χ}q\emph{,}
+
+\begin{quote}
+\emph{indistinguishable from the actual interaction.}
+\end{quote}
+
+\emph{runtime, then there exists an extractor E that with rewindable
+blackbox access to this prover finds Let B}2 ě 8\emph{ω}2\emph{σ}1a
+2p\emph{κ} ` \emph{λ} ` \emph{α} ` 5q\emph{d. If ϵ is the success
+probability of the prover and T its}
+
+\begin{quote}
+\emph{with probability} ě 1\{8\emph{, in time
+O}p\emph{T}\{\emph{ϵ}q\emph{, either a solution to}
+MSIS\emph{κ,κ}`\emph{λ}`\emph{α}`5\emph{,B}2 \emph{or} ¯
+
+\emph{of norms lower than respectively} 4\emph{σ}?\emph{αd,} 2\emph{σ}?
+6\emph{αd,} 2\emph{σ}? 6\emph{αd and} ¯\emph{c} P¯\emph{C such that}
+\emph{m} P \emph{I,}
+¯\textbf{s}1\emph{,}¯\textbf{s}2\emph{,}¯\textbf{s}3
+\end{quote}
+
+``\textbf{A}\textbar{} \textbf{B} ` ¯\emph{m}\textbf{G}\textbar{}
+\textbf{B}1‰»--\textbf{s}1
+
+\textbf{s}2
+
+\textbf{s}3 fi fl `` ¯\emph{c}\textbf{u}\emph{.}
+
+\emph{Proof. Completeness.} Completeness follows from equations in the
+soundness proof. More precisely,
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+if the prover follows honestly his part in the protocol Figure 5, then
+it follows from Equations (27) to (30), (33) and (34)10that the verifier
+shall always accept all conditions on Equations (14) to (17). Moreover,
+from Lemma 3.2 of {[}BLS19{]}, the verifier will accept the conditions
+on Equations (12) and (13) with overwhelming probability.
+
+\emph{Soundness.} We construct an extractor \emph{E} that with
+rewindable blackbox access to the prover recovers short vectors
+¯\textbf{s}1\emph{,}¯\textbf{s}2\emph{,}¯\textbf{s}3\emph{,}
+¯\textbf{z}4 and polynomials ¯\emph{m,} ¯\emph{c,} ¯\emph{e} such that :
+
+9 I.e that the group manager can decrypt it and recover the identity
+\emph{m}. 10 Equation (34) holds because \emph{g}'s first
+\emph{d}\{\emph{l} coefficients are set to be 0.
+\end{quote}
+
+16
+
+\textbf{Fig. 5.} Interactive proof \emph{π}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Prover Verifier
+
+Identity \emph{m,} sk `` p\textbf{s}1\emph{,} \textbf{s}2\emph{,}
+\textbf{s}3q
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+p\textbf{y}1\emph{,} \textbf{y}2\emph{,} \textbf{y}3\emph{,}
+\textbf{y}4q Ð \emph{D}2\emph{dα}ˆ \emph{D}3\emph{dα}ˆ
+\emph{D}3\emph{dα}
+
+\begin{quote}
+\textbf{w} ``\,``\textbf{A}\textbar{} \textbf{B} `
+\emph{m}\textbf{G}\textbar{} \textbf{B}1‰»--\textbf{y}2
+
+\textbf{y}3 fi fl\\
+\textbf{y}1
+
+\emph{g} Ð
+p\textbf{0}\emph{d}\{\emph{l}\textbar Z\emph{d}\{\emph{l}ˆp\emph{l}´1q q
+
+\textbf{f} ``»--------------------------\textbf{A}1
+
+\textbf{a}2
+
+\textbf{a}3
+
+\textbf{a}4
+
+\textbf{t}1
+
+\textbf{t}2 fi ffi ffi ffi ffi ffi ffi ffi ffi fl \textbf{r}
+`»--------------------------\textbf{a}\emph{T}
+3\textbf{y}4p2\emph{m}bin´ 1q
+
+?\emph{qm}\\
+\emph{m}bin
+
+\emph{m}\\
+\textbf{w}
+
+\emph{g} fi ffi ffi ffi ffi ffi ffi ffi ffi fl \textbf{A}0 0
+
+\textbf{t} `` \textbf{A}0\textbf{y}4
+
+\emph{v}2 `` ?\emph{q}\textbf{t}\emph{T} 1\textbf{y}4´
+\textbf{t}\emph{T} 2\textbf{y}4
+
+\emph{v}3 `` p\textbf{a}\emph{T} 3\textbf{y}4q2 ` \textbf{a}\emph{T}
+2\textbf{y}4
+\end{quote}\strut
+\end{minipage} &
+\multicolumn{2}{>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.5000} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+ˆ \emph{D}p\emph{κ}`\emph{λ}`\emph{α}`5q\emph{d}
+\end{quote}
+\end{minipage}} &
+\multirow{4}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{f}\emph{,} \textbf{t}\emph{, v}2\emph{, v}3
+
+\begin{quote}
+ÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÑ\emph{c} Ð \emph{C, ϕ} Ð \emph{Ml q}
+\end{quote}
+
+\emph{c,ϕ}
+
+\begin{quote}
+ÐÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝ
+\end{quote}
+
+\textbf{z}1\emph{,}\textbf{z}2\emph{,}\textbf{z}3\emph{,v}1\emph{,j,v}4
+
+ÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÑ\emph{e} Ð \emph{C}
+
+\emph{e}
+
+\begin{quote}
+ÐÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝ
+\end{quote}
+
+\textbf{z}4
+
+\begin{quote}
+ÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÑ
+\end{quote}
+
+return verifypq
+\end{minipage}} \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.7500} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{z}1 `` \textbf{y}1 ` \emph{c}\textbf{s}1\\
+\textbf{z}2 `` \textbf{y}2 ` \emph{c}\textbf{s}2\\
+\textbf{z}3 `` \textbf{y}3 ` \emph{c}\textbf{s}3\\
+Rej0p\textbf{z}1\emph{, c}\textbf{s}1\emph{, σ}q\emph{,}
+Rej0p\textbf{z}2\emph{, c}\textbf{s}2\emph{, σ}q\emph{,}
+Rej0p\textbf{z}3\emph{, c}\textbf{s}3\emph{, σ}q
+\end{quote}\strut
+\end{minipage}} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.5000} + 2\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{v}1 `` \textbf{A}\emph{T} 1\textbf{y}4´
+\textbf{Gz}2\textbf{t}\emph{T} 1\textbf{y}4
+
+\emph{v}4 ``
+
+\emph{j} `` \emph{g} ` \emph{m}binNTT´1 ´\\
+´\textbf{a}\emph{T} 4` \textbf{a}\emph{T} 3NTT´1 ´\textbf{Q}\emph{Tϕ}
+\textbf{Q}\emph{Tϕ}
+
+¯´ \emph{m}NTT´1p\emph{ϕ}q\\
+¯` \textbf{t}\emph{T} 1NTT´1 p\emph{ϕ}q¯
+\end{quote}\strut
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{y}4
+\end{quote}
+\end{minipage} \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.7500} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{z}4 `` \textbf{y}4 ` \emph{e}\textbf{r}\\
+Rej0p\textbf{z}4\emph{, e}\textbf{r}\emph{, σ}1q
+\end{quote}\strut
+\end{minipage}} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+17
+
+\textbf{Fig. 6.} verifyp\emph{π}q where \emph{π} is the proof on Figure
+5
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Accept if :
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\}\textbf{z}1\}2ď \emph{σ} ? ? 4\emph{αd,} \}\textbf{z}2\}2ď \emph{σ} ?
+? 6\emph{αd,} \}\textbf{z}3\}2ď \emph{σ} ? ? 6\emph{αd}
+
+and \}\textbf{z}4\}2
+
+and \textbf{A}0\textbf{z}4ď \emph{σ}1a`` \textbf{t} `
+\emph{e}\textbf{f}0 2p\emph{κ} ` \emph{λ} ` \emph{α} ` 5q\emph{d}
+
+and?\emph{q}\textbf{t}\emph{T} 1\textbf{z}4´ \textbf{t}\emph{T}
+2\textbf{z}4`` \emph{v}2 ` \emph{e}p?\emph{qf}5 ´ \emph{f}6q
+
+and``\emph{e}\textbf{A}\textbar{} \emph{e}\textbf{B} ´
+\textbf{t}\emph{T} 1\textbf{z}4\textbf{G}\textbar{}
+\emph{e}\textbf{B}1‰»--\textbf{z}2
+\end{quote}
+
+\textbf{z}3 fi fl ` \textbf{A}\emph{T} 1\textbf{z}4`` \textbf{v}1 `
+\emph{ce}\textbf{u} ` \emph{e}p\textbf{f}1 ´ \textbf{Gz}2\emph{f}5q ?
+
+?
+
+\textbf{z}1
+
+\begin{quote}
+and p\textbf{a}\emph{T} 3\textbf{z}4´ \emph{ef}3qp\textbf{a}\emph{T}
+3\textbf{z}4´ \emph{ef}3´ \emph{e}q ` \textbf{a}\emph{T} 2\textbf{z}4´
+\emph{ef}2`` \emph{v}3
+
+and \emph{e}p\emph{j} ´ \emph{f}4 ` NTT´1 ´
+
+and \emph{j}0\emph{, . . . , jd}\{\emph{l}´1 `` \textbf{a}\emph{T}
+3\textbf{z}4NTT´1 ´`` 0\\
+\textbf{Q}\emph{Tϕ}
+
+\textbf{Q}\emph{Tϕ}\\
+¯\emph{f}3 ´ NTT´1p\emph{ϕ}q \emph{f}5q
+\end{quote}
+
+¯´ \textbf{t}\emph{T} 1\textbf{z}4NTT´1 p\emph{ϕ}q ´ \emph{v}4\strut
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+(12)
+\end{minipage} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+(13)\\
+(14)\\
+(15)
+\end{quote}
+
+(16)
+
+(17)
+
+(18)
+
+(19)\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.7500} + 4\tabcolsep}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+``\textbf{A}\textbar{} \textbf{B} ` ¯\emph{m}\textbf{G}\textbar{}
+\textbf{B}1‰»--\textbf{s}1 \textbf{s}2 \textbf{s}3 fi fl ``
+¯\emph{c}\textbf{u}
+
+\begin{quote}
+\emph{m} P \emph{I}\\
+\emph{e}\textbf{f}0 `` \textbf{A}0¯\textbf{z}4
+\end{quote}
+
+\emph{ef}6 `` \textbf{t}\emph{T ef}5 `` \textbf{t}\emph{T} 2¯\textbf{z}4
+` ¯1¯\textbf{z}4 ` ¯\emph{e}?\emph{q} ¯\emph{e} ¯\emph{m}
+
+\emph{m}\strut
+\end{minipage}} & \begin{minipage}[b]{\linewidth}\raggedright
+(20)
+
+\begin{quote}
+(21)\\
+(22)\\
+(23)\\
+(24)
+\end{quote}\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\multicolumn{4}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{1.0000} + 6\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+First, we prove that from two transcripts p\textbf{f}\emph{, j, g,}
+\textbf{t}\emph{,} \textbf{v}\emph{, c, ϕ,} \textbf{z}1\emph{,}
+\textbf{z}2\emph{,} \textbf{z}3\emph{, e,} \textbf{z}4q and
+\end{quote}
+
+p\textbf{f}\emph{, j, g,} \textbf{t}\emph{,} \textbf{v}\emph{, c, ϕ,}
+\textbf{z}1\emph{,} \textbf{z}2\emph{, ,} \textbf{z}3\emph{, e}1\emph{,}
+\textbf{z}1 4q, the extractor can recover vectors ¯\textbf{r}\emph{,}
+¯\textbf{w} and a polynomial ¯\emph{m} such
+
+\begin{quote}
+that in addition to Equations (23) and (24), we have :
+\end{quote}
+\end{minipage}} \\
+``\textbf{A}\textbar{} \textbf{B} ` ¯\emph{m}\textbf{G}\textbar{}
+\textbf{B}1‰ & »--\textbf{z}1
+
+\textbf{z}2
+
+\textbf{z}3 & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+fi fl `` ¯\textbf{w} ` \emph{c}\textbf{u}\emph{.}
+\end{quote}
+\end{minipage} & (25) \\
+\multicolumn{4}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{1.0000} + 6\tabcolsep}@{}}{%
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+Let ¯
+\end{quote}
+
+as follows : \textbf{z}4 `` \textbf{z}4 ´ \textbf{z}1 4, ¯\emph{e} ``
+\emph{e} ´ \emph{e}1and ¯\emph{r} `` ¯\emph{e}´1¯\textbf{z}4. The
+extractor defines the messages in the commitment
+
+»--------------------Ęgarb
+
+\emph{m}1
+
+\begin{quote}
+\emph{m}\\
+\textbf{w}
+
+¯fi ffi ffi ffi ffi ffi ffi fl `` »-------------------- \emph{f}2
+\end{quote}
+
+\emph{f}3
+
+\emph{f}4
+
+\emph{f}5
+
+\begin{quote}
+\emph{f}6\\
+\textbf{f}1
+
+fi ffi ffi ffi ffi ffi ffi fl ´ »--------------------\\
+\textbf{A}\emph{T}
+\end{quote}
+
+\textbf{a}\emph{T}
+
+\textbf{a}\emph{T}
+
+\textbf{a}\emph{T}
+
+\textbf{t}\emph{T}
+
+\textbf{t}\emph{T}
+
+1
+
+\begin{quote}
+2\\
+2
+\end{quote}
+
+3
+
+\begin{quote}
+4 1 fi ffi ffi ffi ffi ffi ffi fl \textbf{r}\emph{.} (26)
+\end{quote}\strut
+\end{minipage}} \\
+\bottomrule()
+\end{longtable}
+
+18
+
+\begin{quote}
+The extractor further defines ¯
+\end{quote}
+
+difference of Equation (14) for both transcripts and Equation (23)
+follows from the definition of ¯\textbf{y}4 `` \textbf{z}4
+´\emph{e}¯\textbf{r} and ¯\textbf{y}1 4`` \textbf{z}4
+´\emph{e}1¯\textbf{r}. Equation (22) follows from taking the
+
+\emph{m}
+
+\begin{quote}
+in Equation (26). We substitute \emph{f}5\emph{, f}6\emph{,} \textbf{z}4
+in Equation (15) for both transcripts and we obtain :
+
+\emph{v}2 ´ p?\emph{q}\textbf{t}\emph{T} 1¯\textbf{y}4 ´
+\textbf{t}\emph{T} 2¯\textbf{y}4q ` \emph{e}p?\emph{q} ¯\emph{m} ´
+¯\emph{m}1q `` 0 (27)
+
+\emph{v}2 ´ p?\emph{q}\textbf{t}\emph{T} 1¯\textbf{y}4 ´
+\textbf{t}\emph{T} 2¯\textbf{y}4q ` \emph{e}1p?\emph{q} ¯\emph{m} ´
+¯\emph{m}1q `` 0\emph{.} (28)
+\end{quote}
+
+We take the difference of both equations and we have ¯\emph{m}1``
+?\emph{q} ¯\emph{m}, and hence Equation (24). Now,
+
+\begin{quote}
+we plug in the expressions of \textbf{f}1\emph{, f}5\emph{,} \textbf{z}4
+in Equation (16) for both transcripts, and we obtain :
+
+\emph{e}1 ``\\
+\emph{e}
+
+\textbf{A}\textbar{}\textbf{B} ` ¯\\
+``\textbf{A}\textbar{}\textbf{B} ` ¯
+
+\emph{m}\textbf{G}\textbar{} \textbf{B}1‰\\
+\emph{m}\textbf{G}\textbar{} \textbf{B}1‰
+\end{quote}
+
+»--»--\textbf{z}1
+
+\textbf{z}2
+
+\begin{quote}
+\textbf{z}3\\
+\textbf{z}1
+\end{quote}
+
+\textbf{z}2
+
+\textbf{z}3
+
+\begin{quote}
+fi fl `` \emph{e}1p ¯\\
+fi fl `` \emph{e}p ¯
+
+\textbf{w} ` \emph{c}\textbf{u}q ` \textbf{v}1 ´ \textbf{A}\emph{T}\\
+\textbf{w} ` \emph{c}\textbf{u}q ` \textbf{v}1 ´ \textbf{A}\emph{T}
+
+1¯\\
+1¯
+
+\textbf{y}4 ´ \textbf{t}\emph{T}\\
+\textbf{y}4 ´ \textbf{t}\emph{T}
+
+1¯\\
+1¯
+\end{quote}
+
+\textbf{y}4\textbf{Gz}2\emph{.}
+
+\begin{quote}
+\textbf{y}4\textbf{Gz}2 (29)
+\end{quote}
+
+(30)
+
+\begin{quote}
+Again, we take the difference and we conclude Equation (25).
+
+We will now prove that with overwhelming probability, Ę\emph{m}binq ``
+NTT p ¯\emph{m}q (31) \emph{m}bin\emph{,} ¯\emph{m} are such that
+
+First, we claim that the prover is committed to unique ¯\textbf{Q} NTT
+pĘ\emph{m}binpĘ\emph{m}bin ´ 1q `` 0\emph{.}
+
+\textbf{y}4 and ¯\textbf{r}, that are therefore independent of\\
+(32)
+\end{quote}
+
+the challenge. From Lemma 4.1 of {[}ALS20{]}, if the prover breaks this
+commitment11, then \emph{B} finds
+
+\begin{quote}
+an MSIS\emph{κ,κ}`\emph{α}`\emph{λ}`5\emph{,B}2 solution for
+\textbf{A}1. Otherwise, we have that
+\end{quote}
+
+\textbf{z}4 `` ¯\textbf{y}4 ` \emph{e}¯\textbf{r} and \textbf{z}1 4``
+¯\textbf{y}4 ` \emph{e}1¯\textbf{r}\emph{,}
+
+\begin{quote}
+and ¯\textbf{y}4\emph{, m}bin\emph{,} garb are independent of the
+challenge.¯
+
+Next, we show that Ę\textbf{r} ` Ę garb and ¯\textbf{y}4 `
+\emph{e}¯\textbf{r} in Equation (17), and we obtain :\\
+\emph{m}bin verifies Equation (32). We substitute \emph{f}2, \emph{f}3
+and \textbf{z}4 with respectively
+
+Since we claimed that (unless the extractor finds an MSIS solution for
+\textbf{A}1) \textbf{a}\emph{T} 2¯\textbf{y}4 ´ \emph{v}3 `
+p\textbf{a}\emph{T} 3¯\textbf{y}4q2` \emph{e}p\textbf{a}\emph{T} 3¯
+\end{quote}
+
+\textbf{y}4p2Ę\emph{m}bin ´ 1q ´Ěgarbq `
+\emph{e}2Ę\emph{m}binpĘ\emph{m}bin ´ 1q `` 0\emph{.}
+
+\begin{quote}
+\emph{m}bin\emph{,} garb and ¯¯\textbf{y}4 do not\\
+(33)
+\end{quote}
+
+depend on \emph{e}, we can claim that the expression on the left of
+Equation (33) is a degree 2 polynomial in
+
+\emph{e}. If Equation (32) does not hold, then there exists a prime
+ideal p\emph{Xd}\{\emph{l}`\emph{ζ}q such that Equation (33)
+
+mod p\emph{Xd}\{\emph{l}` \emph{ζ}q is a degree 2 polynomial in \emph{e}
+over the field \emph{Rq}\{p\emph{Xd}\{\emph{l}` \emph{ζ}q. This
+polynomial has at
+
+most two roots in this field, say \emph{x}1\emph{, x}2. Assuming
+independence, it follows from Lemma 2.3 that
+
+\begin{quote}
+the probability that \emph{e} mod p\emph{Xd}\{\emph{l}` \emph{ζ}q is
+either of these roots is at most
+\end{quote}
+
+error term from Lemma 2.3. This probability is negligible, hence we
+conclude Equation (32). \emph{qd}\{\emph{l} ` \emph{O}p\emph{ϵ}q, where
+\emph{ϵ} is the
+
+\begin{quote}
+11That is to say ¯\textbf{y}4 ‰ ¯\textbf{y}1 4.
+\end{quote}
+
+19
+
+\emph{m}binpĘWe finally prove that NTT pĘ\emph{m}bin ´ 1q `` 0. Let
+\emph{Xd}\{\emph{l}´ \emph{ζ} be any of the irreducible factors of
+\emph{Xd}` 1 mod \emph{q}. We have the \emph{m}binq is binary. We just
+shown that the extracted Ę\\
+\emph{m}bin is such that
+
+Since Z\emph{q}r\emph{X}s\{p\emph{Xd}\{\emph{l}´\emph{ζ}q is a field, we
+either have Ę1. This holds for all the NTT coefficients, from which we
+conclude Equation (21). NTT pĘ\emph{m}binq ˝ pNTT pĘNTT pĘ\emph{m}binpĘ
+
+\begin{quote}
+\emph{m}bin mod p\emph{Xd}\{\emph{l}´\emph{ζ}q `` 0 or Ę\\
+\emph{m}binpĘ\emph{m}bin ´ 1qq `` 0
+
+\emph{m}binq ´ 1q `` 0\emph{.}\\
+\emph{m}bin ´ 1q `` 0
+\end{quote}
+
+\emph{m}bin mod p\emph{Xd}\{\emph{l}´\emph{ζ}q ``
+
+We just proved that Ęthis element is the binary representation of
+¯\emph{m} via Equation (31). To do so, we notice that by taking
+
+\begin{quote}
+\emph{m}bin\emph{,} ¯\emph{m,} ¯\emph{g}, the \emph{m}bin is the inverse
+NTT vector of a binary element of \emph{Rq}. We then prove that
+\end{quote}
+
+the difference of Equation (18) for both transcripts and plugging the
+expressions of Ę
+
+Equation (19) says that the first \emph{d}\{\emph{l} coefficients of
+\emph{j} are 0. On the other hand, using Lemmas 2.1 \emph{j} `` ¯
+\emph{g} ` Ę\emph{m}binNTT´1 ` \textbf{Q}\emph{Tϕ} ˘´
+¯\emph{m}NTT´1p\emph{ϕ}q \emph{.} (34)
+
+and 2.2, we have
+
+\begin{quote}
+\emph{d}\{\emph{l}´1 \emph{d}\{\emph{l}´1
+
+\emph{l}
+
+\emph{i}``0ÿ\emph{ji} ``
+
+\emph{i}``0ÿ \emph{gi} ` x\textbf{Q} NTT pĘ \emph{m}binq ´ NTT p
+¯\emph{m}q \emph{, ϕ}y\emph{,}
+\end{quote}
+
+where the latter equality is over Z\emph{l} \emph{m}binq ´ NTT p
+¯\emph{m}q ‰ 0, then since the challenge \emph{ϕ}
+
+is uniformly random, so is x\textbf{Q} NTT pĘprover prior to its
+knowledge of \emph{ϕ}, and therefore, the probability that Equation (34)
+holds without
+
+\begin{quote}
+\emph{qd}\{\emph{l} . Since this probability is negligible, we conclude
+Equation (31). \emph{q}. If \textbf{Q} NTT pĘ\emph{m}q \emph{, ϕ}y.
+Notice that \emph{g} was committed to by the
+\end{quote}
+
+Finally, to prove that ¯\emph{m} is a valid identity, we notice that
+Equation (31) yields that all NTT
+
+coefficients of ¯ \emph{m}bin is binary, this yields that NTT p
+¯\emph{m}q ``
+
+p ¯\emph{m, . . . ,} ¯\emph{m}q, and it follows that ¯\emph{m} are
+equal. Together with the fact that Ę
+
+\begin{quote}
+We now prove that \emph{E} can extract
+¯\textbf{s}1\emph{,}¯\textbf{s}2\emph{,}¯\textbf{s}3 that together with
+the previously extracted ¯\emph{m} (that,
+\end{quote}
+
+we showed, verifies Equations (21) and (23)) verifying Equation (20).
+The extractor acquires 4
+
+transcripts
+
+p\textbf{f}\emph{,} \textbf{t}\emph{,} \textbf{v}\emph{, c, ϕ, j,}
+\textbf{z}1\emph{,} \textbf{z}2\emph{,} \textbf{z}3\emph{, e,}
+\textbf{z}4q
+
+p\textbf{f}\emph{,} \textbf{t}\emph{,} \textbf{v}\emph{, c, ϕ, j,}
+\textbf{z}1\emph{,} \textbf{z}2\emph{,} \textbf{z}3\emph{, e}1\emph{,}
+\textbf{z}1 4q
+
+p\textbf{f}\emph{,} \textbf{t}\emph{,} \textbf{v}1 1\emph{, v}2\emph{,
+v}3\emph{, v}1 4\emph{, c}1\emph{, ϕ, j,} \textbf{z}1 1\emph{,}
+\textbf{z}1 2\emph{,} \textbf{z}1 3\emph{, e}2\emph{,} \textbf{z}2 4q
+
+p\textbf{f}\emph{,} \textbf{t}\emph{,} \textbf{v}1 1\emph{, v}2\emph{,
+v}3\emph{, v}1 4\emph{, c}1\emph{, ϕ, j,} \textbf{z}1 1\emph{,}
+\textbf{z}1 2\emph{,} \textbf{z}1 3\emph{, e}p3q\emph{,} \textbf{z}p3q
+4q\emph{.}
+
+\begin{quote}
+We proceed to describe how the extractor gets those transcripts and what
+his success proba-
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+bility is. Let \emph{ϵ} be the probability of a deterministic prover to
+produce a proof that passes verifica-tion. The extractor first runslog
+10\emph{ϵ} times the prover, or until the prover returns a valid
+transcript
+
+log 10 p\textbf{f}\emph{,} \textbf{t}\emph{,} \textbf{v}\emph{, c, ϕ,
+j,} \textbf{z}1\emph{,} \textbf{z}2\emph{,} \textbf{z}3\emph{, e,}
+\textbf{z}4q. If the prover fails to do so, \emph{E} aborts. Next,
+\emph{E} runs the prover\emph{ϵ}\{2´\emph{C}p\emph{c}q
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+20
+
+times, answering the same challenge \emph{c} (and \emph{ϕ}) in the first
+verifier interaction, and challenges \emph{e}1Ð \emph{C}
+
+in the second verifier interaction. Again, if the prover fails to
+produce a valid transcript, \emph{E} aborts.
+
+Otherwise, \emph{E} then receives a second transcript
+p\textbf{f}\emph{,} \textbf{t}\emph{,} \textbf{v}\emph{, c, ϕ, j,}
+\textbf{z}1\emph{,} \textbf{z}2\emph{,} \textbf{z}3\emph{, e}1\emph{,}
+\textbf{z}1 4q. Thirdly, \emph{E} runs the
+
+prover on fresh challenges p\emph{c}1\emph{, ϕ}1\emph{, e}2q with the
+only condition that \emph{c}1‰ \emph{c} for a total
+of\emph{ϵ}´\emph{C}p\emph{c}qtimes.
+
+Unless the prover provided a valid transcript p\textbf{f}\emph{,}
+\textbf{t}\emph{,} \textbf{v}1 1\emph{, v}2\emph{, v}3\emph{, v}1
+4\emph{, c}1\emph{, ϕ}1\emph{, j,} \textbf{z}1 1\emph{,} \textbf{z}1
+2\emph{,} \textbf{z}1 3\emph{, e}2\emph{,} \textbf{z}2 4q, \emph{E}
+aborts.
+
+Finally, \emph{E} repeats the second step : \emph{E} runs the prover on
+\emph{c}1\emph{, ϕ}1with fresh \emph{e}p3qÐ \emph{C}zt\emph{e}2u for a
+total
+
+\begin{quote}
+of\emph{ϵ}\{2´\emph{C}p\emph{e}2qtimes.
+\end{quote}
+
+We now calculate the probability that \emph{E} never aborts and indeed
+acquires the 4 transcripts. The
+
+extractor has 4 opportunities to abort and thus not receive 4
+transcripts from the prover. We
+
+write \textbf{abort}\emph{i} the event where \emph{E} acquires the first
+\emph{i} ´ 1 transcripts but aborts when done trying
+
+to get the \emph{i}-th. Since the failure probability of the prover for
+one iteration is 1 ´ \emph{ϵ}, Prp\textbf{abort}1q ``
+
+p1´\emph{ϵ}qlog 10\{\emph{ϵ}ď expp´\emph{ϵ}qlog 10\{\emph{ϵ}, and
+finally Prp\textbf{abort}1q ď 1\{10. For \emph{E} to abort in step 2,
+\emph{E} must have
+
+received a first transcript for challenges \emph{c, ϕ, e}. From the
+heavy-rows lemma {[}OO98{]}, the probability
+
+that the p\emph{c, ϕ}q row is heavy12is at least 1\{2. Moreover, from
+the definition of a heavy row, the
+
+success probability of the prover when p\emph{c, ϕ}q yields a heavy row
+is at least \emph{ϵ}1`` \emph{ϵ}\{2´Pr\emph{c}1Ð\emph{C}p\emph{c}1``
+\emph{c}q.
+
+Therefore, we have Prp\textbf{abort}2q ď p1´\emph{ϵ}1qlog
+10\{\emph{ϵ}1`1\{2 ď 3\{5. Similarly, we have Prp\textbf{abort}3q ď
+1\{10,
+
+and Prp\textbf{abort}4q ď 3\{5. The probability that \emph{E} never
+aborts is the product of 1 ´ Prp\textbf{abort}\emph{i}q for
+
+\begin{quote}
+\emph{i} `` 1\emph{,} 2\emph{,} 3\emph{,} 4, which is given by 81\{625 ě
+1\{8.
+
+Using the previous result on both the first pair and the second pair of
+transcripts, the extractor
+
+finds ¯
+
+p¯
+
+Then, using Equation (24), ¯\\
+\textbf{r}\emph{,} ¯\emph{m,} ¯\\
+\textbf{r}\emph{,} ¯
+
+\textbf{w}q `` p¯\\
+\emph{m,} ¯\textbf{w} and ¯
+
+\textbf{r}1\emph{,} ¯\emph{m}1\emph{,} ¯\\
+\textbf{r}1\emph{,} ¯
+
+\textbf{w}1q. The extractor defines ¯\\
+\emph{m}1\emph{,} ¯\textbf{w}1that verify Equations (21) to (24). Since
+¯
+
+\textbf{s}1\emph{,}¯\textbf{s}2\emph{,}¯\textbf{s}3\emph{,} ¯\emph{c}
+verify Equation (20), and therefore the protocol is sound. \textbf{s}1
+`` \textbf{z}1 ´ \textbf{z}1 1\emph{,}¯\textbf{s}2 `` \textbf{z}2 ´
+\textbf{z}1 2\emph{,}¯\\
+\textbf{r}¯\emph{e}1´ ¯
+
+\textbf{s}3 `` \textbf{z}3 ´ \textbf{z}1\\
+\textbf{r}1¯\emph{e} is small13, then
+\end{quote}
+
+3\emph{,} ¯\emph{c} `` \emph{c} ´ \emph{c}1.
+
+\begin{quote}
+\emph{Zero-knowledge.} We define the simulator \emph{S} as follows :
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+1. Generate \emph{c} Ð \emph{C, ϕ} Ð \emph{Ml q, e} Ð \emph{C}
+\end{quote}
+
+2. Generate p\textbf{z}1\emph{,} \textbf{z}2\emph{,} \textbf{z}3\emph{,}
+\textbf{z}4q Ð \emph{D}2\emph{dα}ˆ \emph{D}3\emph{dα}
+
+\begin{quote}
+3. Generate \textbf{f} Ð \emph{Rκ}`\emph{α}`5 \emph{,} \textbf{r} Ð
+\emph{χκ}`\emph{λ}`\emph{α}`5
+\end{quote}
+
+4. Generate \emph{j} Ð
+p\textbf{0}\emph{d}\{\emph{l}\textbar Z\emph{d}\{\emph{l}ˆp\emph{l}´1q
+5. Set \textbf{v}\emph{,} \textbf{t} so Equations (14) to (17) hold q
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ˆ \emph{D}3\emph{dα}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+ˆ \emph{D}p\emph{κ}`\emph{λ}`\emph{α}`5q\emph{d}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+6. Output p\textbf{f}\emph{,} \textbf{t}\emph{, j,} \textbf{v}\emph{,}
+\textbf{z}1\emph{,} \textbf{z}2\emph{,} \textbf{z}3\emph{,}
+\textbf{z}4\emph{, c, ϕ, e}q
+\end{quote}
+
+To conclude zero-knowledge for \emph{π}, we show that the distribution
+output by \emph{S} is indistinguishable
+
+from the distribution of a non-aborting accepting transcript from Figure
+5. The variables \emph{c, ϕ, e} are
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+distributed exactly as in the procedure. The vectors
+p\textbf{z}1\emph{,} \textbf{z}2\emph{,} \textbf{z}3\emph{,}
+\textbf{z}4q in non-aborting proofs follow a distribution independent to
+\emph{c, ϕ, e} that is indistinguishable ({[}BLS19{]}, Lemma 3.2) of
+\emph{D}2\emph{dασ} ˆ\emph{D}3\emph{dα}ˆ\emph{D}3\emph{dασ}ˆ
+\emph{D}p\emph{κ}`\emph{λ}`\emph{α}`5q\emph{d} , which is their
+distribution in the output of \emph{S}.
+\end{quote}
+
+Under the hardness of MLWE\emph{κ}`\emph{λ}`\emph{α}`5\emph{,κ,Sµ},
+\textbf{t}1\emph{,} \textbf{t}2 are indistinguishable from uniform.
+Under the
+
+hiding property of the commitment scheme, which in turn relies on the
+hardness of MLWE\emph{κ}`\emph{α}`5\emph{,λ,χ},
+
+the distribution of \textbf{f} in honestly generated transcripts is
+indistinguishable from uniform, which is
+
+\begin{quote}
+its distribution in the output of the simulator \emph{S}.
+\end{quote}
+
+12Challenges p\emph{c, ϕ}q are in a \emph{heavy row} when the success
+probability of the prover conditionned on the first challenges
+
+\begin{quote}
+13 Otherwise, ¯to be these \emph{c, ϕ} is at least \emph{ϵ}\{2. We refer
+to {[}OO98{]} for further detail.
+
+\textbf{r}¯\emph{e}1´ ¯\textbf{r}1¯\emph{e} is a solution for MSIS for
+\textbf{A}0 of norm at most 8\emph{ω}2\emph{σ}1a 2p\emph{κ} ` \emph{λ} `
+\emph{α} ` 5q\emph{d}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+21
+
+Equation (14) uniquely determines \textbf{t} `` \textbf{A}0\textbf{z}4 ´
+\emph{e}\textbf{f}0 from \textbf{z}4\emph{, e,} \textbf{f}0. Similarly,
+all the coordinates of
+
+\textbf{v} are uniquely determined by the sampled variables of \emph{S}
+from Equations (15) to (18). To sum-
+
+marize, the variables that \emph{S} samples follow a distribution
+indistinguishable from the one from the
+
+actual interaction and the other variables are binded by the
+verification equations in the accepting
+
+transcripts, from which we conclude zero-knowledge.
+
+\textbf{3.2 Decryption}
+
+The verifiable encryption scheme of our group signature scheme is hidden
+in the commitment
+
+scheme. The group manager sets the commitment public vectors for
+\emph{m} and?\emph{qm} to be \textbf{t}1 ``\textbf{A}\emph{T}
+
+idea of the encryption is the following : the ciphertext is of the form
+0\textbf{h}1 ` \textbf{e}1,\textbf{t}2 `` \textbf{A}\emph{T}
+0\textbf{h}2 ` \textbf{e}2, where \textbf{h}1\emph{,}
+\textbf{h}2\emph{,} \textbf{e}1\emph{,} \textbf{e}2 are the group
+manager decryption secret key. The
+
+\begin{quote}
+\textbf{A}0\textbf{r} `` \textbf{u}0 (35)
+
+\textbf{t}\emph{T} 1\textbf{r} ` \emph{m} `` \emph{u}1 (36)
+
+\textbf{t}\emph{T} 1\textbf{r} ` ?\emph{qm} `` \emph{u}2\emph{.} (37)
+\end{quote}
+
+The steps to decrypt using the secrets \textbf{h}1\emph{,}
+\textbf{h}2\emph{,} \textbf{e}1\emph{,} \textbf{e}2 are as follows.
+Compute \emph{x}1 `` \emph{u}1 ´ \textbf{h}\emph{T} \textbf{h}\emph{T}
+1\textbf{r} ` \emph{m, x}2 `` \emph{u}2 ´ \textbf{h}\emph{T}
+2\textbf{u}0 `` \textbf{h}\emph{T} 2\textbf{r} ` ?\emph{qm.} Then,
+compute ?\emph{qx}1 ´ \emph{x}2 `` p?\emph{q}\textbf{h}\emph{T} 1´
+\textbf{h}\emph{T} 2q\textbf{r}. If this latter 1\textbf{u}0 ``
+
+polynomial has all its coefficients less than \emph{q}\{2, then this
+equality holds over the integers. Moreover, if we take the parameters
+such that \textbf{h}\emph{T}
+
+finish, we have \emph{m} `` p\emph{x}2 ` \emph{k}q\{?\emph{q}, provided
+that p?\emph{q}\textbf{h}\emph{T} The problem is that the proof that the
+ciphertext is valid given through \emph{π} does not ensure 1\textbf{r} ď
+?\emph{q}, then we have \emph{k} `` ?\emph{qx}1 ´ \emph{x}2 mod
+?\emph{q} `` ´\textbf{h}\emph{T}
+
+\begin{quote}
+1´ \textbf{h}\emph{T} 2q\textbf{r} ď \emph{q}\{2 and \textbf{h}\emph{T}
+1\textbf{r} ď ?\emph{q}.\\
+1\textbf{r}. To
+\end{quote}
+
+Equations (35) to (37) but rather a relaxed proof that there exists a
+¯\emph{e} P¯\emph{C} and ¯\emph{r} such that
+
+\textbf{A}0¯\textbf{r} `` ¯\emph{e}\textbf{u}0
+
+\textbf{t}\emph{T} 1¯\textbf{r} ` ¯\emph{em} `` ¯\emph{eu}1
+
+\textbf{t}\emph{T} 1¯\textbf{r} ` ¯\emph{e}?\emph{qm} ``
+¯\emph{eu}2\emph{.}
+
+We use a similar technique as {[}LN17, dPLS18{]}. The idea is that the
+group manager is given a proof \emph{π}
+
+for a challenge \emph{e}. The soundness of the proof ensures that there
+exists another challenge \emph{e}1such that
+
+with ¯\emph{e} `` \emph{e} ´ \emph{e}1(and notations from \emph{π}) :
+p¯\emph{e}\textbf{f}0\emph{,} ¯\emph{ef}5\emph{,} ¯\emph{ef}6q is a
+valid ciphertext. The known technique
+
+that we use to tackle this is to try and decrypt p¯Possibly not any
+challenge \emph{e}1yields a decryption to the right message \emph{m}.
+What {[}LN17{]} shown for \emph{e}\textbf{f}0\emph{,}
+¯\emph{ef}5\emph{,} ¯\emph{ef}6q for a random second challenge
+\emph{e}1Ð \emph{C}.
+
+their verifiable encryption scheme is that a simple test condition can
+1) reject the challenges \emph{e}1
+
+that do not yield a decryption to \emph{m} 2) Not reject too many
+challenges so the decryption runtime
+
+is reasonable. We have a similar result for our decryption, where the
+condition on Line 6 plays this
+
+role, where both correctness of the decryption and 'reasonable' runtime
+are stated in Lemma 3.2.
+
+\textbf{Lemma 3.2.} \emph{If the verification of a proof π from Figure 5
+passes, then Algorithm 1 on input π and}
+
+\emph{the group manager secret key returns a unique decryption in
+expected running-time at most O}p\emph{h}2q\emph{,}
+
+\emph{where h}2 \emph{is the number of queries to the second random
+oracle made by the prover to generate a}
+
+\emph{signature. For an honest prover, the expected number of iterations
+is} ? 3\emph{.}
+
+\emph{Proof.} Let \emph{π} be a transcript from the zero-knowledge proof
+described in Figure 5 for which the
+
+verifier accepts. From the extraction, we know that the verifier is
+convinced that there exists \emph{e}1\emph{,} ¯
+
+22
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\textbf{Algorithm 1} Decryption algorithm GSdecp\emph{π,}
+\textbf{h}1\emph{,} \textbf{h}2\emph{,} \textbf{e}1\emph{,} \textbf{e}2q
+: 1: \emph{e}1Ð \emph{C}\\
+2: ¯\emph{e} `` \emph{e} ´ \emph{e}1\\
+3: \emph{x}1 `` \emph{f}5 ´ \textbf{h}\emph{T}\\
+4: \emph{x}2 `` \emph{f}6´ \textbf{h}\emph{T}\\
+5: \emph{k} `` ¯\\
+6: \textbf{if} \}¯\\
+7:
+
+8: \textbf{else} go to Line 1 \textbf{return} p¯\\
+\emph{e}p?\emph{qx}1 ´ \emph{x}2q\}8 ď\emph{e}p?\emph{qx}1 ´ \emph{x}2q
+mod?\emph{q}\\
+1\textbf{f}0
+
+2\textbf{f}0
+
+\emph{ex}2 ` \emph{k}q\{p?\emph{q}¯\\
+4\emph{ω}\textbf{then}
+\end{quote}
+
+\emph{e}q\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+9: \textbf{end if}
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+and \emph{m}˚such that with ¯\emph{e} `` \emph{e} ´ \emph{e}1:
+\end{quote}
+
+\textbf{A}0¯\textbf{r} `` ¯\emph{e}\textbf{f}0
+
+\textbf{t}\emph{T} 1¯\textbf{r}\uline{`} ¯\emph{em}˚`` ¯\emph{ef}5
+
+\textbf{t}\emph{T} 2¯\textbf{r} ` ?\emph{q}¯\emph{em}˚``
+¯\emph{ef}6\emph{.}
+
+\begin{quote}
+We chose parmeters such that 1q \}\textbf{e}\emph{T} this \emph{e}1is
+the one sampled in Line 1, then the equation ¯
+
+the integers. This further means that \emph{k} `` ´¯the decryption
+output by GSdec is \emph{m}˚.\\
+2¯\textbf{r}\}8 ď\\
+?\emph{q}
+\end{quote}
+
+2\emph{ω}and 2q \}¯
+
+\emph{e}\textbf{e}\emph{T} 2¯\textbf{r}, and hence if this \emph{e}1is
+sampled on Line 1 then \emph{e}p?\emph{qx}1 ´ \emph{x}2q ``
+¯\emph{e}p?\emph{q}\textbf{e}\emph{T} 1´ \textbf{e}\emph{T}
+2q¯\textbf{r}\}8 ď\emph{e}p?\emph{q}\textbf{e}\emph{T} 4\emph{ω}. This
+yields that if
+
+\emph{q}
+
+1´ \textbf{e}\emph{T} 2q¯\emph{r} holds over
+
+\emph{Expected run time.} Let \emph{e}1P \emph{C} be the challenge
+sampled in Line 1. From the discussion above, we see that if the
+prover's response for \emph{e}1passes verification, then the condition
+on Line 6 is verified.
+
+Therefore, by sampling \emph{e}1from \emph{C}, we have that the
+probability that an iteration of GSdec passes\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+Line 6 is at least the probability that the prover returns a response to
+a random challenge from the
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{1.0000} + 2\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+verifier. When the prover follows the protocol Figure 5, this
+probability is 1´ the rejection rate, which yields an expected number of
+iterations lower than ? 3.
+
+\begin{quote}
+\emph{Uniqueness.}
+\end{quote}
+
+We run Algorithm 1 on \emph{π} with the group manager key twice and get
+two decryptions \emph{m, m}1for
+
+\begin{quote}
+different sampled challenges inducing respectively ¯\emph{e,}
+¯\emph{e}1. We have
+\end{quote}
+\end{minipage}} \\
+\midrule()
+\endhead
+\begin{minipage}[t]{\linewidth}\raggedright
+\emph{m} `` p¯\emph{ex}2 ` \emph{k}q\{p?\emph{q}¯\emph{e}q ``\emph{e}1
+\emph{e}1 p¯\emph{ex}2 ` \emph{k}q\{p?\emph{q}¯\emph{e}q
+
+\begin{quote}
+`` p¯\emph{e}¯\emph{e}1?\emph{q}q´1p¯\emph{e}¯\emph{e}1\emph{x}2 `
+¯\emph{e}1p¯\emph{e}p?\emph{qx}1 ´ \emph{x}2q mod?\emph{q}qq
+
+`` p¯\emph{e}¯\emph{e}1?\emph{q}q´1p¯\emph{e}¯\emph{e}1\emph{x}2 `
+p¯\emph{e}¯\emph{e}1p?\emph{qx}1 ´ \emph{x}2q mod?\emph{q}qq
+\end{quote}
+\end{minipage} & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+(38)\\
+(39)
+\end{quote}\strut
+\end{minipage} \\
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+and
+
+\emph{m}1`` p¯\emph{e}1\emph{x}2\uline{`}
+\emph{k}q\{p?\emph{q}¯\emph{e}1q
+
+`` p¯\emph{e}¯\emph{e}1?\emph{q}q´1p¯\emph{e}¯\emph{e}1\emph{x}2 `
+p¯\emph{e}¯\emph{e}1p?\emph{qx}1 ´ \emph{x}2q mod?\emph{q}qq\emph{.}
+(40)
+\end{quote}
+
+Equation (38) to Equation (39) and Equation (40) are correct since
+\emph{x}1\emph{, x}2\emph{,} ¯\emph{e} and \emph{x}1\emph{, x}2\emph{,}
+¯\emph{e}1passed
+
+the condition on Line 6 and therefore the multiplication with ¯\emph{e}
+and ¯\emph{e}1respectively does not induce
+
+a reduction mod \emph{q}. This way, the reduction mod?\emph{q} can be
+taken after the multiplication with ¯
+
+or ¯\emph{e}1respectively. The right hand side of Equations (39) and
+(40) are identical, henceforth \emph{m} `` \emph{m}1.
+
+This means that no matter what \emph{e}1is used in the decryption, we
+have GSdecp\emph{π,} \textbf{h}1\emph{,} \textbf{h}2\emph{,}
+\textbf{e}1\emph{,} \textbf{e}2q `` \emph{m}˚,
+
+\begin{quote}
+which completes the proof.
+\end{quote}
+
+23
+
+\textbf{4} \textbf{Security and parameters}
+
+In this section, prove the two security notions required for a group
+signature, that is, anonymity and traceability. Afterwards, we propose a
+set of parameters for the group signature that achieve a signature size
+of rougly 203 KB.
+
+\textbf{4.1 Security}
+
+Throughout this subsection, we will write \emph{ϵG} game \emph{G}. The
+proof for traceability is done in two steps : we reduce the traceability
+of our scheme \emph{A}the success probability of an adversary \emph{A}
+against a
+
+to a hybrid trace˚game, and then reduce the latter to lattice problems.
+The trace˚game (more formally defined as \emph{G}11 of Appendix B) is
+informally defined as follows. The challenger \emph{B} runs KeyGen
+honestly, except for the following steps :
+
+\begin{quote}
+1. The public matrix
+r\textbf{A}\textbar{}\textbf{B}\textbar{}\textbf{B}1s is crafted such
+that \textbf{A} is uniformly random, \textbf{B} ``
+\textbf{AR}´\emph{m}˚\textbf{G} where \textbf{R} is generated as in
+KeyGen and \emph{m}˚Ð \emph{I} is a uniformly random identity, and
+\textbf{B}1`` \textbf{AR}1where \textbf{R}1is distributed as \textbf{R}.
+\end{quote}
+
+2. The vector \textbf{u} is defined as \textbf{u} `` \textbf{As}1 `
+\textbf{ARs}2 ` \textbf{AR}1\textbf{s}3, and thus corresponds to the
+identity \emph{m}˚. Similarly as in the traceability game for our
+scheme, the adversary can query secret keys, signatures and the random
+oracles.
+
+\textbf{Lemma 4.1.} \emph{Let A be an adversary to the traceability game
+for our scheme. Let} ZK \emph{be the zero-knowledge game for π. We have}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{ϵ}traceability\\
+\emph{A}
+\end{quote}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+MLWE\emph{α,α,S}1ď 5\emph{ϵA}
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+` \emph{ϵ}ZK \emph{A}` \emph{ϵ}trace˚
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{.}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+The proof is deferred to Appendix B.
+
+\textbf{Lemma 4.2.} \emph{let A be an adversary that runs in time T and
+has success probability ϵ against the} trace˚ \emph{game. Let h}1
+\emph{(respectively h}2\emph{) be the number of queries thatA can make
+to the first random oracle (respectively to the second random oracle),
+B} ě 4\emph{σdα}p1 ` 2\emph{ω}qp3\emph{dα} ` 1q \emph{and B}2 ě
+8\emph{ω}2\emph{σ}1a \emph{that has probability at least}
+1\{p8\textbar{}\emph{I}\textbar q \emph{to find either a solution to}
+MSIS\emph{α,}2\emph{α,B or to}
+MSIS\emph{κ,κ}`\emph{λ}`\emph{α}`5\emph{,B}2\emph{.} 2\emph{d}p\emph{κ}
+` \emph{λ} ` \emph{α} ` 5q\emph{. Then, there exists an adversary B that
+runs in time O}p\emph{T}\{\emph{ϵ}q \emph{and}
+
+\emph{Proof.} Let \emph{A} be an adversary. We assume that with at most
+\emph{h}1 queries to the first random oracle, \emph{h}2 queries to the
+second random oracle and \emph{Q} queries to the signing algorithm,
+\emph{A} has a probability\emph{ϵ} of successfully outputing a forgery.
+Let \emph{B} be an algorithm that can query \emph{A}. The goal of
+\emph{B} is to either solve MSIS\emph{α,}2\emph{α,B} for some matrix
+\textbf{X} P \emph{Rα}ˆ2\emph{α}, or solve
+MSIS\emph{κ,κ}`\emph{λ}`\emph{α}`5\emph{,B}2 for some matrix \textbf{Y}.
+
+Description of \emph{B} :\\
+Given the instances of MSIS, \emph{B} sets the public parameters of the
+scheme honestly, except for the following steps. The public matrix
+\textbf{A} is set as \textbf{A} `` \textbf{X}, and \textbf{B} ``
+\textbf{XR}´\emph{m}\textbf{G}\emph{T}for some uniformly random guess
+\emph{m} of the identity that the adversary is going to impersonate. The
+public commitment matrix \textbf{A}0 is set as \textbf{Y}. The
+parameters of this game are identical to the trace˚ game, therefore
+provided that \emph{B} can answer secret key signature queries, \emph{A}
+shall have a probability \emph{ϵ} to output a
+
+24
+
+forgery. Note that on top of his knowledge of the trapdoors
+\textbf{R}\emph{,} \textbf{R}1, \emph{B} knows the honestly generated
+secret vector \textbf{s}gm 1\emph{,} \textbf{s}gm 2\emph{,} \textbf{s}gm
+and defines \emph{u} as
+
+\begin{quote}
+\emph{u} ``\,``\textbf{X}\textbar{} \textbf{XR}\textbar{}
+\textbf{AR}1‰»--\\
+\textbf{s}gm
+\end{quote}
+
+\textbf{s}gm
+
+\begin{quote}
+\textbf{s}gm\\
+1
+\end{quote}
+
+2
+
+\begin{quote}
+3 fi fl \emph{.}
+\end{quote}
+
+trapdoor \textbf{R} to sample a valid secret key p\textbf{s}\emph{m}1 To
+answer a secret key query for an identity \emph{m}1‰ \emph{m}˚from
+\emph{A}, \emph{B} uses his knowledge of the 1\emph{,}
+\textbf{s}\emph{m}1 2\emph{,} \textbf{s}\emph{m}1 3q such that
+
+\begin{quote}
+``\textbf{X}\textbar{} \textbf{XR} ` p\emph{m}1´
+\emph{m}˚q\textbf{G}\textbar{} \textbf{AR}1‰»--\\
+\textbf{s}\emph{m}1
+\end{quote}
+
+\textbf{s}\emph{m}1
+
+\begin{quote}
+\textbf{s}\emph{m}1\\
+1
+\end{quote}
+
+2
+
+\begin{quote}
+3 fi fl `` \emph{u.}
+\end{quote}
+
+If \emph{A} queries the secret key for \emph{m}˚, \emph{B} is unable to
+use its trapdoor \textbf{R} so he returns p\textbf{s}gm 1\emph{,}
+\textbf{s}gm 2\emph{,} \textbf{s}gm 3q.
+
+\begin{quote}
+To answer \emph{A}'s signing queries, \emph{B} will run the simulator
+\emph{S} from the zero-knowledge property of
+\end{quote}
+
+\emph{π}. From Theorem 3.1, the distribution of the transcripts that
+\emph{B} sends to \emph{A} is computationnally
+
+indistinguishable from the actual distribution of the transcripts from
+the signature, and therefore
+
+\emph{A} can indeed be provided with as many as \emph{Q} signing
+queries.
+
+\begin{quote}
+When \emph{A} is ready to produce forgeries, \emph{B} will follow the
+transcript-acquisition from the extractor
+\end{quote}
+
+\emph{E} of the soundness of \emph{π}. More precisely, \emph{B} has a
+probability at least 1\{8 to get 4 forged signatures
+
+from \emph{A} in time \emph{O}p\emph{T}\{\emph{ϵ}q : 2 different second
+challenges \emph{e} per first different challenges \emph{c, ϕ}. We reuse
+
+the notations from the extraction.
+
+Next, \emph{B} will proceed as \emph{E} and recover either a solution to
+MSIS\emph{κ,κ}`\emph{λ}`\emph{α}`5\emph{,B}2 - or recover vectors
+
+\textbf{s}1\emph{,}¯
+
+which completes the proof either way.
+\textbf{s}2\emph{,}¯\textbf{s}3\emph{,} ¯\textbf{r} and polynomials
+\emph{m,} ¯\emph{c} such that \emph{m} P \emph{I} and
+\textbf{X}¯\textbf{s}1 ` p\textbf{XR} ` p\emph{m} ´
+\emph{m}˚q\textbf{G}q¯\textbf{s}2 ` \textbf{XR}1¯\textbf{s}3 ``
+\textbf{u}\emph{,}
+
+From Lemma 3.2, the decryption of all of \emph{A}'s forgeries are the
+same \emph{m} P \emph{I}. Since \emph{A} is playing the trace˚game, we
+assume that he never queried nor received the secret key for identity
+\emph{m}. With
+
+probability \textbar{}\emph{I}\textbar´1, \emph{B}'s uniformly random
+guess \emph{m}˚is indeed the identity that \emph{A} impersonates. If
+
+this did not happen, then \emph{B} fails and aborts. From now on, we
+assume that \emph{m} `` \emph{m}˚. On one hand,
+
+\emph{B} received from \emph{A} short vectors that satisfy \textbf{X}p¯
+
+p\textbf{s}gm
+
+\textbf{R}1p¯
+
+probability at most 4\emph{σ}\\
+1\emph{,} \textbf{s}gm
+
+\begin{quote}
+\textbf{s}3 ´ ¯\\
+2\emph{,} \textbf{s}gm
+
+\emph{c}\textbf{s}gm 3q is a solution to MSIS for the given random
+matrix \textbf{X} of size with overwhelming 3q verifying
+\textbf{X}p\textbf{s}gm
+
+\emph{dα}p1 ` 2\emph{ω}qp3\emph{dα} ` 1q.
+
+` \textbf{Rs}gm ` \textbf{Rs}gm 3q `` \emph{u.} In other words, ¯\\
+\emph{cu.} On the other hand, \emph{B} knows \textbf{s}1
+`\textbf{R}¯\textbf{s}2 `\textbf{R}1¯\textbf{s}3q `` ¯
+
+\textbf{s}1 ´ ¯\emph{c}\textbf{s}gm 1 ` \textbf{R}p¯\textbf{s}2 ´
+¯\emph{c}\textbf{s}gm 2q `
+\end{quote}
+
+\textbf{Theorem 4.3.} \emph{The group signature scheme, where the
+signature is the Fiat-Shamir transform of}
+
+\emph{π defined in Figure 5 is untraceable and anonymous.}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\multicolumn{4}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{1.0000} + 6\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{More precisely for anonymity, the advantage of an adversary A
+against the anonymity game is upper bounded by} 299\{\emph{M} `
+2\emph{ϵ}MLWE \emph{For traceability, with B} ě 4\emph{σ}? \emph{dα}p1 `
+2\emph{ω}qp3\emph{dα} ` 1q \emph{and} \emph{.}
+
+\emph{the success probability ϵ}traceability
+
+\emph{by} \emph{A} \emph{of an adversary A against the traceability game
+is upper bounded} \emph{B}2 ě 8\emph{ω}2\emph{σ}1a 2\emph{d}p\emph{κ} `
+\emph{λ} ` \emph{α} ` 5q\emph{,}
+\end{minipage}} \\
+\midrule()
+\endhead
+3\emph{ϵ}MLWE\emph{α,α,S}1
+
+\emph{A} & ` 8\textbar{}\emph{I}\textbar{}
+maxp\emph{ϵ}MSIS\emph{α,}2\emph{α,B} &
+\begin{minipage}[t]{\linewidth}\raggedright
+\emph{, ϵ}MSIS\emph{κ,κ}`\emph{λ}`\emph{α}`5\emph{,B}2
+
+\begin{quote}
+\emph{A}
+\end{quote}
+\end{minipage} & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{quote}
+q\emph{.}
+\end{quote}
+\end{minipage} \\
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+The proof is deferred to Appendix B.
+\end{quote}
+
+25
+
+\begin{quote}
+\textbf{4.2 Parameters}
+
+Similarly as in {[}dPLS18{]}, we apply the Fiat-Shamir transformation
+{[}FS86{]} on the interactive protocol in Fig. 5 to obtain a group
+signature. We first compute sizes for our signature and then propose
+several common optimisations.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+To begin with, we set p\emph{q, d, l}q `` p« 264\emph{,} 128\emph{,} 64q
+so that \emph{q}´\emph{d}\{\emph{l}« p\emph{d}\{\emph{l}« 2´128. Next,
+we aim for the
+\end{quote}
+
+repetition rate of our protocol to be 27 as in {[}dPLS18{]}. Hence, we
+set \emph{M} such that \emph{M}2`` 2714, i.e.
+
+\emph{M} `` 33\{2. We compute an upper-bound \emph{Ts}
+on\}\emph{c}p\emph{\textbf{s}}1\textbar\textbar{}\emph{\textbf{s}}2\textbar\textbar{}\emph{\textbf{s}}3q\},
+where \emph{c} Ð \emph{C}, as follows. Recall that
+
+using a trapdoor sampling similar to {[}dPLS18{]}, coefficients of
+vectors \emph{\textbf{s}i} follow a discrete Gaussian
+
+distribution with standard deviation s\emph{tr} ď 2p3 more details).
+Hence, by Lemma 2.7 with an overwhelming probability we have ?\emph{αd}
+` 1q a r\emph{q}1\{3s2` 1 (see {[}dPLS18, Section 2.6{]} for
+
+\begin{quote}
+\}\emph{c}p\emph{\textbf{s}}1\textbar\textbar{}\emph{\textbf{s}}2\textbar\textbar{}\emph{\textbf{s}}3q\}2``
+\end{quote}
+
+\emph{i}``1ÿ\}\emph{c\textbf{s}i}\}2ď
+
+\emph{i}``1ÿp\emph{d}\}\emph{\textbf{s}i}\}q2ď 16\emph{d}2s2
+\emph{trαd.}
+
+\begin{quote}
+Thus, we set \emph{Ts} `` 8p3 Equation 8). ?\emph{αd} ` 1q\emph{d} a
+r\emph{q}1\{3s2` 1 ?\emph{αd} and \emph{σ} `` 8\emph{Ts} in order to
+have \emph{M} `` 33\{2(as in
+
+Let \emph{Tr} be an upper-bound on \}\emph{e\textbf{r}}\} where \emph{e}
+is the challenge in Fig. 5. We apply the exact method
+
+as in {[}LNS21a, Appendix C{]}. Namely, we use the observation that
+
+where \emph{\textbf{r}} `` p\emph{r}1\emph{, . . . ,
+rκ}`\emph{λ}`\emph{α}`5q and \emph{σ}´1 is the Galois automorphism
+\emph{σ}´1 : \emph{X} ÞÝ\}\emph{e\textbf{r}}\}2ď
+\emph{d}›››››\emph{i}``1ÿ\emph{σ}´1p\emph{ri}q\emph{ri}›››››
+\end{quote}
+
+1
+
+Ñ \emph{X}´1. Then, we
+
+heuristically choose \emph{Tr} so that the expression on the right-hand
+side is less than \emph{T}2 \emph{r}with probability
+
+\begin{quote}
+at least 99\%. Similarly as before, we set s1`` 8\emph{Tr}.
+
+In Fig. 2 we choose parameters \emph{κ, λ, α, µ} so that the MSIS and
+MLWE problems described in
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+the previous subsections are hard. For a fair comparison with
+{[}dPLS18{]}, we measure the hardness with the root Hermite factor
+\emph{δ} and aim for \emph{δ} « 1\emph{.}0036.
+
+We now turn to computing the signature size. As ``full-sized'' elements
+of \emph{Rq} we have \emph{\textbf{f}} and \emph{j} (it is missing
+\emph{d}\{\emph{l} coefficients but this has negligible impact on the
+sizes). Therefore, we have in total \emph{κ} ` \emph{α} ` 5 ` 1 full
+elements of \emph{Rq} which give us\\
+p\emph{κ} ` \emph{α} ` 6q\emph{d} log \emph{q} bits\emph{.}
+
+What we have left are vectors of short polynomials
+\emph{\textbf{z}}1\emph{, \textbf{z}}2\emph{, \textbf{z}}3 and
+\emph{\textbf{z}}4. Since they come from a discrete Gaussian
+distribution with standard deviation s and s1respectively, with high
+probability we can upper-bound their coefficients by 6s and
+6s1{[}Lyu12{]}. Thus, they require at most:
+\end{quote}
+
+8\emph{αd} logp12sq ` p\emph{κ} ` \emph{λ} ` \emph{α} ` 5q\emph{d}
+logp12s1q bits.
+
+\begin{quote}
+Finally, the challenges \emph{c, e} cost at most 4 ¨ \emph{d} `` 512
+bits.
+
+14Recall that in Fig. 5 we run four rejection algorithms. However, for
+efficiency purposes we can merge the ones for \emph{\textbf{z}}1\emph{,
+\textbf{z}}2\emph{, \textbf{z}}3 since they follow the same standard
+deviation \emph{σ}.
+\end{quote}
+
+26
+
+\textbf{Various optimisations.} First, we apply the rejection strategy
+introduced {[}LNS21a{]} for \emph{\textbf{z}}4. Namely.
+
+we use the algorithm Rej1 defined in Fig. 3 instead of Rej0.
+Consequently, we manage to significantly
+
+reduce the standard deviation s1at a cost of leaking one bit of the
+randomness \emph{\textbf{r}}. This is fine in
+
+our case since each new signature requires a fresh randomness vector.
+
+\begin{quote}
+We cannot use the rejection approach from {[}LNS21a{]} for
+\emph{\textbf{z}}1\emph{, \textbf{z}}2\emph{, \textbf{z}}3 since each
+signature would
+\end{quote}
+
+reveal some more information about secret vectors \emph{\textbf{s}i}. In
+order to reduce the standard deviation \emph{σ},
+
+we will use Bimodal Gaussians {[}DDLL13{]} instead. We remark that this
+technique is not new and
+
+it was recently used in e.g. {[}LNS21b, Section 1.5{]} and {[}LNS21a,
+Appendix B{]}.
+
+\begin{quote}
+Concretely, we additionally commit to a randomly chosen sign \emph{b} P
+t´1\emph{,} 1u:
+\end{quote}
+
+\emph{f}8 `` \emph{\textbf{a}T} 5\emph{\textbf{r}} ` \emph{b.}
+
+Then, we send \emph{\textbf{z}i} `` \emph{\textbf{y}} `
+\emph{bc\textbf{s}i} for \emph{i} `` 1\emph{,} 2\emph{,} 3 and later
+prove that
+
+``\emph{\textbf{A}}\textbar{} \emph{\textbf{B}} `
+\emph{m\textbf{G}}\textbar{} \emph{\textbf{B}}1‰»--\textbf{z}1
+
+\textbf{z}2
+
+\textbf{z}3 fi fl `` \emph{\textbf{w}} ` \emph{bc\textbf{u}}
+
+where BDLOP commitments to \emph{m, b} and \emph{\textbf{w}} are given.
+Furthermore, we need to prove that \emph{f}8 is
+
+a commitment to ´1 or 1. First, we prove that p\emph{b} ` 1qp\emph{b} ´
+1q `` 0 over \emph{Rq}. This implies that the NTT coefficients of
+\emph{b} are either ´1 or 1. Next, we show that all coefficients of
+\emph{b} are the same, i.e. the NTT vector\emph{⃗b} `` NTT p\emph{b}q of
+\emph{b} satisfies \emph{V⃗b} ``\emph{⃗}0 where
+
+Since we already prove linear and multiplicative relations in Fig. 5,
+the additional proofs for \emph{b} do \emph{V} ``¨˚˚˚˝´1 0 1 ´1 0
+\emph{. . .} 0
+
+0
+
+\begin{quote}
+. . . 1 ´1 \emph{. . .} 0 . . .
+
+0 \emph{. . .} 1 . . . ... . ˛‹‚P Z\emph{l}ˆ\emph{l} \emph{q.}
+\end{quote}
+
+not affect the total signature size (as mentioned in Appendix A.1).
+Hence, we manage to decrease
+
+the standard deviation \emph{σ} at a cost of committing to one more
+polynomial \emph{b}. Eventually, with the
+
+aforementioned optimisations, we manage to decrease the standard
+deviations to \emph{σ} `` 0\emph{.}7\emph{Ts} and\emph{σ}1``
+0\emph{.}7\emph{Tr}. Thanks to these modifications, the extracted MSIS
+solution from the traceability game has Euclidean norm at most 261which
+is less than \emph{q}.
+
+\begin{quote}
+With the given parameters, we obtain a group signature of size around
+203KB which is around
+\end{quote}
+
+a factor of three improvement over {[}dPLS18{]}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+\emph{q}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{d}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{l}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{κ}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{λ}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{α}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\emph{µ}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage} \\
+\midrule()
+\endhead
+\begin{minipage}[t]{\linewidth}\raggedright
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+128
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+64
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+20
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+24
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+24
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+127
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+\end{minipage} \\
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+« 264
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\textbf{Table 2.} Group signature parameters.
+
+\textbf{Acknowledgements}
+
+We would like to thank anonymous reviewers for the useful feedback. This
+work was supported
+
+by the SNSF ERC Transfer Grant CRETP2-166734 FELICITY and the EU H2020
+ERC Project
+
+101002845 PLAZA.
+
+27
+
+\textbf{References}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+ABB10.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Shweta Agrawal, Dan Boneh, and Xavier Boyen.
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Efficient lattice (H)IBE in the standard model.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+In
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+\emph{EUROCRYPT}, pages 553--572, 2010.
+\end{quote}
+
+ALS20. Thomas Attema, Vadim Lyubashevsky, and Gregor Seiler. Practical
+product proofs for lattice commit-ments. In \emph{CRYPTO (2)}, volume
+12171 of \emph{Lecture Notes in Computer Science}, pages 470--499.
+Springer, 2020.
+
+Ban93. Wojciech Banaszczyk. New bounds in some transference theorems in
+the geometry of numbers. \emph{Mathe-matische Annalen}, 296(1):625--635,
+Dec 1993.
+
+BCN18. Cecilia Boschini, Jan Camenisch, and Gregory Neven. Floppy-sized
+group signatures from lattices. In \emph{ACNS}, volume 10892 of
+\emph{Lecture Notes in Computer Science}, pages 163--182. Springer,
+2018.
+
+BDK`21. Ward Beullens, Samuel Dobson, Shuichi Katsumata, Yi-Fu Lai, and
+Federico Pintore. Group signatures and more from isogenies and lattices:
+Generic, simple, and efficient. Cryptology ePrint Archive, Report
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+BDL`18.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+2021/1366, 2021..
+
+Carsten Baum, Ivan Damg˚ard, Vadim Lyubashevsky, Sabine Oechsner, and
+Chris Peikert. More efficient
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+commitments from structured lattice assumptions. In \emph{SCN}, pages
+368--385, 2018.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+BLS19.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Jonathan Bootle, Vadim Lyubashevsky, and Gregor Seiler.
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Algebraic techniques for short (er) exact
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+lattice-based zero-knowledge proofs. In \emph{CRYPTO}, pages 176--202.
+Springer, 2019.
+\end{quote}
+
+CS97. Jan Camenisch and Markus Stadler. Efficient group signature
+schemes for large groups (extended abstract).
+
+\begin{quote}
+In Burton S. Kaliski Jr., editor, \emph{Advances in Cryptology - CRYPTO
+'97}, volume 1294 of \emph{Lecture Notes in Computer Science}, pages
+410--424. Springer, 1997.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule()
+\multirow{2}{*}{\begin{minipage}[b]{\linewidth}\raggedright
+DDLL13. DKL`18.
+\end{minipage}} &
+\multicolumn{3}{>{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.7500} + 4\tabcolsep}@{}}{%
+\begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+L´eo Ducas, Alain Durmus, Tancr` ede Lepoint, and Vadim Lyubashevsky.
+Lattice signatures and bimodal
+
+gaussians. In \emph{CRYPTO (1)}, pages 40--56, 2013.
+
+L´eo Ducas, Eike Kiltz, Tancr` ede Lepoint, Vadim Lyubashevsky, Peter
+Schwabe, Gregor Seiler, and Damien
+\end{quote}
+\end{minipage}} \\
+& \begin{minipage}[b]{\linewidth}\raggedright
+Stehl´e.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Crystals-dilithium: A lattice-based digital signature scheme.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{IACR Trans. Cryptogr. Hardw.}
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+\emph{Embed. Syst.}, 2018(1):238--268, 2018.
+\end{quote}
+
+dPLS18. Rafa¨el del Pino, Vadim Lyubashevsky, and Gregor Seiler.
+Lattice-based group signatures and zero-knowledge proofs of automorphism
+stability. In \emph{ACM Conference on Computer and Communications
+Security}, pages 574--591. ACM, 2018.
+
+ENS20. Muhammed F. Esgin, Ngoc Khanh Nguyen, and Gregor Seiler.
+Practical exact proofs from lattices: New techniques to exploit
+fully-splitting rings. In \emph{ASIACRYPT (2)}, pages 259--288, 2020.
+
+ESLL19. Muhammed F. Esgin, Ron Steinfeld, Joseph K. Liu, and Dongxi Liu.
+Lattice-based zero-knowledge proofs: New techniques for shorter and
+faster constructions and applications. In \emph{CRYPTO (1)}, volume
+11692 of
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+ESS`19.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+\emph{Lecture Notes in Computer Science}, pages 115--146. Springer,
+2019.
+
+Muhammed F. Esgin, Ron Steinfeld, Amin Sakzad, Joseph K. Liu, and Dongxi
+Liu. Short lattice-based
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+one-out-of-many proofs and applications to ring signatures. In
+\emph{ACNS}, volume 11464 of \emph{Lecture Notes in Computer Science},
+pages 67--88. Springer, 2019.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+ESZ21.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Muhammed F. Esgin, Ron Steinfeld, and Raymond K. Zhao.
+\end{quote}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Matrict+: More efficient post-quantum
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+private blockchain payments. Cryptology ePrint Archive, Report 2021/545,
+2021.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+EZS`19.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+.
+
+Muhammed F. Esgin, Raymond K. Zhao, Ron Steinfeld, Joseph K. Liu, and
+Dongxi Liu. Matrict: Efficient,
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+scalable and post-quantum blockchain confidential transactions protocol.
+In \emph{CCS}, pages 567--584. ACM, 2019.
+\end{quote}
+
+FS86. Amos Fiat and Adi Shamir. How to prove yourself: Practical
+solutions to identification and signature problems. In \emph{CRYPTO},
+pages 186--194, 1986.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+GKV10.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+S. Dov Gordon, Jonathan Katz, and Vinod Vaikuntanathan.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+A group signature scheme from lattice
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+assumptions. In \emph{Advances in Cryptology - ASIACRYPT 2010}, pages
+395--412, 2010.
+\end{quote}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+GSW13.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Craig Gentry, Amit Sahai, and Brent Waters.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Homomorphic encryption from learning with errors:
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+Conceptually-simpler, asymptotically-faster, attribute-based. In
+\emph{CRYPTO (1)}, volume 8042 of \emph{Lecture Notes in Computer
+Science}, pages 75--92. Springer, 2013.
+\end{quote}
+
+LLNW16. Benoˆıt Libert, San Ling, Khoa Nguyen, and Huaxiong Wang.
+Zero-knowledge arguments for lattice-based accumulators:
+Logarithmic-size ring signatures and group signatures without trapdoors.
+In \emph{EUROCRYPT (2)}, volume 9666 of \emph{Lecture Notes in Computer
+Science}, pages 1--31. Springer, 2016.
+
+LN17. Vadim Lyubashevsky and Gregory Neven. One-shot verifiable
+encryption from lattices. In \emph{EUROCRYPT}, 2017.
+
+LNS20. Vadim Lyubashevsky, Ngoc Khanh Nguyen, and Gregor Seiler.
+Practical lattice-based zero-knowledge proofs for integer relations. In
+\emph{CCS}, pages 1051--1070. ACM, 2020.
+
+28
+
+LNS21a. Vadim Lyubashevsky, Ngoc Khanh Nguyen, and Gregor Seiler.
+Shorter lattice-based zero-knowledge proofs via one-time commitments. In
+\emph{Public Key Cryptography (1)}, volume 12710 of \emph{Lecture Notes
+in Computer Science}, pages 215--241. Springer, 2021.
+
+LNS21b. Vadim Lyubashevsky, Ngoc Khanh Nguyen, and Gregor Seiler. Smile:
+Set membership from ideal lattices with applications to ring signatures
+and confidential transactions. Cryptology ePrint Archive, Report
+2021/564, 2021..
+
+LS15. Adeline Langlois and Damien Stehl´e. Worst-case to average-case
+reductions for module lattices. \emph{Designs, Codes and Cryptography},
+75(3):565--599, 2015.
+
+Lyu09. Vadim Lyubashevsky. Fiat-Shamir with aborts: Applications to
+lattice and factoring-based signatures. In \emph{ASIACRYPT}, pages
+598--616, 2009.
+
+Lyu12. Vadim Lyubashevsky. Lattice signatures without trapdoors. In
+\emph{EUROCRYPT}, pages 738--755, 2012. MP12. Daniele Micciancio and
+Chris Peikert. Trapdoors for lattices: Simpler, tighter, faster,
+smaller. In \emph{EURO-CRYPT}, pages 700--718, 2012.
+
+OO98. Kazuo Ohta and Tatsuaki Okamoto. On concrete security treatment of
+signatures derived from identifi-cation. In \emph{Annual International
+Cryptology Conference}, pages 354--369. Springer, 1998.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+Reg09.
+
+YAZ`19.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\begin{quote}
+Oded Regev. On lattices, learning with errors, random linear codes, and
+cryptography. \emph{J. ACM}, 56(6), 2009.
+
+Rupeng Yang, Man Ho Au, Zhenfei Zhang, Qiuliang Xu, Zuoxia Yu, and
+William Whyte. Efficient lattice-
+\end{quote}
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+\begin{quote}
+based zero-knowledge arguments with standard soundness: Construction and
+applications. In \emph{CRYPTO (1)}, volume 11692 of \emph{Lecture Notes
+in Computer Science}, pages 147--175. Springer, 2019.
+\end{quote}
+
+\textbf{A Additional Background}
+
+\textbf{A.1 Proving Linear and Multiplicative Relations}
+
+In this paper we will use techniques developed in {[}ALS20, ENS20,
+LNS21a{]} to prove certain linear and multiplicative relations. For
+completeness, we will briefly recall the protocols to prove such
+relations and refer to {[}ALS20, ENS20, LNS20, LNS21a{]} for more
+details.
+
+\textbf{Opening proof {[}ALS20{]}.} The key component of proving linear
+and multiplicative relations is the proof of knowledge of a committed
+message. Concretely, the prover \emph{P} wants to convince the verifier
+\emph{V}, which has a BDLOP commitment p\emph{\textbf{t}}0\emph{, t}1q,
+that \emph{P} knows a short randomness vector \emph{\textbf{r}} over
+\emph{Rq} and a message \emph{m} P \emph{Rq} such that
+\emph{\textbf{A}}0\emph{\textbf{r}} `` \emph{\textbf{t}}0 and
+\emph{\textbf{a}T} 1\emph{\textbf{r}} ` \emph{m} `` \emph{t}1.
+
+The proof goes as follows. Prover \emph{P} starts by sampling a vector
+\emph{\textbf{y}} from discrete Gaussian and computing \emph{\textbf{w}}
+`` \emph{\textbf{A}}0\emph{\textbf{y}}. Then, it sends \emph{\textbf{w}}
+to the verifier. After receiving the challenge \emph{c} Ð \emph{C} from
+\emph{V}, \emph{z}. the prover computes \emph{\textbf{z}} ``
+\emph{\textbf{y}} ` \emph{c\textbf{r}} and applies rejection sampling.
+If it does not abort, \emph{P} sends \emph{⃗}Finally, the verifier
+checks that coefficients of \emph{\textbf{z}} are small and
+\emph{\textbf{A}}0\emph{\textbf{z}}?{}`` \emph{\textbf{w}} `
+\emph{c\textbf{t}}0.
+
+\textbf{Product proof {[}ALS20{]}.} In our group signature, we will want
+to prove that a committed poly-nomial \emph{m} has binary NTT
+coefficients, i.e. NTT p\emph{m}q P t0\emph{,} 1u\emph{l}Ă \emph{Ml q}.
+This is equivalent to proving \emph{m}p\emph{m} ´ 1q `` 0 over
+\emph{Rq}.
+
+Let p\emph{\textbf{t}}0\emph{, t}1q be a commitment to \emph{m}, i.e.
+\emph{\textbf{A}}0\emph{\textbf{r}} `` \emph{\textbf{t}}0 and
+\emph{\textbf{a}T} 1\emph{\textbf{r}} ` \emph{m} `` \emph{t}1 for a
+short randomness vector \emph{\textbf{r}}. Let us adapt the notation
+from the opening proof above and set \emph{f} :`` \emph{\textbf{a}T}
+1\emph{\textbf{z}} ´ \emph{ct}1. Note that \emph{f} can be computed by
+the verifier. Since \emph{\textbf{z}} `` \emph{\textbf{y}} `
+\emph{c\textbf{r}} we have that \emph{f} `` \emph{\textbf{a}T}
+1\emph{\textbf{y}} ´ \emph{cm}. Thus,
+
+\emph{f}p\emph{f} ` \emph{c}q `` \emph{v}0 ` \emph{v}1\emph{c} `
+\emph{m}p\emph{m} ´ 1q\emph{c}2\\
+for \emph{v}0 :`` p\emph{\textbf{a}T} 1\emph{\textbf{y}}q2 and \emph{v}1
+`` \emph{\textbf{a}T} 1\emph{\textbf{y}}p1 ´ 2\emph{m}q. Hence, the goal
+is to prove that the quadratic coefficient of \emph{f}p\emph{f} ´ 1q
+vanishes. We proceed as follows.
+
+29
+
+\begin{quote}
+The prover starts by generating vectors \emph{\textbf{r}, \textbf{y}}
+and the BDLOP commitment \emph{\textbf{t}} `` p\emph{\textbf{t}}0\emph{,
+t}1\emph{, t}2q where
+\end{quote}
+
+As in the opening proof, it computes \emph{\textbf{w}} ``
+\emph{\textbf{A}}0\emph{\textbf{y}}. Then, it outputs p\emph{t,
+\textbf{w}, v}1 \$ \& \%\\
+\emph{\textbf{A}}0\emph{\textbf{r}} `` \emph{\textbf{t}}0
+
+\emph{\textbf{a}T}
+
+\begin{quote}
+\emph{\textbf{a}T}\\
+1\emph{\textbf{r}} ` \emph{m} `` \emph{t}1
+\end{quote}
+
+2\emph{\textbf{r}} ` \emph{v}1 `` \emph{t}2\emph{.}
+
+0q where \emph{v}1 0`` \emph{v}0 ` `\emph{\textbf{a}T}
+2\emph{\textbf{y}}.
+
+After getting a challenge \emph{c} Ð \emph{C} from the verifier,
+\emph{P} computes \emph{\textbf{z}} `` \emph{\textbf{y}} `
+\emph{c\textbf{r}} and applies rejection
+
+sampling. If it does not fail, the prover outputs \emph{\textbf{z}}.
+Then, \emph{V} checks that \emph{\textbf{z}} has small coefficients and
+
+\emph{\textbf{A}}0\emph{\textbf{z}}?{}`` \emph{\textbf{w}} `
+\emph{c\textbf{t}}0. Next, it computes
+
+\emph{f} `` \emph{\textbf{a}T} 1\emph{\textbf{z}} ´ \emph{ct}1and
+\emph{f}2`` \emph{\textbf{a}T} 2\emph{\textbf{z}} ´ \emph{ct}2\emph{.}
+
+Eventually, \emph{P} checks whether:
+
+\emph{f}p\emph{f} ` \emph{c}q ` \emph{f}2`` \emph{v}1 0\emph{.}
+
+As described in {[}ALS20{]}, proving additional quadratic relations does
+not affect the proof size.
+
+\textbf{Linear proof {[}ENS20{]}.} Another building block, which will be
+used in our protocols, is the proof
+
+of a linear relation. Namely, let p\emph{\textbf{t}}0\emph{, t}1\emph{,
+t}2q be a BDLOP commitment defined below:
+
+Suppose the prover commits to polynomials \emph{s} and \emph{u} such
+that \emph{⃗} \$'
+
+\begin{quote}
+\%\\
+\emph{\textbf{A}}0\emph{\textbf{r}} `` \emph{\textbf{t}}0
+\end{quote}
+
+\emph{\textbf{a}T}
+
+\begin{quote}
+\emph{\textbf{a}T}\\
+1\emph{\textbf{r}} ` \emph{s} `` \emph{t}1
+
+2\emph{\textbf{r}} ` \emph{u} `` \emph{t}2\emph{.}\\
+\emph{.}
+\end{quote}
+
+\emph{s} `` NTT p\emph{s}q P Z\emph{l q}and \emph{⃗u} `` NTT p\emph{u}q
+Z\emph{l q}
+
+have integers coefficients and wants to prove that
+
+\emph{A⃗s} `` \emph{⃗u}
+
+for a public matrix \emph{A} over Z\emph{q}. The idea is to ask the
+verifier for a random challenge \emph{⃗γ} Ð \emph{Ml q}and
+
+then prove that
+
+x\emph{A⃗s} ´ \emph{⃗u,⃗γ}y `` 0\emph{.}
+
+Recall that the inner product here is the operation defined in Section
+2.2. Now, by Lemma 2.1 and
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule()
+\begin{minipage}[b]{\linewidth}\raggedright
+the fact that \emph{⃗s} P Z\emph{q} we have
+
+x\emph{A⃗s} ´ \emph{⃗u,⃗γ}y `` x\emph{A⃗s,⃗γ}y ´ x\emph{⃗u,⃗γ}y
+
+`` x\emph{⃗s, AT⃗γ}y ´ x\emph{⃗u,⃗γ}y
+
+\emph{l}´1
+
+``
+
+\emph{i}``0ÿ\emph{fi}
+
+where\emph{⃗f} :`` \emph{⃗s}˝p\emph{AT⃗γ}q´\emph{⃗u}˝\emph{⃗γ}. In other
+words, the sum of coefficients of\emph{⃗f} is equal to
+x\emph{A⃗s}´\emph{⃗u,⃗γ}y. Next,
+
+we apply Lemma 2.2 to conclude that the first \emph{d}\{\emph{l}
+coefficients of ˇ
+
+\emph{d}\{\emph{l}´1
+
+\begin{quote}
+\emph{i}``0ÿ \emph{fi} `` x\emph{A⃗s} ´ \emph{⃗}
+
+\emph{l}\\
+\emph{u,⃗γ}y \emph{.}
+\end{quote}
+
+\emph{f} :`` NTT´1 ´\emph{f⃗}¯P \emph{Rq} satisfy:\strut
+\end{minipage} \\
+\midrule()
+\endhead
+\bottomrule()
+\end{longtable}
+
+30
+
+Hence, the goal is to prove that the first \emph{d}\{\emph{l}
+coefficients of ˇments to polynomials \emph{s} and \emph{u}, the
+verifier can manually construct a commitment to ˇ
+
+\emph{f} are all zeroes. Note that given commit-
+
+\emph{f} as follows:
+
+In order to prove ˇ\emph{tf} :`` \emph{t}1NTT´1 ` \emph{f}0 `` \emph{. .
+.} ``ˇ\\
+\emph{AT⃗γ}
+
+˘´ \emph{t}2NTT´1p\emph{⃗}
+
+\emph{fd}\{\emph{l}´1 `` 0, at the beginning \emph{P} commits to a
+uniformly random\emph{γ}q ``\,` NTT´1 ` \emph{AT⃗γ}
+
+˘\emph{\textbf{a}}1 ´ NTT´1p\emph{⃗γ}q \emph{\textbf{a}}2˘\emph{T
+\textbf{r}} ` ˇ
+
+\emph{f.}
+
+polynomial \emph{g} P \emph{Rq} that also has first \emph{d}\{\emph{l}
+coefficients equal to zeroes, i.e. \emph{t}3 `` \emph{\textbf{a}T}
+getting a challenge \emph{⃗γ} from the verifier, \emph{P} computes
+\emph{h} `` \emph{g} `ˇ\emph{f} and sends \emph{h}. Then, \emph{V}
+checks whether
+
+3\emph{\textbf{r}} ` \emph{g}. After
+
+\emph{h}0\emph{, h}1\emph{, . . . , hd}\{\emph{l}´1 are all zeroes.
+Finally, we need to prove that the equation \emph{h} `` \emph{g}
+`ˇ\emph{f} holds. We do
+
+it by proving that \emph{t}3 ` \emph{tf} ´ \emph{h} is a commitment to
+zero. We are now ready to sketch out the protocol. First, the prover
+generates \emph{\textbf{r}, \textbf{y}} as before and
+
+computes \emph{\textbf{t}} `` p\emph{\textbf{t}}0\emph{, t}1\emph{,
+t}2\emph{, t}3q defined above. As usual, it computes \emph{\textbf{w}}
+`` \emph{\textbf{A}}0\emph{\textbf{y}}. Then, it sends
+p\emph{\textbf{t}, \textbf{w}}q
+
+to the verifier. Next, given a challenge \emph{⃗γ} Ð \emph{Ml q}from
+\emph{V}, the prover computes \emph{h} :`` \emph{g} ` ˇ\emph{f} and
+\emph{w}1
+
+defined as
+
+Then, \emph{P} outputs p\emph{h, w}1q. Further, \emph{V} outputs the
+challenge \emph{c} Ð \emph{C} . Eventually, \emph{P} calculates
+\emph{\textbf{z}} `` \emph{\textbf{y}}`\emph{c\textbf{r} w}1:``\,`
+\emph{\textbf{a}}4 ` NTT´1 ` \emph{AT⃗γ}
+
+˘\emph{\textbf{a}}1 ´ NTT´1p\emph{⃗γ}q \emph{\textbf{a}}2˘\emph{T
+\textbf{y}}
+
+and runs rejection sampling as before. After obtaining
+\emph{\textbf{z}}, the verifier checks that coefficients of
+\emph{\textbf{z}} are
+
+small, \emph{\textbf{A}}0\emph{\textbf{z}}?{}`` \emph{\textbf{w}} `
+\emph{c\textbf{t}}0 as in the opening proof. Then, it also verifier
+whether the first \emph{d}\{\emph{l} coefficents
+
+of \emph{h} and indeed zeroes as well as
+
+\begin{quote}
+Note that if \emph{Rq} does not split fully, then in order to use Lemma
+2.1 in the soundness argument, ` \emph{\textbf{a}}4 ` NTT´1 `\\
+\emph{AT⃗γ}
+\end{quote}
+
+˘\emph{\textbf{a}}1 ´ NTT´1p\emph{⃗γ}q \emph{\textbf{a}}2˘\emph{T
+\textbf{z}} ?{}`` \emph{w}1` \emph{c} p\emph{t}3 ` \emph{tf} ´ \emph{h}q
+\emph{.}
+
+we need to additionally prove that \emph{⃗s} `` NTT p\emph{s}q is a
+vector over Z\emph{q} (and not just \emph{Mq}). In our
+
+construction, this will be combined with the binary proof described
+above. Consequently, we have
+
+\emph{s} P t0\emph{,} 1u\emph{l}Ă Z\emph{l q}.
+
+\begin{quote}
+Finally, we highlight that having additional linear relations does not
+affect the total proof size.
+\end{quote}
+
+\textbf{B} \textbf{Security proofs}
+
+\emph{Proof (Theorem 4.3).}
+
+\emph{Anonymity.}
+
+\begin{quote}
+Let \emph{A} be an adversary to the anonymity game \emph{G}0 defined as
+follows.
+\end{quote}
+
+\emph{G}0 : The adversary has access to the secrets keys
+psk\emph{m}1\emph{,} sk\emph{m}2\emph{,} sk\emph{m}3\emph{, . . .} q for
+all identities in \emph{I}. Then,
+
+\emph{A} choses a message \emph{M} and two identities which we write
+\emph{m}1\emph{, m}2. A challenger samples a random
+
+bit \emph{b} P t0\emph{,} 1u, computes GSignp\emph{M,} sk\emph{mb}q and
+returns the signature to \emph{A}. The adversary \emph{A} wins if
+
+he outputs \emph{b}.
+
+We define the following game.
+
+\emph{G}1 : This game is the same as \emph{G}0 except, instead of
+honestly computing the signature of \emph{M} with
+
+\emph{m}, the challenger runs \emph{S}, the simulator from the
+zero-knowledge property of \emph{π} and returns it to \emph{A}.
+
+\emph{G}2 : This game is the same as \emph{G}1 except, instead of
+honestly computing the signature of \emph{M} with
+
+\emph{m}1, the challenger runs \emph{S}, the simulator from the
+zero-knowledge property of \emph{π} and returns it to
+
+\emph{A}.
+
+31
+
+\begin{quote}
+From the zero-knowledge property of \emph{π} and Lemma 2.8, we have
+\textbar{}\emph{ϵG}1 \emph{A}´ \emph{ϵG}0 \emph{A}\textbar{} ď
+2´100\{\emph{M} `
+\end{quote}
+
+\emph{ϵ}MLWE
+
+independent of the secrets, from which we conclude \emph{ϵG}0 \emph{A}
+\textbar{}\emph{ϵG}2 \emph{A}´ \emph{ϵG}1 \emph{A}\textbar{} ď
+2´100\{\emph{M} ` \emph{ϵ}MLWE \emph{.} The advantage of \emph{A} in
+\emph{G}2 is 0 since the distributions are
+
+\emph{A}ď 2´99\{\emph{M} ` 2\emph{ϵ}MLWE .
+
+\emph{Traceability.} This is a direct consequence of plugging together
+Lemmas 4.1 and 4.2.
+
+\emph{Proof (Lemma 4.1).} We define a sequence of games.
+
+\emph{G}0 : This game is the traceability game. The challenger \emph{B}
+runs KeyGen honestly, thus generates a
+
+public matrix r\textbf{A}\textbar{}\textbf{B}\textbar{}\textbf{B}1s
+where \textbf{B} `` \textbf{AR}. The adversary can query up to \emph{Qs}
+ď \textbar{}\emph{I}\textbar{} secret keys for any identity \emph{m} of
+his choice, to which the challenger returns honestly generated secret
+vectors (first
+
+sampling \textbf{s}3 Ð \emph{D}3\emph{dα}
+
+anymore and \emph{B} returns p\textbf{s}gm and then using the
+\emph{m}\textbf{G}-trapdoor \textbf{R}). If \emph{m} `` 0, \textbf{R} is
+not a valid trapdoor 1\emph{,} \textbf{s}gm 2\emph{,} \textbf{s}gm 3q.
+The adversary can make up to \emph{h}1 (respectively \emph{h}2) queries
+
+to the first (respectively the second) random oracle. Finally, the
+adversary can query up to \emph{Q}
+
+signatures for the identity and message of his choice, to which \emph{B}
+answers honestly.
+
+\begin{quote}
+The goal of \emph{A} is to produce a forgery that 1) passes
+verification, and 2) such that the decryption
+\end{quote}
+
+of this signature is an identity that was not queried by \emph{A}.
+
+\emph{G}1 : This game is the same as the previous one, except \emph{B}
+uses the simulator \emph{S} from \emph{π} to answer
+
+signature queries from \emph{A}. Distinguishing this game to \emph{G}0
+is the zero-knowledge property of \emph{π}.
+
+\emph{G}2 : This game is the same as the previous one, except
+\textbf{B}1is replaced by \textbf{B}1 2`` \textbf{B}1 ´ \textbf{G}. This
+game
+
+is statistically indistinguishable from \emph{G}1.
+
+\emph{G}3 : This game is the same as the previous one, except
+\textbf{B}1is replaced by \textbf{AR}1(hence we have
+
+\textbf{B}1 3`` \textbf{AR}´\textbf{G}), where \textbf{R}1 is
+distributed as \textbf{R}. This game is computationally
+indistinguishable from
+
+\emph{G}2 under MLWE\emph{α,α,Sµ}.
+
+\emph{G}4 : This game is the same as the previous one, except when
+\emph{B} is queried a secret key by \emph{A}, he first
+
+samples \textbf{s}2 Ð \emph{D}3\emph{dα}indistinguishable from
+\emph{G}3. and then uses the \textbf{G}-trapdoor \textbf{R} to sample
+\textbf{s}1 and \textbf{s}2. This game is statistically
+
+\emph{G}5 : This game is the same as the previous one, except \textbf{B}
+is generated uniformly random. This
+
+game is computationally indistinguishable from \emph{G}4 under
+MLWE\emph{α,α,Sµ}.
+
+\emph{G}6 : This game is the same as the previous one, except \textbf{B}
+is replaced with \textbf{B}2 `` \textbf{B} ´ \emph{m}˚\textbf{G} for a
+
+uniformly random identity \emph{m}˚Ð \emph{I}. This game is
+statistically indistinguishable from \emph{G}5.
+
+\emph{G}7 : This game is the same as the previous one, except \textbf{B}
+is generated as \textbf{AR}, thus \textbf{B}2 is replaced
+
+with \textbf{B}3 `` \textbf{AR}´\emph{m}˚\textbf{G}. This game is
+computationally indistinguishable from \emph{G}6 under
+MLWE\emph{α,α,Sµ}.
+
+\emph{G}8 : This game is the same as the previous one, except
+p\textbf{s}gm 1\emph{,} \textbf{s}gm 2\emph{,} \textbf{s}gm 3q is
+sampled as the secret
+
+key to the identity \emph{m}˚. When \emph{B} is queried a secret key for
+some identity \emph{m} ‰ \emph{m}˚, \emph{B} samples first
+
+\textbf{s}3 Ð \emph{D}3\emph{dα}
+
+is not a valid trapdoor thus \emph{B} returns p\textbf{s}gm , and then
+uses the p\emph{m} ´ \emph{m}˚q\textbf{G}-trapdoor \textbf{R} to sample
+\textbf{s}1\emph{,} \textbf{s}2. Notice that if \emph{m} `` \emph{m}˚,
+\textbf{R} 1\emph{,} \textbf{s}gm 2\emph{,} \textbf{s}gm 3q. This game
+is statistically indistinguishable
+
+from \emph{G}7.
+
+\emph{G}9 : This game is the same as the previous one, except
+\textbf{AR}1is replaced with a uniformly ran-
+
+dom random matrix \textbf{U}, thus \textbf{B}1 3is replaced with
+\textbf{B}1 4`` \textbf{U} ´ \textbf{G}. This game is computationally
+
+indistinguishable from \emph{G}8 under MLWE\emph{α,α,Sµ}.
+
+\emph{G}10 : This game is the same as the previous one, except
+\textbf{B}1
+
+\textbf{B}1 4is replaced with \textbf{B}1 5`` \textbf{U}. This game is
+statistically indistinguishable from \emph{G}9. 4is replaced with a
+\textbf{B}1 5`` \textbf{B}1 4` \textbf{G}, thus
+
+32
+
+\emph{G}11 : This game is the same as the previous one, except
+\textbf{B}1 5is replaced with \textbf{AR}1, where \textbf{R}1 is
+
+distributed as \textbf{R}. This game is computationally
+indistinguishable from \emph{G}10 under MLWE\emph{α,α,Sµ} and
+
+we refer to this game as trace˚.
+
+The game \emph{G}11 is the trace˚game, and the result follows from
+summing the advantages.
+
+33
+
+\end{document}

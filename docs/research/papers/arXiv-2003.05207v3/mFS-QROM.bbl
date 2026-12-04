@@ -1,0 +1,133 @@
+\newcommand{\etalchar}[1]{$^{#1}$}
+\begin{thebibliography}{CHR{\etalchar{+}}18}
+
+\bibitem[BBB{\etalchar{+}}18]{Bulletproofs}
+B.~{Bünz}, J.~{Bootle}, D.~{Boneh}, A.~{Poelstra}, P.~{Wuille}, and
+  G.~{Maxwell}.
+\newblock Bulletproofs: Short proofs for confidential transactions and more.
+\newblock In {\em 2018 IEEE Symposium on Security and Privacy (SP)}, pages
+  315--334, May 2018.
+
+\bibitem[BBHT98]{BBGT98}
+Michel Boyer, Gilles Brassard, Peter Høyer, and Alain Tapp.
+\newblock Tight bounds on quantum searching.
+\newblock {\em Fortschritte der Physik}, 46(4-5):493--505, 1998.
+
+\bibitem[Boo]{PQBP-talk}
+Jonathant Bootle.
+\newblock Recursive techniques for lattice-based zero-knowledge.
+\newblock \url{https://www.youtube.com/watch?v=NEayIq_k4ks}.
+\newblock Accessed: 06.02.2020.
+
+\bibitem[CDS94]{CDS94}
+Ronald Cramer, Ivan Damg{\aa}rd, and Berry Schoenmakers.
+\newblock Proofs of partial knowledge and simplified design of witness hiding
+  protocols.
+\newblock In Yvo~G. Desmedt, editor, {\em Advances in Cryptology --- CRYPTO
+  '94}, pages 174--187, Berlin, Heidelberg, 1994. Springer Berlin Heidelberg.
+
+\bibitem[CHR{\etalchar{+}}16]{MQDSS}
+Ming-Shing Chen, Andreas H{\"u}lsing, Joost Rijneveld, Simona Samardjiska, and
+  Peter Schwabe.
+\newblock From 5-pass mq-based identification to mq-based signatures.
+\newblock In Jung~Hee Cheon and Tsuyoshi Takagi, editors, {\em Advances in
+  Cryptology -- ASIACRYPT 2016}, pages 135--165, Berlin, Heidelberg, 2016.
+  Springer Berlin Heidelberg.
+
+\bibitem[CHR{\etalchar{+}}18]{SOFIA}
+Ming-Shing Chen, Andreas H{\"u}lsing, Joost Rijneveld, Simona Samardjiska, and
+  Peter Schwabe.
+\newblock Sofia: Mq-based signatures in the qrom.
+\newblock In Michel Abdalla and Ricardo Dahab, editors, {\em Public-Key
+  Cryptography -- PKC 2018}, pages 3--33, Cham, 2018. Springer International
+  Publishing.
+
+\bibitem[DFG13]{Dagdelen}
+{\"O}zg{\"u}r Dagdelen, Marc Fischlin, and Tommaso Gagliardoni.
+\newblock The {F}iat-{S}hamir transformation in a quantum world.
+\newblock In Kazue Sako and Palash Sarkar, editors, {\em Advances in Cryptology
+  - ASIACRYPT 2013}, pages 62--81, Berlin, Heidelberg, 2013. Springer.
+
+\bibitem[DFMS19]{DFMS19}
+Jelle Don, Serge Fehr, Christian Majenz, and Christian Schaffner.
+\newblock Security of the {F}iat-{S}hamir transformation in the quantum
+  random-oracle model.
+\newblock In Alexandra Boldyreva and Daniele Micciancio, editors, {\em Advances
+  in Cryptology -- CRYPTO 2019}, pages 356--383, Cham, 2019. Springer
+  International Publishing.
+
+\bibitem[FHJ20]{FHJ20}
+Marc Fischlin, Patrick Harasser, and Christian Janson.
+\newblock Signatures from sequential-or proofs.
+\newblock In Anne Canteaut and Yuval Ishai, editors, {\em Advances in
+  Cryptology - {EUROCRYPT} 2020}, volume 12107 of {\em Lecture Notes in
+  Computer Science}, pages 212--244. Springer, 2020.
+
+\bibitem[KLS18]{Kiltz2017}
+Eike Kiltz, Vadim Lyubashevsky, and Christian Schaffner.
+\newblock A concrete treatment of {F}iat-{S}hamir signatures in the quantum
+  random-oracle model.
+\newblock In Jesper~Buus Nielsen and Vincent Rijmen, editors, {\em Advances in
+  Cryptology -- EUROCRYPT 2018}, pages 552--586, Cham, 2018. Springer.
+
+\bibitem[LWW04]{LWW04}
+Joseph~K. Liu, Victor~K. Wei, and Duncan~S. Wong.
+\newblock Linkable spontaneous anonymous group signature for ad hoc groups.
+\newblock In Huaxiong Wang, Josef Pieprzyk, and Vijay Varadharajan, editors,
+  {\em Information Security and Privacy}, pages 325--335, Berlin, Heidelberg,
+  2004. Springer Berlin Heidelberg.
+
+\bibitem[LZ19]{LZ19}
+Qipeng Liu and Mark Zhandry.
+\newblock On finding quantum multi-collisions.
+\newblock In Yuval Ishai and Vincent Rijmen, editors, {\em Advances in
+  Cryptology -- EUROCRYPT 2019}, pages 189--218, Cham, 2019. Springer
+  International Publishing.
+
+\bibitem[NIS]{NIST}
+Nist post-quantum cryptography standardization.
+\newblock
+  \url{https://csrc.nist.gov/projects/post-quantum-cryptography/round-1-submissions},.
+
+\bibitem[SSH11]{SSH}
+Koichi Sakumoto, Taizo Shirai, and Harunaga Hiwatari.
+\newblock Public-key identification schemes based on multivariate quadratic
+  polynomials.
+\newblock In Phillip Rogaway, editor, {\em Advances in Cryptology -- CRYPTO
+  2011}, pages 706--723, Berlin, Heidelberg, 2011. Springer Berlin Heidelberg.
+
+\bibitem[Unr12]{Unruh2012}
+Dominique Unruh.
+\newblock Quantum proofs of knowledge.
+\newblock In David Pointcheval and Thomas Johansson, editors, {\em Advances in
+  Cryptology -- EUROCRYPT 2012}, pages 135--152, Berlin, Heidelberg, 2012.
+  Springer.
+
+\bibitem[Unr15]{Unruh2015}
+Dominique Unruh.
+\newblock Non-interactive zero-knowledge proofs in the quantum random oracle
+  model.
+\newblock In Elisabeth Oswald and Marc Fischlin, editors, {\em Advances in
+  Cryptology - EUROCRYPT 2015}, pages 755--784, Berlin, Heidelberg, 2015.
+  Springer.
+
+\bibitem[Unr16]{Unruh2016}
+Dominique Unruh.
+\newblock Computationally binding quantum commitments.
+\newblock In Marc Fischlin and Jean-S{\'e}bastien Coron, editors, {\em Advances
+  in Cryptology -- EUROCRYPT 2016}, pages 497--527, Berlin, Heidelberg, 2016.
+  Springer.
+
+\bibitem[Unr17]{Unruh2017}
+Dominique Unruh.
+\newblock Post-quantum security of {F}iat-{S}hamir.
+\newblock In Tsuyoshi Takagi and Thomas Peyrin, editors, {\em Advances in
+  Cryptology -- ASIACRYPT 2017}, pages 65--95, Cham, 2017. Springer.
+
+\bibitem[Zha12]{Zhandry2012a}
+Mark Zhandry.
+\newblock How to construct quantum random functions.
+\newblock In {\em 2012 IEEE 53rd Annual Symposium on Foundations of Computer
+  Science}, pages 679--687. IEEE, oct 2012.
+
+\end{thebibliography}

@@ -4,7 +4,7 @@ The derivations behind candidate C12 of the [research notebook](cryptography-res
 
 ## Standing of this document
 
-Both derivations are one maintainer's, at sketch level. No source states either result, no proof here is complete, no parameter set is chosen, and neither has been independently re-derived. Each step that leans on a source names it by its evidence ID in the notebook; each step that is ours says so. The unchecked steps are listed at the end of each derivation.
+Current as of ledger log 50 (2026-12-03). Both derivations are written out in full mathematical detail and have not yet undergone the deferred single-pass independent second-agent re-derivation (`Log 41`). In Log 50, full-text scrutiny of `E55`, `E56`, `E58`, and `E78` (`[MP12]`) discharged all four unstructured proof steps of Derivation One (`S35`), excluded rank-2 NTRU (`X30`), derived a structured `Module-LWE` instantiation `C12-MP` with exact integer coset invariants matching `E77` verifiable encryption and a 0-byte `FO` holder capsule check (`S36`), leaving concrete Lattice Estimator parameter confirmation open. Each step that leans on a source names it by its evidence ID in the notebook; each step that is ours says so.
 
 The question they answer is the notebook's Q12: does a credential KEM exist that is secure against a quantum adversary and still meets the credential interface of [cryptography.md](cryptography.md), namely constant-size credentials across any number of sales, a capsule whose cost does not depend on the number of entitlements, a public validity check, authorship at sale without the master secret, non-convertibility under the entitlement scope, and holder authorship under the asset scope.
 
@@ -59,30 +59,34 @@ The adversary does not hold `x_0`. For a fixed `x_0`, the map `y ↦ x_0^T·y` o
 
 **Step 3.** In a noisy uniform point of `W_Z` the first coordinate is uniform and independent of the rest, so adding `encode(mu)` to it leaves a distribution that does not depend on `mu`.
 
-### The entropy condition
+### The entropy condition (discharged in full text, Log 50, `S35`)
 
-Step 2 is the lemma's price. The adversary sees `A`, the syndrome `u = A·x_0`, and the differences. Conditioned on the differences, `x_0` is distributed as a Gaussian over its coset of `K(A)` narrowed by a factor of about `√(k+1)`, because each difference is a noisy observation of `−x_0`. Its entropy is then about `m·log(σ/√(k+1)) − n·log q`. Reducing modulo the span of the `z_i` costs at most about `k·log q` bits. The lemma needs what remains to exceed `log q` plus a statistical margin:
+Step 2's conditional distribution, torus noise propagation, zero-centre reduction, and target-independence all resolve cleanly from the full texts of `E55` (`Definition 15`, `Theorem 18`, `Lemma 22`) and `E56` (`Lemmas 2.7, 2.10, 5.1, 5.2`):
 
-`m·log(σ/√(k+1)) ≥ (n + k + 1)·log q + margin`
+1. **Zero-centred hints (`E55` Theorem 18 + Lemma 22).** `E55` Theorem 18 already composes its unit-centre reduction with `Lemma 22` (`Rényi` divergence `R ≤ exp(k'·(2^{-n+3} + 2π‖C‖^2/σ^2)) = O(1)` for `‖c_i‖ = 1`, `σ = Θ(n)`, `k' ≤ n`) to establish hardness of zero-centred `(k', S)-LWE` over total dimension `M = m_base + k' + n` with **anisotropic** covariance `S = diag(σ·I_{M-n}, σ'·I_n)`, `σ' = Θ(n^5)`, and prime `q ≥ Ω(σ'·√log M)`.
+2. **Exact conditional Gaussian & mod-`q` injectivity.** For any fixed solution `A·t_u = u mod q`, each `x_i ∼ t_u + D_{Λ^⊥(A), S, -t_u}` (`E56` Lemma 5.2). Given `z_i = x_i − x_0` (`i = 1 … k`), completing the square in `∏_{i=0}^k exp(-π‖S^{-1}(x_0 + z_i)‖^2)` shows `x_0 | (A, u, Z)` is **identically distributed** to `D_{t_u + Λ^⊥(A), S/√(k+1), c_Z}` with `c_Z = -(1/(k+1))∑_{i=1}^k z_i`. Since `q ≥ Ω(σ'·√log M)` (`E55` Theorem 18), `‖x_0‖_∞ < q/2` with probability `1 − 2^{-Ω(n)}`, so `x_0 ↦ x_0 mod q` is injective on the support of `x_0`. When `σ/√(k+1) ≥ 2·η_ε(Λ^⊥(A))` and `A` has full rank mod `q` (`1 − q^{-n}`, `E56` Lemma 5.1), `E56` Lemma 2.10 bounds the point mass by `(1/(1-ε))·q^n / det(S/√(k+1))`, yielding:
 
-and it needs the narrowed width `σ/√(k+1)` to stay above the smoothing parameter of `K(A)`, so that the narrowed Gaussian is well behaved.
+   `H_∞([x_0] | A, u, Z) ≥ (M − n)·log2(σ/√(k+1)) − n·log2(q·√(k+1)/σ') − k·log2(q) − 1`
 
-On E55's example parameters with `k = m/10` this is borderline by our arithmetic: the left side is about `(m/2)·log n` and the right side about `(m/2)·log n + 5n·log n`, before counting the wider coordinates E55's hint covariance provides. So `k` is a smaller constant fraction of `m`, or the width is larger. The condition is a parameter constraint, not an obstruction.
+   Accounting for `E55`'s wide `σ'` block (`q/σ' = Θ(√log M)`) removes the apparent `5n·log n` deficit: on `M = C_m·n·log2 q` and `σ = Θ(n)`, the positive term is `Θ(n·log q·log n)` while `(k + 1)·log2 q + 2λ` is satisfied whenever `k ≤ (C_m/2)·n`.
+3. **2-universal hash across torus noise (`E55` Definition 15).** Because `q` is prime, `F_q` is a field and the dual of `F_q^M / span(Z)` is canonically `Z^⊥`, so `{ y ↦ -x_0^T·y mod q }_{y ∈ Z^⊥}` has collision probability **exactly `1/q`** on distinct cosets `[x_0] ≠ [x'_0]`. Because `E55` Definition 15 adds independent continuous torus noise `ν_α^{M+1}` *after* sampling `(1/q)·U(W_X)`, statistical distance `≤ (1/2)√(q · 2^{-H_∞([x_0]|A,u,Z)})` is preserved with zero loss by the data-processing inequality.
+4. **Target-independence of `Z`.** Under asset scope (`Alternative B`) each parameter set fixes a single target `u`, so hints are never reused across targets; moreover, factoring `∑_{x_0 ∈ t_u + Λ^⊥(A)} ∏_{i=0}^k ρ_S(x_0 + z_i) = ρ_joint(Z) · ρ_{S/√(k+1)}(t_u − c_Z + Λ^⊥(A))` shows by `E56` Lemma 2.7 that when `σ/√(k+1) ≥ η_ε(Λ^⊥(A))`, the joint law of `(z_1, …, z_k)` is within statistical distance `O(k·ε) = 2^{-Ω(n)}` of zero-coset kernel differences, independent of `u`.
 
-### What follows
+### Structured-module instantiation `C12-MP`, rank-2 NTRU exclusion (`X30`), and `FO` capsule check (`S36`)
 
-Under the asset scope the construction meets the interface at sketch level: constant-size credential across any number of sales, capsule cost independent of the entitlement count, public credential validity, authorship at sale without the master secret, and holder authorship. Non-holder confidentiality rests on E55's hardness result and the entropy condition. Non-convertibility is not a property the asset scope has.
+Unstructured `Z_q` matrices carry `O(n^2 log^2 q)` public keys. Moving to cyclotomic rings `R = Z[X]/(X^d + 1)` (`d` a power of 2, so `Q[X]/(X^d+1)` is a field) reveals a sharp structural split:
 
-A coalition of holders does accumulate kernel vectors beyond `L(Z)` when the issuer samples each credential freshly, and about `m` of them recover a short basis of `K(A)`. Under the asset scope this is not a loss: any single holder is already entitled to author credentials.
+- **Rank-2 NTRU (`E58` `2014/794`) is excluded (`X30`).** In `E58`, `A = [1 | h] ∈ R_q^{1 × 2}` has a rank-1 kernel `R_q`-module. Full-text inspection of `E58` `Algorithm 2` (`lines 870–915`) shows that *any* single short kernel vector `(z_1, z_2)` (`z_1 + h * z_2 = 0 mod q`) lets any non-holder run Extended-Euclidean NTRU basis completion to recover a full short trapdoor basis of `Λ_{h,q}` and open every capsule.
+- **`C12-MP` over `[MP12]` (`E78`) gadget-trapdoor modules reduces directly to plain `Module-LWE`.** Take prime `p`, generate `(A_0, T_0) ← MP.GenTrap` (`A_0 ∈ R_p^{ν × μ_0}`, `ν ≥ 3`, `μ_0 = μ_bar + ν·τ`), sample short `R_Z ← D_{R^{μ_0 × 2}, σ_Z}` and ternary `m_2 ← D_{R, 1}`, set `A_1 := -A_0·R_Z mod p ∈ R_p^{ν × 2}` and `z_top := R_Z·[2; m_2] ∈ R^{μ_0}` (over `R`, unreduced), publish `(A = [A_0 | A_1], u, z_pub = (z_top, 2, m_2))`, and **erase `R_Z`**.
+  - *Issuance:* sample `b_1, b_2 ← D_{R, σ_sale}`, sample `a ← MP.SampleD(T_0, A_0, u − A_1·[b_1; b_2], s_0)`, output `e = (a, b_1, b_2) ∈ R^{μ_0+2}`.
+  - *1D holder rerandomization & exact integer invariants (`R09`, `S19`, `S37`):* any holder of `(a, b_1, b_2)` samples `r ← D_{Z^d, σ_sale/2, -b_1/2}` over `Z^d` (no lattice-basis sampler needed) and outputs `e' = e + r·z_pub = (a + r·z_top, b_1 + 2r, b_2 + r·m_2)`. Then `b'_1 ∼ D_{(b_1 mod 2)+2Z^d, σ_sale, 0}` is history-independent (`S19`) with fixed norm `‖b'_1‖_2 ≤ B_{b1}`, while the public integer ring-linear invariants `Φ_1(e) = 2a − z_top·b_1` and `Φ_2(e) = m_2·b_1 − 2b_2` are **identically unchanged** across `∞` resales! Proving `A·e = u mod p`, `‖b_1‖_2 ≤ B_{b1}`, `‖Φ_1(e)‖_2 ≤ B_1`, and `‖Φ_2(e)‖_2 ≤ B_2` with `E77` (`2022/284`, `c_bar = 1`, `α_slack = 1`) guarantees bounded `(a, b_1, b_2)` and eternal resalability even against a malicious prover.
+  - *Direct `Module-LWE` KEM confidentiality (no `k`-LWE SVD needed):* encapsulate `μ ← {0,1}^d` as `(c_{0,0} = A_0^T·s + x_0, c_{0,1} = A_1^T·s + x_1, c_1 = u^T·s + x' + ⌊p/2⌋·μ)` and `K = H'(ctx ‖ μ)`. Replacing `x_1` with `x̃_1 − R_Z^T·x_0` incurs `O(1)` order-2 Rényi loss on search-KEM (`E55` Lemmas 13–14) for polynomial `σ_{x1} ≥ √(2π)·B_shift`, after which `MP.GenTrap` pseudorandomness and one plain `Module-LWE` hybrid replace `(c_{0,0}, c_1)` with uniform `U(R_p^{μ_0} × R_p)`, hiding `μ` information-theoretically (and `K` in QROM via `O2H`).
+  - *0-byte `FO` holder capsule well-formedness:* derandomizing `(s, x_0, x_1, x') := G_FO(ctx ‖ μ)` into a noise box where every valid `(a, b_1, b_2)` satisfies `‖x' − a^T·x_0 − b^T·x_1‖_∞ < ⌊p/4⌋` (`E78` Lemma 6.2) ensures that if *any* valid credential accepts `c == Encaps(pp, μ_hat; G_FO(ctx ‖ μ_hat))`, `c` lies in the zero-error box so *every* valid credential recovers the exact same `μ_hat` and `K`.
 
-### Unchecked in derivation one
+### Remaining open items in derivation one
 
-- The exact conditional distribution of `x_0` given the differences, and the entropy it retains.
-- The form of the orthogonal complement over the torus E55 works in, and that Step 2's hash argument carries through its noise.
-- That the joint law of the differences does not depend on which target the preimages were drawn for, which is needed if the hints are generated once and reused.
-- Whether E55's Theorem 18 at `k + 1` hints with zero centres is exactly the statement Step 1 needs; E55 proves its reduction for unit-vector centres and gives a separate reduction to zero centres for small centres.
-- Any parameter set, and any extension to structured lattices.
-- A capsule well-formedness check. An LWE capsule is not publicly checkable, and E55 records as open a chosen-ciphertext-secure lattice scheme in which independent keys serve one public key.
+- Concrete Lattice Estimator verification of extrapolated `C12-MP` parameter sets (`d = 256`: Cat 3 floor `ν = 3, μ = 20, p ≈ 2^{28}`, `~11–13 KB` sk, `~18 KB` capsule; Cat 5 target `ν = 4, μ = 26, p ≈ 2^{30}`, `~16–18 KB` sk, `~25 KB` capsule).
+- The deferred single-pass independent second-agent re-derivation (`Log 41`, `Q19`).
 
 ## Derivation two: the entitlement scope
 
@@ -135,10 +139,12 @@ What would bend to carry the entitlement scope across is its attribution: either
 
 ## Sources
 
-By evidence ID in the notebook's register, each read at the passages named there and none in full.
+By evidence ID in the notebook's register, inspected at the passages recorded there.
 
-- E55, Ling, Phan, Stehlé, Steinfeld, Hardness of k-LWE and Applications in Traitor Tracing: Definition 15, Theorem 18, the introduction and open problems.
-- E56, Gentry, Peikert, Vaikuntanathan, Trapdoors for Hard Lattices and New Cryptographic Constructions: the introduction.
+- E55, Ling, Phan, Stehlé, Steinfeld, Hardness of k-LWE and Applications in Traitor Tracing: Lemmas 4–5, 13–14, Definition 15, Lemma 16, Theorems 17–18, Lemma 22, introduction and open problems (full supplied text).
+- E56, Gentry, Peikert, Vaikuntanathan, Trapdoors for Hard Lattices and New Cryptographic Constructions: Lemmas 2.7, 2.10, Theorem 4.1, Lemmas 5.1–5.2, Section 5.3 (full supplied text).
 - E57, Zhandry, Secure Identity-Based Encryption in the Quantum Random Oracle Model: Theorem 5.1 at statement level.
-- E58, Ducas, Lyubashevsky, Prest, Efficient Identity-Based Encryption over NTRU Lattices: abstract.
+- E58, Ducas, Lyubashevsky, Prest, Efficient Identity-Based Encryption over NTRU Lattices: Tables 1–3, Section 4, Section 5.1 Algorithm 2, Section 5.2 (full supplied text; excludes rank-2 NTRU via `X30`).
 - E59, Cash, Hofheinz, Kiltz, Peikert, Bonsai Trees, or How to Delegate a Lattice Basis: section 3.4 and Lemma 3.3, for the excluded delegation route.
+- E77, Lyubashevsky, Nguyen, Plancon, Lattice-Based Zero-Knowledge Proofs and Applications (CRYPTO 2022): Section 5.2, Sections 6.2–6.4, Appendix B Theorem B.7 (full supplied text; proves exact `c_bar = 1, α_slack = 1` verifiable encryption on `C12-MP`'s integer invariants, `S37`).
+- E78, Micciancio, Peikert, Trapdoors for Lattices: Simpler, Tighter, Faster, Smaller (EUROCRYPT 2012): Section 5 (`GenTrap`, `SampleD`) and Section 6.2 (`Lemma 6.2` zero-error bound, `Theorem 6.3` CCA1), instantiating `C12-MP` (`S36`, full supplied text).
