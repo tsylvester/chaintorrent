@@ -147,6 +147,95 @@ The test is the one the type-parameter rule above applies: declare a value on th
 
 How a test varies each kind is owned by [integrationTest](integrationTest.md#configuration-over-the-declared-set-rust); how a test obtains a concrete's default configuration is owned by [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust).
 
+## Collaborators follow ownership (Rust and TypeScript)
+
+The same ownership split governs the collaborators a family's factory takes in `deps`:
+
+- **The family's.** A collaborator every concrete uses, the mock concrete included, is the family's: it sits directly on `Create<Family>Deps` as a handle typed by its repo-owned trait.
+- **A capability bundle's.** Collaborators that only a subset of concretes require are grouped into a **collaborator bundle** named by capability, never by concrete. The factory's `deps` holds one `collaborators` handle, and only a caller selecting a member that requires a capability supplies that capability's collaborators or names their type parameters.
+
+Forbidden as substitutes:
+
+- placing a subset-only collaborator directly on `Create<Family>Deps`, which forces callers of members that do not use it to construct an unused adapter or supply a placeholder type parameter;
+- wrapping a collaborator on `deps` in `Option<…>` or ` null` (see [dependency-injection](dependency-injection.md));
+- carrying a collaborator's factory params on `Create<Family>Params` and constructing the collaborator privately inside one branch of `create_<family>`, which puts concrete-owned configuration in family params and hides an injected boundary;
+- `Box<dyn Any>`, `unsafe`, `panic!`, or `unreachable!` to downcast or unwrap a bundle.
+
+**The Rust form.** Because a collaborator trait with associated types or `Sized` methods is not `dyn`-compatible and an `enum` over bundles would still expose an unused type parameter on its other variants, the factory module's `interface.rs` owns:
+
+1. `<Family>CollaboratorSet`, a value identifier with `fn name(self) -> &'static str` naming `None` (where any member or `MockI<Trait>` requires none) and each capability combination any member requires;
+2. `I<Family>Collaborators`, held on `Create<Family>Deps<B: I<Family>Collaborators, C: I<Family>Consumer>` as `pub collaborators: B`, declaring `const SET: <Family>CollaboratorSet` and one visitor-dispatch method per non-empty variant in the three-argument method form, whose visitor trait carries a generic method receiving the bundle's typed collaborator borrows;
+3. one bundle struct per variant of `<Family>CollaboratorSet`, carrying **only** the lifetime and type parameters its own fields hold (`No<Family>Collaborators` has zero type parameters).
+
+```rust
+// my_family/factory/interface.rs
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MyCollaboratorSet {
+    None,
+    Other,
+}
+
+impl MyCollaboratorSet {
+    pub const fn name(self) -> &'static str {
+        match self {
+            MyCollaboratorSet::None => "none",
+            MyCollaboratorSet::Other => "other",
+        }
+    }
+}
+
+pub trait IOtherMyCollaboratorsVisitor {
+    type Output;
+
+    fn visit_other<A: IOtherAdapter>(
+        self,
+        params: VisitOtherParams,
+        payload: VisitOtherPayload<'_, A>,
+    ) -> Self::Output;
+}
+
+pub struct VisitOtherCollaboratorsParams;
+
+pub struct VisitOtherCollaboratorsPayload<V: IOtherMyCollaboratorsVisitor> {
+    pub visitor: V,
+}
+
+pub struct VisitOtherCollaboratorsSuccessReturn<O> {
+    pub output: O,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VisitCollaboratorsErrorReturn {
+    Mismatch {
+        expected: MyCollaboratorSet,
+        provided: MyCollaboratorSet,
+    },
+}
+
+pub type VisitOtherCollaboratorsReturn<O> =
+    Result<VisitOtherCollaboratorsSuccessReturn<O>, VisitCollaboratorsErrorReturn>;
+
+pub trait IMyCollaborators {
+    const SET: MyCollaboratorSet;
+
+    fn visit_other_collaborators<V: IOtherMyCollaboratorsVisitor>(
+        &self,
+        params: VisitOtherCollaboratorsParams,
+        payload: VisitOtherCollaboratorsPayload<V>,
+    ) -> VisitOtherCollaboratorsReturn<V::Output>;
+}
+
+pub struct NoMyCollaborators;
+
+pub struct OtherMyCollaborators<'a, A: IOtherAdapter> {
+    pub other: &'a A,
+}
+```
+
+`admit_<family>_composition` compares `declaration.collaborators == B::SET` before construction (see [families](families.md#compatibility-is-admitted-before-construction-and-before-effort)). In `create_<family>`, a member's branch dispatches through `deps.collaborators.visit_<bundle>_collaborators(…)`: the matching bundle invokes the visitor with its borrows, constructs the concrete, hands it to `deps.consumer` (whose `IMyConsumer` bound carries none of the bundle's type parameters), and returns the consumer's output; every non-matching bundle returns `Err(VisitCollaboratorsErrorReturn::Mismatch { … })`, propagated in `Create<Family>ErrorReturn::Collaborators`.
+
+**The TypeScript form.** Interfaces carry no monomorphized associated-type parameter, so `factory.interface.ts` declares `<Family>CollaboratorSet`, one bundle interface per literal (`NoMyCollaborators { readonly set: "none" }`, `OtherMyCollaborators { readonly set: "other"; readonly other: IOtherAdapter }`), and the named union `MyCollaborators` held on `CreateMyAdapterDeps`; `admitMyFamilyComposition` compares `declaration.collaborators` with `deps.collaborators.set` before construction, and `createMyAdapter` narrows `deps.collaborators` by `switch (deps.collaborators.set)`.
+
 ## Nested calls build their inputs from what they receive (Rust)
 
 The type-parameter rule above, applied along a call chain. A function that composes nested calls — a factory's consumer calling the next factory, a case runner's levels — builds each call's deps, params, and payload from what the calling level received, through the owners' builders in a mock and the owners' constructors and operations in production code. Each input is one of three things, and its kind decides where it comes from:
@@ -249,6 +338,6 @@ Deps and params never take this form. A params field that originates outside the
 
 ## Precedence
 
-This topic outranks the workplan. A node step that puts deps inside params, blobs params and payload, returns only the success type, hosts two functions in one file, types an untrusted payload strong instead of `unknown` + guard, throws on an invalid payload instead of returning the error arm, or takes as a param a value a received type or adapter determines is defective — comply with this topic and report the discrepancy.
+This topic outranks the workplan. A node step that puts deps inside params, blobs params and payload, puts a subset-only collaborator on family-wide deps or constructs a collaborator privately inside a factory branch, returns only the success type, hosts two functions in one file, types an untrusted payload strong instead of `unknown` + guard, throws on an invalid payload instead of returning the error arm, or takes as a param a value a received type or adapter determines is defective — comply with this topic and report the discrepancy.
 
 

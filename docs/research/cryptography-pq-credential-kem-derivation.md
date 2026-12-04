@@ -4,7 +4,9 @@ The derivations behind candidate C12 of the [research notebook](cryptography-res
 
 ## Standing of this document
 
-Current as of ledger log 50 (2026-12-03). Both derivations are written out in full mathematical detail and have not yet undergone the deferred single-pass independent second-agent re-derivation (`Log 41`). In Log 50, full-text scrutiny of `E55`, `E56`, `E58`, and `E78` (`[MP12]`) discharged all four unstructured proof steps of Derivation One (`S35`), excluded rank-2 NTRU (`X30`), derived a structured `Module-LWE` instantiation `C12-MP` with exact integer coset invariants matching `E77` verifiable encryption and a 0-byte `FO` holder capsule check (`S36`), leaving concrete Lattice Estimator parameter confirmation open. Each step that leans on a source names it by its evidence ID in the notebook; each step that is ours says so.
+Current as of ledger log 57 (2026-12-04). Both derivations are written out in full mathematical detail and have been independently re-derived, confirmed, and reconciled by a blind second-agent pass (`Log 57`, `S45`, `E94`: [PQ Rederivation Summary Conclusion.md](<PQ Rederivation Summary Conclusion.md>)).
+
+In Logs 50, 55, and 57, full-text scrutiny of `E55`, `E56`, `E58`, and `E78` (`[MP12]`), execution of [pq_params_and_hash_benchmarks.py](scripts/pq_params_and_hash_benchmarks.py) (`E93`), and blind second-agent verification (`E94`) discharged all four unstructured proof steps (`S35`), excluded rank-2 NTRU (`X30`) and code/isogeny alternatives (`X34`), derived `Module-LWE` `C12-MP` (including optional Planted-Bézout `(1 + fg, f)` hint columns) with exact integer coset invariants and 0-byte `FO` capsule checks (`S36`), proved `k = 2` attribution-stripping and `k = 0` `U_1 = G` breaks in Derivation Two (`S27`, `S45`), and confirmed NIST Category 3 and Category 5 parameter tables within `< 5.1%` (`S44`, `S45`). Each step that leans on a source names it by its evidence ID in the notebook; each step that is ours says so.
 
 The question they answer is the notebook's Q12: does a credential KEM exist that is secure against a quantum adversary and still meets the credential interface of [cryptography.md](cryptography.md), namely constant-size credentials across any number of sales, a capsule whose cost does not depend on the number of entitlements, a public validity check, authorship at sale without the master secret, non-convertibility under the entitlement scope, and holder authorship under the asset scope.
 
@@ -82,11 +84,18 @@ Unstructured `Z_q` matrices carry `O(n^2 log^2 q)` public keys. Moving to cyclot
   - *1D holder rerandomization & exact integer invariants (`R09`, `S19`, `S37`):* any holder of `(a, b_1, b_2)` samples `r ← D_{Z^d, σ_sale/2, -b_1/2}` over `Z^d` (no lattice-basis sampler needed) and outputs `e' = e + r·z_pub = (a + r·z_top, b_1 + 2r, b_2 + r·m_2)`. Then `b'_1 ∼ D_{(b_1 mod 2)+2Z^d, σ_sale, 0}` is history-independent (`S19`) with fixed norm `‖b'_1‖_2 ≤ B_{b1}`, while the public integer ring-linear invariants `Φ_1(e) = 2a − z_top·b_1` and `Φ_2(e) = m_2·b_1 − 2b_2` are **identically unchanged** across `∞` resales! Proving `A·e = u mod p`, `‖b_1‖_2 ≤ B_{b1}`, `‖Φ_1(e)‖_2 ≤ B_1`, and `‖Φ_2(e)‖_2 ≤ B_2` with `E77` (`2022/284`, `c_bar = 1`, `α_slack = 1`) guarantees bounded `(a, b_1, b_2)` and eternal resalability even against a malicious prover.
   - *Direct `Module-LWE` KEM confidentiality (no `k`-LWE SVD needed):* encapsulate `μ ← {0,1}^d` as `(c_{0,0} = A_0^T·s + x_0, c_{0,1} = A_1^T·s + x_1, c_1 = u^T·s + x' + ⌊p/2⌋·μ)` and `K = H'(ctx ‖ μ)`. Replacing `x_1` with `x̃_1 − R_Z^T·x_0` incurs `O(1)` order-2 Rényi loss on search-KEM (`E55` Lemmas 13–14) for polynomial `σ_{x1} ≥ √(2π)·B_shift`, after which `MP.GenTrap` pseudorandomness and one plain `Module-LWE` hybrid replace `(c_{0,0}, c_1)` with uniform `U(R_p^{μ_0} × R_p)`, hiding `μ` information-theoretically (and `K` in QROM via `O2H`).
   - *0-byte `FO` holder capsule well-formedness:* derandomizing `(s, x_0, x_1, x') := G_FO(ctx ‖ μ)` into a noise box where every valid `(a, b_1, b_2)` satisfies `‖x' − a^T·x_0 − b^T·x_1‖_∞ < ⌊p/4⌋` (`E78` Lemma 6.2) ensures that if *any* valid credential accepts `c == Encaps(pp, μ_hat; G_FO(ctx ‖ μ_hat))`, `c` lies in the zero-error box so *every* valid credential recovers the exact same `μ_hat` and `K`.
+  - *`I_ν`-prefix reconstruction & verified Core-SVP BKZ parameter sets (`S44`, `E93`, `d = 256`, `m_2 = 1 + 2X`):* because `A_0 = [I_ν | A'_{bar} | A_{gad}]` begins with `I_ν` and `‖a‖_∞ ≤ B_a ≪ p/2`, the first `ν` polynomials `a_head ∈ R^ν` are uniquely reconstructed from `e_{rest} = (a_{tail}, b_1, b_2)` as `a_head = (u − A_{rest}·e_{rest}) mod^± p`, omitting `ν` polynomials from stored credentials and `T3` envelopes. Because `[MP12]` decryption correctness requires `p / σ_{x0} ≥ 34·‖a‖_2 ≈ 2^{28.7}–2^{30.9}`, primal-uSVP BKZ (`β ≥ 625` Cat 3; `β ≥ 874` Cat 5) fixes:
 
-### Remaining open items in derivation one
+| Profile (`d = 256`, `σ_{R0} = 1.5`, `σ_{x0} = 2.0`) | `ν` | `log2 p` | `b_{gad}` (`τ`) | `μ = μ_0 + 2` | Core-SVP `β` (cls / q-sieve) | Credential `sk` | Capsule (raw / rounded) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Cat 3 Floor (`2^{-260}` subgaussian `FO`)** | `7` | `30` | `64` (`5`) | `51` | `625` (`182.5b` / `165.6b`) | `26.88 KiB` | `48.75` / **`45.56 KiB`** |
+| **Cat 3 Floor (Strict Cauchy–Schwarz `0`-error)** | `8` | `34` | `128` (`5`) | `58` | `631` (`184.3b` / `167.2b`) | `32.12 KiB` | `62.69` / **`53.66 KiB`** |
+| **Cat 5 Target (`2^{-260}` subgaussian `FO`)** | `10` | `32` | `256` (`4`) | `62` | `906` (`264.6b` / `240.1b`) | `35.00 KiB` | `63.00` / **`61.16 KiB`** |
+| **Cat 5 Target (Strict Cauchy–Schwarz `0`-error)** | `11` | `35` | `128` (`5`) | `79` | `915` (`267.2b` / `242.5b`) | `43.94 KiB` | `87.50` / **`75.75 KiB`** |
 
-- Concrete Lattice Estimator verification of extrapolated `C12-MP` parameter sets (`d = 256`: Cat 3 floor `ν = 3, μ = 20, p ≈ 2^{28}`, `~11–13 KB` sk, `~18 KB` capsule; Cat 5 target `ν = 4, μ = 26, p ≈ 2^{30}`, `~16–18 KB` sk, `~25 KB` capsule).
-- The deferred single-pass independent second-agent re-derivation (`Log 41`, `Q19`).
+### Reconciliation & closure of derivation one (`Log 57`, `S45`, `E94`)
+
+- Blind second-agent re-derivation (`E94`) independently confirmed every step of Derivation One and `C12-MP` within `< 5.1%` (`32.31` vs. `32.12 KiB` Cat 3 `sk`, `44.56` vs. `43.94 KiB` Cat 5 `sk`), adding an optional Planted-Bézout `(1 + fg, f)` tail (`a_{m_0+1} = -A_0·d̃ + f·z_{rand}`, `a_{m_0+2} = g·A_0·d̃ - (1+fg)·z_{rand}`) that makes the two hint columns exact uniform mod `p` subject to `A·d = 0` (`‖d‖_2 ≈ 40`, `CBD_2` capsule noise across all coordinates, and `DLP14` Lemma 2 negacyclic Euclidean isometry for memoryless coset resampling over `w_⊥(x) = g_d·x - d·⟨d, x⟩_R`), plus explicit `p ≡ 5 (mod 8)` primes (`1073741789`, `17179869053`, `4294967197`, `34359737917`) matching `E77` `Lemma 2.6`. No open research items remain in Derivation One.
 
 ## Derivation two: the entitlement scope
 
@@ -130,12 +139,10 @@ Under the entitlement scope, non-convertibility and master hiding against every 
 
 What would bend to carry the entitlement scope across is its attribution: either to a published coalition bound, or by using the asset scope for every suite. The notebook records non-convertibility as a stronger and non-mandatory property (S15), and the choice is held for its Q16.
 
-### Unchecked in derivation two
+### Reconciled bounds & boundary of derivation two (`Log 57`, `S27`, `S45`, `X34`, `E94`)
 
-- That every lattice realization of a wildcard capsule has this form. The argument is about schemes whose decapsulation is linear in the credential and whose credentials for different identities share one linear system; a construction outside that description is not covered.
-- The exact coalition size, which depends on the quality of the basis a coalition obtains and on the parameters.
-- Whether a short basis of the wide kernel lattice also lets a coalition forge a credential of valid form for a chosen identity, which is a stronger break than unattributable material. Not established either way.
-- The structured-lattice statement, which is argued from the monomial action and not from a specific scheme's analysis.
+- **Confirmed sharp bounds (`E94` Theorem 2.1):** (1) Setting `B_1 = G` (`[MP12]` public gadget) fails at **`k = 0` (outsider break)** because `c_{B1} = G^T·s + x_2` is publicly invertible via `E78` Theorem 4.1; (2) for pseudorandom `B_1`, **`k = 2` colluding holders already strip `tokenId` attribution** via the affine combination `2·v̄_{I_1} - v̄_{I_2}`, while `k ≥ rank(M) - ν` captures a full short kernel basis; (3) non-rank-metric code-based IBE (`Wave`-IBE over `F_3`) hits the same `F_q`-linear subspace bound (`X34`), while post-SIDH `QFESTA` non-linear torsion masking destroys `R09` seller rerandomization (`X34`).
+- **Scope boundary:** The theorem covers schemes whose decapsulation is linear in the credential over a shared module; whether a full-rank coalition can also forge a *well-formed* `(e_1, e_2, I^*·e_2)` for a specific unissued `I^*` (stronger than unattributable decryption, which holds at `k = 2` for Case A syndrome-linear encodings) is unneeded because `k = 2` unattributable decryption already breaks attribution.
 
 ## Sources
 
@@ -144,7 +151,9 @@ By evidence ID in the notebook's register, inspected at the passages recorded th
 - E55, Ling, Phan, Stehlé, Steinfeld, Hardness of k-LWE and Applications in Traitor Tracing: Lemmas 4–5, 13–14, Definition 15, Lemma 16, Theorems 17–18, Lemma 22, introduction and open problems (full supplied text).
 - E56, Gentry, Peikert, Vaikuntanathan, Trapdoors for Hard Lattices and New Cryptographic Constructions: Lemmas 2.7, 2.10, Theorem 4.1, Lemmas 5.1–5.2, Section 5.3 (full supplied text).
 - E57, Zhandry, Secure Identity-Based Encryption in the Quantum Random Oracle Model: Theorem 5.1 at statement level.
-- E58, Ducas, Lyubashevsky, Prest, Efficient Identity-Based Encryption over NTRU Lattices: Tables 1–3, Section 4, Section 5.1 Algorithm 2, Section 5.2 (full supplied text; excludes rank-2 NTRU via `X30`).
+- E58, Ducas, Lyubashevsky, Prest, Efficient Identity-Based Encryption over NTRU Lattices: Tables 1–3, Section 4, Section 5.1 Algorithm 2, Section 5.2 (full supplied text; excludes rank-2 NTRU via `X30` and supplies Lemma 2 negacyclic GS bound).
 - E59, Cash, Hofheinz, Kiltz, Peikert, Bonsai Trees, or How to Delegate a Lattice Basis: section 3.4 and Lemma 3.3, for the excluded delegation route.
 - E77, Lyubashevsky, Nguyen, Plancon, Lattice-Based Zero-Knowledge Proofs and Applications (CRYPTO 2022): Section 5.2, Sections 6.2–6.4, Appendix B Theorem B.7 (full supplied text; proves exact `c_bar = 1, α_slack = 1` verifiable encryption on `C12-MP`'s integer invariants, `S37`).
 - E78, Micciancio, Peikert, Trapdoors for Lattices: Simpler, Tighter, Faster, Smaller (EUROCRYPT 2012): Section 5 (`GenTrap`, `SampleD`) and Section 6.2 (`Lemma 6.2` zero-error bound, `Theorem 6.3` CCA1), instantiating `C12-MP` (`S36`, full supplied text).
+- E93, Reproducible parameter and benchmark suite [pq_params_and_hash_benchmarks.py](scripts/pq_params_and_hash_benchmarks.py): Core-SVP BKZ verification of `C12-MP` and `E77`+`E84` parameter tables (`S44`).
+- E94, Blind second-agent independent re-derivation [PQ Rederivation Summary Conclusion.md](<PQ Rederivation Summary Conclusion.md>) and [PQ Rederivation Full Report.md](<PQ Rederivation Full Report.md>): independent verification and reconciliation of Derivations One and Two (`S45`, `X34`).

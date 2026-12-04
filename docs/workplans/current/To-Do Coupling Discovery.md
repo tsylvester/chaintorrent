@@ -55,9 +55,12 @@ That breaks "A family's surface carries no concrete's model". It also fails the 
   - Restated admissions: `kem/admit_kem_composition`, a new `envelope/admit_envelope_composition`, and `proof/admit_proof_composition`.
   - Restated harness tickets: `harness-crypto/delivery/mint`, `harness-crypto/delivery/transfer` and the run's consumers. They pass canonical descriptions between families instead of pairing elements.
 
-## The one item the rules don't settle
+## Subset-only collaborators (settled)
 
-**How a factory hands a collaborator only to the members that require it.** `kem/factory` must give `kem/bb1_depth_one` a pairing adapter, and must not require one for a member that isn't pairing-based. Neither `families.md` nor `dependency-injection.md` states how this works.
-- "Configuration follows ownership" covers configuration, not collaborator adapters.
-- `composition.md` forbids filling a type parameter with a placeholder.
-- The DI context forbids optional fields.
+**How a factory hands a collaborator only to the members that require it.** Settled in [composition.md, Collaborators follow ownership](../../agents/composition.md#collaborators-follow-ownership-rust-and-typescript), [families.md](../../agents/families.md), [dependency-injection.md](../../agents/dependency-injection.md), and [mocks.md](../../agents/mocks.md):
+- Each family whose members do not all share the same collaborators owns a `<Family>CollaboratorSet` value identifier, an `I<Family>Collaborators` visitor-dispatch trait held on `Create<Family>Deps<B, C>` as `pub collaborators: B`, and one capability-named bundle struct per variant carrying **only** the type parameters its own fields hold:
+  - **`kem/factory` (`KemCollaboratorSet`):** `None` (`NoKemCollaborators`, used by `MockICredentialKemAdapter`), `PairingAndHashToScalar` (`PairingKemCollaborators<'a, P: IPairingArithmetic>`, required by `kem/bb1_depth_one`), and `LatticeXof` / `None` (required by pure-PQ `kem/c12_mp`, carrying zero `Pairing` type parameters).
+  - **`envelope/factory` (`EnvelopeCollaboratorSet`):** `None`, `Pairing` (`PairingEnvelopeCollaborators<'a, P: IPairingArithmetic>`, required by `envelope/pairing_elgamal`), and `Lattice` (`LatticeEnvelopeCollaborators<'a>`, required by pure-PQ `envelope/mlwe_envelope`).
+  - **`proof/factory` (`DeliveryProofCollaboratorSet`):** `None`, `Pairing` (`PairingProofCollaborators<'a, P: IPairingArithmetic>`, required by `proof/schnorr_fs`), and `Lattice` (`LatticeProofCollaborators<'a>`, required by pure-PQ `proof/lnp22_ve`).
+  - **`signature/factory` (`SignatureCollaboratorSet`):** aligns `signature` to the same rule — `None` (`NoSignatureCollaborators`, required by deterministic `ed25519` and `secp256k1` and `MockISignatureAdapter`) and `RandomSource` (`RandomSourceSignatureCollaborators<'a>`, required by hedged `ml_dsa_65` and `ml_dsa_87`), removing `CreateRandomSourceParams` and private `create_random_source` construction from `CreateSignatureParams` / `create_signature`.
+- `admit_<family>_composition` compares `declaration.collaborators == B::SET` before construction, returning `Incompatible` on mismatch, while `create_<family>` dispatches through the visitor method with zero `Option` fields, zero `Box<dyn Any>`, zero placeholder type parameters, and zero concrete names on any surface.
