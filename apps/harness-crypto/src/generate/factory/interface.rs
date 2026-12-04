@@ -1,37 +1,53 @@
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
-use chain_forms::ChainFormsIdentifier;
-use chain_forms::IChainForms;
+use chain_forms::CreateChainFormsErrorReturn;
+use chain_forms::{
+    ChainFormsConcrete, ChainFormsDeclaration, ChainFormsIdentifier, IChainForms,
+    LookupChainFormsDeclarationFn,
+};
 use core::convert::Infallible;
 use core::num::NonZeroU32;
 #[cfg(any(test, feature = "mocks"))]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
-use encoding::{EncodingIdentifier, IEncoderAdapter};
-use envelope::IKeyAgreementAdapter;
+use encoding::{
+    EncodingConcrete, EncodingDeclaration, EncodingIdentifier, IEncoderAdapter,
+    LookupEncodingDeclarationFn,
+};
 #[cfg(any(test, feature = "mocks"))]
 use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams};
+use envelope::{
+    IKeyAgreementAdapter, KeyAgreementConcrete, KeyAgreementDeclaration,
+    LookupEnvelopeDeclarationFn,
+};
 use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 #[cfg(any(test, feature = "mocks"))]
 use hashing::Root;
-use kem::ICredentialKemAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use kem::{CreateKemErrorReturn, CreateKemParams};
+use kem::{ICredentialKemAdapter, KemConcrete, KemDeclaration, LookupKemDeclarationFn};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams};
-use pairing::{IPairingArithmetic, IPairingReference};
+use pairing::{
+    IPairingArithmetic, IPairingReference, LookupPairingDeclarationFn, PairingConcrete,
+    PairingDeclaration,
+};
 #[cfg(any(test, feature = "mocks"))]
 use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
-use proof::{DeliveryContext, IDeliveryProofAdapter, MintPurpose, TransferPurpose};
+use proof::{
+    DeliveryContext, DeliveryProofConcrete, DeliveryProofDeclaration,
+    DeliveryStatementVersionIdentifier, IDeliveryProofAdapter, LookupProofDeclarationFn,
+    MintPurpose, TransferPurpose,
+};
 use random::IRandomSourceAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use std::path::PathBuf;
 
 use super::super::admit_generate_composition::provides::{
-    AdmitGenerateCompositionErrorReturn, AdmitGenerateCompositionFn,
+    AdmitGenerateCompositionDeps, AdmitGenerateCompositionErrorReturn, AdmitGenerateCompositionFn,
 };
+use super::super::lookup_generate_declaration::provides::LookupGenerateDeclarationFn;
 use super::super::solidity::provides::{SolidityGenerateErrorReturn, SolidityGenerateSettings};
 use crate::delivery::provides::AdmittedKemIdentity;
 
@@ -602,8 +618,6 @@ pub type EmitReturn = Result<EmitSuccessReturn, EmitErrorReturn>;
 pub trait IGenerateAdapter {
     type Forms: IChainForms;
 
-    const DECLARATION: GenerateDeclaration;
-
     fn emit(&self, params: EmitParams, payload: EmitPayload<'_, Self::Forms>) -> EmitReturn;
 }
 
@@ -614,6 +628,17 @@ pub enum GenerateConcrete {
     Mock,
 }
 
+pub struct GenerateConcreteConstructorParams {
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GenerateConcreteTryNewErrorReturn {
+    Unknown { text: String },
+}
+
+pub type GenerateConcreteTryNewReturn = Result<GenerateConcrete, GenerateConcreteTryNewErrorReturn>;
+
 impl GenerateConcrete {
     pub const fn name(self) -> &'static str {
         match self {
@@ -622,11 +647,24 @@ impl GenerateConcrete {
             GenerateConcrete::Mock => "mock",
         }
     }
+
+    pub fn try_new(params: GenerateConcreteConstructorParams) -> GenerateConcreteTryNewReturn {
+        for member in GENERATE_CONCRETES {
+            if member.name() == params.text {
+                return Ok(*member);
+            }
+        }
+        #[cfg(any(test, feature = "mocks"))]
+        if GenerateConcrete::Mock.name() == params.text {
+            return Ok(GenerateConcrete::Mock);
+        }
+        Err(GenerateConcreteTryNewErrorReturn::Unknown { text: params.text })
+    }
 }
 
 pub const GENERATE_CONCRETES: &[GenerateConcrete] = &[GenerateConcrete::Solidity];
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GenerateSelection {
     Solidity {
         settings: Box<SolidityGenerateSettings>,
@@ -653,7 +691,7 @@ pub trait IGenerateConsumer<F: IChainForms> {
 
 pub struct ConsumeGenerateParams;
 
-pub struct ConsumeGeneratePayload<G> {
+pub struct ConsumeGeneratePayload<G: IGenerateAdapter> {
     pub adapter: G,
     pub declaration: GenerateDeclaration,
 }
@@ -668,13 +706,27 @@ pub struct CreateGenerateDeps<
     C,
 > {
     pub pairing: &'a P,
+    pub pairing_concrete: PairingConcrete,
     pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
     pub encoder: &'a E,
+    pub encoding_concrete: EncodingConcrete,
     pub random: &'a dyn IRandomSourceAdapter,
     pub kem: &'a K,
+    pub kem_concrete: KemConcrete,
     pub key_agreement: &'a A,
+    pub key_agreement_concrete: KeyAgreementConcrete,
     pub delivery_proof: &'a D,
+    pub delivery_proof_concrete: DeliveryProofConcrete,
+    pub chain_forms_concrete: ChainFormsConcrete,
+    pub lookup_generate_declaration: LookupGenerateDeclarationFn,
+    pub lookup_pairing_declaration: LookupPairingDeclarationFn,
+    pub lookup_encoding_declaration: LookupEncodingDeclarationFn,
+    pub lookup_chain_forms_declaration: LookupChainFormsDeclarationFn,
+    pub lookup_kem_declaration: LookupKemDeclarationFn,
+    pub lookup_envelope_declaration: LookupEnvelopeDeclarationFn,
+    pub lookup_proof_declaration: LookupProofDeclarationFn,
     pub admit_generate_composition: AdmitGenerateCompositionFn,
+    pub admit_generate_composition_deps: AdmitGenerateCompositionDeps,
     pub consumer: C,
 }
 
@@ -682,7 +734,7 @@ pub struct CreateGenerateDeps<
 pub struct CreateGenerateParams {
     pub concrete: GenerateSelection,
     pub kinds: Vec<VectorKindConfiguration>,
-    pub statement_version: u16,
+    pub statement_version: DeliveryStatementVersionIdentifier,
 }
 
 pub struct CreateGeneratePayload;
@@ -764,6 +816,12 @@ pub struct ConsumeCreateGenerateCasePayload<
     pub delivery_proof: &'a D,
     pub random: &'a dyn IRandomSourceAdapter,
     pub identities: Vec<AdmittedKemIdentity<'a>>,
+    pub pairing_declaration: PairingDeclaration,
+    pub encoding_declaration: EncodingDeclaration,
+    pub chain_forms_declaration: ChainFormsDeclaration,
+    pub kem_declaration: KemDeclaration,
+    pub key_agreement_declaration: KeyAgreementDeclaration,
+    pub proof_declaration: DeliveryProofDeclaration,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -772,11 +830,18 @@ pub struct CreateGenerateCaseDeps<C: ICreateGenerateCaseConsumer> {
 }
 
 #[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CreateGenerateChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
+}
+
+#[cfg(any(test, feature = "mocks"))]
 pub struct CreateGenerateCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: CreateGenerateChainFormsCaseParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
     pub delivery_proof: CreateDeliveryProofParams,
@@ -797,14 +862,14 @@ pub struct CreateGenerateCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum CreateGenerateCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
-    CreateKem(CreateKemErrorReturn),
-    CreateKeyAgreement(CreateKeyAgreementErrorReturn),
-    CreateDeliveryProof(CreateDeliveryProofErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    Kem(CreateKemErrorReturn),
+    KeyAgreement(CreateKeyAgreementErrorReturn),
+    DeliveryProof(CreateDeliveryProofErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -812,7 +877,7 @@ pub type CreateGenerateCaseReturn<O> =
     Result<CreateGenerateCaseSuccessReturn<O>, CreateGenerateCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunCreateGenerateCaseFn<C> =
+pub type RunCreateGenerateCaseFn<C: ICreateGenerateCaseConsumer> =
     fn(
         &CreateGenerateCaseDeps<C>,
         CreateGenerateCaseParams,

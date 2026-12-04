@@ -7,8 +7,7 @@
 )]
 
 use super::super::factory::provides::{
-    GenerateConcreteKind, GenerateDeclaration, GenerateDeclarationOverrides,
-    build_generate_declaration,
+    GenerateConcrete, GenerateDeclaration, GenerateDeclarationOverrides, build_generate_declaration,
 };
 use super::interface::{
     LookupGenerateDeclarationDeps, LookupGenerateDeclarationFn, LookupGenerateDeclarationParams,
@@ -27,16 +26,14 @@ pub fn build_lookup_generate_declaration_deps(
 
 #[derive(Default)]
 pub struct LookupGenerateDeclarationParamsOverrides {
-    pub identifier: Option<GenerateConcreteKind>,
+    pub identifier: Option<GenerateConcrete>,
 }
 
 pub fn build_lookup_generate_declaration_params(
     overrides: LookupGenerateDeclarationParamsOverrides,
 ) -> LookupGenerateDeclarationParams {
     LookupGenerateDeclarationParams {
-        identifier: overrides
-            .identifier
-            .unwrap_or(GenerateConcreteKind::Solidity),
+        identifier: overrides.identifier.unwrap_or(GenerateConcrete::Solidity),
     }
 }
 

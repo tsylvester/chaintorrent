@@ -11,7 +11,7 @@ use serde_json;
 
 #[cfg(any(test, feature = "mocks"))]
 use super::factory::provides::MockIGenerateAdapterFailureMode;
-use super::factory::provides::{GenerateConcrete, GenerateConcreteKind};
+use super::factory::provides::{GenerateConcrete, GenerateSelection};
 use super::lookup_generate_declaration::provides::{
     LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams,
     LookupGenerateDeclarationPayload,
@@ -33,7 +33,7 @@ pub fn admit_generate_selection(
 ) -> AdmitGenerateSelectionReturn {
     let _: AdmitGenerateSelectionFn = admit_generate_selection;
     match params.identifier {
-        GenerateConcreteKind::Solidity => {
+        GenerateConcrete::Solidity => {
             let document = match SolidityGenerateSettingsDocument::try_from(payload) {
                 Ok(document) => document,
                 Err(error) => {
@@ -57,7 +57,7 @@ pub fn admit_generate_selection(
                 AdmitSolidityGenerateSettingsPayload { document },
             ) {
                 Ok(admitted) => Ok(AdmitGenerateSelectionSuccessReturn {
-                    selection: GenerateConcrete::Solidity {
+                    selection: GenerateSelection::Solidity {
                         settings: Box::new(admitted.settings),
                     },
                 }),
@@ -67,8 +67,21 @@ pub fn admit_generate_selection(
             }
         }
         #[cfg(any(test, feature = "mocks"))]
-        GenerateConcreteKind::Mock => Ok(AdmitGenerateSelectionSuccessReturn {
-            selection: GenerateConcrete::Mock(MockIGenerateAdapterFailureMode::NoFailure),
-        }),
+        GenerateConcrete::Mock => {
+            let supplies_setting = match &payload {
+                serde_json::Value::Null => false,
+                serde_json::Value::Object(fields) => !fields.is_empty(),
+                _ => true,
+            };
+            if supplies_setting {
+                Err(AdmitGenerateSelectionErrorReturn::UnexpectedSettings {
+                    concrete: GenerateConcrete::Mock,
+                })
+            } else {
+                Ok(AdmitGenerateSelectionSuccessReturn {
+                    selection: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure),
+                })
+            }
+        }
     }
 }

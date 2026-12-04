@@ -1,7 +1,7 @@
-use chain::{ChainFormsDeclaration, ChainFormsIdentifier};
+use chain_forms::{ChainFormsDeclaration, ChainFormsIdentifier};
 use encoding::{EncodingDeclaration, EncodingIdentifier};
 
-use super::super::factory::provides::GenerateConcreteKind;
+use super::super::factory::provides::GenerateConcrete;
 use super::super::lookup_generate_declaration::provides::LookupGenerateDeclarationFn;
 
 #[derive(Clone, Copy)]
@@ -11,7 +11,7 @@ pub struct AdmitGenerateCompositionDeps {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmitGenerateCompositionParams {
-    pub identifier: GenerateConcreteKind,
+    pub identifier: GenerateConcrete,
 }
 
 #[derive(Clone, Copy)]

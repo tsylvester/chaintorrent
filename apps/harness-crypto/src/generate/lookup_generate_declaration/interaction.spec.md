@@ -8,8 +8,8 @@ Branch contract for the `lookup_generate_declaration` module of the `generate` m
 
 | Branch | Condition | Decision | Dependency call | Outcome |
 |---|---|---|---|---|
-| Solidity | `params.identifier` is `GenerateConcreteKind::Solidity` | none | none | `Ok(LookupGenerateDeclarationSuccessReturn { declaration: SOLIDITY_GENERATE_DECLARATION })` |
-| Mock, under `#[cfg(any(test, feature = "mocks"))]` | `params.identifier` is `GenerateConcreteKind::Mock` | none | none | `Ok(LookupGenerateDeclarationSuccessReturn { declaration: MOCK_I_GENERATE_ADAPTER_DECLARATION })` |
+| Solidity | `params.identifier` is `GenerateConcrete::Solidity` | none | none | `Ok(LookupGenerateDeclarationSuccessReturn { declaration: SOLIDITY_GENERATE_DECLARATION })` |
+| Mock, under `#[cfg(any(test, feature = "mocks"))]` | `params.identifier` is `GenerateConcrete::Mock` | none | none | `Ok(LookupGenerateDeclarationSuccessReturn { declaration: MOCK_I_GENERATE_ADAPTER_DECLARATION })` |
 
 ### Ordering
 

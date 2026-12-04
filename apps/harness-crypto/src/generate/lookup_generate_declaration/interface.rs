@@ -1,12 +1,12 @@
 use core::convert::Infallible;
 
-use super::super::factory::provides::{GenerateConcreteKind, GenerateDeclaration};
+use super::super::factory::provides::{GenerateConcrete, GenerateDeclaration};
 
 pub struct LookupGenerateDeclarationDeps;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LookupGenerateDeclarationParams {
-    pub identifier: GenerateConcreteKind,
+    pub identifier: GenerateConcrete,
 }
 
 pub struct LookupGenerateDeclarationPayload;

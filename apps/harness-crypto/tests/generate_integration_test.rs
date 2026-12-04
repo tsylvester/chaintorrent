@@ -1,19 +1,12 @@
 #![cfg(feature = "mocks")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::cell::Cell;
 use std::collections::HashSet;
 
-use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
-};
-use encoding::{
-    CreateEncodingParams, DECLARED_ENCODING_SELECTIONS, EncodingConcrete, EncodingIdentifier,
-    IDecoderAdapter, IEncoderAdapter,
-};
+use chain_forms::{CHAIN_FORMS_CONCRETES, IChainForms};
+use encoding::{CreateEncodingParams, ENCODING_CONCRETES, IDecoderAdapter, IEncoderAdapter};
 use envelope::{DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter};
-use hash_to_scalar::{DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarIdentifier};
+use hash_to_scalar::{CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES};
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{DECLARED_KEM_SELECTIONS, ICredentialKemAdapter};
 use pairing::{
@@ -31,24 +24,21 @@ use random::{
 };
 
 use harness_crypto::{
-    AdmitGenerateCompositionDeps, AdmitGenerateCompositionErrorReturn, AdmitGenerateCompositionFn,
-    AdmitGenerateCompositionParams, AdmitGenerateCompositionPayload,
-    AdmitGenerateCompositionReturn, AdmittedKemIdentity, ConsumeCreateGenerateCaseParams,
-    ConsumeCreateGenerateCasePayload, ConsumeGenerateParams, ConsumeGeneratePayload,
-    CreateGenerateCaseParamsOverrides, CreateGenerateDepsOverrides, CreateGenerateErrorReturn,
-    CreateGenerateParams, CreateGenerateParamsOverrides, CreateGenerateReturn, EmitErrorReturn,
-    EmitPayloadOverrides, EmitReturn, EncodingIdentifierDisagreementOverrides, GENERATE_CONCRETES,
-    GenerateConcrete, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides,
-    ICreateGenerateCaseConsumer, IGenerateAdapter, IGenerateConsumer,
+    AdmittedKemIdentity, ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload,
+    ConsumeGenerateParams, ConsumeGeneratePayload, CreateGenerateCaseParamsOverrides,
+    CreateGenerateChainFormsCaseParamsOverrides, CreateGenerateParams,
+    CreateGenerateParamsOverrides, CreateGenerateReturn, EmitErrorReturn, EmitPayloadOverrides,
+    EmitReturn, GENERATE_CONCRETES, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides,
+    GenerateSelection, ICreateGenerateCaseConsumer, IGenerateAdapter, IGenerateConsumer,
     MockIGenerateAdapterEmitErrorReturn, MockIGenerateAdapterFailureMode, VectorCount,
     VectorCountConstructorParamsOverrides, VectorKind, VectorKindConfigurationOverrides,
     VectorKindQuantitiesOverrides, build_create_generate_case_deps,
     build_create_generate_case_params, build_create_generate_case_payload,
-    build_create_generate_deps, build_create_generate_params, build_create_generate_payload,
-    build_emit_params, build_emit_payload, build_encoding_identifier_disagreement,
-    build_generate_concrete, build_generate_kind_configurations, build_vector_count,
-    build_vector_kind_configuration, build_vector_kind_quantities, create_generate,
-    run_create_generate_case,
+    build_create_generate_chain_forms_case_params, build_create_generate_deps,
+    build_create_generate_params, build_create_generate_payload, build_emit_params,
+    build_emit_payload, build_generate_concrete, build_generate_kind_configurations,
+    build_vector_count, build_vector_kind_configuration, build_vector_kind_quantities,
+    create_generate, run_create_generate_case,
 };
 
 /// Contract: entry
@@ -165,12 +155,18 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
             create_generate(
                 &build_create_generate_deps(
                     payload.pairing,
+                    payload.pairing_declaration.concrete,
                     payload.hash_to_scalar,
                     payload.encoder,
+                    payload.encoding_declaration.concrete,
                     payload.random,
                     payload.kem,
+                    payload.kem_declaration.concrete,
                     payload.key_agreement,
+                    payload.key_agreement_declaration.concrete,
                     payload.delivery_proof,
+                    payload.proof_declaration.concrete,
+                    payload.chain_forms_declaration.concrete,
                     EmitConsumer {
                         mint: &mint,
                         transfer: &transfer,
@@ -234,11 +230,10 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
                         ..Default::default()
                     })),
                     encoding: Some(CreateEncodingParams {
-                        concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-                        identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
+                        selection: ENCODING_CONCRETES[0],
                     }),
-                    chain_forms: Some(build_create_chain_forms_params(
-                        CreateChainFormsParamsOverrides {
+                    chain_forms: Some(build_create_generate_chain_forms_case_params(
+                        CreateGenerateChainFormsCaseParamsOverrides {
                             concrete: Some(CHAIN_FORMS_CONCRETES[0]),
                             ..Default::default()
                         },
@@ -326,7 +321,8 @@ fn emit_returns_a_distinct_path_for_every_kind_the_declaration_does_not_gate() {
                 ),
             );
             let success = result.unwrap();
-            let ungated = <G as IGenerateAdapter>::DECLARATION
+            let ungated = payload
+                .declaration
                 .kinds
                 .iter()
                 .filter(|declaration| !declaration.requires_second_group_arithmetic)
@@ -367,12 +363,18 @@ fn emit_returns_a_distinct_path_for_every_kind_the_declaration_does_not_gate() {
             create_generate(
                 &build_create_generate_deps(
                     payload.pairing,
+                    payload.pairing_declaration.concrete,
                     payload.hash_to_scalar,
                     payload.encoder,
+                    payload.encoding_declaration.concrete,
                     payload.random,
                     payload.kem,
+                    payload.kem_declaration.concrete,
                     payload.key_agreement,
+                    payload.key_agreement_declaration.concrete,
                     payload.delivery_proof,
+                    payload.proof_declaration.concrete,
+                    payload.chain_forms_declaration.concrete,
                     EmitConsumer {
                         mint: &mint,
                         transfer: &transfer,
@@ -422,11 +424,10 @@ fn emit_returns_a_distinct_path_for_every_kind_the_declaration_does_not_gate() {
                                 },
                             )),
                             encoding: Some(CreateEncodingParams {
-                                concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-                                identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
+                                selection: ENCODING_CONCRETES[0],
                             }),
-                            chain_forms: Some(build_create_chain_forms_params(
-                                CreateChainFormsParamsOverrides {
+                            chain_forms: Some(build_create_generate_chain_forms_case_params(
+                                CreateGenerateChainFormsCaseParamsOverrides {
                                     concrete: Some(CHAIN_FORMS_CONCRETES[0]),
                                     ..Default::default()
                                 },
@@ -456,7 +457,7 @@ fn emit_returns_a_distinct_path_for_every_kind_the_declaration_does_not_gate() {
             for random_kind in RANDOM_SOURCE_KINDS {
                 let consumer = Consumer {
                     params: build_create_generate_params(CreateGenerateParamsOverrides {
-                        concrete: Some(GenerateConcrete::Mock(
+                        concrete: Some(GenerateSelection::Mock(
                             MockIGenerateAdapterFailureMode::NoFailure,
                         )),
                         ..Default::default()
@@ -569,12 +570,18 @@ fn a_refused_write_returns_the_mock_concretes_own_error() {
             create_generate(
                 &build_create_generate_deps(
                     payload.pairing,
+                    payload.pairing_declaration.concrete,
                     payload.hash_to_scalar,
                     payload.encoder,
+                    payload.encoding_declaration.concrete,
                     payload.random,
                     payload.kem,
+                    payload.kem_declaration.concrete,
                     payload.key_agreement,
+                    payload.key_agreement_declaration.concrete,
                     payload.delivery_proof,
+                    payload.proof_declaration.concrete,
+                    payload.chain_forms_declaration.concrete,
                     EmitConsumer {
                         mint: &mint,
                         transfer: &transfer,
@@ -599,10 +606,7 @@ fn a_refused_write_returns_the_mock_concretes_own_error() {
     let roots = [&first_root, &second_root];
 
     for pairing in PAIRING_CONCRETES {
-        for hash_to_scalar in DECLARED_HASH_TO_SCALAR_SELECTIONS
-            .iter()
-            .filter(|selection| selection.identifier == HashToScalarIdentifier::Keccak256V1)
-        {
+        for hash_to_scalar in HASH_TO_SCALAR_CONCRETES {
             for kem in DECLARED_KEM_SELECTIONS {
                 for key_agreement in DECLARED_KEY_AGREEMENT_SELECTIONS {
                     for delivery_proof in DELIVERY_PROOF_CONCRETES {
@@ -610,7 +614,7 @@ fn a_refused_write_returns_the_mock_concretes_own_error() {
                             let consumer = Consumer {
                                 params: build_create_generate_params(
                                     CreateGenerateParamsOverrides {
-                                        concrete: Some(GenerateConcrete::Mock(
+                                        concrete: Some(GenerateSelection::Mock(
                                             MockIGenerateAdapterFailureMode::WriteRefused,
                                         )),
                                         ..Default::default()
@@ -625,7 +629,9 @@ fn a_refused_write_returns_the_mock_concretes_own_error() {
                                             ..Default::default()
                                         },
                                     )),
-                                    hash_to_scalar: Some(*hash_to_scalar),
+                                    hash_to_scalar: Some(CreateHashToScalarParams {
+                                        concrete: *hash_to_scalar,
+                                    }),
                                     kem: Some(*kem),
                                     key_agreement: Some(*key_agreement),
                                     delivery_proof: Some(build_create_delivery_proof_params(
@@ -667,177 +673,3 @@ fn a_refused_write_returns_the_mock_concretes_own_error() {
     }
 }
 // a_refused_write_returns_the_mock_concretes_own_error
-
-/// Contract: `create_generate` over an encoder whose declared encoding
-///   identifier is not the one the selected concrete's declaration requires
-///   returns `Err(CreateGenerateErrorReturn::Composition(
-///   AdmitGenerateCompositionErrorReturn::Incompatible { chain_forms: None,
-///   encoding: Some(..) }))` with the consumer never called.
-/// Arrange: every member of `GENERATE_CONCRETES` crossed with every member of
-///   `PAIRING_CONCRETES` and each member of `RANDOM_SOURCE_KINDS`, over
-///   `EncodingConcrete::Mock`, whose declared identifier is
-///   `EncodingIdentifier::Mock`, the case's chain-forms the one its encoder
-///   admits, and `deps_overrides` `CreateGenerateDepsOverrides {
-///   admit_generate_composition: Some(refuse_generate_composition) }`, the
-///   block declaring `refuse_generate_composition` returning the
-///   `Incompatible` refusal.
-/// Act:    `create_generate`, the single call inside the block's case
-///   consumer, run once per case by `run_create_generate_case`, with a
-///   consumer recording a call.
-/// Assert: `result`'s `output` equals `Err(CreateGenerateErrorReturn::
-///   Composition(AdmitGenerateCompositionErrorReturn::Incompatible {
-///   chain_forms: None, encoding: Some(..) }))` by `assert_eq!`, and the
-///   recording consumer's flag stays unset per case.
-/// Boundary: `create_generate`, the selected concrete's declaration, and the
-///   injected admission handle, reached through the crate's public surface.
-/// Mocked: the encoding family's mock concrete as the encoder, selected
-///   through its factory, and the composition admission, the real function
-///   unreachable outside the crate.
-#[test]
-fn create_generate_refuses_an_encoder_declaring_another_encoding_identifier() {
-    // Arrange
-    fn refuse_generate_composition(
-        _deps: &AdmitGenerateCompositionDeps,
-        _params: AdmitGenerateCompositionParams,
-        _payload: AdmitGenerateCompositionPayload<'_>,
-    ) -> AdmitGenerateCompositionReturn {
-        let _: AdmitGenerateCompositionFn = refuse_generate_composition;
-        Err(AdmitGenerateCompositionErrorReturn::Incompatible {
-            chain_forms: None,
-            encoding: Some(build_encoding_identifier_disagreement(
-                EncodingIdentifierDisagreementOverrides {
-                    required: Some(EncodingIdentifier::EthereumAbiV1),
-                    declared: Some(EncodingIdentifier::Mock),
-                },
-            )),
-        })
-    }
-
-    struct RecordingConsumer<'a> {
-        called: &'a Cell<bool>,
-    }
-
-    impl<F: IChainForms> IGenerateConsumer<F> for RecordingConsumer<'_> {
-        type Output = ();
-
-        fn consume_generate<G: IGenerateAdapter<Forms = F>>(
-            &self,
-            _params: ConsumeGenerateParams,
-            _payload: ConsumeGeneratePayload<G>,
-        ) -> Self::Output {
-            self.called.set(true);
-        }
-    }
-
-    struct Consumer<'a> {
-        params: CreateGenerateParams,
-        called: &'a Cell<bool>,
-    }
-
-    impl ICreateGenerateCaseConsumer for Consumer<'_> {
-        type Output = CreateGenerateReturn<()>;
-
-        fn consume_create_generate_case<P, E, F, K, A, D>(
-            &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
-        {
-            create_generate(
-                &build_create_generate_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    payload.kem,
-                    payload.key_agreement,
-                    payload.delivery_proof,
-                    RecordingConsumer {
-                        called: self.called,
-                    },
-                    CreateGenerateDepsOverrides {
-                        admit_generate_composition: Some(refuse_generate_composition),
-                    },
-                ),
-                self.params.clone(),
-                build_create_generate_payload(Default::default()),
-            )
-        }
-    }
-
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-
-    for kind in GENERATE_CONCRETES {
-        for pairing in PAIRING_CONCRETES {
-            for random_kind in RANDOM_SOURCE_KINDS {
-                let called = Cell::new(false);
-                let consumer = Consumer {
-                    params: build_create_generate_params(CreateGenerateParamsOverrides {
-                        concrete: Some(build_generate_concrete(*kind, GenerateConcreteOverrides)),
-                        kinds: Some(build_generate_kind_configurations(
-                            *kind,
-                            GenerateKindConfigurationsOverrides,
-                        )),
-                        ..Default::default()
-                    }),
-                    called: &called,
-                };
-                let case_params =
-                    build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing),
-                            ..Default::default()
-                        })),
-                        encoding: Some(CreateEncodingParams {
-                            concrete: EncodingConcrete::Mock,
-                            identifier: EncodingIdentifier::Mock,
-                        }),
-                        random_source: Some(build_create_random_source_params(
-                            CreateRandomSourceParamsOverrides {
-                                kind: Some(*random_kind),
-                            },
-                        )),
-                        ..Default::default()
-                    });
-                // Act
-                let result = run_create_generate_case(
-                    &build_create_generate_case_deps(consumer, Default::default()),
-                    case_params,
-                    build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-                );
-                // Assert
-                assert_eq!(
-                    result.unwrap().output.map(|_| ()),
-                    Err(CreateGenerateErrorReturn::Composition(
-                        AdmitGenerateCompositionErrorReturn::Incompatible {
-                            chain_forms: None,
-                            encoding: Some(build_encoding_identifier_disagreement(
-                                EncodingIdentifierDisagreementOverrides {
-                                    required: Some(EncodingIdentifier::EthereumAbiV1),
-                                    declared: Some(EncodingIdentifier::Mock),
-                                },
-                            )),
-                        }
-                    ))
-                );
-                assert!(!called.get());
-            }
-        }
-    }
-}
-// create_generate_refuses_an_encoder_declaring_another_encoding_identifier

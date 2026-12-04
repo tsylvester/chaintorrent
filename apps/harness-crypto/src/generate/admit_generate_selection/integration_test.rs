@@ -4,8 +4,8 @@ use serde_json;
 use std::path::PathBuf;
 
 use super::super::factory::provides::{
-    GENERATE_CONCRETES, GenerateConcrete, GenerateConcreteKind, GenerateConcreteOverrides,
-    build_generate_concrete,
+    GENERATE_CONCRETES, GenerateConcrete, GenerateConcreteOverrides, GenerateSelection,
+    GenerateSettingIdentifier, build_generate_concrete,
 };
 use super::super::lookup_generate_declaration::provides::lookup_generate_declaration;
 use super::super::solidity::provides::{
@@ -24,8 +24,8 @@ use super::mock::*;
 /// Arrange: `invalidate_solidity_generate_settings_document` with `license`
 ///   `MIT`, `compiler_version` `0.8.40`, and `foundry_root`
 ///   `elsewhere/suite`, each differing from its declared default.
-/// Act:    `admit_generate_selection` over `GenerateConcreteKind::Solidity`.
-/// Assert: the selection equals `GenerateConcrete::Solidity` boxing
+/// Act:    `admit_generate_selection` over `GenerateConcrete::Solidity`.
+/// Assert: the selection equals `GenerateSelection::Solidity` boxing
 ///   `build_solidity_generate_settings` with `license` from
 ///   `build_spdx_license_identifier` over the text `MIT`,
 ///   `compiler_version` from `build_solidity_compiler_version` with major
@@ -44,7 +44,7 @@ fn a_value_the_document_supplies_replaces_its_declared_default_in_the_selected_s
         Default::default(),
     );
     let params = build_admit_generate_selection_params(AdmitGenerateSelectionParamsOverrides {
-        identifier: Some(GenerateConcreteKind::Solidity),
+        identifier: Some(GenerateConcrete::Solidity),
     });
     let payload = invalidate_solidity_generate_settings_document(
         SolidityGenerateSettingsDocumentCorruptions {
@@ -63,7 +63,7 @@ fn a_value_the_document_supplies_replaces_its_declared_default_in_the_selected_s
         result,
         Ok(build_admit_generate_selection_success_return(
             AdmitGenerateSelectionSuccessReturnOverrides {
-                selection: Some(GenerateConcrete::Solidity {
+                selection: Some(GenerateSelection::Solidity {
                     settings: Box::new(build_solidity_generate_settings(
                         SolidityGenerateSettingsOverrides {
                             license: Some(build_spdx_license_identifier(
@@ -93,11 +93,11 @@ fn a_value_the_document_supplies_replaces_its_declared_default_in_the_selected_s
 ///   `Err(Solidity(Settings(OutOfBounds { setting, supplied })))`.
 /// Arrange: `invalidate_solidity_generate_settings_document` with
 ///   `compiler_version` `0.9.0`.
-/// Act:    `admit_generate_selection` over `GenerateConcreteKind::Solidity`.
+/// Act:    `admit_generate_selection` over `GenerateConcrete::Solidity`.
 /// Assert: `error` equals `AdmitGenerateSelectionErrorReturn::Solidity(
 ///   AdmitGenerateSelectionSolidityErrorReturn::Settings(
 ///   AdmitSolidityGenerateSettingsErrorReturn::OutOfBounds { setting:
-///   "compiler_version".into(), supplied: "0.9.0".into() }))`.
+///   GenerateSettingIdentifier::CompilerVersion, supplied: "0.9.0".into() }))`.
 /// Boundary: `admit_generate_selection`, the document guard,
 ///   `lookup_generate_declaration`, and `admit_solidity_generate_settings`
 ///   with the real name constructors.
@@ -112,7 +112,7 @@ fn a_compiler_version_outside_the_declared_bounds_is_refused_by_the_admission_in
         Default::default(),
     );
     let params = build_admit_generate_selection_params(AdmitGenerateSelectionParamsOverrides {
-        identifier: Some(GenerateConcreteKind::Solidity),
+        identifier: Some(GenerateConcrete::Solidity),
     });
     let payload = invalidate_solidity_generate_settings_document(
         SolidityGenerateSettingsDocumentCorruptions {
@@ -130,7 +130,7 @@ fn a_compiler_version_outside_the_declared_bounds_is_refused_by_the_admission_in
         Err(AdmitGenerateSelectionErrorReturn::Solidity(
             AdmitGenerateSelectionSolidityErrorReturn::Settings(
                 AdmitSolidityGenerateSettingsErrorReturn::OutOfBounds {
-                    setting: "compiler_version".into(),
+                    setting: GenerateSettingIdentifier::CompilerVersion,
                     supplied: "0.9.0".into(),
                 },
             ),
@@ -139,13 +139,13 @@ fn a_compiler_version_outside_the_declared_bounds_is_refused_by_the_admission_in
 }
 // a_compiler_version_outside_the_declared_bounds_is_refused_by_the_admission_in_the_settings_variant
 
-/// Contract: the call over `GenerateConcreteKind::Solidity` with a document
+/// Contract: the call over `GenerateConcrete::Solidity` with a document
 ///   that supplies nothing returns `Ok` whose selection is
-///   `GenerateConcrete::Solidity` holding the declared defaults.
+///   `GenerateSelection::Solidity` holding the declared defaults.
 /// Arrange: `invalidate_solidity_generate_settings_document` with no
 ///   corruption.
-/// Act:    `admit_generate_selection` over `GenerateConcreteKind::Solidity`.
-/// Assert: the selection equals `GenerateConcrete::Solidity` boxing
+/// Act:    `admit_generate_selection` over `GenerateConcrete::Solidity`.
+/// Assert: the selection equals `GenerateSelection::Solidity` boxing
 ///   `build_solidity_generate_settings` with `foundry_root`
 ///   `PathBuf::from("contracts/evm")`, `compiler_version` from
 ///   `build_solidity_compiler_version` with major `0`, minor `8`, and
@@ -164,7 +164,7 @@ fn a_document_supplying_nothing_selects_the_declared_defaults_admitted_by_the_re
         Default::default(),
     );
     let params = build_admit_generate_selection_params(AdmitGenerateSelectionParamsOverrides {
-        identifier: Some(GenerateConcreteKind::Solidity),
+        identifier: Some(GenerateConcrete::Solidity),
     });
     let payload = invalidate_solidity_generate_settings_document(Default::default());
 
@@ -176,7 +176,7 @@ fn a_document_supplying_nothing_selects_the_declared_defaults_admitted_by_the_re
         result,
         Ok(build_admit_generate_selection_success_return(
             AdmitGenerateSelectionSuccessReturnOverrides {
-                selection: Some(GenerateConcrete::Solidity {
+                selection: Some(GenerateSelection::Solidity {
                     settings: Box::new(build_solidity_generate_settings(
                         SolidityGenerateSettingsOverrides {
                             foundry_root: Some(PathBuf::from("contracts/evm")),
@@ -208,8 +208,8 @@ fn a_document_supplying_nothing_selects_the_declared_defaults_admitted_by_the_re
 ///   share neither file name nor library name.
 /// Arrange: `invalidate_solidity_generate_settings_document` with no
 ///   corruption.
-/// Act:    `admit_generate_selection` over `GenerateConcreteKind::Solidity`,
-///   the settings read from the `GenerateConcrete::Solidity` variant and
+/// Act:    `admit_generate_selection` over `GenerateConcrete::Solidity`,
+///   the settings read from the `GenerateSelection::Solidity` variant and
 ///   any other variant failing the block.
 /// Assert: every pair of entries of `settings.kinds` differs in its file
 ///   name, struct name, decode function name, and path constant name, and
@@ -227,7 +227,7 @@ fn the_selected_default_names_are_distinct_across_the_kinds_and_the_libraries() 
         Default::default(),
     );
     let params = build_admit_generate_selection_params(AdmitGenerateSelectionParamsOverrides {
-        identifier: Some(GenerateConcreteKind::Solidity),
+        identifier: Some(GenerateConcrete::Solidity),
     });
     let payload = invalidate_solidity_generate_settings_document(Default::default());
 
@@ -236,7 +236,7 @@ fn the_selected_default_names_are_distinct_across_the_kinds_and_the_libraries() 
         .expect("the selection admits the empty document");
 
     // Assert
-    let GenerateConcrete::Solidity { settings } = success.selection else {
+    let GenerateSelection::Solidity { settings } = success.selection else {
         panic!("the selection is not the Solidity member")
     };
     for (outer_index, outer) in settings.kinds.iter().enumerate() {

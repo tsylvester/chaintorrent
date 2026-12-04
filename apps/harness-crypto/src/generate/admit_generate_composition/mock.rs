@@ -6,10 +6,10 @@
     clippy::too_many_arguments
 )]
 
-use chain::{ChainFormsDeclaration, ChainFormsIdentifier};
+use chain_forms::{ChainFormsDeclaration, ChainFormsIdentifier};
 use encoding::{EncodingDeclaration, EncodingIdentifier};
 
-use super::super::factory::provides::GenerateConcreteKind;
+use super::super::factory::provides::GenerateConcrete;
 use super::super::lookup_generate_declaration::provides::{
     LookupGenerateDeclarationFn, mock_lookup_generate_declaration,
 };
@@ -37,16 +37,14 @@ pub fn build_admit_generate_composition_deps(
 
 #[derive(Default)]
 pub struct AdmitGenerateCompositionParamsOverrides {
-    pub identifier: Option<GenerateConcreteKind>,
+    pub identifier: Option<GenerateConcrete>,
 }
 
 pub fn build_admit_generate_composition_params(
     overrides: AdmitGenerateCompositionParamsOverrides,
 ) -> AdmitGenerateCompositionParams {
     AdmitGenerateCompositionParams {
-        identifier: overrides
-            .identifier
-            .unwrap_or(GenerateConcreteKind::Solidity),
+        identifier: overrides.identifier.unwrap_or(GenerateConcrete::Solidity),
     }
 }
 
@@ -101,7 +99,9 @@ pub fn build_encoding_identifier_disagreement(
         required: overrides
             .required
             .unwrap_or(EncodingIdentifier::EthereumAbiV1),
-        declared: overrides.declared.unwrap_or(EncodingIdentifier::Mock),
+        declared: overrides
+            .declared
+            .unwrap_or(EncodingIdentifier::EthereumAbiV1),
     }
 }
 

@@ -14,7 +14,9 @@ Branch contract for the `admit_generate_composition` module of the `generate` mo
 | incompatible | at least one of the two comparison outcomes is `Some` | the two outcomes | none | `Err(AdmitGenerateCompositionErrorReturn::Incompatible { chain_forms, encoding })` holding both outcomes, so every disagreement is named in one refusal |
 | compatible | both comparison outcomes are `None` | none | none | `Ok(AdmitGenerateCompositionSuccessReturn)` |
 
-The chain forms comparison's `Some` outcome is proven by no block of `test.rs` or `integration_test.rs`, because no input of the official mocks reaches it: the chain family's mock and real forms declarations carry the identifier every member's declaration requires, and no official mock supplies a forms declaration at another identifier.
+The chain forms comparison's `Some` outcome is proven by no block of `test.rs` or `integration_test.rs`, because no input of the official mocks reaches it: the `chain-forms` family's mock and real forms declarations carry the identifier every member's declaration requires, and no official mock supplies a forms declaration at another identifier.
+
+The encoding comparison's `Some` outcome is proven by no block of `test.rs` or `integration_test.rs`, because no input of the official mocks reaches it: the encoding family's declared set holds `EncodingIdentifier::EthereumAbiV1` alone, every member's declaration requires it, and no official mock supplies an encoder declaration at another identifier.
 
 ### Ordering
 
@@ -22,17 +24,16 @@ The declaration is read first, then both comparisons, then the outcome returns; 
 
 ## Integration: callee dispositions
 
-- `harness-crypto/generate/lookup_generate_declaration` entry `Own entries`, each of its two branches proven by its unit block: absorbed, proven by `the_requirement_is_read_from_the_member_the_identifier_names` in the private integration test element `integration_test.rs`, restated in this node's terms as: the declaration the handle returns for each member identifier is the declaration that member owns, so the comparison reads that member's requirements.
-- `harness-crypto/generate/solidity/settings`, `harness-crypto/generate/solidity`, `chain/create_chain_forms`, and `encoding/factory`: no entry of their interaction specs passes through a function of this node or ends at one of its tests, this node calling none of their functions and reading their declaration types alone.
+- `harness-crypto/generate/lookup_generate_declaration` entry `Own entries`, each of its two branches proven by its unit block: absorbed, proven by `every_declared_member_is_admitted_against_the_identifiers_it_requires` in the private integration test element `integration_test.rs`, restated in this node's terms as: the declaration the handle returns for each member identifier is the declaration that member owns, so the comparison reads that member's requirements.
+- `harness-crypto/generate/solidity/settings`, `harness-crypto/generate/solidity`, `chain-forms/factory`, and `encoding/factory`: this node calls no function of theirs and reads their declaration types alone, so no entry of their specs passes through a function of this node or ends at one of its tests.
 
 ## Integration: own entries
 
 - `every_declared_member_is_admitted_against_the_identifiers_it_requires`: condition `admit_generate_composition` is called over each member of `GENERATE_CONCRETES` through the real declaration lookup, with a chain forms declaration and an encoder declaration carrying the identifiers that member's declaration requires; outcome `Ok(AdmitGenerateCompositionSuccessReturn)`; variation the member.
-- `the_requirement_is_read_from_the_member_the_identifier_names`: condition `admit_generate_composition` is called through the real declaration lookup over the identifiers `GenerateConcreteKind::Solidity` and `GenerateConcreteKind::Mock`, each with an encoder declaring the other member's identifier and with an encoder declaring the named member's own; outcome `Err(AdmitGenerateCompositionErrorReturn::Incompatible)` holding the encoding disagreement of the named member's required identifier and the declared one, and no chain forms disagreement, when the encoder declares the other member's identifier, and `Ok(AdmitGenerateCompositionSuccessReturn)` when the encoder declares the named member's own; variation the member the identifier names; edge that must survive the composition: the refusal names the required identifier of the member the identifier names and no concrete.
 
 ## Integration: private surface
 
-The real functions `admit_generate_composition` and `lookup_generate_declaration`; the outer-edge collaborators mocked are none, the lookup reading constants alone; the observable result is the `AdmitGenerateCompositionReturn`; the entries proven are the two own entries above and the absorbed lookup entry by the blocks of `integration_test.rs`.
+The real functions `admit_generate_composition` and `lookup_generate_declaration`; the outer-edge collaborators mocked are none, the lookup reading constants alone; the observable result is the `AdmitGenerateCompositionReturn`; the entries proven are the own entry above and the absorbed lookup entry by the block of `integration_test.rs`.
 
 ## Integration: public surface
 

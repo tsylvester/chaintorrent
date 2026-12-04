@@ -1,95 +1,117 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use chain_forms::ChainFormsIdentifier;
 use encoding::EncodingIdentifier;
 
 use super::super::factory::provides::{
-    GENERATE_INTERFACE_VERSION, GenerateConcreteKind, VectorKind,
+    ContractSuiteIdentifier, GENERATE_CONCRETES, GENERATE_INTERFACE_VERSION, GenerateConcrete,
+    VectorKind,
 };
+use super::interface::*;
 use super::lookup_generate_declaration;
 use super::mock::*;
 
-/// Contract: the identifier `GenerateConcreteKind::Solidity` → `Ok` holding
-///   the Solidity member's declaration.
-/// Arrange: the identifier `Solidity`, whose member declares the name,
-///   encoding identifier, and identifier that differ from the mock member's,
-///   so a branch that returned the mock member's declaration fails on the
-///   identifier, the name, and the encoding identifier, and a branch that
-///   returned `build_generate_declaration`'s defaults, which declare no
-///   kind, fails on the first kind.
-/// Act:    `lookup_generate_declaration`.
-/// Assert: the returned declaration's `identifier` equals
-///   `GenerateConcreteKind::Solidity`, its `name` equals `"Solidity"`, its
-///   `encoding_identifier` equals `EncodingIdentifier::EthereumAbiV1`, its
-///   `contract_suite` equals `"evm"`, its first kind's `kind` equals
-///   `VectorKind::G1Addition`, and its `interface_version` equals
+/// Contract: each member of `GENERATE_CONCRETES` → `Ok` holding the declaration
+///   whose `concrete` is that member.
+/// Arrange: the identifier each member of `GENERATE_CONCRETES` in order, so a
+///   branch that returned the wrong member's declaration fails on `concrete`, and
+///   a branch that returned `build_generate_declaration`'s defaults, which declare
+///   no kind, fails on the first kind.
+/// Act:    `lookup_generate_declaration` for each member in turn.
+/// Assert: each returned declaration's `concrete` equals the looked-up member,
+///   its `encoding_identifier` equals `EncodingIdentifier::EthereumAbiV1`, its
+///   `chain_forms_identifier` equals `ChainFormsIdentifier::EvmV1`, its
+///   `contract_suite` equals `ContractSuiteIdentifier::Evm`, its first kind's
+///   `kind` equals `VectorKind::G1Addition`, and its `interface_version` equals
 ///   `GENERATE_INTERFACE_VERSION`, each by `assert_eq!`.
 #[test]
-fn the_solidity_member_returns_the_declaration_its_member_owns() {
-    // Arrange
-    let deps = build_lookup_generate_declaration_deps(Default::default());
-    let params =
-        build_lookup_generate_declaration_params(LookupGenerateDeclarationParamsOverrides {
-            identifier: Some(GenerateConcreteKind::Solidity),
-        });
-    let payload = build_lookup_generate_declaration_payload(Default::default());
+fn each_real_member_returns_the_declaration_its_member_owns() {
+    for member in GENERATE_CONCRETES {
+        // Arrange
+        let deps: LookupGenerateDeclarationDeps =
+            build_lookup_generate_declaration_deps(Default::default());
+        let params: LookupGenerateDeclarationParams =
+            build_lookup_generate_declaration_params(LookupGenerateDeclarationParamsOverrides {
+                identifier: Some(*member),
+            });
+        let payload: LookupGenerateDeclarationPayload =
+            build_lookup_generate_declaration_payload(Default::default());
 
-    // Act
-    let result = lookup_generate_declaration(&deps, params, payload);
+        // Act
+        let subject: LookupGenerateDeclarationFn = lookup_generate_declaration;
+        let result: LookupGenerateDeclarationReturn = subject(&deps, params, payload);
 
-    // Assert
-    let Ok(success) = result;
-    assert_eq!(
-        success.declaration.identifier,
-        GenerateConcreteKind::Solidity
-    );
-    assert_eq!(success.declaration.name, "Solidity");
-    assert_eq!(
-        success.declaration.encoding_identifier,
-        EncodingIdentifier::EthereumAbiV1
-    );
-    assert_eq!(success.declaration.contract_suite, "evm");
-    assert_eq!(success.declaration.kinds[0].kind, VectorKind::G1Addition);
-    assert_eq!(
-        success.declaration.interface_version,
-        GENERATE_INTERFACE_VERSION
-    );
+        // Assert
+        let Ok(success) = result;
+        assert_eq!(success.declaration.concrete, *member);
+        assert_eq!(
+            success.declaration.encoding_identifier,
+            EncodingIdentifier::EthereumAbiV1
+        );
+        assert_eq!(
+            success.declaration.chain_forms_identifier,
+            ChainFormsIdentifier::EvmV1
+        );
+        assert_eq!(
+            success.declaration.contract_suite,
+            ContractSuiteIdentifier::Evm
+        );
+        assert_eq!(success.declaration.kinds[0].kind, VectorKind::G1Addition);
+        assert_eq!(
+            success.declaration.interface_version,
+            GENERATE_INTERFACE_VERSION
+        );
+    }
 }
-// the_solidity_member_returns_the_declaration_its_member_owns
+// each_real_member_returns_the_declaration_its_member_owns
 
-/// Contract: the identifier `GenerateConcreteKind::Mock` → `Ok` holding the
-///   mock member's declaration.
-/// Arrange: the identifier `Mock`, whose member declares the name, encoding
-///   identifier, and identifier that differ from the Solidity member's, so a
-///   branch that returned the Solidity member's declaration fails.
+/// Contract: the identifier `GenerateConcrete::Mock` → `Ok` holding the mock
+///   member's declaration.
+/// Arrange: the identifier `Mock`, whose member's `concrete` differs from every
+///   real member's, so a branch that returned a real member's declaration fails
+///   on `concrete`.
 /// Act:    `lookup_generate_declaration`.
-/// Assert: the returned declaration's `identifier` equals
-///   `GenerateConcreteKind::Mock`, its `name` equals `"Mock"`, its
-///   `encoding_identifier` equals `EncodingIdentifier::Mock`, its
-///   `contract_suite` equals `"evm"`, its first kind's `kind` equals
-///   `VectorKind::G1Addition`, and its `interface_version` equals
+/// Assert: the returned declaration's `concrete` equals `GenerateConcrete::Mock`
+///   and differs from every member of `GENERATE_CONCRETES`, while its
+///   `encoding_identifier` equals real `EncodingIdentifier::EthereumAbiV1`, its
+///   `chain_forms_identifier` equals `ChainFormsIdentifier::EvmV1`, its
+///   `contract_suite` equals `ContractSuiteIdentifier::Evm`, its first kind's
+///   `kind` equals `VectorKind::G1Addition`, and its `interface_version` equals
 ///   `GENERATE_INTERFACE_VERSION`, each by `assert_eq!`.
 #[test]
 fn the_mock_member_returns_the_declaration_its_member_owns() {
     // Arrange
-    let deps = build_lookup_generate_declaration_deps(Default::default());
-    let params =
+    let deps: LookupGenerateDeclarationDeps =
+        build_lookup_generate_declaration_deps(Default::default());
+    let params: LookupGenerateDeclarationParams =
         build_lookup_generate_declaration_params(LookupGenerateDeclarationParamsOverrides {
-            identifier: Some(GenerateConcreteKind::Mock),
+            identifier: Some(GenerateConcrete::Mock),
         });
-    let payload = build_lookup_generate_declaration_payload(Default::default());
+    let payload: LookupGenerateDeclarationPayload =
+        build_lookup_generate_declaration_payload(Default::default());
 
     // Act
-    let result = lookup_generate_declaration(&deps, params, payload);
+    let subject: LookupGenerateDeclarationFn = lookup_generate_declaration;
+    let result: LookupGenerateDeclarationReturn = subject(&deps, params, payload);
 
     // Assert
     let Ok(success) = result;
-    assert_eq!(success.declaration.identifier, GenerateConcreteKind::Mock);
-    assert_eq!(success.declaration.name, "Mock");
+    assert_eq!(success.declaration.concrete, GenerateConcrete::Mock);
+    for member in GENERATE_CONCRETES {
+        assert_ne!(success.declaration.concrete, *member);
+    }
     assert_eq!(
         success.declaration.encoding_identifier,
-        EncodingIdentifier::Mock
+        EncodingIdentifier::EthereumAbiV1
     );
-    assert_eq!(success.declaration.contract_suite, "evm");
+    assert_eq!(
+        success.declaration.chain_forms_identifier,
+        ChainFormsIdentifier::EvmV1
+    );
+    assert_eq!(
+        success.declaration.contract_suite,
+        ContractSuiteIdentifier::Evm
+    );
     assert_eq!(success.declaration.kinds[0].kind, VectorKind::G1Addition);
     assert_eq!(
         success.declaration.interface_version,

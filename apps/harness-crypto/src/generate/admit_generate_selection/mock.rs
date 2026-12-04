@@ -9,7 +9,7 @@
 use serde_json;
 
 use super::super::factory::provides::{
-    GenerateConcrete, GenerateConcreteKind, build_generate_concrete,
+    GenerateConcrete, GenerateSelection, build_generate_concrete,
 };
 use super::super::lookup_generate_declaration::provides::LookupGenerateDeclarationFn;
 use super::interface::{
@@ -34,22 +34,20 @@ pub fn build_admit_generate_selection_deps(
 
 #[derive(Default)]
 pub struct AdmitGenerateSelectionParamsOverrides {
-    pub identifier: Option<GenerateConcreteKind>,
+    pub identifier: Option<GenerateConcrete>,
 }
 
 pub fn build_admit_generate_selection_params(
     overrides: AdmitGenerateSelectionParamsOverrides,
 ) -> AdmitGenerateSelectionParams {
     AdmitGenerateSelectionParams {
-        identifier: overrides
-            .identifier
-            .unwrap_or(GenerateConcreteKind::Solidity),
+        identifier: overrides.identifier.unwrap_or(GenerateConcrete::Solidity),
     }
 }
 
 #[derive(Default)]
 pub struct AdmitGenerateSelectionSuccessReturnOverrides {
-    pub selection: Option<GenerateConcrete>,
+    pub selection: Option<GenerateSelection>,
 }
 
 pub fn build_admit_generate_selection_success_return(
@@ -57,7 +55,7 @@ pub fn build_admit_generate_selection_success_return(
 ) -> AdmitGenerateSelectionSuccessReturn {
     AdmitGenerateSelectionSuccessReturn {
         selection: overrides.selection.unwrap_or_else(|| {
-            build_generate_concrete(GenerateConcreteKind::Solidity, Default::default())
+            build_generate_concrete(GenerateConcrete::Solidity, Default::default())
         }),
     }
 }

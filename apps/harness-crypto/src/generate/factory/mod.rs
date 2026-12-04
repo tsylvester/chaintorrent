@@ -7,18 +7,39 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use chain::IChainForms;
+use chain_forms::{
+    LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
+    LookupChainFormsDeclarationPayload,
+};
 use core::num::NonZeroU32;
-use encoding::IEncoderAdapter;
-use envelope::IKeyAgreementAdapter;
-use kem::ICredentialKemAdapter;
-use pairing::{IPairingArithmetic, IPairingReference};
-use proof::IDeliveryProofAdapter;
+use encoding::{
+    IEncoderAdapter, LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload,
+};
+use envelope::{
+    IKeyAgreementAdapter, LookupEnvelopeDeclarationDeps, LookupEnvelopeDeclarationParams,
+    LookupEnvelopeDeclarationPayload,
+};
+use kem::{
+    ICredentialKemAdapter, LookupKemDeclarationDeps, LookupKemDeclarationParams,
+    LookupKemDeclarationPayload,
+};
+use pairing::{
+    IPairingArithmetic, IPairingReference, LookupPairingDeclarationDeps,
+    LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
+};
+use proof::{
+    IDeliveryProofAdapter, LookupProofDeclarationDeps, LookupProofDeclarationParams,
+    LookupProofDeclarationPayload,
+};
 
 use super::admit_generate_composition::provides::{
-    AdmitGenerateCompositionDeps, AdmitGenerateCompositionParams, AdmitGenerateCompositionPayload,
+    AdmitGenerateCompositionParams, AdmitGenerateCompositionPayload,
 };
-use super::lookup_generate_declaration::provides::lookup_generate_declaration;
+use super::lookup_generate_declaration::provides::{
+    LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams,
+    LookupGenerateDeclarationPayload,
+};
 use super::solidity::provides::{
     SolidityGenerate, SolidityGenerateConstructorParams, challenge_vectors, constants,
     group_vectors, mapping_vectors, possession_vectors, proof_vectors, rejection_vectors, render,
@@ -26,7 +47,7 @@ use super::solidity::provides::{
 use interface::{
     ConsumeGenerateParams, ConsumeGeneratePayload, CreateGenerateDeps, CreateGenerateErrorReturn,
     CreateGenerateParams, CreateGeneratePayload, CreateGenerateReturn, CreateGenerateSuccessReturn,
-    GenerateConcrete, IGenerateAdapter, IGenerateConsumer, MsmTermCount,
+    GenerateConcrete, GenerateSelection, IGenerateConsumer, MsmTermCount,
     MsmTermCountConstructorParams, MsmTermCountTryNewErrorReturn, MsmTermCountTryNewReturn,
     VectorCount, VectorCountConstructorParams, VectorCountTryNewErrorReturn,
     VectorCountTryNewReturn, VectorKindQuantity, VectorKindSettings, VectorKindSize,
@@ -74,29 +95,75 @@ pub fn create_generate<
     params: CreateGenerateParams,
     _payload: CreateGeneratePayload,
 ) -> CreateGenerateReturn<C::Output> {
-    let declaration = match &params.concrete {
-        GenerateConcrete::Solidity { .. } => {
-            <SolidityGenerate<'a, P, E, K, A, D> as IGenerateAdapter>::DECLARATION
-        }
+    let member = match &params.concrete {
+        GenerateSelection::Solidity { .. } => GenerateConcrete::Solidity,
         #[cfg(any(test, feature = "mocks"))]
-        GenerateConcrete::Mock(..) => {
-            <MockIGenerateAdapter<D::Forms> as IGenerateAdapter>::DECLARATION
-        }
+        GenerateSelection::Mock(..) => GenerateConcrete::Mock,
     };
+    let Ok(chain_forms_lookup) = (deps.lookup_chain_forms_declaration)(
+        &LookupChainFormsDeclarationDeps,
+        LookupChainFormsDeclarationParams {
+            concrete: deps.chain_forms_concrete,
+        },
+        LookupChainFormsDeclarationPayload,
+    );
+    let chain_forms_declaration = chain_forms_lookup.declaration;
+    let Ok(encoding_lookup) = (deps.lookup_encoding_declaration)(
+        &LookupEncodingDeclarationDeps,
+        LookupEncodingDeclarationParams {
+            concrete: deps.encoding_concrete,
+        },
+        LookupEncodingDeclarationPayload,
+    );
+    let encoding_declaration = encoding_lookup.declaration;
     if let Err(error) = (deps.admit_generate_composition)(
-        &AdmitGenerateCompositionDeps {
-            lookup_generate_declaration,
-        },
-        AdmitGenerateCompositionParams {
-            identifier: declaration.identifier,
-        },
+        &deps.admit_generate_composition_deps,
+        AdmitGenerateCompositionParams { identifier: member },
         AdmitGenerateCompositionPayload {
-            chain_forms: &<D::Forms as IChainForms>::DECLARATION,
-            encoder: &E::DECLARATION,
+            chain_forms: &chain_forms_declaration,
+            encoder: &encoding_declaration,
         },
     ) {
         return Err(CreateGenerateErrorReturn::Composition(error));
     }
+    let Ok(generate_lookup) = (deps.lookup_generate_declaration)(
+        &LookupGenerateDeclarationDeps,
+        LookupGenerateDeclarationParams { identifier: member },
+        LookupGenerateDeclarationPayload,
+    );
+    let declaration = generate_lookup.declaration;
+    let Ok(pairing_lookup) = (deps.lookup_pairing_declaration)(
+        &LookupPairingDeclarationDeps,
+        LookupPairingDeclarationParams {
+            concrete: deps.pairing_concrete,
+        },
+        LookupPairingDeclarationPayload,
+    );
+    let pairing_declaration = pairing_lookup.declaration;
+    let Ok(kem_lookup) = (deps.lookup_kem_declaration)(
+        &LookupKemDeclarationDeps,
+        LookupKemDeclarationParams {
+            concrete: deps.kem_concrete,
+        },
+        LookupKemDeclarationPayload,
+    );
+    let kem_declaration = kem_lookup.declaration;
+    let Ok(key_agreement_lookup) = (deps.lookup_envelope_declaration)(
+        &LookupEnvelopeDeclarationDeps,
+        LookupEnvelopeDeclarationParams {
+            concrete: deps.key_agreement_concrete,
+        },
+        LookupEnvelopeDeclarationPayload,
+    );
+    let key_agreement_declaration = key_agreement_lookup.declaration;
+    let Ok(proof_lookup) = (deps.lookup_proof_declaration)(
+        &LookupProofDeclarationDeps,
+        LookupProofDeclarationParams {
+            identifier: deps.delivery_proof_concrete,
+        },
+        LookupProofDeclarationPayload,
+    );
+    let proof_declaration = proof_lookup.declaration;
     let mut admitted = Vec::with_capacity(declaration.kinds.len());
     for (index, entry) in params.kinds.iter().enumerate() {
         let Some(declared) = declaration
@@ -223,7 +290,7 @@ pub fn create_generate<
         sizes.push(*settings);
     }
     let output = match params.concrete {
-        GenerateConcrete::Solidity { settings } => {
+        GenerateSelection::Solidity { settings } => {
             let Ok(adapter) = SolidityGenerate::try_new(SolidityGenerateConstructorParams {
                 pairing: deps.pairing,
                 hash_to_scalar: deps.hash_to_scalar,
@@ -240,21 +307,38 @@ pub fn create_generate<
                 possession_vectors,
                 challenge_vectors,
                 proof_vectors,
+                declaration,
+                pairing_declaration,
+                encoding_declaration,
+                chain_forms_declaration,
+                kem_declaration,
+                key_agreement_declaration,
+                proof_declaration,
                 statement_version: params.statement_version,
                 settings: *settings,
                 sizes,
             });
-            deps.consumer
-                .consume_generate(ConsumeGenerateParams, ConsumeGeneratePayload { adapter })
+            deps.consumer.consume_generate(
+                ConsumeGenerateParams,
+                ConsumeGeneratePayload {
+                    adapter,
+                    declaration,
+                },
+            )
         }
         #[cfg(any(test, feature = "mocks"))]
-        GenerateConcrete::Mock(failure_mode) => {
+        GenerateSelection::Mock(failure_mode) => {
             let Ok(adapter) =
                 MockIGenerateAdapter::<D::Forms>::try_new(MockIGenerateAdapterConstructorParams {
                     failure_mode,
                 });
-            deps.consumer
-                .consume_generate(ConsumeGenerateParams, ConsumeGeneratePayload { adapter })
+            deps.consumer.consume_generate(
+                ConsumeGenerateParams,
+                ConsumeGeneratePayload {
+                    adapter,
+                    declaration,
+                },
+            )
         }
     };
     Ok(CreateGenerateSuccessReturn { output })

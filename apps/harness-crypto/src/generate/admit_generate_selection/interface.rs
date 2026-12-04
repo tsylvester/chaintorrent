@@ -1,11 +1,14 @@
 use serde_json;
 
-use super::super::factory::provides::{GenerateConcrete, GenerateConcreteKind};
-use super::super::lookup_generate_declaration::provides::LookupGenerateDeclarationFn;
+use super::super::factory::provides::{GenerateConcrete, GenerateSelection};
+use super::super::lookup_generate_declaration::provides::{
+    LookupGenerateDeclarationFn, lookup_generate_declaration,
+};
 use super::super::solidity::provides::{
     AdmitSolidityGenerateSettingsDeps, AdmitSolidityGenerateSettingsErrorReturn,
     AdmitSolidityGenerateSettingsParams, AdmitSolidityGenerateSettingsPayload,
     AdmitSolidityGenerateSettingsReturn, SolidityGenerateSettingsDocumentErrorReturn,
+    admit_solidity_generate_settings,
 };
 
 pub type AdmitSolidityGenerateSettingsHandle = for<'d> fn(
@@ -19,14 +22,20 @@ pub struct AdmitGenerateSelectionDeps {
     pub admit_solidity_settings: AdmitSolidityGenerateSettingsHandle,
 }
 
+pub(crate) const ADMIT_GENERATE_SELECTION_DEPS: AdmitGenerateSelectionDeps =
+    AdmitGenerateSelectionDeps {
+        lookup_declaration: lookup_generate_declaration,
+        admit_solidity_settings: admit_solidity_generate_settings,
+    };
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmitGenerateSelectionParams {
-    pub identifier: GenerateConcreteKind,
+    pub identifier: GenerateConcrete,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmitGenerateSelectionSuccessReturn {
-    pub selection: GenerateConcrete,
+    pub selection: GenerateSelection,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,6 +47,7 @@ pub enum AdmitGenerateSelectionSolidityErrorReturn {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AdmitGenerateSelectionErrorReturn {
     Solidity(AdmitGenerateSelectionSolidityErrorReturn),
+    UnexpectedSettings { concrete: GenerateConcrete },
 }
 
 pub type AdmitGenerateSelectionReturn =
