@@ -1,23 +1,31 @@
 #![allow(clippy::expect_used)]
 
 use super::provides::{
+    ConsumePairingBenchmarkCaseParams, ConsumePairingBenchmarkCasePayload,
     IPairingBenchmarkCaseConsumer, PairingBenchmarkCaseParamsOverrides,
     PairingBenchmarkErrorReturn, PairingBenchmarkReturn, build_pairing_benchmark,
     build_pairing_benchmark_case_deps, build_pairing_benchmark_case_params,
     build_pairing_benchmark_case_payload, run_pairing_benchmark_case,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParamsOverrides, IPairingArithmetic,
-    IPairingConsumer, IPairingReference, MockIPairingAdapterFailureMode, PairingConcrete,
-    SampleUniformScalarErrorReturn, build_create_pairing_params,
+    CreatePairingParamsOverrides, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    MockIPairingAdapterFailureMode, PairingConcrete, SampleUniformScalarErrorReturn,
+    build_create_pairing_params,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
-    MockIRandomSourceAdapterFailureMode, RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind, build_create_random_source_params,
 };
 
 /// Contract: `self.random.fill_bytes` returns `Err(error)` for either scalar →
 ///   `Err(PairingBenchmarkErrorReturn::FillBytes(error))`, with nothing timed.
+/// Collaborators: the randomness family's mock concrete, selected through the
+///   case params' `random_source` selection naming the mode that refuses every
+///   draw; the pairing family's mock concrete through the case params' `pairing`
+///   selection at its default; fixtures `build_pairing_benchmark`,
+///   `build_pairing_benchmark_case_deps`, `build_pairing_benchmark_case_params`,
+///   `build_pairing_benchmark_case_payload`, `run_pairing_benchmark_case`,
+///   `build_create_pairing_params`, and `build_create_random_source_params`.
 /// Arrange: `params` from `build_pairing_benchmark_case_params` with the
 ///   `random_source` override set to `build_create_random_source_params`
 ///   carrying the kind override `RandomSourceKind::Mock(
@@ -29,7 +37,7 @@ use random::{
 /// Act:    `run_pairing_benchmark_case(&deps, params,
 ///   build_pairing_benchmark_case_payload(Default::default()))`, whose consumer
 ///   builds the benchmark over the received source and makes the single call
-///   `benchmark.consume_pairing(params, payload)`, the only function of its
+///   `benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)`, the only function of its
 ///   module that runs.
 /// Assert: `result.is_ok()`, the runner's level having run;
 ///   `result.ok().and_then(|success| success.output.err())` equals
@@ -46,12 +54,11 @@ fn consume_pairing_returns_the_draw_error_unchanged() {
 
         fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            random: Box<dyn IRandomSourceAdapter>,
-            params: ConsumePairingParams,
-            payload: ConsumePairingPayload<P>,
+            _params: ConsumePairingBenchmarkCaseParams,
+            payload: ConsumePairingBenchmarkCasePayload<'_, P>,
         ) -> Self::Output {
-            let benchmark = build_pairing_benchmark(random, Default::default());
-            benchmark.consume_pairing(params, payload)
+            let benchmark = build_pairing_benchmark(payload.random, Default::default());
+            benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)
         }
     }
 
@@ -84,10 +91,18 @@ fn consume_pairing_returns_the_draw_error_unchanged() {
         ))
     );
 }
+// consume_pairing_returns_the_draw_error_unchanged
 
 /// Contract: both scalars drawn with `P::Scalar::UNIFORM_BYTES_LENGTH` bytes
 ///   and sampled → `Ok(PairingBenchmarkSuccessReturn { concrete:
-///   params.concrete, iterations: self.iterations, timings })`.
+///   payload.declaration.concrete, iterations: self.iterations, timings })`.
+/// Collaborators: the randomness family's mock concrete through the case params'
+///   `random_source` selection at its default, drawing exactly the requested
+///   length; the pairing family's mock concrete through the case params' `pairing`
+///   selection at its default; fixtures `build_pairing_benchmark`,
+///   `build_pairing_benchmark_case_deps`, `build_pairing_benchmark_case_params`,
+///   `build_pairing_benchmark_case_payload`, `run_pairing_benchmark_case`,
+///   `build_create_pairing_params`, and `build_create_random_source_params`.
 /// Arrange: `params` from `build_pairing_benchmark_case_params` with no
 ///   override — the `random_source` selection at its default, the randomness
 ///   family's mock concrete drawing exactly the requested length, and the
@@ -97,15 +112,16 @@ fn consume_pairing_returns_the_draw_error_unchanged() {
 /// Act:    `run_pairing_benchmark_case(&deps, params,
 ///   build_pairing_benchmark_case_payload(Default::default()))`, whose consumer
 ///   builds the benchmark over the received source and makes the single call
-///   `benchmark.consume_pairing(params, payload)`, the only function of its
+///   `benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)`, the only function of its
 ///   module that runs.
 /// Assert: `result.is_ok()`, the runner's level having run;
 ///   `result.ok().and_then(|success| success.output.ok()).map(|success|
 ///   success.concrete)` equals `Some(PairingConcrete::Mock(
 ///   MockIPairingAdapterFailureMode::Succeeds))`, the runner's success arm
-///   present and the measurement's `concrete` equal to the `params.concrete`
-///   the default `pairing` selection admits, proving the measurement carries
-///   the selected typed identifier with no read of `P::CONCRETE`; `iterations`
+///   present and the measurement's `concrete` (read from
+///   `payload.declaration.concrete`) equal to the
+///   `PairingConcrete::Mock(MockIPairingAdapterFailureMode::Succeeds)` the
+///   default `pairing` selection selects, with no read of `P::CONCRETE`; `iterations`
 ///   and the timings are not asserted.
 #[test]
 fn consume_pairing_draws_the_length_the_sampling_bound_requires() {
@@ -116,12 +132,11 @@ fn consume_pairing_draws_the_length_the_sampling_bound_requires() {
 
         fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            random: Box<dyn IRandomSourceAdapter>,
-            params: ConsumePairingParams,
-            payload: ConsumePairingPayload<P>,
+            _params: ConsumePairingBenchmarkCaseParams,
+            payload: ConsumePairingBenchmarkCasePayload<'_, P>,
         ) -> Self::Output {
-            let benchmark = build_pairing_benchmark(random, Default::default());
-            benchmark.consume_pairing(params, payload)
+            let benchmark = build_pairing_benchmark(payload.random, Default::default());
+            benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)
         }
     }
 
@@ -148,10 +163,18 @@ fn consume_pairing_draws_the_length_the_sampling_bound_requires() {
         ))
     );
 }
+// consume_pairing_draws_the_length_the_sampling_bound_requires
 
 /// Contract: `P::Scalar::sample_from_uniform_bytes` returns `Err(error)` →
 ///   `Err(PairingBenchmarkErrorReturn::SampleScalar(error))`, with nothing
 ///   timed.
+/// Collaborators: the randomness family's mock concrete through the case params'
+///   `random_source` selection at its default; the pairing family's mock
+///   concrete through the case params' `pairing` selection naming the mode that
+///   refuses its sampling; fixtures `build_pairing_benchmark`,
+///   `build_pairing_benchmark_case_deps`, `build_pairing_benchmark_case_params`,
+///   `build_pairing_benchmark_case_payload`, `run_pairing_benchmark_case`,
+///   `build_create_pairing_params`, and `build_create_random_source_params`.
 /// Arrange: `params` from `build_pairing_benchmark_case_params` with the
 ///   `pairing` override set to `build_create_pairing_params` carrying the
 ///   `concrete` override `PairingConcrete::Mock(
@@ -163,7 +186,7 @@ fn consume_pairing_draws_the_length_the_sampling_bound_requires() {
 /// Act:    `run_pairing_benchmark_case(&deps, params,
 ///   build_pairing_benchmark_case_payload(Default::default()))`, whose consumer
 ///   builds the benchmark over the received source and makes the single call
-///   `benchmark.consume_pairing(params, payload)`, the only function of its
+///   `benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)`, the only function of its
 ///   module that runs.
 /// Assert: `result.is_ok()`, the runner's level having run;
 ///   `result.ok().and_then(|success| success.output.err())` equals
@@ -181,12 +204,11 @@ fn consume_pairing_returns_the_sampling_error_unchanged() {
 
         fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            random: Box<dyn IRandomSourceAdapter>,
-            params: ConsumePairingParams,
-            payload: ConsumePairingPayload<P>,
+            _params: ConsumePairingBenchmarkCaseParams,
+            payload: ConsumePairingBenchmarkCasePayload<'_, P>,
         ) -> Self::Output {
-            let benchmark = build_pairing_benchmark(random, Default::default());
-            benchmark.consume_pairing(params, payload)
+            let benchmark = build_pairing_benchmark(payload.random, Default::default());
+            benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)
         }
     }
 
@@ -221,3 +243,4 @@ fn consume_pairing_returns_the_sampling_error_unchanged() {
         ))
     );
 }
+// consume_pairing_returns_the_sampling_error_unchanged

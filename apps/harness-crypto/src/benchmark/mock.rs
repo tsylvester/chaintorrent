@@ -1,29 +1,26 @@
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::too_many_arguments
-)]
+#![allow(dead_code, clippy::too_many_arguments)]
 
 use super::interface::{
+    ConsumePairingBenchmarkCaseParams, ConsumePairingBenchmarkCasePayload,
     IPairingBenchmarkCaseConsumer, PairingBenchmark, PairingBenchmarkCaseDeps,
     PairingBenchmarkCaseErrorReturn, PairingBenchmarkCaseParams, PairingBenchmarkCasePayload,
     PairingBenchmarkCaseReturn, PairingBenchmarkCaseSuccessReturn,
     PairingBenchmarkConstructorParams, PairingBenchmarkSuccessReturn, PairingOperationTimings,
+    RunPairingBenchmarkCaseFn,
 };
 use core::num::NonZeroU32;
 use core::time::Duration;
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingArithmetic,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, CreatePairingParamsOverrides, CreatePairingPayload, IPairingArithmetic,
     IPairingConsumer, IPairingReference, MockIPairingAdapterFailureMode, PairingConcrete,
-    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
-    create_pairing,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    create_pairing, lookup_pairing_declaration,
 };
 use random::{
-    CreateRandomSourceParams, CreateRandomSourceParamsOverrides, IRandomSourceAdapter,
-    build_create_random_source_deps, build_create_random_source_params,
-    build_create_random_source_payload, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
+    IRandomSourceAdapter, IRandomSourceConsumer, build_create_random_source_deps,
+    build_create_random_source_params, build_create_random_source_payload, create_random_source,
 };
 
 #[derive(Default)]
@@ -31,20 +28,20 @@ pub struct PairingBenchmarkConstructorParamsOverrides {
     pub iterations: Option<NonZeroU32>,
 }
 
-pub fn build_pairing_benchmark_constructor_params(
-    random: Box<dyn IRandomSourceAdapter>,
+pub fn build_pairing_benchmark_constructor_params<'a>(
+    random: &'a dyn IRandomSourceAdapter,
     overrides: PairingBenchmarkConstructorParamsOverrides,
-) -> PairingBenchmarkConstructorParams {
+) -> PairingBenchmarkConstructorParams<'a> {
     PairingBenchmarkConstructorParams {
         random,
         iterations: overrides.iterations.unwrap_or(NonZeroU32::MIN),
     }
 }
 
-pub fn build_pairing_benchmark(
-    random: Box<dyn IRandomSourceAdapter>,
+pub fn build_pairing_benchmark<'a>(
+    random: &'a dyn IRandomSourceAdapter,
     overrides: PairingBenchmarkConstructorParamsOverrides,
-) -> PairingBenchmark {
+) -> PairingBenchmark<'a> {
     let Ok(benchmark) = PairingBenchmark::try_new(build_pairing_benchmark_constructor_params(
         random, overrides,
     ));
@@ -90,6 +87,34 @@ pub fn build_pairing_benchmark_success_return(
         timings: overrides
             .timings
             .unwrap_or_else(|| build_pairing_operation_timings(Default::default())),
+    }
+}
+
+#[derive(Default)]
+pub struct ConsumePairingBenchmarkCaseParamsOverrides;
+
+pub fn build_consume_pairing_benchmark_case_params(
+    _overrides: ConsumePairingBenchmarkCaseParamsOverrides,
+) -> ConsumePairingBenchmarkCaseParams {
+    ConsumePairingBenchmarkCaseParams
+}
+
+#[derive(Default)]
+pub struct ConsumePairingBenchmarkCasePayloadOverrides;
+
+pub fn build_consume_pairing_benchmark_case_payload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+>(
+    random: &'a dyn IRandomSourceAdapter,
+    pairing_params: ConsumePairingParams,
+    pairing_payload: ConsumePairingPayload<P>,
+    _overrides: ConsumePairingBenchmarkCasePayloadOverrides,
+) -> ConsumePairingBenchmarkCasePayload<'a, P> {
+    ConsumePairingBenchmarkCasePayload {
+        random,
+        pairing_params,
+        pairing_payload,
     }
 }
 
@@ -143,7 +168,7 @@ pub fn build_pairing_benchmark_case_success_return<O>(
 
 struct CaseAtPairing<'a, C: IPairingBenchmarkCaseConsumer> {
     consumer: &'a C,
-    random_source: CreateRandomSourceParams,
+    random: &'a dyn IRandomSourceAdapter,
 }
 
 impl<C: IPairingBenchmarkCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
@@ -154,22 +179,63 @@ impl<C: IPairingBenchmarkCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C>
         params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let created = match create_random_source(
-            &build_create_random_source_deps(Default::default()),
-            build_create_random_source_params(CreateRandomSourceParamsOverrides {
-                kind: Some(self.random_source.kind),
+        let output = self.consumer.consume_pairing_benchmark_case(
+            build_consume_pairing_benchmark_case_params(Default::default()),
+            build_consume_pairing_benchmark_case_payload(
+                self.random,
+                params,
+                payload,
+                Default::default(),
+            ),
+        );
+        Ok(build_pairing_benchmark_case_success_return(
+            output,
+            Default::default(),
+        ))
+    }
+}
+
+struct CaseAtRandomSource<'a, C: IPairingBenchmarkCaseConsumer> {
+    consumer: &'a C,
+    pairing: CreatePairingParams,
+}
+
+impl<C: IPairingBenchmarkCaseConsumer> IRandomSourceConsumer for CaseAtRandomSource<'_, C> {
+    type Output = PairingBenchmarkCaseReturn<C::Output>;
+
+    fn consume_random_source<K: IRandomSourceAdapter>(
+        &self,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<K>,
+    ) -> Self::Output {
+        let pairing_deps = build_create_pairing_deps(
+            CaseAtPairing {
+                consumer: self.consumer,
+                random: &payload.source,
+            },
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            ADMIT_PAIRING_COMPOSITION_DEPS,
+            Default::default(),
+        );
+        match create_pairing(
+            &pairing_deps,
+            build_create_pairing_params(CreatePairingParamsOverrides {
+                concrete: Some(self.pairing.concrete),
+                required_curve: Some(self.pairing.required_curve),
+                required_verifier_group_arithmetic: Some(
+                    self.pairing.required_verifier_group_arithmetic,
+                ),
+                required_precompile_encodings: Some(
+                    self.pairing.required_precompile_encodings.clone(),
+                ),
+                required_target_group_encoding: Some(self.pairing.required_target_group_encoding),
             }),
-            build_create_random_source_payload(Default::default()),
+            CreatePairingPayload,
         ) {
-            Ok(created) => created,
-            Err(error) => {
-                return Err(PairingBenchmarkCaseErrorReturn::CreateRandomSource(error));
-            }
-        };
-        let output = self
-            .consumer
-            .consume_pairing_benchmark_case(created.adapter, params, payload);
-        Ok(PairingBenchmarkCaseSuccessReturn { output })
+            Ok(created) => created.output,
+            Err(error) => Err(PairingBenchmarkCaseErrorReturn::Pairing(error)),
+        }
     }
 }
 
@@ -178,18 +244,20 @@ pub fn run_pairing_benchmark_case<C: IPairingBenchmarkCaseConsumer>(
     params: PairingBenchmarkCaseParams,
     _payload: PairingBenchmarkCasePayload,
 ) -> PairingBenchmarkCaseReturn<C::Output> {
-    match create_pairing(
-        &build_create_pairing_deps(
-            CaseAtPairing {
-                consumer: &deps.consumer,
-                random_source: params.random_source,
-            },
-            Default::default(),
-        ),
-        params.pairing,
-        build_create_pairing_payload(Default::default()),
+    let _: RunPairingBenchmarkCaseFn<C> = run_pairing_benchmark_case::<C>;
+    let random_deps = build_create_random_source_deps(
+        CaseAtRandomSource {
+            consumer: &deps.consumer,
+            pairing: params.pairing,
+        },
+        Default::default(),
+    );
+    match create_random_source(
+        &random_deps,
+        params.random_source,
+        build_create_random_source_payload(Default::default()),
     ) {
-        Ok(success) => success.output,
-        Err(error) => Err(PairingBenchmarkCaseErrorReturn::CreatePairing(error)),
+        Ok(created) => created.output,
+        Err(error) => Err(PairingBenchmarkCaseErrorReturn::RandomSource(error)),
     }
 }

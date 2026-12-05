@@ -12,16 +12,19 @@ use interface::{
 };
 use pairing::{
     ConsumePairingParams, ConsumePairingPayload, G1GeneratorParams, G1GeneratorPayload,
-    G2GeneratorParams, G2GeneratorPayload, IPairingAdapter, IPairingConsumer, ISampleUniformScalar,
-    MsmG1Params, MsmG1Payload, MsmG1Term, MsmG2Params, MsmG2Payload, MsmG2Term, MulG1Params,
-    MulG1Payload, MulG2Params, MulG2Payload, PairingProductIsOneParams, PairingProductIsOnePayload,
-    PairingProductTerm, SampleUniformScalarParams, SampleUniformScalarPayload,
+    G2GeneratorParams, G2GeneratorPayload, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    ISampleUniformScalar, MsmG1Params, MsmG1Payload, MsmG1Term, MsmG2Params, MsmG2Payload,
+    MsmG2Term, MulG1Params, MulG1Payload, MulG2Params, MulG2Payload, PairingProductIsOneParams,
+    PairingProductIsOnePayload, PairingProductTerm, SampleUniformScalarParams,
+    SampleUniformScalarPayload,
 };
 use random::{FillBytesParams, FillBytesPayload};
 use std::time::Instant;
 
-impl PairingBenchmark {
-    pub fn try_new(params: PairingBenchmarkConstructorParams) -> PairingBenchmarkTryNewReturn {
+impl<'a> PairingBenchmark<'a> {
+    pub fn try_new(
+        params: PairingBenchmarkConstructorParams<'a>,
+    ) -> PairingBenchmarkTryNewReturn<'a> {
         Ok(PairingBenchmark {
             random: params.random,
             iterations: params.iterations,
@@ -29,12 +32,12 @@ impl PairingBenchmark {
     }
 }
 
-impl IPairingConsumer for PairingBenchmark {
+impl<'a> IPairingConsumer for PairingBenchmark<'a> {
     type Output = PairingBenchmarkReturn;
 
-    fn consume_pairing<P: IPairingAdapter>(
+    fn consume_pairing<P: IPairingArithmetic + IPairingReference>(
         &self,
-        params: ConsumePairingParams,
+        _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
         let adapter = &payload.adapter;
@@ -185,7 +188,7 @@ impl IPairingConsumer for PairingBenchmark {
         let pairing_product = start.elapsed() / iterations;
 
         Ok(PairingBenchmarkSuccessReturn {
-            concrete: params.concrete,
+            concrete: payload.declaration.concrete,
             iterations: self.iterations,
             timings: PairingOperationTimings {
                 mul_g1,

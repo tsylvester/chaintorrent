@@ -11,17 +11,17 @@ use pairing::{PairingConcrete, SampleUniformScalarErrorReturn};
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use random::{FillBytesErrorReturn, IRandomSourceAdapter};
 
-pub struct PairingBenchmark {
-    pub(super) random: Box<dyn IRandomSourceAdapter>,
+pub struct PairingBenchmark<'a> {
+    pub(super) random: &'a dyn IRandomSourceAdapter,
     pub(super) iterations: NonZeroU32,
 }
 
-pub struct PairingBenchmarkConstructorParams {
-    pub random: Box<dyn IRandomSourceAdapter>,
+pub struct PairingBenchmarkConstructorParams<'a> {
+    pub random: &'a dyn IRandomSourceAdapter,
     pub iterations: NonZeroU32,
 }
 
-pub type PairingBenchmarkTryNewReturn = Result<PairingBenchmark, Infallible>;
+pub type PairingBenchmarkTryNewReturn<'a> = Result<PairingBenchmark<'a>, Infallible>;
 
 pub struct PairingOperationTimings {
     pub mul_g1: Duration,
@@ -47,14 +47,23 @@ pub type PairingBenchmarkReturn =
     Result<PairingBenchmarkSuccessReturn, PairingBenchmarkErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
+pub struct ConsumePairingBenchmarkCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumePairingBenchmarkCasePayload<'a, P: IPairingArithmetic + IPairingReference> {
+    pub random: &'a dyn IRandomSourceAdapter,
+    pub pairing_params: ConsumePairingParams,
+    pub pairing_payload: ConsumePairingPayload<P>,
+}
+
+#[cfg(any(test, feature = "mocks"))]
 pub trait IPairingBenchmarkCaseConsumer {
     type Output;
 
     fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
         &self,
-        random: Box<dyn IRandomSourceAdapter>,
-        params: ConsumePairingParams,
-        payload: ConsumePairingPayload<P>,
+        params: ConsumePairingBenchmarkCaseParams,
+        payload: ConsumePairingBenchmarkCasePayload<'_, P>,
     ) -> Self::Output;
 }
 
@@ -80,8 +89,8 @@ pub struct PairingBenchmarkCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum PairingBenchmarkCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
