@@ -3,22 +3,26 @@
 use super::admit_base_chain_settings;
 use super::interface::*;
 use super::mock::*;
+use crate::base::interface::{BASE_CHAIN_DECLARATION, BASE_CHAIN_GAS_PRICE_ORACLE};
 use crate::factory::provides::{
-    ChainDeclarationOverrides, ChainFormsIdentifier, ChainMemberIdentifier, FeeEntryDeclaration,
+    CHAIN_SETTING_IDENTIFIERS, ChainDeclarationOverrides, ChainFormsIdentifier,
+    ChainMemberIdentifier, ChainSettingIdentifier, FeeEntryDeclaration,
     MOCK_PREFIXED_CHAIN_IDENTIFIER_SETTING_STATEMENTS, build_chain_declaration,
 };
 use pairing::{PRECOMPILE_ENCODINGS, PrecompileEncoding};
 use url::ParseError;
 
-/// Contract: the declaration states the member's identity, versions,
-///   forms identifier, and fee entries.
-/// Arrange: `BASE_CHAIN_DECLARATION`.
-/// Act:     read its fields.
-/// Assert:  `identifier` equals `ChainMemberIdentifier::Base`, `name`
-///   equals `"Base"`, `adapter_version` equals `1`, `interface_version`
-///   equals `1`, `forms_identifier` equals `ChainFormsIdentifier::EvmV1`,
-///   and `fee_entries` equals the names `execution_gas` and
-///   `l1_data_fee` with the units `gas` and `wei`, each stated as an
+/// Contract: the declaration states the member's typed identity, versions,
+///   forms identifier, and fee entries, and the concrete's interface states
+///   the oracle the member provides.
+/// Arrange: `BASE_CHAIN_DECLARATION` and `BASE_CHAIN_GAS_PRICE_ORACLE`.
+/// Act:     read their fields.
+/// Assert:  `identifier` equals `ChainMemberIdentifier::Base` with no `name`
+///   field, `adapter_version` equals `1`, `interface_version` equals `1`,
+///   `forms_identifier` equals `ChainFormsIdentifier::EvmV1`, `fee_entries`
+///   equals the names `execution_gas` and `l1_data_fee` with the units `gas`
+///   and `wei`, and `BASE_CHAIN_GAS_PRICE_ORACLE` equals the literal bytes of
+///   `0x420000000000000000000000000000000000000f`, each stated as an
 ///   independent literal.
 #[test]
 fn the_declaration_names_the_base_member_and_its_bound_forms() {
@@ -27,7 +31,6 @@ fn the_declaration_names_the_base_member_and_its_bound_forms() {
 
     // Assert
     assert_eq!(declaration.identifier, ChainMemberIdentifier::Base);
-    assert_eq!(declaration.name, "Base");
     assert_eq!(declaration.adapter_version, 1);
     assert_eq!(declaration.interface_version, 1);
     assert_eq!(declaration.forms_identifier, ChainFormsIdentifier::EvmV1);
@@ -44,40 +47,79 @@ fn the_declaration_names_the_base_member_and_its_bound_forms() {
             },
         ]
     );
+    assert_eq!(
+        BASE_CHAIN_GAS_PRICE_ORACLE,
+        [
+            0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x0f,
+        ]
+    );
 }
 // the_declaration_names_the_base_member_and_its_bound_forms
 
-/// Contract: the declaration holds one statement per setting the
-///   admission reads, in reading order.
-/// Arrange: `BASE_CHAIN_DECLARATION`.
-/// Act:     read the names of its `settings`.
-/// Assert:  the names equal `endpoint`, `settlement_endpoint`,
-///   `chain_identifier`, `registry`, `entitlement_contract`,
-///   `gas_price_oracle`, `anchor_state_registry`, and `batch_page_limit`
-///   in that order.
+/// Contract: the declaration holds one statement per setting the admission
+///   reads, in reading order, and the family's declared set holds exactly the
+///   real settings.
+/// Arrange: `BASE_CHAIN_DECLARATION` and `CHAIN_SETTING_IDENTIFIERS`.
+/// Act:     read the `setting` of each statement and each identifier's
+///   `name()`.
+/// Assert:  the statements' settings equal the seven real settings in reading
+///   order, `CHAIN_SETTING_IDENTIFIERS` holds exactly those members in that
+///   order, each member's `name()` spelling is distinct, and
+///   `ChainMemberIdentifier`'s spellings are likewise distinct.
 #[test]
 fn the_declaration_states_a_statement_for_every_setting_in_reading_order() {
     // Arrange / Act
-    let names: Vec<&'static str> = BASE_CHAIN_DECLARATION
+    let statements: Vec<ChainSettingIdentifier> = BASE_CHAIN_DECLARATION
         .settings
         .iter()
-        .map(|statement| statement.name)
+        .map(|statement| statement.setting)
         .collect();
+    let setting_names: Vec<&'static str> = CHAIN_SETTING_IDENTIFIERS
+        .iter()
+        .map(|setting| setting.name())
+        .collect();
+    let mut unique_setting_names = setting_names.clone();
+    unique_setting_names.sort_unstable();
+    unique_setting_names.dedup();
+    let member_names = [
+        ChainMemberIdentifier::Base.name(),
+        ChainMemberIdentifier::Mock.name(),
+    ];
+    let mut unique_member_names = member_names;
+    unique_member_names.sort_unstable();
+    let unique_member_count = unique_member_names
+        .windows(2)
+        .filter(|pair| pair[0] == pair[1])
+        .count();
 
     // Assert
     assert_eq!(
-        names,
+        statements,
         [
-            "endpoint",
-            "settlement_endpoint",
-            "chain_identifier",
-            "registry",
-            "entitlement_contract",
-            "gas_price_oracle",
-            "anchor_state_registry",
-            "batch_page_limit",
+            ChainSettingIdentifier::Endpoint,
+            ChainSettingIdentifier::SettlementEndpoint,
+            ChainSettingIdentifier::ChainIdentifier,
+            ChainSettingIdentifier::Registry,
+            ChainSettingIdentifier::EntitlementContract,
+            ChainSettingIdentifier::AnchorStateRegistry,
+            ChainSettingIdentifier::BatchPageLimit,
         ]
     );
+    assert_eq!(
+        CHAIN_SETTING_IDENTIFIERS,
+        &[
+            ChainSettingIdentifier::Endpoint,
+            ChainSettingIdentifier::SettlementEndpoint,
+            ChainSettingIdentifier::ChainIdentifier,
+            ChainSettingIdentifier::Registry,
+            ChainSettingIdentifier::EntitlementContract,
+            ChainSettingIdentifier::AnchorStateRegistry,
+            ChainSettingIdentifier::BatchPageLimit,
+        ]
+    );
+    assert_eq!(setting_names.len(), unique_setting_names.len());
+    assert_eq!(unique_member_count, 0);
 }
 // the_declaration_states_a_statement_for_every_setting_in_reading_order
 
@@ -139,7 +181,6 @@ fn the_document_guard_admits_every_key_it_declares() {
         chain_identifier: Some(serde_json::json!("chain-identifier-text")),
         registry: Some(serde_json::json!("registry-text")),
         entitlement_contract: Some(serde_json::json!("entitlement-contract-text")),
-        gas_price_oracle: Some(serde_json::json!("gas-price-oracle-text")),
         anchor_state_registry: Some(serde_json::json!("anchor-state-registry-text")),
         batch_page_limit: Some(serde_json::json!("batch-page-limit-text")),
     });
@@ -156,7 +197,6 @@ fn the_document_guard_admits_every_key_it_declares() {
             chain_identifier: Some(Some("chain-identifier-text".to_string())),
             registry: Some(Some("registry-text".to_string())),
             entitlement_contract: Some(Some("entitlement-contract-text".to_string())),
-            gas_price_oracle: Some(Some("gas-price-oracle-text".to_string())),
             anchor_state_registry: Some(Some("anchor-state-registry-text".to_string())),
             batch_page_limit: Some(Some("batch-page-limit-text".to_string())),
         })
@@ -210,6 +250,34 @@ fn the_document_guard_refuses_an_unknown_key() {
     );
 }
 // the_document_guard_refuses_an_unknown_key
+
+/// Contract: `gas_price_oracle`, which no declared setting spells, is refused
+///   as an unknown key rather than admitted as a fixed setting.
+/// Arrange: an object holding the key `gas_price_oracle` with the oracle's own
+///   text.
+/// Act:     `BaseChainSettingsDocument::try_from`.
+/// Assert:  `error` equals
+///   `UnknownKey { path: String::new(), key: "gas_price_oracle".into() }`.
+#[test]
+fn the_document_guard_refuses_the_oracle_key_as_unknown() {
+    // Arrange
+    let value = serde_json::json!({
+        "gas_price_oracle": "0x420000000000000000000000000000000000000f"
+    });
+
+    // Act
+    let error = BaseChainSettingsDocument::try_from(value).err();
+
+    // Assert
+    assert_eq!(
+        error,
+        Some(BaseChainSettingsDocumentErrorReturn::UnknownKey {
+            path: String::new(),
+            key: "gas_price_oracle".into(),
+        })
+    );
+}
+// the_document_guard_refuses_the_oracle_key_as_unknown
 
 /// Contract: a present value that is not a string → `Err(NotText { path })`.
 /// Arrange: `invalidate_base_chain_settings_document` with `endpoint`
@@ -330,10 +398,8 @@ fn the_document_guard_reports_the_lowest_key_holding_a_value_that_is_not_text() 
 ///   endpoint text `https://ethereum-rpc.publicnode.com`, the chain
 ///   identifier bytes holding `8453` big-endian, the batch page limit
 ///   `64`, the registry's twenty bytes each `0xdd`, the entitlement
-///   contract's twenty bytes each `0x00`, the oracle's twenty bytes the
-///   literal bytes of the fixed text
-///   `0x420000000000000000000000000000000000000f`, and the anchor state
-///   registry's twenty bytes the literal bytes of
+///   contract's twenty bytes each `0x00`, and the anchor state registry's
+///   twenty bytes the literal bytes of
 ///   `0x909f6cf47ed12f010a796527f562bfc26c7f4e72`, each stated as an
 ///   independent literal.
 #[test]
@@ -363,13 +429,6 @@ fn admission_takes_every_declared_default_when_the_document_supplies_nothing() {
     assert_eq!(settings.chain_identifier, chain_identifier);
     assert_eq!(settings.registry, [0xdd; 20]);
     assert_eq!(settings.entitlement_contract, [0x00; 20]);
-    assert_eq!(
-        settings.gas_price_oracle,
-        [
-            0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x0f,
-        ]
-    );
     assert_eq!(
         settings.anchor_state_registry,
         [
@@ -430,53 +489,12 @@ fn admission_replaces_a_default_with_the_supplied_value() {
     let defaults = build_base_chain_settings(Default::default());
     assert_eq!(settings.settlement_endpoint, defaults.settlement_endpoint);
     assert_eq!(settings.registry, defaults.registry);
-    assert_eq!(settings.gas_price_oracle, defaults.gas_price_oracle);
     assert_eq!(
         settings.anchor_state_registry,
         defaults.anchor_state_registry
     );
 }
 // admission_replaces_a_default_with_the_supplied_value
-
-/// Contract: a supplied value for the setting the declaration fixes →
-///   `Err(FixedSetting { setting, supplied })`.
-/// Arrange: a document supplying `gas_price_oracle` as `0x` followed by
-///   forty `1` digits.
-/// Act:     `admit_base_chain_settings`.
-/// Assert:  `error` equals `FixedSetting` with the setting
-///   `gas_price_oracle` and the supplied text equal to that literal.
-#[test]
-fn admission_refuses_a_value_for_the_fixed_oracle() {
-    // Arrange
-    let supplied = format!("0x{}", "1".repeat(40));
-    let deps = build_admit_base_chain_settings_deps(&BASE_CHAIN_DECLARATION, Default::default());
-    let payload = build_admit_base_chain_settings_payload(AdmitBaseChainSettingsPayloadOverrides {
-        document: Some(build_base_chain_settings_document(
-            BaseChainSettingsDocumentOverrides {
-                gas_price_oracle: Some(Some(supplied.clone())),
-                ..Default::default()
-            },
-        )),
-    });
-
-    // Act
-    let error = admit_base_chain_settings(
-        &deps,
-        build_admit_base_chain_settings_params(Default::default()),
-        payload,
-    )
-    .err();
-
-    // Assert
-    assert_eq!(
-        error,
-        Some(AdmitBaseChainSettingsErrorReturn::FixedSetting {
-            setting: "gas_price_oracle".into(),
-            supplied,
-        })
-    );
-}
-// admission_refuses_a_value_for_the_fixed_oracle
 
 /// Contract: an endpoint text beginning with none of the declared
 ///   prefixes → `Err(OutOfBounds)`, decided before the text is parsed.
@@ -509,7 +527,7 @@ fn admission_refuses_an_endpoint_outside_its_bounds() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::OutOfBounds {
-            setting: "endpoint".into(),
+            setting: ChainSettingIdentifier::Endpoint,
             supplied: "ftp://example.test".into(),
         })
     );
@@ -547,7 +565,7 @@ fn admission_refuses_a_settlement_endpoint_outside_its_bounds() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::OutOfBounds {
-            setting: "settlement_endpoint".into(),
+            setting: ChainSettingIdentifier::SettlementEndpoint,
             supplied: "ws://example.test".into(),
         })
     );
@@ -586,7 +604,7 @@ fn admission_refuses_an_unparsable_settlement_endpoint() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::Endpoint {
-            setting: "settlement_endpoint".into(),
+            setting: ChainSettingIdentifier::SettlementEndpoint,
             error: ParseError::EmptyHost,
         })
     );
@@ -667,7 +685,7 @@ fn admission_refuses_a_chain_identifier_outside_its_declared_bounds() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::OutOfBounds {
-            setting: "chain_identifier".into(),
+            setting: ChainSettingIdentifier::ChainIdentifier,
             supplied: "1".into(),
         })
     );
@@ -705,7 +723,7 @@ fn admission_refuses_an_unparsable_endpoint() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::Endpoint {
-            setting: "endpoint".into(),
+            setting: ChainSettingIdentifier::Endpoint,
             error: ParseError::EmptyHost,
         })
     );
@@ -742,7 +760,7 @@ fn admission_refuses_a_chain_identifier_that_is_not_decimal() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::ChainIdentifier {
-            setting: "chain_identifier".into(),
+            setting: ChainSettingIdentifier::ChainIdentifier,
             text: "84x32".into(),
         })
     );
@@ -778,7 +796,7 @@ fn admission_refuses_an_empty_chain_identifier() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::ChainIdentifier {
-            setting: "chain_identifier".into(),
+            setting: ChainSettingIdentifier::ChainIdentifier,
             text: String::new(),
         })
     );
@@ -818,7 +836,7 @@ fn admission_refuses_a_chain_identifier_wider_than_256_bits() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::ChainIdentifier {
-            setting: "chain_identifier".into(),
+            setting: ChainSettingIdentifier::ChainIdentifier,
             text,
         })
     );
@@ -893,7 +911,7 @@ fn admission_refuses_an_address_of_the_wrong_length() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::Address {
-            setting: "entitlement_contract".into(),
+            setting: ChainSettingIdentifier::EntitlementContract,
             text: "0x1234".into(),
         })
     );
@@ -933,7 +951,7 @@ fn admission_refuses_an_address_with_a_non_hexadecimal_digit() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::Address {
-            setting: "entitlement_contract".into(),
+            setting: ChainSettingIdentifier::EntitlementContract,
             text,
         })
     );
@@ -1005,7 +1023,7 @@ fn admission_refuses_an_address_without_the_hexadecimal_prefix() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::Address {
-            setting: "entitlement_contract".into(),
+            setting: ChainSettingIdentifier::EntitlementContract,
             text,
         })
     );
@@ -1042,7 +1060,7 @@ fn admission_refuses_a_registry_of_the_wrong_length() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::Address {
-            setting: "registry".into(),
+            setting: ChainSettingIdentifier::Registry,
             text: "0x1234".into(),
         })
     );
@@ -1079,7 +1097,7 @@ fn admission_refuses_an_anchor_state_registry_of_the_wrong_length() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::Address {
-            setting: "anchor_state_registry".into(),
+            setting: ChainSettingIdentifier::AnchorStateRegistry,
             text: "0x1234".into(),
         })
     );
@@ -1115,7 +1133,7 @@ fn admission_refuses_a_batch_page_limit_of_zero() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::BatchPageLimit {
-            setting: "batch_page_limit".into(),
+            setting: ChainSettingIdentifier::BatchPageLimit,
             text: "0".into(),
         })
     );
@@ -1151,7 +1169,7 @@ fn admission_refuses_an_empty_batch_page_limit() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::BatchPageLimit {
-            setting: "batch_page_limit".into(),
+            setting: ChainSettingIdentifier::BatchPageLimit,
             text: String::new(),
         })
     );
@@ -1188,7 +1206,7 @@ fn admission_refuses_a_batch_page_limit_that_is_not_decimal() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::BatchPageLimit {
-            setting: "batch_page_limit".into(),
+            setting: ChainSettingIdentifier::BatchPageLimit,
             text: "sixty".into(),
         })
     );
@@ -1227,7 +1245,7 @@ fn admission_refuses_a_batch_page_limit_wider_than_64_bits() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::BatchPageLimit {
-            setting: "batch_page_limit".into(),
+            setting: ChainSettingIdentifier::BatchPageLimit,
             text,
         })
     );
@@ -1263,7 +1281,7 @@ fn admission_refuses_a_setting_the_declaration_does_not_state() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::UndeclaredSetting {
-            setting: "endpoint".into(),
+            setting: ChainSettingIdentifier::Endpoint,
         })
     );
 }
@@ -1302,7 +1320,7 @@ fn admission_returns_the_first_refusal_in_reading_order() {
     assert_eq!(
         error,
         Some(AdmitBaseChainSettingsErrorReturn::OutOfBounds {
-            setting: "endpoint".into(),
+            setting: ChainSettingIdentifier::Endpoint,
             supplied: "ftp://example.test".into(),
         })
     );

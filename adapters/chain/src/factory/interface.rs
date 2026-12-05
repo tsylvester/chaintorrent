@@ -3,26 +3,24 @@ use core::convert::Infallible;
 use crate::admit_chain_composition::provides::{
     AdmitChainCompositionErrorReturn, AdmitChainCompositionFn,
 };
+use crate::base::provides::BaseChainSettings;
 use crate::base::provides::{
-    BaseChainIdentifierErrorReturn, BaseChainSettings, BaseChainTryNewErrorReturn,
-    BaseCurrentReferenceAtErrorReturn, BaseEntitlementContractErrorReturn,
-    BaseEstimateFeeErrorReturn, BaseEvaluateAuthorizationBatchErrorReturn,
-    BaseEvaluateAuthorizationErrorReturn, BaseRecoverEnvelopeErrorReturn,
-    BaseReferenceAgeErrorReturn, BaseTierOfErrorReturn,
+    BaseChainIdentifierErrorReturn, BaseChainTryNewErrorReturn, BaseCurrentReferenceAtErrorReturn,
+    BaseEntitlementContractErrorReturn, BaseEstimateFeeErrorReturn,
+    BaseEvaluateAuthorizationBatchErrorReturn, BaseEvaluateAuthorizationErrorReturn,
+    BaseRecoverEnvelopeErrorReturn, BaseReferenceAgeErrorReturn, BaseTierOfErrorReturn,
 };
-use domain::{DeploymentIdentity, HandshakeKeyCommitment, SignatureSchemeIdentifier};
-use encoding::{CanonicalFieldKind, CanonicalFieldValue, EncodingIdentifier, ICanonicalField};
+use crate::lookup_chain_declaration::provides::LookupChainDeclarationFn;
+use chain_forms::ChainFormsDeclaration;
+pub use chain_forms::ChainFormsIdentifier;
+pub use chain_forms::IChainForms;
+use domain::DeploymentIdentity;
+use encoding::{CanonicalFieldKind, CanonicalFieldValue, ICanonicalField};
 use hashing::Root;
 use pairing::PrecompileEncoding;
+use signature::SignatureSchemeIdentifier;
 
 pub const CHAIN_FORMS_INTERFACE_VERSION: u32 = 2;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChainFormsIdentifier {
-    EvmV1,
-    #[cfg(any(test, feature = "mocks"))]
-    Mock,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IntentMemberNames {
@@ -30,21 +28,6 @@ pub struct IntentMemberNames {
     pub nonce: &'static str,
     pub expiry: &'static str,
     pub call: &'static str,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ChainFormsDeclaration {
-    pub identifier: ChainFormsIdentifier,
-    pub adapter_version: u32,
-    pub interface_version: u32,
-    pub encoding_identifier: EncodingIdentifier,
-    pub key_identifier_domain_tag: &'static [u8],
-    pub intent_domain_name: &'static str,
-    pub intent_domain_version: &'static str,
-    pub intent_struct_name: &'static str,
-    pub intent_member_names: IntentMemberNames,
-    pub nonce_kind: CanonicalFieldKind,
-    pub expiry_kind: CanonicalFieldKind,
 }
 
 pub struct DeriveKeyIdentifierParams;
@@ -122,24 +105,6 @@ pub enum SignedIntentErrorReturn {
 
 pub type SignedIntentReturn<S> = Result<SignedIntentSuccessReturn<S>, SignedIntentErrorReturn>;
 
-pub trait IChainForms: core::fmt::Debug + PartialEq + Eq {
-    const DECLARATION: ChainFormsDeclaration;
-
-    type Identity: IIdentityForm + Clone + core::fmt::Debug + PartialEq + Eq;
-    type Entitlement: ICanonicalField + Clone + core::fmt::Debug + PartialEq + Eq;
-    type Interval: ICanonicalField + Clone + core::fmt::Debug + PartialEq + Eq;
-    type ChainIdentifier: ICanonicalField + Clone + core::fmt::Debug + PartialEq + Eq;
-    type SignedIntent: ICanonicalField + Clone + core::fmt::Debug + PartialEq + Eq;
-
-    fn signed_intent(
-        &self,
-        params: SignedIntentParams,
-        payload: SignedIntentPayload<'_, Self>,
-    ) -> SignedIntentReturn<Self::SignedIntent>
-    where
-        Self: Sized;
-}
-
 pub const CHAIN_INTERFACE_VERSION: u32 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -155,26 +120,37 @@ pub struct ChainEndpoint {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChainSettingIdentifier {
+    Endpoint,
+    SettlementEndpoint,
+    ChainIdentifier,
+    Registry,
+    EntitlementContract,
+    AnchorStateRegistry,
+    BatchPageLimit,
+}
+
+pub const CHAIN_SETTING_IDENTIFIERS: &[ChainSettingIdentifier] = &[
+    ChainSettingIdentifier::Endpoint,
+    ChainSettingIdentifier::SettlementEndpoint,
+    ChainSettingIdentifier::ChainIdentifier,
+    ChainSettingIdentifier::Registry,
+    ChainSettingIdentifier::EntitlementContract,
+    ChainSettingIdentifier::AnchorStateRegistry,
+    ChainSettingIdentifier::BatchPageLimit,
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChainSettingBounds {
     Unbounded,
     TextPrefixedBy { prefixes: &'static [&'static str] },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChainSettingDisposition {
-    Fixed {
-        value: &'static str,
-    },
-    Settable {
-        bounds: ChainSettingBounds,
-        default: &'static str,
-    },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChainSettingStatement {
-    pub name: &'static str,
-    pub disposition: ChainSettingDisposition,
+    pub setting: ChainSettingIdentifier,
+    pub bounds: ChainSettingBounds,
+    pub default: &'static str,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -186,7 +162,6 @@ pub struct FeeEntryDeclaration {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChainDeclaration {
     pub identifier: ChainMemberIdentifier,
-    pub name: &'static str,
     pub adapter_version: u32,
     pub interface_version: u32,
     pub forms_identifier: ChainFormsIdentifier,
@@ -202,6 +177,13 @@ pub enum SettlementTier {
     Hard,
     Settled,
 }
+
+pub const SETTLEMENT_TIERS: &[SettlementTier] = &[
+    SettlementTier::Included,
+    SettlementTier::Soft,
+    SettlementTier::Hard,
+    SettlementTier::Settled,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SettlementReference {
@@ -246,6 +228,33 @@ pub enum AuthorizationResult {
     PendingSettlement,
     Denied,
 }
+
+pub const AUTHORIZATION_RESULTS: &[AuthorizationResult] = &[
+    AuthorizationResult::Authorized,
+    AuthorizationResult::PendingSettlement,
+    AuthorizationResult::Denied,
+];
+
+pub const HANDSHAKE_KEY_COMMITMENT_LENGTH: usize = 32;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HandshakeKeyCommitment {
+    pub(super) bytes: [u8; HANDSHAKE_KEY_COMMITMENT_LENGTH],
+    pub(super) scheme: SignatureSchemeIdentifier,
+}
+
+pub struct HandshakeKeyCommitmentConstructorParams {
+    pub bytes: [u8; HANDSHAKE_KEY_COMMITMENT_LENGTH],
+    pub scheme: SignatureSchemeIdentifier,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandshakeKeyCommitmentTryNewErrorReturn {
+    AllZero,
+}
+
+pub type HandshakeKeyCommitmentTryNewReturn =
+    Result<HandshakeKeyCommitment, HandshakeKeyCommitmentTryNewErrorReturn>;
 
 pub struct AttemptContext<F: IChainForms> {
     pub asset: Root,
@@ -545,8 +554,6 @@ pub trait IEntitlementStateAdapter {
 }
 
 pub trait IChainAdapter: ISettlementAdapter + IEntitlementStateAdapter {
-    const DECLARATION: ChainDeclaration;
-
     fn endpoint(&self, params: EndpointParams, payload: EndpointPayload) -> EndpointReturn;
 
     fn chain_identifier(
@@ -578,6 +585,7 @@ pub struct ConsumeChainParams;
 
 pub struct ConsumeChainPayload<K: IChainAdapter> {
     pub adapter: K,
+    pub declaration: ChainDeclaration,
 }
 
 pub trait IChainConsumer {
@@ -602,6 +610,18 @@ pub enum ChainSelection {
 }
 
 pub const DECLARED_CHAIN_MEMBERS: &[ChainMemberIdentifier] = &[ChainMemberIdentifier::Base];
+
+pub struct ChainMemberIdentifierConstructorParams {
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ChainMemberIdentifierTryNewErrorReturn {
+    Unknown { text: String },
+}
+
+pub type ChainMemberIdentifierTryNewReturn =
+    Result<ChainMemberIdentifier, ChainMemberIdentifierTryNewErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -654,6 +674,7 @@ pub enum MockIChainAdapterRecoverEnvelopeErrorReturn {
 
 pub struct CreateChainDeps<C: IChainConsumer> {
     pub admit_chain_composition: AdmitChainCompositionFn,
+    pub lookup_chain_declaration: LookupChainDeclarationFn,
     pub consumer: C,
 }
 
@@ -662,7 +683,9 @@ pub struct CreateChainParams {
     pub selection: ChainSelection,
 }
 
-pub struct CreateChainPayload;
+pub struct CreateChainPayload<'a> {
+    pub forms: &'a ChainFormsDeclaration,
+}
 
 pub struct CreateChainSuccessReturn<O> {
     pub output: O,
@@ -676,8 +699,8 @@ pub enum CreateChainErrorReturn {
 
 pub type CreateChainReturn<O> = Result<CreateChainSuccessReturn<O>, CreateChainErrorReturn>;
 
-pub type CreateChainFn<C> = fn(
+pub type CreateChainFn<C> = for<'a> fn(
     &CreateChainDeps<C>,
     CreateChainParams,
-    CreateChainPayload,
+    CreateChainPayload<'a>,
 ) -> CreateChainReturn<<C as IChainConsumer>::Output>;

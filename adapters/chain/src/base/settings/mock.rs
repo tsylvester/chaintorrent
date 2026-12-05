@@ -10,9 +10,9 @@ use super::admit_base_chain_settings;
 use super::interface::{
     AdmitBaseChainSettingsDeps, AdmitBaseChainSettingsFn, AdmitBaseChainSettingsParams,
     AdmitBaseChainSettingsPayload, AdmitBaseChainSettingsReturn,
-    AdmitBaseChainSettingsSuccessReturn, BASE_CHAIN_DECLARATION, BaseChainSettings,
-    BaseChainSettingsDocument,
+    AdmitBaseChainSettingsSuccessReturn, BaseChainSettings, BaseChainSettingsDocument,
 };
+use crate::base::interface::BASE_CHAIN_DECLARATION;
 use crate::factory::provides::{ChainDeclaration, ChainEndpoint};
 use serde_json::{Map, Value};
 
@@ -23,7 +23,6 @@ pub struct BaseChainSettingsOverrides {
     pub chain_identifier: Option<[u8; 32]>,
     pub registry: Option<[u8; 20]>,
     pub entitlement_contract: Option<[u8; 20]>,
-    pub gas_price_oracle: Option<[u8; 20]>,
     pub anchor_state_registry: Option<[u8; 20]>,
     pub batch_page_limit: Option<u64>,
 }
@@ -48,9 +47,6 @@ pub fn build_base_chain_settings(overrides: BaseChainSettingsOverrides) -> BaseC
         entitlement_contract: overrides
             .entitlement_contract
             .unwrap_or(admitted.entitlement_contract),
-        gas_price_oracle: overrides
-            .gas_price_oracle
-            .unwrap_or(admitted.gas_price_oracle),
         anchor_state_registry: overrides
             .anchor_state_registry
             .unwrap_or(admitted.anchor_state_registry),
@@ -67,7 +63,6 @@ pub struct BaseChainSettingsDocumentOverrides {
     pub chain_identifier: Option<Option<String>>,
     pub registry: Option<Option<String>>,
     pub entitlement_contract: Option<Option<String>>,
-    pub gas_price_oracle: Option<Option<String>>,
     pub anchor_state_registry: Option<Option<String>>,
     pub batch_page_limit: Option<Option<String>>,
 }
@@ -81,7 +76,6 @@ pub fn build_base_chain_settings_document(
         chain_identifier: overrides.chain_identifier.unwrap_or_default(),
         registry: overrides.registry.unwrap_or_default(),
         entitlement_contract: overrides.entitlement_contract.unwrap_or_default(),
-        gas_price_oracle: overrides.gas_price_oracle.unwrap_or_default(),
         anchor_state_registry: overrides.anchor_state_registry.unwrap_or_default(),
         batch_page_limit: overrides.batch_page_limit.unwrap_or_default(),
     }
@@ -94,7 +88,6 @@ pub struct BaseChainSettingsDocumentCorruptions {
     pub chain_identifier: Option<Value>,
     pub registry: Option<Value>,
     pub entitlement_contract: Option<Value>,
-    pub gas_price_oracle: Option<Value>,
     pub anchor_state_registry: Option<Value>,
     pub batch_page_limit: Option<Value>,
 }
@@ -119,9 +112,6 @@ pub fn invalidate_base_chain_settings_document(
     if let Some(text) = document.entitlement_contract {
         table.insert("entitlement_contract".to_string(), Value::String(text));
     }
-    if let Some(text) = document.gas_price_oracle {
-        table.insert("gas_price_oracle".to_string(), Value::String(text));
-    }
     if let Some(text) = document.anchor_state_registry {
         table.insert("anchor_state_registry".to_string(), Value::String(text));
     }
@@ -142,9 +132,6 @@ pub fn invalidate_base_chain_settings_document(
     }
     if let Some(value) = corruptions.entitlement_contract {
         table.insert("entitlement_contract".to_string(), value);
-    }
-    if let Some(value) = corruptions.gas_price_oracle {
-        table.insert("gas_price_oracle".to_string(), value);
     }
     if let Some(value) = corruptions.anchor_state_registry {
         table.insert("anchor_state_registry".to_string(), value);

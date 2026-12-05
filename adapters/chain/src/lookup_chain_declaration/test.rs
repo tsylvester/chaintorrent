@@ -1,32 +1,100 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-
+use super::interface::LookupChainDeclarationSuccessReturn;
 use super::lookup_chain_declaration;
 use super::mock::*;
-use crate::base::provides::BASE_CHAIN_DECLARATION;
 use crate::factory::provides::{
-    ChainFormsIdentifier, ChainMemberIdentifier, MOCK_I_CHAIN_ADAPTER_DECLARATION,
+    ChainDeclaration, ChainDeclarationOverrides, ChainMemberIdentifier, ChainSettingBounds,
+    ChainSettingIdentifier, ChainSettingStatement, ChainSettingStatementOverrides,
+    FeeEntryDeclaration, FeeEntryDeclarationOverrides, build_chain_declaration,
+    build_chain_setting_statement, build_fee_entry_declaration,
 };
+use chain_forms::ChainFormsIdentifier;
+use pairing::PrecompileEncoding;
 
-/// Contract: the identifier `ChainMemberIdentifier::Base` → `Ok` holding
-///   `BASE_CHAIN_DECLARATION`.
-/// Arrange: the identifier `Base`, a member whose declaration differs
-///   from the mock concrete's declaration, so a branch that returned the
-///   mock concrete's declaration, or a declaration built from the
-///   identifier, fails.
-/// Act:     `lookup_chain_declaration`.
-/// Assert:  the result equals `Ok` holding `BASE_CHAIN_DECLARATION`, the
-///   returned declaration differs from `MOCK_I_CHAIN_ADAPTER_DECLARATION`,
-///   its `identifier` equals `ChainMemberIdentifier::Base`, its `name`
-///   equals `"Base"`, and its `interface_version` equals `1`, each stated
-///   as an independent literal.
+/// Contract: `ChainMemberIdentifier::Base` → `Ok` carrying the Base
+///   declaration.
+/// Arrange: default deps and payload, params whose identifier is `Base`,
+///   and an expected `ChainDeclaration` from `build_chain_declaration`
+///   with every field overridden to an independent literal and every
+///   nested fixture built directly through its owning builder, with no
+///   chain adapter or transport constructed; the branch is
+///   discriminated by the member identifier.
+/// Act:     `lookup_chain_declaration` once.
+/// Assert:  the whole result equals
+///   `Ok(LookupChainDeclarationSuccessReturn { declaration: expected })`
+///   by `assert_eq!`, no expected field coming from the result or a
+///   builder default.
 #[test]
-fn the_base_member_returns_the_declaration_its_member_owns() {
+fn base_returns_its_interface_declaration_without_constructing_the_member() {
     // Arrange
     let deps = build_lookup_chain_declaration_deps(Default::default());
     let params = build_lookup_chain_declaration_params(LookupChainDeclarationParamsOverrides {
         identifier: Some(ChainMemberIdentifier::Base),
     });
     let payload = build_lookup_chain_declaration_payload(Default::default());
+    let precompile_encodings: &'static [PrecompileEncoding] = &[
+        PrecompileEncoding::Eip196Eip197,
+        PrecompileEncoding::Eip2537,
+    ];
+    let fee_entries: &'static [FeeEntryDeclaration] = Box::leak(Box::new([
+        build_fee_entry_declaration(FeeEntryDeclarationOverrides {
+            name: Some("execution_gas"),
+            unit: Some("gas"),
+        }),
+        build_fee_entry_declaration(FeeEntryDeclarationOverrides {
+            name: Some("l1_data_fee"),
+            unit: Some("wei"),
+        }),
+    ]));
+    let settings: &'static [ChainSettingStatement] = Box::leak(Box::new([
+        build_chain_setting_statement(ChainSettingStatementOverrides {
+            setting: Some(ChainSettingIdentifier::Endpoint),
+            bounds: Some(ChainSettingBounds::TextPrefixedBy {
+                prefixes: &["http://", "https://"],
+            }),
+            default: Some("https://mainnet.base.org"),
+        }),
+        build_chain_setting_statement(ChainSettingStatementOverrides {
+            setting: Some(ChainSettingIdentifier::SettlementEndpoint),
+            bounds: Some(ChainSettingBounds::TextPrefixedBy {
+                prefixes: &["http://", "https://"],
+            }),
+            default: Some("https://ethereum-rpc.publicnode.com"),
+        }),
+        build_chain_setting_statement(ChainSettingStatementOverrides {
+            setting: Some(ChainSettingIdentifier::ChainIdentifier),
+            bounds: Some(ChainSettingBounds::Unbounded),
+            default: Some("8453"),
+        }),
+        build_chain_setting_statement(ChainSettingStatementOverrides {
+            setting: Some(ChainSettingIdentifier::Registry),
+            bounds: Some(ChainSettingBounds::Unbounded),
+            default: Some("0xdddddddddddddddddddddddddddddddddddddddd"),
+        }),
+        build_chain_setting_statement(ChainSettingStatementOverrides {
+            setting: Some(ChainSettingIdentifier::EntitlementContract),
+            bounds: Some(ChainSettingBounds::Unbounded),
+            default: Some("0x0000000000000000000000000000000000000000"),
+        }),
+        build_chain_setting_statement(ChainSettingStatementOverrides {
+            setting: Some(ChainSettingIdentifier::AnchorStateRegistry),
+            bounds: Some(ChainSettingBounds::Unbounded),
+            default: Some("0x909f6cf47ed12f010a796527f562bfc26c7f4e72"),
+        }),
+        build_chain_setting_statement(ChainSettingStatementOverrides {
+            setting: Some(ChainSettingIdentifier::BatchPageLimit),
+            bounds: Some(ChainSettingBounds::Unbounded),
+            default: Some("64"),
+        }),
+    ]));
+    let expected: ChainDeclaration = build_chain_declaration(ChainDeclarationOverrides {
+        identifier: Some(ChainMemberIdentifier::Base),
+        adapter_version: Some(1),
+        interface_version: Some(1),
+        forms_identifier: Some(ChainFormsIdentifier::EvmV1),
+        precompile_encodings: Some(precompile_encodings),
+        fee_entries: Some(fee_entries),
+        settings: Some(settings),
+    });
 
     // Act
     let result = lookup_chain_declaration(&deps, params, payload);
@@ -34,41 +102,59 @@ fn the_base_member_returns_the_declaration_its_member_owns() {
     // Assert
     assert_eq!(
         result,
-        Ok(build_lookup_chain_declaration_success_return(
-            LookupChainDeclarationSuccessReturnOverrides {
-                declaration: Some(BASE_CHAIN_DECLARATION),
-            }
-        ))
+        Ok(LookupChainDeclarationSuccessReturn {
+            declaration: expected
+        })
     );
-    let declaration = result
-        .expect("the lookup admits the declared member")
-        .declaration;
-    assert_ne!(declaration, MOCK_I_CHAIN_ADAPTER_DECLARATION);
-    assert_eq!(declaration.identifier, ChainMemberIdentifier::Base);
-    assert_eq!(declaration.name, "Base");
-    assert_eq!(declaration.interface_version, 1);
 }
-// the_base_member_returns_the_declaration_its_member_owns
+// base_returns_its_interface_declaration_without_constructing_the_member
 
-/// Contract: the identifier `ChainMemberIdentifier::Mock` → `Ok` holding
-///   `MOCK_I_CHAIN_ADAPTER_DECLARATION`.
-/// Arrange: the identifier `Mock`, a member whose declaration differs
-///   from the Base member's declaration, so a branch that returned the
-///   Base declaration fails.
-/// Act:     `lookup_chain_declaration`.
-/// Assert:  the result equals `Ok` holding
-///   `MOCK_I_CHAIN_ADAPTER_DECLARATION`, the returned declaration differs
-///   from `BASE_CHAIN_DECLARATION`, its `identifier` equals
-///   `ChainMemberIdentifier::Mock`, and its `forms_identifier` equals
-///   `ChainFormsIdentifier::EvmV1`.
+/// Contract: mocks-gated `ChainMemberIdentifier::Mock` → `Ok` carrying
+///   the mock declaration, whose identifier differs from Base's and
+///   whose provided values are real.
+/// Arrange: default deps and payload, params overriding `identifier` to
+///   `Mock`, and an expected `ChainDeclaration` from
+///   `build_chain_declaration` with every field overridden to an
+///   independent literal and each fee entry built directly through its
+///   owning builder, with no mock adapter constructed; the branch is
+///   discriminated by the member identifier.
+/// Act:     `lookup_chain_declaration` once.
+/// Assert:  the whole result equals
+///   `Ok(LookupChainDeclarationSuccessReturn { declaration: expected })`
+///   by `assert_eq!`, no expected field coming from the result or a
+///   builder default.
 #[test]
-fn the_mock_member_returns_the_declaration_its_member_owns() {
+fn mock_returns_its_independent_declaration_without_constructing_the_member() {
     // Arrange
     let deps = build_lookup_chain_declaration_deps(Default::default());
     let params = build_lookup_chain_declaration_params(LookupChainDeclarationParamsOverrides {
         identifier: Some(ChainMemberIdentifier::Mock),
     });
     let payload = build_lookup_chain_declaration_payload(Default::default());
+    let precompile_encodings: &'static [PrecompileEncoding] = &[
+        PrecompileEncoding::Eip196Eip197,
+        PrecompileEncoding::Eip2537,
+    ];
+    let fee_entries: &'static [FeeEntryDeclaration] = Box::leak(Box::new([
+        build_fee_entry_declaration(FeeEntryDeclarationOverrides {
+            name: Some("execution_gas"),
+            unit: Some("gas"),
+        }),
+        build_fee_entry_declaration(FeeEntryDeclarationOverrides {
+            name: Some("l1_data_fee"),
+            unit: Some("wei"),
+        }),
+    ]));
+    let settings: &'static [ChainSettingStatement] = &[];
+    let expected: ChainDeclaration = build_chain_declaration(ChainDeclarationOverrides {
+        identifier: Some(ChainMemberIdentifier::Mock),
+        adapter_version: Some(1),
+        interface_version: Some(1),
+        forms_identifier: Some(ChainFormsIdentifier::EvmV1),
+        precompile_encodings: Some(precompile_encodings),
+        fee_entries: Some(fee_entries),
+        settings: Some(settings),
+    });
 
     // Act
     let result = lookup_chain_declaration(&deps, params, payload);
@@ -76,17 +162,9 @@ fn the_mock_member_returns_the_declaration_its_member_owns() {
     // Assert
     assert_eq!(
         result,
-        Ok(build_lookup_chain_declaration_success_return(
-            LookupChainDeclarationSuccessReturnOverrides {
-                declaration: Some(MOCK_I_CHAIN_ADAPTER_DECLARATION),
-            }
-        ))
+        Ok(LookupChainDeclarationSuccessReturn {
+            declaration: expected
+        })
     );
-    let declaration = result
-        .expect("the lookup admits the mock member")
-        .declaration;
-    assert_ne!(declaration, BASE_CHAIN_DECLARATION);
-    assert_eq!(declaration.identifier, ChainMemberIdentifier::Mock);
-    assert_eq!(declaration.forms_identifier, ChainFormsIdentifier::EvmV1);
 }
-// the_mock_member_returns_the_declaration_its_member_owns
+// mock_returns_its_independent_declaration_without_constructing_the_member

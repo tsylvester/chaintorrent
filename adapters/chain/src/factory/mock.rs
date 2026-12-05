@@ -10,27 +10,25 @@ use core::marker::PhantomData;
 
 use super::interface::{
     AttemptContext, AuthorizationResult, BatchPage, BatchPageLimitParams, BatchPageLimitPayload,
-    BatchPageLimitReturn, BatchPageLimitSuccessReturn, CHAIN_FORMS_INTERFACE_VERSION,
-    CHAIN_INTERFACE_VERSION, ChainDeclaration, ChainEndpoint, ChainFormsDeclaration,
-    ChainFormsIdentifier, ChainIdentifierErrorReturn, ChainIdentifierParams,
-    ChainIdentifierPayload, ChainIdentifierReturn, ChainIdentifierSuccessReturn,
-    ChainMemberIdentifier, ChainSelection, ChainSettingBounds, ChainSettingDisposition,
-    ChainSettingStatement, ConsumeChainParams, ConsumeChainPayload, CreateChainDeps,
-    CreateChainParams, CreateChainPayload, CreateChainReturn, CreateChainSuccessReturn,
-    CurrentReferenceAtErrorReturn, CurrentReferenceAtParams, CurrentReferenceAtPayload,
-    CurrentReferenceAtReturn, CurrentReferenceAtSuccessReturn, DeriveKeyIdentifierParams,
-    DeriveKeyIdentifierPayload, DeriveKeyIdentifierReturn, DeriveKeyIdentifierSuccessReturn,
+    BatchPageLimitReturn, BatchPageLimitSuccessReturn, CHAIN_INTERFACE_VERSION, ChainDeclaration,
+    ChainEndpoint, ChainFormsIdentifier, ChainIdentifierParams, ChainIdentifierPayload,
+    ChainIdentifierReturn, ChainIdentifierSuccessReturn, ChainMemberIdentifier,
+    ChainMemberIdentifierConstructorParams, ChainSelection, ChainSettingBounds,
+    ChainSettingIdentifier, ChainSettingStatement, ConsumeChainParams, ConsumeChainPayload,
+    CreateChainDeps, CreateChainParams, CreateChainPayload, CreateChainReturn,
+    CreateChainSuccessReturn, CurrentReferenceAtErrorReturn, CurrentReferenceAtParams,
+    CurrentReferenceAtPayload, CurrentReferenceAtReturn, CurrentReferenceAtSuccessReturn,
     EndpointParams, EndpointPayload, EndpointReturn, EndpointSuccessReturn,
-    EntitlementContractErrorReturn, EntitlementContractParams, EntitlementContractPayload,
-    EntitlementContractReturn, EntitlementContractSuccessReturn, EstimateFeeErrorReturn,
-    EstimateFeeParams, EstimateFeePayload, EstimateFeeReturn, EstimateFeeSuccessReturn,
+    EntitlementContractParams, EntitlementContractPayload, EntitlementContractReturn,
+    EntitlementContractSuccessReturn, EstimateFeeErrorReturn, EstimateFeeParams,
+    EstimateFeePayload, EstimateFeeReturn, EstimateFeeSuccessReturn,
     EvaluateAuthorizationBatchErrorReturn, EvaluateAuthorizationBatchParams,
     EvaluateAuthorizationBatchPayload, EvaluateAuthorizationBatchReturn,
     EvaluateAuthorizationBatchSuccessReturn, EvaluateAuthorizationErrorReturn,
     EvaluateAuthorizationParams, EvaluateAuthorizationPayload, EvaluateAuthorizationReturn,
     EvaluateAuthorizationSuccessReturn, FeeDescription, FeeEntry, FeeEntryDeclaration, FeeQuantity,
-    FeeRequest, IChainAdapter, IChainConsumer, IChainForms, IEntitlementStateAdapter,
-    IIdentityForm, ISettlementAdapter, IntentMemberNames,
+    FeeRequest, HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParams, IChainAdapter,
+    IChainConsumer, IChainForms, IEntitlementStateAdapter, ISettlementAdapter,
     MockIChainAdapterCurrentReferenceAtErrorReturn, MockIChainAdapterEstimateFeeErrorReturn,
     MockIChainAdapterEvaluateAuthorizationBatchErrorReturn,
     MockIChainAdapterEvaluateAuthorizationErrorReturn, MockIChainAdapterFailureMode,
@@ -39,18 +37,21 @@ use super::interface::{
     RecoverEnvelopePayload, RecoverEnvelopeReturn, RecoverEnvelopeSuccessReturn, RecoveredEnvelope,
     ReferenceAge, ReferenceAgeErrorReturn, ReferenceAgeParams, ReferenceAgePayload,
     ReferenceAgeReturn, ReferenceAgeSuccessReturn, SettlementReference,
-    SettlementReferenceConstructorParams, SettlementTier, SignedIntentParams, SignedIntentPayload,
-    SignedIntentReturn, SignedIntentSuccessReturn, TierOfErrorReturn, TierOfParams, TierOfPayload,
-    TierOfReturn, TierOfSuccessReturn,
+    SettlementReferenceConstructorParams, SettlementTier, TierOfErrorReturn, TierOfParams,
+    TierOfPayload, TierOfReturn, TierOfSuccessReturn,
 };
 use crate::admit_chain_composition::provides::AdmitChainCompositionFn;
-use crate::base::provides::{
-    BaseChainIdentifierErrorReturn, BaseEntitlementContractErrorReturn, build_base_chain_settings,
+use crate::base::provides::build_base_chain_settings;
+use crate::lookup_chain_declaration::provides::{
+    LookupChainDeclarationFn, mock_lookup_chain_declaration,
 };
-use domain::{
-    DeploymentIdentity, HandshakeKeyCommitment, build_deployment_identity,
-    build_handshake_key_commitment,
+use chain_forms::{
+    CHAIN_FORMS_INTERFACE_VERSION, ChainFormsConcrete, ChainFormsDeclaration,
+    DeriveKeyIdentifierParams, DeriveKeyIdentifierPayload, DeriveKeyIdentifierReturn,
+    DeriveKeyIdentifierSuccessReturn, IIdentityForm, IntentMemberNames, SignedIntentParams,
+    SignedIntentPayload, SignedIntentReturn, SignedIntentSuccessReturn,
 };
+use domain::{DeploymentIdentity, build_deployment_identity};
 use encoding::{
     CanonicalFieldKind, CanonicalFieldValue, EncodingIdentifier, FromFieldErrorReturn,
     FromFieldParams, FromFieldReturn, FromFieldSuccessReturnOverrides, ICanonicalField,
@@ -59,9 +60,12 @@ use encoding::{
 };
 use hashing::{Root, build_root};
 use pairing::PrecompileEncoding;
+use serde_json::{Map, Value};
+use signature::SignatureSchemeIdentifier;
 
 #[derive(Default)]
 pub struct ChainFormsDeclarationOverrides {
+    pub concrete: Option<ChainFormsConcrete>,
     pub identifier: Option<ChainFormsIdentifier>,
     pub adapter_version: Option<u32>,
     pub interface_version: Option<u32>,
@@ -79,6 +83,7 @@ pub fn build_chain_forms_declaration(
     overrides: ChainFormsDeclarationOverrides,
 ) -> ChainFormsDeclaration {
     ChainFormsDeclaration {
+        concrete: overrides.concrete.unwrap_or(ChainFormsConcrete::Mock),
         identifier: overrides.identifier.unwrap_or(ChainFormsIdentifier::EvmV1),
         adapter_version: overrides.adapter_version.unwrap_or(1),
         interface_version: overrides
@@ -136,28 +141,26 @@ pub fn build_fee_entry_declaration(overrides: FeeEntryDeclarationOverrides) -> F
 
 #[derive(Default)]
 pub struct ChainSettingStatementOverrides {
-    pub name: Option<&'static str>,
-    pub disposition: Option<ChainSettingDisposition>,
+    pub setting: Option<ChainSettingIdentifier>,
+    pub bounds: Option<ChainSettingBounds>,
+    pub default: Option<&'static str>,
 }
 
 pub fn build_chain_setting_statement(
     overrides: ChainSettingStatementOverrides,
 ) -> ChainSettingStatement {
     ChainSettingStatement {
-        name: overrides.name.unwrap_or("endpoint"),
-        disposition: overrides
-            .disposition
-            .unwrap_or(ChainSettingDisposition::Settable {
-                bounds: ChainSettingBounds::Unbounded,
-                default: "https://mainnet.base.org",
-            }),
+        setting: overrides
+            .setting
+            .unwrap_or(ChainSettingIdentifier::Endpoint),
+        bounds: overrides.bounds.unwrap_or(ChainSettingBounds::Unbounded),
+        default: overrides.default.unwrap_or("https://mainnet.base.org"),
     }
 }
 
 #[derive(Default)]
 pub struct ChainDeclarationOverrides {
     pub identifier: Option<ChainMemberIdentifier>,
-    pub name: Option<&'static str>,
     pub adapter_version: Option<u32>,
     pub interface_version: Option<u32>,
     pub forms_identifier: Option<ChainFormsIdentifier>,
@@ -168,78 +171,67 @@ pub struct ChainDeclarationOverrides {
 
 pub fn build_chain_declaration(overrides: ChainDeclarationOverrides) -> ChainDeclaration {
     ChainDeclaration {
-        identifier: overrides.identifier.unwrap_or(ChainMemberIdentifier::Base),
-        name: overrides.name.unwrap_or("Base"),
-        adapter_version: overrides.adapter_version.unwrap_or(1),
+        identifier: overrides
+            .identifier
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.identifier),
+        adapter_version: overrides
+            .adapter_version
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.adapter_version),
         interface_version: overrides
             .interface_version
-            .unwrap_or(CHAIN_INTERFACE_VERSION),
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.interface_version),
         forms_identifier: overrides
             .forms_identifier
-            .unwrap_or(ChainFormsIdentifier::EvmV1),
-        precompile_encodings: overrides.precompile_encodings.unwrap_or(&[]),
-        fee_entries: overrides.fee_entries.unwrap_or(&[]),
-        settings: overrides.settings.unwrap_or(&[]),
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.forms_identifier),
+        precompile_encodings: overrides
+            .precompile_encodings
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.precompile_encodings),
+        fee_entries: overrides
+            .fee_entries
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.fee_entries),
+        settings: overrides
+            .settings
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.settings),
     }
 }
 
 pub(crate) const MOCK_PREFIXED_CHAIN_IDENTIFIER_SETTING_STATEMENTS: &[ChainSettingStatement] = &[
     ChainSettingStatement {
-        name: "endpoint",
-        disposition: ChainSettingDisposition::Settable {
-            bounds: ChainSettingBounds::Unbounded,
-            default: "https://mainnet.base.org",
-        },
+        setting: ChainSettingIdentifier::Endpoint,
+        bounds: ChainSettingBounds::Unbounded,
+        default: "https://mainnet.base.org",
     },
     ChainSettingStatement {
-        name: "settlement_endpoint",
-        disposition: ChainSettingDisposition::Settable {
-            bounds: ChainSettingBounds::TextPrefixedBy {
-                prefixes: &["http://", "https://"],
-            },
-            default: "https://ethereum-rpc.publicnode.com",
+        setting: ChainSettingIdentifier::SettlementEndpoint,
+        bounds: ChainSettingBounds::TextPrefixedBy {
+            prefixes: &["http://", "https://"],
         },
+        default: "https://ethereum-rpc.publicnode.com",
     },
     ChainSettingStatement {
-        name: "chain_identifier",
-        disposition: ChainSettingDisposition::Settable {
-            bounds: ChainSettingBounds::TextPrefixedBy { prefixes: &["8"] },
-            default: "8453",
-        },
+        setting: ChainSettingIdentifier::ChainIdentifier,
+        bounds: ChainSettingBounds::TextPrefixedBy { prefixes: &["8"] },
+        default: "8453",
     },
     ChainSettingStatement {
-        name: "registry",
-        disposition: ChainSettingDisposition::Settable {
-            bounds: ChainSettingBounds::Unbounded,
-            default: "0xdddddddddddddddddddddddddddddddddddddddd",
-        },
+        setting: ChainSettingIdentifier::Registry,
+        bounds: ChainSettingBounds::Unbounded,
+        default: "0xdddddddddddddddddddddddddddddddddddddddd",
     },
     ChainSettingStatement {
-        name: "entitlement_contract",
-        disposition: ChainSettingDisposition::Settable {
-            bounds: ChainSettingBounds::Unbounded,
-            default: "0x0000000000000000000000000000000000000000",
-        },
+        setting: ChainSettingIdentifier::EntitlementContract,
+        bounds: ChainSettingBounds::Unbounded,
+        default: "0x0000000000000000000000000000000000000000",
     },
     ChainSettingStatement {
-        name: "gas_price_oracle",
-        disposition: ChainSettingDisposition::Fixed {
-            value: "0x420000000000000000000000000000000000000f",
-        },
+        setting: ChainSettingIdentifier::AnchorStateRegistry,
+        bounds: ChainSettingBounds::Unbounded,
+        default: "0x909f6cf47ed12f010a796527f562bfc26c7f4e72",
     },
     ChainSettingStatement {
-        name: "anchor_state_registry",
-        disposition: ChainSettingDisposition::Settable {
-            bounds: ChainSettingBounds::Unbounded,
-            default: "0x909f6cf47ed12f010a796527f562bfc26c7f4e72",
-        },
-    },
-    ChainSettingStatement {
-        name: "batch_page_limit",
-        disposition: ChainSettingDisposition::Settable {
-            bounds: ChainSettingBounds::Unbounded,
-            default: "64",
-        },
+        setting: ChainSettingIdentifier::BatchPageLimit,
+        bounds: ChainSettingBounds::Unbounded,
+        default: "64",
     },
 ];
 
@@ -247,25 +239,6 @@ pub(crate) const MOCK_PREFIXED_CHAIN_IDENTIFIER_SETTING_STATEMENTS: &[ChainSetti
 pub(crate) struct MockIChainForms;
 
 impl IChainForms for MockIChainForms {
-    const DECLARATION: ChainFormsDeclaration = ChainFormsDeclaration {
-        identifier: ChainFormsIdentifier::EvmV1,
-        adapter_version: 1,
-        interface_version: CHAIN_FORMS_INTERFACE_VERSION,
-        encoding_identifier: EncodingIdentifier::Mock,
-        key_identifier_domain_tag: b"chaintorrent/evm/key-identifier/v1",
-        intent_domain_name: "ChainTorrent",
-        intent_domain_version: "1",
-        intent_struct_name: "Intent",
-        intent_member_names: IntentMemberNames {
-            identity: "identity",
-            nonce: "nonce",
-            expiry: "expiry",
-            call: "call",
-        },
-        nonce_kind: CanonicalFieldKind::Unsigned64,
-        expiry_kind: CanonicalFieldKind::Unsigned64,
-    };
-
     type Identity = MockIdentity;
     type Entitlement = MockEntitlement;
     type Interval = MockInterval;
@@ -1040,13 +1013,20 @@ pub fn build_consume_chain_params(_overrides: ConsumeChainParamsOverrides) -> Co
 }
 
 #[derive(Default)]
-pub struct ConsumeChainPayloadOverrides;
+pub struct ConsumeChainPayloadOverrides {
+    pub declaration: Option<ChainDeclaration>,
+}
 
 pub fn build_consume_chain_payload<K: IChainAdapter>(
     adapter: K,
-    _overrides: ConsumeChainPayloadOverrides,
+    overrides: ConsumeChainPayloadOverrides,
 ) -> ConsumeChainPayload<K> {
-    ConsumeChainPayload { adapter }
+    ConsumeChainPayload {
+        adapter,
+        declaration: overrides
+            .declaration
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION),
+    }
 }
 
 pub struct AttemptContextOverrides<F: IChainForms> {
@@ -1151,16 +1131,70 @@ pub fn build_fee_request<F: IChainForms>(overrides: FeeRequestOverrides<F>) -> F
     }
 }
 
+#[derive(Default)]
+pub struct ChainMemberIdentifierConstructorParamsOverrides {
+    pub text: Option<String>,
+}
+
+pub fn build_chain_member_identifier_constructor_params(
+    overrides: ChainMemberIdentifierConstructorParamsOverrides,
+) -> ChainMemberIdentifierConstructorParams {
+    ChainMemberIdentifierConstructorParams {
+        text: overrides.text.unwrap_or_else(|| "base".to_string()),
+    }
+}
+
+#[derive(Default)]
+pub struct ChainMemberIdentifierConstructorParamsCorruptions {
+    pub text: Option<Value>,
+}
+
+pub fn invalidate_chain_member_identifier_constructor_params(
+    corruptions: ChainMemberIdentifierConstructorParamsCorruptions,
+) -> Value {
+    let params = build_chain_member_identifier_constructor_params(
+        ChainMemberIdentifierConstructorParamsOverrides::default(),
+    );
+    let mut fields = Map::new();
+    fields.insert("text".into(), Value::String(params.text));
+    if let Some(text) = corruptions.text {
+        fields.insert("text".into(), text);
+    }
+    Value::Object(fields)
+}
+
+#[derive(Default)]
+pub struct HandshakeKeyCommitmentConstructorParamsOverrides {
+    pub bytes: Option<[u8; 32]>,
+    pub scheme: Option<SignatureSchemeIdentifier>,
+}
+
+pub fn build_handshake_key_commitment_constructor_params(
+    overrides: HandshakeKeyCommitmentConstructorParamsOverrides,
+) -> HandshakeKeyCommitmentConstructorParams {
+    HandshakeKeyCommitmentConstructorParams {
+        bytes: overrides.bytes.unwrap_or([0x44; 32]),
+        scheme: overrides
+            .scheme
+            .unwrap_or(SignatureSchemeIdentifier::Ed25519),
+    }
+}
+
+pub fn build_handshake_key_commitment(
+    overrides: HandshakeKeyCommitmentConstructorParamsOverrides,
+) -> HandshakeKeyCommitment {
+    HandshakeKeyCommitment::try_new(build_handshake_key_commitment_constructor_params(overrides))
+        .expect("built handshake key commitment constructor params are admitted")
+}
+
 pub(crate) const MOCK_I_CHAIN_ADAPTER_DECLARATION: ChainDeclaration = ChainDeclaration {
     identifier: ChainMemberIdentifier::Mock,
-    name: "Mock",
     adapter_version: 1,
     interface_version: CHAIN_INTERFACE_VERSION,
     forms_identifier: ChainFormsIdentifier::EvmV1,
     precompile_encodings: &[
         PrecompileEncoding::Eip196Eip197,
         PrecompileEncoding::Eip2537,
-        PrecompileEncoding::Mock,
     ],
     fee_entries: &[
         FeeEntryDeclaration {
@@ -1311,8 +1345,6 @@ impl<F: IChainForms> IEntitlementStateAdapter for MockIChainAdapter<F> {
 }
 
 impl<F: IChainForms> IChainAdapter for MockIChainAdapter<F> {
-    const DECLARATION: ChainDeclaration = MOCK_I_CHAIN_ADAPTER_DECLARATION;
-
     fn endpoint(&self, _params: EndpointParams, _payload: EndpointPayload) -> EndpointReturn {
         Ok(EndpointSuccessReturn {
             endpoint: build_chain_endpoint(Default::default()),
@@ -1324,15 +1356,16 @@ impl<F: IChainForms> IChainAdapter for MockIChainAdapter<F> {
         _params: ChainIdentifierParams,
         _payload: ChainIdentifierPayload,
     ) -> ChainIdentifierReturn<<Self::Forms as IChainForms>::ChainIdentifier> {
-        F::ChainIdentifier::from_field(
-            FromFieldParams,
-            CanonicalFieldValue::Unsigned256([0x13; 32]),
-        )
-        .map(|success| ChainIdentifierSuccessReturn {
-            chain_identifier: success.value,
-        })
-        .map_err(|error| {
-            ChainIdentifierErrorReturn::Base(BaseChainIdentifierErrorReturn::Form(error))
+        let mut bytes = [0u8; 32];
+        bytes[30] = 0x21;
+        bytes[31] = 0x05;
+        Ok(ChainIdentifierSuccessReturn {
+            chain_identifier: F::ChainIdentifier::from_field(
+                FromFieldParams,
+                CanonicalFieldValue::Unsigned256(bytes),
+            )
+            .expect("the chain identifier form admits the canonical unsigned-256 kind")
+            .value,
         })
     }
 
@@ -1341,15 +1374,13 @@ impl<F: IChainForms> IChainAdapter for MockIChainAdapter<F> {
         _params: EntitlementContractParams,
         _payload: EntitlementContractPayload,
     ) -> EntitlementContractReturn<<Self::Forms as IChainForms>::Identity> {
-        F::Identity::from_field(
-            FromFieldParams,
-            CanonicalFieldValue::FixedBytes20([0x14; 20]),
-        )
-        .map(|success| EntitlementContractSuccessReturn {
-            contract: success.value,
-        })
-        .map_err(|error| {
-            EntitlementContractErrorReturn::Base(BaseEntitlementContractErrorReturn::Form(error))
+        Ok(EntitlementContractSuccessReturn {
+            contract: F::Identity::from_field(
+                FromFieldParams,
+                CanonicalFieldValue::FixedBytes20([0; 20]),
+            )
+            .expect("the identity form admits the canonical fixed-bytes-20 kind")
+            .value,
         })
     }
 
@@ -1363,7 +1394,7 @@ impl<F: IChainForms> IChainAdapter for MockIChainAdapter<F> {
                 MockIChainAdapterEstimateFeeErrorReturn::TransportRefused,
             ));
         }
-        let entries = Self::DECLARATION
+        let entries = MOCK_I_CHAIN_ADAPTER_DECLARATION
             .fee_entries
             .iter()
             .enumerate()
@@ -1464,15 +1495,20 @@ impl IChainConsumer for MockIChainConsumer {
 }
 
 #[derive(Default)]
-pub struct CreateChainDepsOverrides;
+pub struct CreateChainDepsOverrides {
+    pub lookup_chain_declaration: Option<LookupChainDeclarationFn>,
+}
 
 pub fn build_create_chain_deps<C: IChainConsumer>(
     admit_chain_composition: AdmitChainCompositionFn,
     consumer: C,
-    _overrides: CreateChainDepsOverrides,
+    overrides: CreateChainDepsOverrides,
 ) -> CreateChainDeps<C> {
     CreateChainDeps {
         admit_chain_composition,
+        lookup_chain_declaration: overrides
+            .lookup_chain_declaration
+            .unwrap_or(mock_lookup_chain_declaration),
         consumer,
     }
 }
@@ -1493,8 +1529,11 @@ pub fn build_create_chain_params(overrides: CreateChainParamsOverrides) -> Creat
 #[derive(Default)]
 pub struct CreateChainPayloadOverrides;
 
-pub fn build_create_chain_payload(_overrides: CreateChainPayloadOverrides) -> CreateChainPayload {
-    CreateChainPayload
+pub fn build_create_chain_payload<'a>(
+    forms: &'a ChainFormsDeclaration,
+    _overrides: CreateChainPayloadOverrides,
+) -> CreateChainPayload<'a> {
+    CreateChainPayload { forms }
 }
 
 #[derive(Default)]
@@ -1510,7 +1549,7 @@ pub fn build_create_chain_success_return<O>(
 pub fn mock_create_chain<F: IChainForms, C: IChainConsumer>(
     deps: &CreateChainDeps<C>,
     _params: CreateChainParams,
-    _payload: CreateChainPayload,
+    _payload: CreateChainPayload<'_>,
 ) -> CreateChainReturn<C::Output> {
     let adapter = build_mock_i_chain_adapter::<F>(Default::default());
     let output = deps.consumer.consume_chain(

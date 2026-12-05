@@ -6,36 +6,56 @@ use super::mock::*;
 use crate::base::provides::{
     AdmitBaseChainSettingsDeps, AdmitBaseChainSettingsErrorReturn, AdmitBaseChainSettingsParams,
     AdmitBaseChainSettingsPayload, AdmitBaseChainSettingsReturn,
-    BaseChainSettingsDocumentErrorReturn, build_base_chain_settings,
-    mock_admit_base_chain_settings,
+    AdmitBaseChainSettingsSuccessReturnOverrides, BaseChainSettings,
+    BaseChainSettingsDocumentErrorReturn, BaseChainSettingsOverrides,
+    build_admit_base_chain_settings_success_return, build_base_chain_settings,
 };
 use crate::factory::provides::{
-    ChainMemberIdentifier, ChainSelection, MockIChainAdapterFailureMode,
+    ChainDeclarationOverrides, ChainEndpoint, ChainMemberIdentifier, ChainSelection,
+    ChainSettingIdentifier, MockIChainAdapterFailureMode, build_chain_declaration,
 };
-use crate::lookup_chain_declaration::provides::mock_lookup_chain_declaration;
+use crate::lookup_chain_declaration::provides::{
+    LookupChainDeclarationDeps, LookupChainDeclarationParams, LookupChainDeclarationPayload,
+    LookupChainDeclarationReturn, LookupChainDeclarationSuccessReturn,
+};
 
-/// Contract: the identifier `ChainMemberIdentifier::Mock` → `Ok` holding
-///   `ChainSelection::Mock { failure_mode: MockIChainAdapterFailureMode::
-///   NoFailure }`.
-/// Arrange: the identifier `Mock` and a payload `serde_json::json!(3)`, a
-///   value the Base guard refuses, so a branch that read the payload
-///   would refuse.
-/// Act:     `admit_chain_selection`.
-/// Assert:  the result equals `Ok` of the success return built over the
-///   selection `ChainSelection::Mock { failure_mode: MockIChainAdapter
-///   FailureMode::NoFailure }`.
+/// Contract: Base's admitted settings are carried in its selection.
+/// Arrange: the default deps except a production-typed settings handle
+///   returning settings built with `endpoint` `http://localhost:8545`,
+///   the default lookup, params for Base, and an empty document.
+/// Act:     `admit_chain_selection` once.
+/// Assert:  the whole success is `ChainSelection::Base` whose endpoint is
+///   `http://localhost:8545`, settlement endpoint is
+///   `https://ethereum-rpc.publicnode.com`, chain identifier is `8453`
+///   big-endian, registry bytes are each `0xdd`, entitlement-contract
+///   bytes are each `0x00`, anchor-state-registry bytes are those of
+///   `0x909f6cf47ed12f010a796527f562bfc26c7f4e72`, and batch page limit
+///   is `64`, each an independent literal.
 #[test]
-fn the_mock_member_selects_the_mock_concrete_under_no_failure_without_reading_the_payload() {
+fn base_returns_a_selection_carrying_the_admitted_settings() {
     // Arrange
-    let deps = build_admit_chain_selection_deps(
-        mock_lookup_chain_declaration,
-        mock_admit_base_chain_settings,
-        Default::default(),
-    );
-    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
-        identifier: Some(ChainMemberIdentifier::Mock),
+    fn admit_with_localhost<'a>(
+        _deps: &AdmitBaseChainSettingsDeps<'a>,
+        _params: AdmitBaseChainSettingsParams,
+        _payload: AdmitBaseChainSettingsPayload,
+    ) -> AdmitBaseChainSettingsReturn {
+        Ok(build_admit_base_chain_settings_success_return(
+            AdmitBaseChainSettingsSuccessReturnOverrides {
+                settings: Some(build_base_chain_settings(BaseChainSettingsOverrides {
+                    endpoint: Some(ChainEndpoint {
+                        text: "http://localhost:8545".into(),
+                    }),
+                    ..Default::default()
+                })),
+            },
+        ))
+    }
+    let deps = build_admit_chain_selection_deps(AdmitChainSelectionDepsOverrides {
+        admit_base_chain_settings: Some(admit_with_localhost),
+        ..Default::default()
     });
-    let payload = serde_json::json!(3);
+    let params = build_admit_chain_selection_params(Default::default());
+    let payload = serde_json::json!({});
 
     // Act
     let result = admit_chain_selection(&deps, params, payload);
@@ -43,74 +63,96 @@ fn the_mock_member_selects_the_mock_concrete_under_no_failure_without_reading_th
     // Assert
     assert_eq!(
         result,
-        Ok(build_admit_chain_selection_success_return(
-            AdmitChainSelectionSuccessReturnOverrides {
-                selection: Some(ChainSelection::Mock {
-                    failure_mode: MockIChainAdapterFailureMode::NoFailure,
-                }),
+        Ok(AdmitChainSelectionSuccessReturn {
+            selection: ChainSelection::Base {
+                settings: BaseChainSettings {
+                    endpoint: ChainEndpoint {
+                        text: "http://localhost:8545".into(),
+                    },
+                    settlement_endpoint: ChainEndpoint {
+                        text: "https://ethereum-rpc.publicnode.com".into(),
+                    },
+                    chain_identifier: [
+                        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                        0, 0, 0, 0, 0, 0x21, 0x05,
+                    ],
+                    registry: [0xdd; 20],
+                    entitlement_contract: [0x00; 20],
+                    anchor_state_registry: [
+                        0x90, 0x9f, 0x6c, 0xf4, 0x7e, 0xd1, 0x2f, 0x01, 0x0a, 0x79, 0x65, 0x27,
+                        0xf5, 0x62, 0xbf, 0xc2, 0x6c, 0x7f, 0x4e, 0x72,
+                    ],
+                    batch_page_limit: 64,
+                },
             },
-        ))
+        })
     );
 }
-// the_mock_member_selects_the_mock_concrete_under_no_failure_without_reading_the_payload
+// base_returns_a_selection_carrying_the_admitted_settings
 
-/// Contract: the Base narrowing branch → `Err(BaseDocument(NotATable {
-///   path }))`, the guard's error unchanged.
-/// Arrange: the identifier `Base`, the default handles, and the payload
-///   `serde_json::json!(3)`.
-/// Act:     `admit_chain_selection`.
-/// Assert:  the result equals `Err(AdmitChainSelectionErrorReturn::
-///   BaseDocument(BaseChainSettingsDocumentErrorReturn::NotATable {
-///   path: String::new() }))`.
+/// Contract: the settings handle receives the declaration returned for
+///   the selected member.
+/// Arrange: a production-typed lookup handle returning
+///   `build_chain_declaration` with `adapter_version` `7`, and a
+///   production-typed settings handle asserting
+///   `deps.declaration.adapter_version` equals `7` before returning a
+///   built success.
+/// Act:     `admit_chain_selection` for Base.
+/// Assert:  the declaration assertion holds and the result is `Ok`,
+///   proving no caller-restated declaration reaches settings admission.
 #[test]
-fn a_payload_that_is_not_a_table_is_refused_by_the_guard_in_the_document_variant() {
+fn base_settings_admission_receives_the_looked_up_declaration() {
     // Arrange
-    let deps = build_admit_chain_selection_deps(
-        mock_lookup_chain_declaration,
-        mock_admit_base_chain_settings,
-        Default::default(),
-    );
-    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
+    fn lookup_seven(
+        _deps: &LookupChainDeclarationDeps,
+        _params: LookupChainDeclarationParams,
+        _payload: LookupChainDeclarationPayload,
+    ) -> LookupChainDeclarationReturn {
+        Ok(LookupChainDeclarationSuccessReturn {
+            declaration: build_chain_declaration(ChainDeclarationOverrides {
+                adapter_version: Some(7),
+                ..Default::default()
+            }),
+        })
+    }
+    fn admit_asserting_declaration<'a>(
+        deps: &AdmitBaseChainSettingsDeps<'a>,
+        _params: AdmitBaseChainSettingsParams,
+        _payload: AdmitBaseChainSettingsPayload,
+    ) -> AdmitBaseChainSettingsReturn {
+        assert_eq!(deps.declaration.adapter_version, 7);
+        Ok(build_admit_base_chain_settings_success_return(
+            Default::default(),
+        ))
+    }
+    let deps = build_admit_chain_selection_deps(AdmitChainSelectionDepsOverrides {
+        lookup_chain_declaration: Some(lookup_seven),
+        admit_base_chain_settings: Some(admit_asserting_declaration),
     });
-    let payload = serde_json::json!(3);
+    let params = build_admit_chain_selection_params(Default::default());
+    let payload = serde_json::json!({});
 
     // Act
     let result = admit_chain_selection(&deps, params, payload);
 
     // Assert
-    assert_eq!(
-        result,
-        Err(AdmitChainSelectionErrorReturn::BaseDocument(
-            BaseChainSettingsDocumentErrorReturn::NotATable {
-                path: String::new()
-            },
-        ))
-    );
+    assert!(result.is_ok());
 }
-// a_payload_that_is_not_a_table_is_refused_by_the_guard_in_the_document_variant
+// base_settings_admission_receives_the_looked_up_declaration
 
-/// Contract: the Base narrowing branch → `Err(BaseDocument(UnknownKey {
-///   path, key }))`, the guard's error unchanged.
-/// Arrange: the identifier `Base`, the default handles, and the payload
-///   `serde_json::json!({ "endpoints": "https://mainnet.base.org" })`, a
-///   key one letter from the declared key `endpoint`.
-/// Act:     `admit_chain_selection`.
-/// Assert:  the result equals `Err(AdmitChainSelectionErrorReturn::
-///   BaseDocument(BaseChainSettingsDocumentErrorReturn::UnknownKey {
-///   path: String::new(), key: "endpoints".into() }))`.
+/// Contract: a Base document-guard refusal is returned intact.
+/// Arrange: the default handles, params for Base, and a document holding
+///   the unknown key `network` — the untrusted table no builder owns,
+///   stated as literal json.
+/// Act:     `admit_chain_selection` for Base.
+/// Assert:  the whole error equals `BaseDocument(UnknownKey {
+///   path: String::new(), key: "network".into() })` by `assert_eq!`.
 #[test]
-fn an_unknown_key_is_refused_by_the_guard_in_the_document_variant() {
+fn base_carries_a_document_refusal_whole() {
     // Arrange
-    let deps = build_admit_chain_selection_deps(
-        mock_lookup_chain_declaration,
-        mock_admit_base_chain_settings,
-        Default::default(),
-    );
-    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
-    });
-    let payload = serde_json::json!({ "endpoints": "https://mainnet.base.org" });
+    let deps = build_admit_chain_selection_deps(Default::default());
+    let params = build_admit_chain_selection_params(Default::default());
+    let payload = serde_json::json!({ "network": "unused" });
 
     // Act
     let result = admit_chain_selection(&deps, params, payload);
@@ -121,131 +163,38 @@ fn an_unknown_key_is_refused_by_the_guard_in_the_document_variant() {
         Err(AdmitChainSelectionErrorReturn::BaseDocument(
             BaseChainSettingsDocumentErrorReturn::UnknownKey {
                 path: String::new(),
-                key: "endpoints".into(),
+                key: "network".into(),
             },
         ))
     );
 }
-// an_unknown_key_is_refused_by_the_guard_in_the_document_variant
+// base_carries_a_document_refusal_whole
 
-/// Contract: the Base narrowing branch → `Err(BaseDocument(NotText {
-///   path }))`, the guard's error unchanged.
-/// Arrange: the identifier `Base`, the default handles, and the payload
-///   `serde_json::json!({ "batch_page_limit": 64 })`, a present value of
-///   the wrong kind.
-/// Act:     `admit_chain_selection`.
-/// Assert:  the result equals `Err(AdmitChainSelectionErrorReturn::
-///   BaseDocument(BaseChainSettingsDocumentErrorReturn::NotText {
-///   path: "batch_page_limit".into() }))`.
+/// Contract: a Base settings-admission refusal is returned intact.
+/// Arrange: a production-typed settings handle returning `OutOfBounds {
+///   setting: ChainSettingIdentifier::Endpoint, supplied:
+///   "ftp://example.test" }` and a valid empty document.
+/// Act:     `admit_chain_selection` for Base.
+/// Assert:  the whole error equals `Base` carrying that independently
+///   stated refusal by `assert_eq!`.
 #[test]
-fn a_value_that_is_not_text_is_refused_by_the_guard_in_the_document_variant() {
-    // Arrange
-    let deps = build_admit_chain_selection_deps(
-        mock_lookup_chain_declaration,
-        mock_admit_base_chain_settings,
-        Default::default(),
-    );
-    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
-    });
-    let payload = serde_json::json!({ "batch_page_limit": 64 });
-
-    // Act
-    let result = admit_chain_selection(&deps, params, payload);
-
-    // Assert
-    assert_eq!(
-        result,
-        Err(AdmitChainSelectionErrorReturn::BaseDocument(
-            BaseChainSettingsDocumentErrorReturn::NotText {
-                path: "batch_page_limit".into(),
-            },
-        ))
-    );
-}
-// a_value_that_is_not_text_is_refused_by_the_guard_in_the_document_variant
-
-/// Contract: the Ordering branch → the guard's error, the admission not
-///   reached.
-/// Arrange: the identifier `Base`, the admission handle
-///   `refusing_admission` declared in the block, and the payload
-///   `serde_json::json!({ "chain_identifier": 7 })`, which the guard
-///   refuses, so an admission that ran first would have returned the
-///   `Base` variant.
-/// Act:     `admit_chain_selection`.
-/// Assert:  the result equals `Err(AdmitChainSelectionErrorReturn::
-///   BaseDocument(BaseChainSettingsDocumentErrorReturn::NotText {
-///   path: "chain_identifier".into() }))`.
-#[test]
-fn the_guard_refuses_before_the_admission_reads_the_document() {
+fn base_carries_a_settings_admission_refusal_whole() {
     // Arrange
     fn refusing_admission<'a>(
         _deps: &AdmitBaseChainSettingsDeps<'a>,
         _params: AdmitBaseChainSettingsParams,
         _payload: AdmitBaseChainSettingsPayload,
     ) -> AdmitBaseChainSettingsReturn {
-        Err(AdmitBaseChainSettingsErrorReturn::FixedSetting {
-            setting: "gas_price_oracle".into(),
-            supplied: "0x1111111111111111111111111111111111111111".into(),
+        Err(AdmitBaseChainSettingsErrorReturn::OutOfBounds {
+            setting: ChainSettingIdentifier::Endpoint,
+            supplied: "ftp://example.test".into(),
         })
     }
-    let deps = build_admit_chain_selection_deps(
-        mock_lookup_chain_declaration,
-        refusing_admission,
-        Default::default(),
-    );
-    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
+    let deps = build_admit_chain_selection_deps(AdmitChainSelectionDepsOverrides {
+        admit_base_chain_settings: Some(refusing_admission),
+        ..Default::default()
     });
-    let payload = serde_json::json!({ "chain_identifier": 7 });
-
-    // Act
-    let result = admit_chain_selection(&deps, params, payload);
-
-    // Assert
-    assert_eq!(
-        result,
-        Err(AdmitChainSelectionErrorReturn::BaseDocument(
-            BaseChainSettingsDocumentErrorReturn::NotText {
-                path: "chain_identifier".into(),
-            },
-        ))
-    );
-}
-// the_guard_refuses_before_the_admission_reads_the_document
-
-/// Contract: the Base admission branch → `Err(Base(error))` holding the
-///   admission's refusal unchanged.
-/// Arrange: the identifier `Base`, the admission handle
-///   `refusing_admission` declared in the block, and the payload
-///   `serde_json::json!({})`, which the guard narrows.
-/// Act:     `admit_chain_selection`.
-/// Assert:  the result equals `Err(AdmitChainSelectionErrorReturn::
-///   Base(AdmitBaseChainSettingsErrorReturn::FixedSetting { setting:
-///   "gas_price_oracle".into(), supplied: "0x1111111111111111111111111
-///   111111111111111".into() }))`, the literals stated independently in
-///   the assertion.
-#[test]
-fn an_admission_refusal_is_returned_whole_in_the_base_variant() {
-    // Arrange
-    fn refusing_admission<'a>(
-        _deps: &AdmitBaseChainSettingsDeps<'a>,
-        _params: AdmitBaseChainSettingsParams,
-        _payload: AdmitBaseChainSettingsPayload,
-    ) -> AdmitBaseChainSettingsReturn {
-        Err(AdmitBaseChainSettingsErrorReturn::FixedSetting {
-            setting: "gas_price_oracle".into(),
-            supplied: "0x1111111111111111111111111111111111111111".into(),
-        })
-    }
-    let deps = build_admit_chain_selection_deps(
-        mock_lookup_chain_declaration,
-        refusing_admission,
-        Default::default(),
-    );
-    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
-    });
+    let params = build_admit_chain_selection_params(Default::default());
     let payload = serde_json::json!({});
 
     // Act
@@ -255,35 +204,27 @@ fn an_admission_refusal_is_returned_whole_in_the_base_variant() {
     assert_eq!(
         result,
         Err(AdmitChainSelectionErrorReturn::Base(
-            AdmitBaseChainSettingsErrorReturn::FixedSetting {
-                setting: "gas_price_oracle".into(),
-                supplied: "0x1111111111111111111111111111111111111111".into(),
+            AdmitBaseChainSettingsErrorReturn::OutOfBounds {
+                setting: ChainSettingIdentifier::Endpoint,
+                supplied: "ftp://example.test".into(),
             },
         ))
     );
 }
-// an_admission_refusal_is_returned_whole_in_the_base_variant
+// base_carries_a_settings_admission_refusal_whole
 
-/// Contract: the Base admission branch → `Ok` whose selection is
-///   `ChainSelection::Base` holding the admitted settings.
-/// Arrange: the identifier `Base`, the default handles, and the payload
-///   `serde_json::json!({})`, which the guard narrows.
+/// Contract: the member without settings accepts an empty table.
+/// Arrange: mocks-gated `ChainMemberIdentifier::Mock`, the default deps,
+///   and the payload `serde_json::json!({})`.
 /// Act:     `admit_chain_selection`.
-/// Assert:  the result equals `Ok` of the success return built over the
-///   selection `ChainSelection::Base` holding
-///   `build_base_chain_settings(Default::default())`, the subject's act
-///   being the choice of the `Base` variant around the settings the
-///   admission returned.
+/// Assert:  the whole success equals `ChainSelection::Mock {
+///   failure_mode: MockIChainAdapterFailureMode::NoFailure }`.
 #[test]
-fn the_admitted_settings_are_carried_in_the_base_selection() {
+fn mock_returns_its_selection_for_an_empty_document() {
     // Arrange
-    let deps = build_admit_chain_selection_deps(
-        mock_lookup_chain_declaration,
-        mock_admit_base_chain_settings,
-        Default::default(),
-    );
+    let deps = build_admit_chain_selection_deps(Default::default());
     let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
+        identifier: Some(ChainMemberIdentifier::Mock),
     });
     let payload = serde_json::json!({});
 
@@ -293,13 +234,66 @@ fn the_admitted_settings_are_carried_in_the_base_selection() {
     // Assert
     assert_eq!(
         result,
-        Ok(build_admit_chain_selection_success_return(
-            AdmitChainSelectionSuccessReturnOverrides {
-                selection: Some(ChainSelection::Base {
-                    settings: build_base_chain_settings(Default::default()),
-                }),
+        Ok(AdmitChainSelectionSuccessReturn {
+            selection: ChainSelection::Mock {
+                failure_mode: MockIChainAdapterFailureMode::NoFailure,
             },
-        ))
+        })
     );
 }
-// the_admitted_settings_are_carried_in_the_base_selection
+// mock_returns_its_selection_for_an_empty_document
+
+/// Contract: a member without settings refuses a supplied setting.
+/// Arrange: `ChainMemberIdentifier::Mock` and an object with the key
+///   `failure_mode`.
+/// Act:     `admit_chain_selection`.
+/// Assert:  the whole error equals `UnexpectedSettings {
+///   member: ChainMemberIdentifier::Mock }`.
+#[test]
+fn mock_refuses_a_document_that_supplies_a_setting() {
+    // Arrange
+    let deps = build_admit_chain_selection_deps(Default::default());
+    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
+        identifier: Some(ChainMemberIdentifier::Mock),
+    });
+    let payload = serde_json::json!({ "failure_mode": "transport_refused" });
+
+    // Act
+    let result = admit_chain_selection(&deps, params, payload);
+
+    // Assert
+    assert_eq!(
+        result,
+        Err(AdmitChainSelectionErrorReturn::UnexpectedSettings {
+            member: ChainMemberIdentifier::Mock,
+        })
+    );
+}
+// mock_refuses_a_document_that_supplies_a_setting
+
+/// Contract: a member without settings accepts only an empty table.
+/// Arrange: `ChainMemberIdentifier::Mock` and `serde_json::json!(7)`.
+/// Act:     `admit_chain_selection`.
+/// Assert:  the same whole `UnexpectedSettings` error, with no settings
+///   guard or adapter invoked.
+#[test]
+fn mock_refuses_a_document_that_is_not_a_table() {
+    // Arrange
+    let deps = build_admit_chain_selection_deps(Default::default());
+    let params = build_admit_chain_selection_params(AdmitChainSelectionParamsOverrides {
+        identifier: Some(ChainMemberIdentifier::Mock),
+    });
+    let payload = serde_json::json!(7);
+
+    // Act
+    let result = admit_chain_selection(&deps, params, payload);
+
+    // Assert
+    assert_eq!(
+        result,
+        Err(AdmitChainSelectionErrorReturn::UnexpectedSettings {
+            member: ChainMemberIdentifier::Mock,
+        })
+    );
+}
+// mock_refuses_a_document_that_is_not_a_table

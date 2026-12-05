@@ -4,137 +4,172 @@ help: Check that the patched package version and available features are compatib
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
    Compiling chain v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\chain)
-error[E0432]: unresolved imports `domain::HandshakeKeyCommitment`, `domain::SignatureSchemeIdentifier`
-  --> adapters\chain\src\factory\interface.rs:13:34
-   |
-13 | use domain::{DeploymentIdentity, HandshakeKeyCommitment, SignatureSchemeIdentifier};
-   |                                  ^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^ no `SignatureSchemeIdentifier` in the root
-   |                                  |
-   |                                  no `HandshakeKeyCommitment` in the root
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.80s
+     Running unittests src\lib.rs (target\debug\deps\chain-6dcbfa9b22fd8841.exe)
 
-error[E0432]: unresolved imports `domain::HandshakeKeyCommitment`, `domain::build_handshake_key_commitment`
-  --> adapters\chain\src\factory\mock.rs:51:25
-   |
-51 |     DeploymentIdentity, HandshakeKeyCommitment, build_deployment_identity,
-   |                         ^^^^^^^^^^^^^^^^^^^^^^ no `HandshakeKeyCommitment` in the root
-52 |     build_handshake_key_commitment,
-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_handshake_key_commitment` in the root
+running 115 tests
+test admit_chain_composition::test::base_is_admitted_against_the_forms_identifier_its_declaration_lists ... ok
+test admit_chain_composition::test::mock_is_admitted_against_the_forms_identifier_its_declaration_lists ... ok
+test admit_chain_composition::test::the_selected_identifier_reaches_the_declaration_lookup ... ok
+test admit_chain_composition::integration_test::every_declared_member_is_admitted_against_the_forms_identifier_it_lists ... ok
+test admit_chain_composition::integration_test::the_mock_member_is_admitted_against_the_forms_identifier_it_lists ... ok
+test admit_chain_selection::test::mock_refuses_a_document_that_is_not_a_table ... ok
+test admit_chain_selection::test::base_carries_a_settings_admission_refusal_whole ... ok
+test admit_chain_selection::integration_test::a_base_document_refusal_is_carried_whole ... ok
+test admit_chain_selection::test::base_carries_a_document_refusal_whole ... ok
+test admit_chain_selection::test::mock_returns_its_selection_for_an_empty_document ... ok
+test admit_chain_selection::test::mock_refuses_a_document_that_supplies_a_setting ... ok
+test admit_chain_selection::integration_test::a_base_settings_refusal_is_carried_whole ... ok
+test admit_chain_selection::test::base_settings_admission_receives_the_looked_up_declaration ... ok
+test base::settings::test::admission_admits_the_largest_256_bit_chain_identifier ... ok
+test base::settings::test::admission_refuses_a_chain_identifier_that_is_not_decimal ... ok
+test base::settings::test::admission_refuses_a_batch_page_limit_wider_than_64_bits ... ok
+test base::settings::integration_test::the_declared_settings_are_admitted_through_the_real_constructors ... ok
+test base::settings::test::admission_admits_an_address_in_upper_case_digits ... ok
+test base::settings::test::admission_admits_an_endpoint_text_under_an_unbounded_statement ... ok
+test admit_chain_selection::test::base_returns_a_selection_carrying_the_admitted_settings ... ok
+test admit_chain_selection::integration_test::the_declared_settings_are_admitted_through_the_real_constructors ... ok
+test base::settings::test::admission_refuses_a_batch_page_limit_of_zero ... ok
+test admit_chain_selection::integration_test::a_base_selection_carries_settings_admitted_from_its_own_document ... ok
+test base::settings::test::admission_refuses_a_chain_identifier_outside_its_declared_bounds ... ok
+test base::settings::test::admission_refuses_a_batch_page_limit_that_is_not_decimal ... ok
+test base::settings::test::admission_refuses_a_chain_identifier_wider_than_256_bits ... ok
+test base::settings::test::admission_refuses_a_setting_the_declaration_does_not_state ... ok
+test base::settings::test::admission_refuses_a_registry_of_the_wrong_length ... ok
+test base::settings::test::admission_refuses_a_settlement_endpoint_outside_its_bounds ... ok
+test base::settings::test::admission_refuses_an_address_of_the_wrong_length ... ok
+test base::settings::test::admission_refuses_an_address_with_a_non_hexadecimal_digit ... ok
+test base::settings::test::admission_refuses_an_address_without_the_hexadecimal_prefix ... ok
+test base::settings::test::admission_refuses_an_anchor_state_registry_of_the_wrong_length ... ok
+test base::settings::test::admission_refuses_an_empty_batch_page_limit ... ok
+test base::settings::test::admission_refuses_an_empty_chain_identifier ... ok
+test base::settings::test::admission_refuses_an_endpoint_outside_its_bounds ... ok
+test base::settings::test::admission_refuses_an_unparsable_endpoint ... ok
+test base::settings::test::admission_refuses_an_unparsable_settlement_endpoint ... ok
+test base::settings::test::admission_replaces_a_default_with_the_supplied_value ... ok
+test base::settings::test::admission_returns_the_first_refusal_in_reading_order ... ok
+test base::settings::test::the_declaration_names_the_base_member_and_its_bound_forms ... ok
+test base::settings::test::admission_takes_every_declared_default_when_the_document_supplies_nothing ... ok
+test base::settings::test::the_declaration_states_a_statement_for_every_setting_in_reading_order ... ok
+test base::settings::test::the_declared_precompile_encodings_are_members_of_the_pairing_declared_set ... ok
+test base::settings::test::the_document_guard_admits_an_object_without_keys ... ok
+test base::settings::test::the_document_guard_admits_every_key_it_declares ... ok
+test base::settings::test::the_document_guard_refuses_a_value_that_is_not_a_table ... ok
+test base::settings::test::the_document_guard_refuses_a_value_that_is_not_text ... ok
+test base::settings::test::the_document_guard_refuses_an_unknown_key ... ok
+test base::settings::test::the_document_guard_refuses_an_unknown_key_before_a_value_that_is_not_text ... ok
+test base::settings::test::the_document_guard_refuses_the_oracle_key_as_unknown ... ok
+test base::settings::test::the_document_guard_reports_the_lowest_key_holding_a_value_that_is_not_text ... ok
+test base::settings::test::the_document_guard_reports_the_lowest_unknown_key ... ok
+test base::test::an_admitted_commitment_reads_back_its_bytes_and_its_scheme ... ok
+test base::test::chain_member_identifier_admits_base_and_refuses_mock_and_unknown_text ... ok
+test base::test::batch_page_limit_endpoint_chain_identifier_and_entitlement_contract_return_the_settings_values ... ok
+test base::integration_test::a_context_reaches_the_registry_with_every_field ... ok
+test base::integration_test::chain_forms_survive_their_field_round_trip_through_the_call_data ... ok
+test base::test::current_reference_at_refuses_a_tier_the_chain_has_not_attained ... ok
+test base::test::current_reference_at_refuses_an_anchor_return_that_does_not_decode ... ok
+test base::integration_test::an_estimated_fee_carries_its_execution_gas_and_its_l1_data_fee_in_the_declared_order ... ok
+test base::test::current_reference_at_returns_a_transport_failure_whole ... ok
+test base::integration_test::a_handshake_commitment_reaches_the_call_data_unchanged ... ok
+test base::test::current_reference_at_reads_the_anchor_state_from_the_settlement_endpoint_for_settled ... ok
+test base::test::current_reference_at_returns_the_finalized_head_for_hard ... ok
+test base::integration_test::batch_evaluation_agrees_with_individual_evaluation ... ok
+test base::test::current_reference_at_returns_the_latest_head_for_included ... ok
+test base::test::estimate_fee_returns_a_transport_failure_whole ... ok
+test base::test::evaluate_authorization_batch_refuses_a_page_above_the_limit ... ok
+test base::test::estimate_fee_refuses_an_oracle_return_that_does_not_decode ... ok
+test base::test::estimate_fee_refuses_a_fee_above_u128 ... ok
+test base::test::current_reference_at_returns_the_safe_head_for_soft ... ok
+test base::test::estimate_fee_returns_the_declared_entries_in_order ... ok
+test base::integration_test::each_tier_reads_its_own_head_and_orders_the_references ... ok
+test base::test::evaluate_authorization_batch_refuses_a_result_count_that_differs ... ok
+test base::test::evaluate_authorization_batch_returns_one_result_per_context_in_order ... ok
+test base::test::evaluate_authorization_batch_returns_the_next_page ... ok
+test base::test::evaluate_authorization_reads_at_the_block_of_the_reference ... ok
+test base::test::evaluate_authorization_refuses_a_reference_that_is_not_canonical ... ok
+test base::test::evaluate_authorization_refuses_a_return_that_does_not_decode ... ok
+test base::test::evaluate_authorization_refuses_a_state_outside_the_three ... ok
+test base::test::evaluate_authorization_returns_authorized_for_zero ... ok
+test base::test::evaluate_authorization_returns_denied_for_two ... ok
+test base::test::evaluate_authorization_returns_pending_settlement_for_one ... ok
+test base::integration_test::a_reorganized_reference_is_refused_whatever_its_number ... ok
+test base::test::recover_envelope_refuses_a_log_that_does_not_decode ... ok
+test base::test::recover_envelope_refuses_a_history_without_the_interval ... ok
+test base::test::the_abi_descriptions_state_the_selector_text_of_every_function ... ok
+test base::test::the_abi_descriptions_state_the_signature_text_of_every_event ... ok
+test base::test::recover_envelope_reads_a_grant_as_interval_zero ... ok
+test base::test::the_all_zero_commitment_is_refused_whatever_its_scheme ... ok
+test base::test::the_declared_chain_members_hold_only_base_with_distinct_spellings ... ok
+test base::test::reference_age_is_the_latest_timestamp_less_the_reference_timestamp ... ok
+test base::test::the_provided_oracle_and_declaration_hold_their_stated_values ... ok
+test base::test::reference_age_refuses_a_reference_past_the_latest_head ... ok
+test base::test::reference_age_is_zero_when_the_endpoint_answers_a_reference_block_later_than_the_latest ... ok
+test base::test::the_settlement_tiers_and_authorization_results_carry_their_spellings_wire_codes_and_declared_sets ... ok
+test base::test::recover_envelope_refuses_calldata_that_disagrees ... ok
+test base::test::recover_envelope_returns_the_event_envelope_confirmed_by_the_calldata ... ok
+test base::test::tier_of_refuses_a_reference_past_the_latest_head ... ok
+test factory::integration_test::the_failure_mode_a_mock_selection_names_is_the_failure_mode_of_the_chain_constructed ... ok
+test base::test::try_new_refuses_an_endpoint_text_the_transport_refuses ... ok
+test factory::test::create_chain_hands_the_mock_concrete_to_the_consumer_exactly_once ... ok
+test factory::test::create_chain_returns_the_composition_refusal_whole_and_constructs_nothing ... ok
+test base::test::tier_of_refuses_a_reference_whose_hash_differs ... ok
+test lookup_chain_declaration::test::mock_returns_its_independent_declaration_without_constructing_the_member ... ok
+test lookup_chain_declaration::test::base_returns_its_interface_declaration_without_constructing_the_member ... ok
+test factory::test::create_chain_returns_a_base_constructor_refusal_whole_and_does_not_call_the_consumer ... ok
+test base::test::tier_of_skips_a_tier_the_chain_has_not_attained ... ok
+test base::test::tier_of_returns_the_highest_tier_a_reference_has_attained ... ok
+test base::test::try_new_refuses_a_settlement_endpoint_text_the_transport_refuses ... ok
+test factory::integration_test::a_value_the_selection_admission_returned_reaches_the_chain_the_factory_constructs ... ok
+test factory::integration_test::every_declared_member_is_constructed_under_the_declaration_it_owns ... ok
+test factory::test::create_chain_constructs_the_base_concrete_over_the_settings_the_selection_carries ... ok
+test base::integration_test::a_delivered_envelope_is_recovered_from_the_settlement_that_created_the_interval ... ok
 
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> adapters\chain\src\create_chain_forms\mock.rs:171:10
-    |
-171 |           &build_create_encoding_deps(CaseAtEncoding {
-    |  __________^^^^^^^^^^^^^^^^^^^^^^^^^^-
-172 | |             consumer: &deps.consumer,
-173 | |         }),
-    | |__________- argument #2 of type `CreateEncodingDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\encoding\src\factory\mock.rs:694:8
-    |
-694 | pub fn build_create_encoding_deps<C>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-171 |         &build_create_encoding_deps(CaseAtEncoding {
-172 |             consumer: &deps.consumer,
-173 ~         }, /* CreateEncodingDepsOverrides */),
-    |
+test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-error[E0599]: no associated function or constant named `DECLARATION` found for type parameter `E` in the current scope
-  --> adapters\chain\src\create_chain_forms\mod.rs:32:19
-   |
-22 | pub fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter>(
-   |                                                   - associated function or constant `DECLARATION` not found for this type parameter
-...
-32 |             if E::DECLARATION.identifier != EvmForms::DECLARATION.encoding_identifier {
-   |                   ^^^^^^^^^^^ associated function or constant not found in `E`
-   |
-   = help: items from traits can only be used if the type parameter is bounded by the trait
-help: the following traits define an item `DECLARATION`, perhaps you need to restrict type parameter `E` with one of them:
-   |
-22 | pub fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter + factory::interface::IChainAdapter>(
-   |                                                                      +++++++++++++++++++++++++++++++++++
-22 | pub fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter + factory::interface::IChainForms>(
-   |                                                                      +++++++++++++++++++++++++++++++++
+     Running tests\admit_chain_composition_integration_test.rs (target\debug\deps\admit_chain_composition_integration_test-5a9dffa76963fe94.exe)
 
-error[E0599]: no associated function or constant named `DECLARATION` found for type parameter `E` in the current scope
-  --> adapters\chain\src\create_chain_forms\mod.rs:48:19
-   |
-22 | pub fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter>(
-   |                                                   - associated function or constant `DECLARATION` not found for this type parameter
-...
-48 |             if E::DECLARATION.identifier != MockIChainForms::DECLARATION.encoding_identifier {
-   |                   ^^^^^^^^^^^ associated function or constant not found in `E`
-   |
-   = help: items from traits can only be used if the type parameter is bounded by the trait
-help: the following traits define an item `DECLARATION`, perhaps you need to restrict type parameter `E` with one of them:
-   |
-22 | pub fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter + factory::interface::IChainAdapter>(
-   |                                                                      +++++++++++++++++++++++++++++++++++
-22 | pub fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter + factory::interface::IChainForms>(
-   |                                                                      +++++++++++++++++++++++++++++++++
+running 5 tests
+test each_declared_member_is_looked_up_to_the_declaration_it_owns_for_an_outside_caller ... ok
+test every_declared_member_is_admitted_against_the_forms_identifier_it_lists_for_an_outside_caller ... ok
+test every_chain_member_declaration_is_read_without_constructing_the_member_for_an_outside_caller ... ok
+test the_mock_member_is_admitted_against_the_forms_identifier_it_lists_for_an_outside_caller ... ok
+test the_mock_member_is_looked_up_to_the_declaration_the_mock_concrete_owns_for_an_outside_caller ... ok
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:84:80
-   |
-84 |             CanonicalFieldKind::FixedBytes32 => self.type_names.fixed_bytes_32.as_str(),
-   |                                                                                ^^^^^^ method not found in `EncodingTypeName`
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:85:75
-   |
-85 |             CanonicalFieldKind::Unsigned16 => self.type_names.unsigned_16.as_str(),
-   |                                                                           ^^^^^^ method not found in `EncodingTypeName`
+     Running tests\admit_chain_selection_integration_test.rs (target\debug\deps\admit_chain_selection_integration_test-9b5788e06f4d7ab8.exe)
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:86:75
-   |
-86 |             CanonicalFieldKind::Unsigned32 => self.type_names.unsigned_32.as_str(),
-   |                                                                           ^^^^^^ method not found in `EncodingTypeName`
+running 7 tests
+test a_member_without_settings_refuses_every_nonempty_document ... ok
+test a_base_document_refusal_is_carried_whole ... ok
+test base_document_shape_refusals_are_carried_whole ... ok
+test a_base_settings_refusal_is_carried_whole ... ok
+test every_chain_member_declaration_is_read_without_constructing_the_member ... ok
+test a_base_selection_carries_settings_admitted_from_its_own_document ... ok
+test base_value_refusals_are_carried_whole ... ok
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:87:75
-   |
-87 |             CanonicalFieldKind::Unsigned64 => self.type_names.unsigned_64.as_str(),
-   |                                                                           ^^^^^^ method not found in `EncodingTypeName`
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:88:62
-   |
-88 |             CanonicalFieldKind::Text => self.type_names.text.as_str(),
-   |                                                              ^^^^^^ method not found in `EncodingTypeName`
+     Running tests\factory_integration_test.rs (target\debug\deps\factory_integration_test-1dab7ff9b6c55bc4.exe)
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:89:64
-   |
-89 |             CanonicalFieldKind::Bytes => self.type_names.bytes.as_str(),
-   |                                                                ^^^^^^ method not found in `EncodingTypeName`
+running 4 tests
+test create_chain_runs_the_mock_concrete_under_the_failure_mode_the_selection_names_for_an_outside_caller ... ok
+test create_chain_constructs_over_the_value_the_selection_admission_returns_for_an_outside_caller ... ok
+test create_chain_constructs_over_the_declared_defaults_the_selection_admission_returns_for_an_outside_caller ... ok
+test create_chain_hands_each_declared_member_to_the_consumer_under_its_declaration_for_an_outside_caller ... ok
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:90:80
-   |
-90 |             CanonicalFieldKind::FixedBytes20 => self.type_names.fixed_bytes_20.as_str(),
-   |                                                                                ^^^^^^ method not found in `EncodingTypeName`
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-error[E0599]: no method named `as_str` found for enum `EncodingTypeName` in the current scope
-  --> adapters\chain\src\evm_forms\mod.rs:91:77
-   |
-91 |             CanonicalFieldKind::Unsigned256 => self.type_names.unsigned_256.as_str(),
-   |                                                                             ^^^^^^ method not found in `EncodingTypeName`
+     Running tests\lookup_chain_declaration_integration_test.rs (target\debug\deps\lookup_chain_declaration_integration_test-2bde380c38dbd060.exe)
 
-error[E0599]: no variant, associated function, or constant named `Mock` found for enum `EncodingIdentifier` in the current scope
-   --> adapters\chain\src\factory\mock.rs:254:50
-    |
-254 |         encoding_identifier: EncodingIdentifier::Mock,
-    |                                                  ^^^^ variant, associated function, or constant not found in `EncodingIdentifier`
+running 1 test
+test every_chain_member_declaration_is_read_without_constructing_the_member ... ok
 
-error[E0599]: no variant, associated function, or constant named `Mock` found for enum `pairing::PrecompileEncoding` in the current scope
-    --> adapters\chain\src\factory\mock.rs:1163:29
-     |
-1163 |         PrecompileEncoding::Mock,
-     |                             ^^^^ variant, associated function, or constant not found in `pairing::PrecompileEncoding`
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-Some errors have detailed explanations: E0061, E0432, E0599.
-For more information about an error, try `rustc --explain E0061`.
-error: could not compile `chain` (lib) due to 15 previous errors
+   Doc-tests chain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

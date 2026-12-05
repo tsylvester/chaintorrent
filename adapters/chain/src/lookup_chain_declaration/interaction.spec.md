@@ -1,38 +1,32 @@
 # `lookup_chain_declaration` — interaction spec
 
-Branch contract for the `lookup_chain_declaration` module of the `chain` crate: the chain family's declaration lookup — a total function from a member identifier to that member's declaration, so a level that holds an identifier reads the forms identifier, the precompile encodings, the fee entries, and every value the member fixes, without constructing the member. Each branch states condition, decision, dependency call, and the exact return outcome.
+Branch contract for the `lookup_chain_declaration` module of the `chain` crate: the chain family's declaration lookup — a total function from a member identifier to that member's declaration, returned by value without constructing the member, so a level holding the identifier reads the forms identifier the member binds and every value the member fixes. Each branch states condition, decision, dependency call, and the exact return outcome.
 
-## `lookup_chain_declaration(deps: &LookupChainDeclarationDeps, params: LookupChainDeclarationParams, payload: LookupChainDeclarationPayload) -> LookupChainDeclarationReturn`
+## `lookup_chain_declaration(_deps: &LookupChainDeclarationDeps, params: LookupChainDeclarationParams, _payload: LookupChainDeclarationPayload) -> LookupChainDeclarationReturn`
 
-The trusted form: `deps` and `payload` are not read. Decision: an exhaustive `match` on `params.identifier`, one arm per `ChainMemberIdentifier` variant, so a further member adds an arm.
+The trusted form: `deps` and `payload` are not read. An exhaustive `match` on `params.identifier` selects the branch, with no dependency call and no error branch, because the error arm `Infallible` is uninhabited.
 
 | Branch | Condition | Decision | Dependency call | Outcome |
 |---|---|---|---|---|
-| base | `params.identifier` is `ChainMemberIdentifier::Base` | the discriminant | none | `Ok(LookupChainDeclarationSuccessReturn { declaration: BASE_CHAIN_DECLARATION })` |
-| mock — `#[cfg(any(test, feature = "mocks"))]` | `params.identifier` is `ChainMemberIdentifier::Mock` | the discriminant | none | `Ok(LookupChainDeclarationSuccessReturn { declaration: MOCK_I_CHAIN_ADAPTER_DECLARATION })` |
+| base | `params.identifier` is `ChainMemberIdentifier::Base` | the exhaustive identifier match | none — the function reads `BASE_CHAIN_DECLARATION` from `crate::base::interface` | `Ok(LookupChainDeclarationSuccessReturn { declaration: BASE_CHAIN_DECLARATION })`, with no `BaseChain` or settings admission constructed or called |
+| mock — `#[cfg(any(test, feature = "mocks"))]` | `params.identifier` is `ChainMemberIdentifier::Mock` | the exhaustive identifier match | none — the function reads `MOCK_I_CHAIN_ADAPTER_DECLARATION` from `crate::factory::provides` | `Ok(LookupChainDeclarationSuccessReturn { declaration: MOCK_I_CHAIN_ADAPTER_DECLARATION })`, with no mock adapter constructed |
 
-The error arm is uninhabited: `LookupChainDeclarationReturn` is `Result<LookupChainDeclarationSuccessReturn, Infallible>`, the identifier being a closed enum the `match` covers.
+## Ordering and effects
 
-## Ordering and invariants
-
-- The matched branch returns; no side effect — no clock, no environment variable, no network, no filesystem.
+The identifier decision and the constant read are the whole operation. The declaration is copied into the success return, and the same identifier always yields the same declaration. No concrete constructor, network, clock, filesystem, or other side effect runs.
 
 ## Integration: callee dispositions
 
-No entry of the interaction specs of `chain/base` or `chain/base/settings` passes through a function of this node or ends at one of its tests, this node calling none of their functions and reading their constants alone:
-
-- the `chain/base` entries `each_tier_reads_its_own_head_and_orders_the_references`, `a_context_reaches_the_registry_with_every_field`, `batch_evaluation_agrees_with_individual_evaluation`, `a_reorganized_reference_is_refused_whatever_its_number`, `a_delivered_envelope_is_recovered_from_the_settlement_that_created_the_interval`, and `an_estimated_fee_carries_its_execution_gas_and_its_l1_data_fee_in_the_declared_order`, and the `chain/base/settings` entry `the_declared_settings_are_admitted_through_the_real_constructors`, end at those nodes' tests;
-- the entries `chain/base` carries, `chain_forms_identity_survives_its_field_round_trip`, `chain_forms_entitlement_survives_its_field_round_trip`, `chain_forms_interval_survives_its_field_round_trip`, `chain_forms_chain_identifier_survives_its_field_round_trip`, and `an_admitted_commitment_reads_back_its_bytes_and_its_scheme`, neither pass through a function of this node nor end at one of its tests, this node reading no form and no commitment.
+No entry of `chain/base`, `chain/base/settings`, `chain-forms/evm`, or `pairing/factory` passes through a function of this node or ends at one of its tests: this node reads their declaration constants and typed values and calls none of their functions.
 
 ## Integration: own entries
 
-- `each_declared_member_is_looked_up_to_the_declaration_it_owns`: condition `lookup_chain_declaration` is called once for each identifier in `DECLARED_CHAIN_MEMBERS` by a caller outside the crate; outcome `Ok` whose declaration's `identifier` is the identifier looked up and whose `name` is a nonempty text; variation each member of the declared set, so a lookup that returns one member's declaration for every identifier, or a declaration built from the identifier, fails; edge that must survive the composition: the declaration reaches the outside caller through this function alone, the member's constant being unnameable outside the crate.
-- `the_mock_member_is_looked_up_to_the_declaration_the_mock_concrete_owns`: condition `lookup_chain_declaration` is called over `ChainMemberIdentifier::Mock` by a caller outside the crate under the `mocks` feature, and over the first identifier of `DECLARED_CHAIN_MEMBERS`; outcome `Ok` whose declaration's `identifier` is `ChainMemberIdentifier::Mock` and which differs from the declaration the declared member returns; variation the mock identifier beside a declared member's, so a branch that returns the declared member's declaration for the mock identifier fails; edge that must survive the composition: the mock member's declaration is its own and the declared set never holds it.
+- `every_chain_member_declaration_is_read_without_constructing_the_member`: condition `lookup_chain_declaration` is called once for each member of `DECLARED_CHAIN_MEMBERS` and, under the mocks gate, for `ChainMemberIdentifier::Mock`; outcome `Ok` carrying that member's interface- or mock-owned declaration, each declaration carrying its own member identifier and the mock carrying only real provided values; variation the real and mock member identifiers and their distinct declarations, so a branch that returns another member's declaration, a default declaration, or a mock-only provided value fails; edge that must survive composition the declaration is returned without any concrete construction or outer-edge collaborator.
 
 ## Integration: private surface
 
-The real function `lookup_chain_declaration`, which calls no function; the observable result is the `LookupChainDeclarationReturn`; the branches are proven by the unit blocks of `test.rs`, and the node carries no private integration test.
+None: the lookup calls no other function and completes no private in-crate chain, so it carries no private integration test.
 
 ## Integration: public surface
 
-The crate's `lib.rs` re-exports `lookup_chain_declaration::provides`, so an outside caller invokes `lookup_chain_declaration` over a member identifier. It observes the `LookupChainDeclarationReturn`: the `Ok` arm's declaration through its public fields. The entries proven are `each_declared_member_is_looked_up_to_the_declaration_it_owns` and `the_mock_member_is_looked_up_to_the_declaration_the_mock_concrete_owns`, along the route `lookup_chain_declaration`, with no outer-edge collaborator.
+An outside caller invokes `chain::lookup_chain_declaration` through the crate barrel with the official deps, params, and payload builders and observes the returned declaration. The public integration test proves the same own entry — `every_chain_member_declaration_is_read_without_constructing_the_member` — over every real declared member and the mocks-gated `Mock` member, with no carried entry.

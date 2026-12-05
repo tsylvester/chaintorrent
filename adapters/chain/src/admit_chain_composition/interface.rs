@@ -1,6 +1,6 @@
-use crate::factory::provides::{
-    ChainFormsDeclaration, ChainFormsIdentifier, ChainMemberIdentifier,
-};
+use chain_forms::{ChainFormsDeclaration, ChainFormsIdentifier};
+
+use crate::factory::provides::ChainMemberIdentifier;
 use crate::lookup_chain_declaration::provides::{
     LookupChainDeclarationFn, lookup_chain_declaration,
 };
@@ -10,10 +10,9 @@ pub struct AdmitChainCompositionDeps {
     pub lookup_chain_declaration: LookupChainDeclarationFn,
 }
 
-pub(crate) const ADMIT_CHAIN_COMPOSITION_DEPS: AdmitChainCompositionDeps =
-    AdmitChainCompositionDeps {
-        lookup_chain_declaration,
-    };
+pub const ADMIT_CHAIN_COMPOSITION_DEPS: AdmitChainCompositionDeps = AdmitChainCompositionDeps {
+    lookup_chain_declaration,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmitChainCompositionParams {

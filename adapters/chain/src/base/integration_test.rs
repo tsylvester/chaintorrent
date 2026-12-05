@@ -9,21 +9,13 @@ use super::mock::{
 use super::settings::provides::{BaseChainSettingsOverrides, build_base_chain_settings};
 use super::test::{arrange_recording_base_chain_as, settlement_log};
 use super::{IEntitlement, IIdentityAccount, Registry};
-use crate::create_chain_forms::provides::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ConsumeCaseParams, ConsumeCasePayload,
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, CreateChainFormsCaseParamsOverrides,
-    CreateChainFormsParams, CreateChainFormsParamsOverrides, CreateChainFormsReturn,
-    IChainFormsConsumer, ICreateChainFormsCaseConsumer, build_create_chain_forms_case_deps,
-    build_create_chain_forms_case_params, build_create_chain_forms_case_payload,
-    build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, create_chain_forms, create_chain_forms_case,
-};
 use crate::factory::provides::{
     AttemptContextOverrides, AuthorizationResult, BatchPage, CurrentReferenceAtParamsOverrides,
     EstimateFeeErrorReturn, EvaluateAuthorizationBatchParamsOverrides,
-    EvaluateAuthorizationErrorReturn, FeeEntry, FeeQuantity, IChainAdapter, IChainForms,
-    IEntitlementStateAdapter, ISettlementAdapter, SettlementReferenceConstructorParamsOverrides,
-    SettlementTier, TierOfErrorReturn, build_attempt_context, build_chain_identifier_params,
+    EvaluateAuthorizationErrorReturn, FeeEntry, FeeQuantity, HandshakeKeyCommitment,
+    HandshakeKeyCommitmentConstructorParams, IChainAdapter, IChainForms, IEntitlementStateAdapter,
+    ISettlementAdapter, SettlementReferenceConstructorParamsOverrides, SettlementTier,
+    TierOfErrorReturn, build_attempt_context, build_chain_identifier_params,
     build_chain_identifier_payload, build_current_reference_at_params,
     build_current_reference_at_payload, build_entitlement_contract_params,
     build_entitlement_contract_payload, build_estimate_fee_params, build_estimate_fee_payload,
@@ -35,16 +27,29 @@ use crate::factory::provides::{
 use alloy::primitives::{Address, B256, Bytes, U256};
 use alloy::sol_types::{SolCall, SolEvent};
 use alloy::transports::mock::Asserter;
-use domain::{
-    DeploymentIdentityConstructorParamsOverrides, HandshakeKeyCommitment,
-    HandshakeKeyCommitmentConstructorParams, SignatureSchemeIdentifierConstructorParamsOverrides,
-    build_deployment_identity, build_signature_scheme_identifier,
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, CHAIN_FORMS_CONCRETES, ChainFormsConcrete,
+    ChainFormsConcreteOverrides, ChainFormsIdentifier, ConsumeChainFormsParams,
+    ConsumeChainFormsPayload, ConsumeCreateChainFormsCaseParams,
+    ConsumeCreateChainFormsCasePayload, CreateChainFormsCaseDepsOverrides,
+    CreateChainFormsCaseParamsOverrides, CreateChainFormsCasePayloadOverrides,
+    CreateChainFormsDepsOverrides, CreateChainFormsParams, CreateChainFormsParamsOverrides,
+    CreateChainFormsPayloadOverrides, CreateChainFormsReturn, IChainFormsConsumer,
+    ICreateChainFormsCaseConsumer, admit_chain_forms_composition, build_chain_forms_concrete,
+    build_create_chain_forms_case_deps, build_create_chain_forms_case_params,
+    build_create_chain_forms_case_payload, build_create_chain_forms_deps,
+    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
+    create_chain_forms_case, lookup_chain_forms_declaration,
 };
+use domain::{DeploymentIdentityConstructorParamsOverrides, build_deployment_identity};
 use encoding::{
-    CanonicalFieldValue, CreateEncodingParams, DECLARED_ENCODING_SELECTIONS, EncodingIdentifier,
-    FromFieldParams, ICanonicalField, IEncoderAdapter, ToFieldParams,
+    CanonicalFieldValue, CreateEncodingParams, ENCODING_CONCRETES, EncodingConcrete,
+    EncodingConcreteOverrides, EncodingIdentifier, FromFieldParams, ICanonicalField,
+    IDecoderAdapter, IEncoderAdapter, ToFieldParams, build_encoding_concrete,
+    lookup_encoding_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
+use signature::{SIGNATURE_SCHEME_IDENTIFIERS, SignatureSchemeIdentifier};
 
 struct CaseConsumer<C> {
     params: CreateChainFormsParams,
@@ -54,57 +59,72 @@ struct CaseConsumer<C> {
 impl<C: IChainFormsConsumer + Clone> ICreateChainFormsCaseConsumer for CaseConsumer<C> {
     type Output = CreateChainFormsReturn<C::Output>;
 
-    fn consume_case<E: IEncoderAdapter>(
+    fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
         &self,
-        _params: ConsumeCaseParams,
-        payload: ConsumeCasePayload<'_, E>,
+        _params: ConsumeCreateChainFormsCaseParams,
+        payload: ConsumeCreateChainFormsCasePayload<'_, E>,
     ) -> Self::Output {
+        let mut params = self.params;
+        params.encoder = payload.declaration.concrete;
         create_chain_forms(
             &build_create_chain_forms_deps(
                 self.consumer.clone(),
                 payload.encoder,
-                Default::default(),
+                CreateChainFormsDepsOverrides {
+                    lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                    admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                    admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+                },
             ),
-            self.params,
-            build_create_chain_forms_payload(Default::default()),
+            params,
+            build_create_chain_forms_payload(CreateChainFormsPayloadOverrides),
         )
     }
 }
 
-fn required_encodings(concrete: ChainFormsConcrete) -> Vec<CreateEncodingParams> {
-    match concrete {
-        ChainFormsConcrete::Evm => DECLARED_ENCODING_SELECTIONS
-            .iter()
-            .filter(|selection| selection.identifier == EncodingIdentifier::EthereumAbiV1)
-            .map(|selection| CreateEncodingParams {
-                concrete: selection.concrete,
-                identifier: selection.identifier,
-            })
-            .collect(),
-        ChainFormsConcrete::Mock => Vec::new(),
-    }
+fn encoders_declaring_the_required_identifier() -> Vec<EncodingConcrete> {
+    ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|&encoder| {
+            let Ok(looked_up) = lookup_encoding_declaration(
+                &encoding::LookupEncodingDeclarationDeps,
+                encoding::LookupEncodingDeclarationParams { concrete: encoder },
+                encoding::LookupEncodingDeclarationPayload,
+            );
+            looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect()
 }
 
 fn run_form_concretes<C: IChainFormsConsumer + Clone>(consumer: C) {
-    for concrete in CHAIN_FORMS_CONCRETES.iter().copied() {
-        let params = build_create_chain_forms_params(CreateChainFormsParamsOverrides {
-            concrete: Some(concrete),
-            ..Default::default()
-        });
-        let deps = build_create_chain_forms_case_deps(
-            CaseConsumer {
-                params,
-                consumer: consumer.clone(),
-            },
-            Default::default(),
-        );
-        for encoding in required_encodings(concrete) {
+    let encoders = encoders_declaring_the_required_identifier();
+    for forms_selection in CHAIN_FORMS_CONCRETES
+        .iter()
+        .copied()
+        .chain(core::iter::once(ChainFormsConcrete::Mock))
+    {
+        let concrete = build_chain_forms_concrete(forms_selection, ChainFormsConcreteOverrides);
+        for &encoder in &encoders {
+            let selection = build_encoding_concrete(encoder, EncodingConcreteOverrides);
+            let params = build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                concrete: Some(concrete),
+                identifier: Some(ChainFormsIdentifier::EvmV1),
+                ..Default::default()
+            });
+            let deps = build_create_chain_forms_case_deps(
+                CaseConsumer {
+                    params,
+                    consumer: consumer.clone(),
+                },
+                CreateChainFormsCaseDepsOverrides,
+            );
             let result = create_chain_forms_case(
                 &deps,
                 build_create_chain_forms_case_params(CreateChainFormsCaseParamsOverrides {
-                    encoding: Some(encoding),
+                    encoding: Some(CreateEncodingParams { selection }),
                 }),
-                build_create_chain_forms_case_payload(Default::default()),
+                build_create_chain_forms_case_payload(CreateChainFormsCasePayloadOverrides),
             );
             assert!(result.is_ok());
             assert!(result.is_ok_and(|success| success.output.is_ok()));
@@ -279,7 +299,7 @@ fn each_tier_reads_its_own_head_and_orders_the_references() {
 ///   deployment the ascending bytes from `0x21`, entitlement contract the
 ///   ascending twenty bytes from `0x41`, entitlement the ascending bytes
 ///   from `0x61`, identity the ascending twenty bytes from `0x81`,
-///   handshake scheme `0xa6`, handshake commitment the ascending bytes
+///   handshake scheme the `MlDsa65` member's wire code `3`, handshake commitment the ascending bytes
 ///   from `0xa1`, interval `0x0102_0304_0506_0708`, and reference ordinal
 ///   `900` with identity `[0x0b; 32]`; the endpoint answering `0`.
 /// Act:     `evaluate_authorization`, inside the forms consumer.
@@ -374,11 +394,7 @@ fn a_context_reaches_the_registry_with_every_field() {
                             0xad, 0xae, 0xaf, 0xb0, 0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8,
                             0xb9, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xc0,
                         ],
-                        scheme: build_signature_scheme_identifier(
-                            SignatureSchemeIdentifierConstructorParamsOverrides {
-                                identifier: Some(0xa6),
-                            },
-                        ),
+                        scheme: SignatureSchemeIdentifier::MlDsa65,
                     })
                     .expect("the nonzero commitment is admitted"),
                 ),
@@ -466,7 +482,7 @@ fn a_context_reaches_the_registry_with_every_field() {
                     0x8e, 0x8f, 0x90, 0x91, 0x92, 0x93, 0x94,
                 ])
             );
-            assert_eq!(context.handshakeKeyScheme, 0xa6);
+            assert_eq!(context.handshakeKeyScheme, 3);
             assert_eq!(
                 context.handshakeKeyCommitment,
                 B256::from([
@@ -1226,14 +1242,19 @@ fn chain_forms_survive_their_field_round_trip_through_the_call_data() {
 ///   restated in this node's terms: a commitment admitted with nonzero
 ///   bytes and a scheme differing from the builder's as the context's
 ///   handshake key → the context call data carries the commitment's bytes
-///   and the scheme's identifier unchanged.
+///   unchanged and the scheme's `wire_code()` over the real signature
+///   members.
 /// Arrange: the real `HandshakeKeyCommitment::try_new` over the ascending
-///   bytes `0x01` to `0x20` and the scheme `0x5a`; a context carrying the
-///   commitment; the endpoint answering `0`.
+///   bytes `0x01` to `0x20` and each member of
+///   `SIGNATURE_SCHEME_IDENTIFIERS` in turn; a context carrying the
+///   commitment; the endpoint answering `0` each time.
 /// Act:     `evaluate_authorization`, inside the forms consumer.
-/// Assert:  `as_bytes` and `scheme().identifier()` read back the handed
-///   bytes and `0x5a`; the decoded context's `handshakeKeyCommitment` is
-///   the ascending bytes and `handshakeKeyScheme` is `0x5a`.
+/// Assert:  `as_bytes` and `scheme().wire_code()` read back the handed
+///   bytes and the member's own code — `1` for `Ed25519`, `2` for
+///   `Secp256k1`, `3` for `MlDsa65`; each iteration adds exactly one
+///   recorded endpoint call; the decoded context's
+///   `handshakeKeyCommitment` is the ascending bytes and
+///   `handshakeKeyScheme` is the member's wire code.
 /// Boundary: `create_chain_forms_case`, `create_encoding`,
 ///   `create_chain_forms`, the concrete's producer, `consume_chain_forms`,
 ///   the provider stack over the recorded `MockTransport`, the sol
@@ -1263,47 +1284,47 @@ fn a_handshake_commitment_reaches_the_call_data_unchanged() {
                 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
                 0x1d, 0x1e, 0x1f, 0x20,
             ];
-            let commitment =
-                HandshakeKeyCommitment::try_new(HandshakeKeyCommitmentConstructorParams {
-                    bytes,
-                    scheme: build_signature_scheme_identifier(
-                        SignatureSchemeIdentifierConstructorParamsOverrides {
-                            identifier: Some(0x5a),
-                        },
-                    ),
-                })
-                .expect("the nonzero commitment is admitted");
-            let context = build_attempt_context::<F>(AttemptContextOverrides {
-                handshake_key: Some(commitment.clone()),
-                ..Default::default()
-            });
-            push_call_result(
-                &endpoint_transport,
-                Bytes::from(Registry::evaluateAuthorizationCall::abi_encode_returns(
-                    &0u8,
-                )),
-            );
+            for (scheme_index, scheme) in SIGNATURE_SCHEME_IDENTIFIERS.iter().enumerate() {
+                let commitment =
+                    HandshakeKeyCommitment::try_new(HandshakeKeyCommitmentConstructorParams {
+                        bytes,
+                        scheme: *scheme,
+                    })
+                    .expect("the nonzero commitment is admitted");
+                let context = build_attempt_context::<F>(AttemptContextOverrides {
+                    handshake_key: Some(commitment.clone()),
+                    ..Default::default()
+                });
+                push_call_result(
+                    &endpoint_transport,
+                    Bytes::from(Registry::evaluateAuthorizationCall::abi_encode_returns(
+                        &0u8,
+                    )),
+                );
 
-            // Act
-            let success = chain
-                .evaluate_authorization(
-                    build_evaluate_authorization_params(Default::default()),
-                    build_evaluate_authorization_payload(&context, Default::default()),
+                // Act
+                let success = chain
+                    .evaluate_authorization(
+                        build_evaluate_authorization_params(Default::default()),
+                        build_evaluate_authorization_payload(&context, Default::default()),
+                    )
+                    .expect("the call decodes");
+
+                // Assert
+                assert_eq!(success.result, AuthorizationResult::Authorized);
+                assert_eq!(*commitment.as_bytes(), bytes);
+                assert_eq!(commitment.scheme().wire_code(), scheme.wire_code());
+                let requests = endpoint_log.take();
+                assert_eq!(requests.len(), scheme_index + 1);
+                let input: Bytes = serde_json::from_value(
+                    requests[scheme_index]["params"][0]["input"].clone(),
                 )
-                .expect("the call decodes");
-
-            // Assert
-            assert_eq!(success.result, AuthorizationResult::Authorized);
-            assert_eq!(*commitment.as_bytes(), bytes);
-            assert_eq!(commitment.scheme().identifier(), 0x5a);
-            let requests = endpoint_log.take();
-            assert_eq!(requests.len(), 1);
-            let input: Bytes = serde_json::from_value(requests[0]["params"][0]["input"].clone())
                 .expect("the call input is bytes");
-            let decoded = Registry::evaluateAuthorizationCall::abi_decode(&input)
-                .expect("the call input decodes through the binding");
-            assert_eq!(decoded.context.handshakeKeyCommitment, B256::from(bytes));
-            assert_eq!(decoded.context.handshakeKeyScheme, 0x5a);
+                let decoded = Registry::evaluateAuthorizationCall::abi_decode(&input)
+                    .expect("the call input decodes through the binding");
+                assert_eq!(decoded.context.handshakeKeyCommitment, B256::from(bytes));
+                assert_eq!(decoded.context.handshakeKeyScheme, scheme.wire_code());
+            }
         }
     }
 

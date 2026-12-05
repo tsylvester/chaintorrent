@@ -5,9 +5,10 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 
 use super::interface::{
-    BaseChain, BaseChainTryNewErrorReturn, BaseCurrentReferenceAtErrorReturn,
-    BaseEstimateFeeErrorReturn, BaseEvaluateAuthorizationBatchErrorReturn,
-    BaseEvaluateAuthorizationErrorReturn, BaseRecoverEnvelopeErrorReturn,
+    BASE_CHAIN_DECLARATION, BASE_CHAIN_GAS_PRICE_ORACLE, BaseChain, BaseChainTryNewErrorReturn,
+    BaseCurrentReferenceAtErrorReturn, BaseEstimateFeeErrorReturn,
+    BaseEvaluateAuthorizationBatchErrorReturn, BaseEvaluateAuthorizationErrorReturn,
+    BaseRecoverEnvelopeErrorReturn,
 };
 use super::mock::{
     build_base_chain, build_base_chain_constructor_params, push_anchor_root, push_block,
@@ -19,19 +20,25 @@ use super::settings::provides::{
 };
 use super::{IEntitlement, IIdentityAccount, Registry};
 use crate::factory::provides::{
-    AttemptContextOverrides, AuthorizationResult, BatchPage, ChainEndpoint,
-    CurrentReferenceAtErrorReturn, CurrentReferenceAtParamsOverrides, EstimateFeeErrorReturn,
-    EvaluateAuthorizationBatchErrorReturn, EvaluateAuthorizationErrorReturn, FeeEntry, FeeQuantity,
+    AUTHORIZATION_RESULTS, AttemptContextOverrides, AuthorizationResult, BatchPage,
+    CHAIN_INTERFACE_VERSION, ChainEndpoint, ChainFormsIdentifier, ChainMemberIdentifier,
+    ChainMemberIdentifierConstructorParamsOverrides, ChainMemberIdentifierTryNewErrorReturn,
+    CurrentReferenceAtErrorReturn, CurrentReferenceAtParamsOverrides, DECLARED_CHAIN_MEMBERS,
+    EstimateFeeErrorReturn, EvaluateAuthorizationBatchErrorReturn,
+    EvaluateAuthorizationErrorReturn, FeeEntry, FeeQuantity, HandshakeKeyCommitment,
+    HandshakeKeyCommitmentConstructorParamsOverrides, HandshakeKeyCommitmentTryNewErrorReturn,
     IChainAdapter, IChainForms, IEntitlementStateAdapter, ISettlementAdapter, MockChainIdentifier,
     MockEntitlement, MockIChainForms, MockIdentity, MockInterval, RecoverEnvelopeErrorReturn,
-    ReferenceAgeErrorReturn, SettlementReferenceConstructorParamsOverrides, SettlementTier,
-    TierOfErrorReturn, build_attempt_context, build_batch_page_limit_params,
+    ReferenceAgeErrorReturn, SETTLEMENT_TIERS, SettlementReferenceConstructorParamsOverrides,
+    SettlementTier, TierOfErrorReturn, build_attempt_context, build_batch_page_limit_params,
     build_batch_page_limit_payload, build_chain_identifier_params, build_chain_identifier_payload,
-    build_current_reference_at_params, build_current_reference_at_payload, build_endpoint_params,
-    build_endpoint_payload, build_entitlement_contract_params, build_entitlement_contract_payload,
+    build_chain_member_identifier_constructor_params, build_current_reference_at_params,
+    build_current_reference_at_payload, build_endpoint_params, build_endpoint_payload,
+    build_entitlement_contract_params, build_entitlement_contract_payload,
     build_estimate_fee_params, build_estimate_fee_payload,
     build_evaluate_authorization_batch_params, build_evaluate_authorization_batch_payload,
     build_evaluate_authorization_params, build_evaluate_authorization_payload, build_fee_request,
+    build_handshake_key_commitment, build_handshake_key_commitment_constructor_params,
     build_recover_envelope_params, build_recover_envelope_payload, build_reference_age_params,
     build_reference_age_payload, build_settlement_reference, build_tier_of_params,
     build_tier_of_payload,
@@ -46,6 +53,8 @@ use alloy::transports::mock::{Asserter, MockTransport};
 use alloy::transports::{TransportError, TransportFut};
 use encoding::{CanonicalFieldValue, FromFieldParams, ICanonicalField, ToFieldParams};
 use hashing::{RootConstructorParamsOverrides, build_root};
+use pairing::PrecompileEncoding;
+use signature::{SIGNATURE_SCHEME_IDENTIFIERS, SignatureSchemeIdentifier};
 use tokio::runtime::Builder;
 use tower::Service;
 
@@ -1923,3 +1932,240 @@ fn recover_envelope_refuses_a_log_that_does_not_decode() {
     ));
 }
 // recover_envelope_refuses_a_log_that_does_not_decode
+
+/// Contract: `SETTLEMENT_TIERS` holds only `Included`, `Soft`, `Hard`, and
+///   `Settled` in that order, `name()` returning `included`, `soft`, `hard`,
+///   and `settled` and `wire_code()` returning `0`, `1`, `2`, and `3` by
+///   member, and `AUTHORIZATION_RESULTS` holds only `Authorized`,
+///   `PendingSettlement`, and `Denied`, `name()` returning `authorized`,
+///   `pending_settlement`, and `denied` and `wire_code()` returning `0`, `1`,
+///   and `2`.
+/// Arrange: none.
+/// Act:     read each set, spelling, and code.
+/// Assert:  each equals its independent literal, every spelling distinct.
+#[test]
+fn the_settlement_tiers_and_authorization_results_carry_their_spellings_wire_codes_and_declared_sets()
+ {
+    // Arrange / Act / Assert
+    assert_eq!(
+        SETTLEMENT_TIERS,
+        [
+            SettlementTier::Included,
+            SettlementTier::Soft,
+            SettlementTier::Hard,
+            SettlementTier::Settled,
+        ]
+    );
+    assert_eq!(SETTLEMENT_TIERS[0].name(), "included");
+    assert_eq!(SETTLEMENT_TIERS[1].name(), "soft");
+    assert_eq!(SETTLEMENT_TIERS[2].name(), "hard");
+    assert_eq!(SETTLEMENT_TIERS[3].name(), "settled");
+    assert_eq!(SETTLEMENT_TIERS[0].wire_code(), 0);
+    assert_eq!(SETTLEMENT_TIERS[1].wire_code(), 1);
+    assert_eq!(SETTLEMENT_TIERS[2].wire_code(), 2);
+    assert_eq!(SETTLEMENT_TIERS[3].wire_code(), 3);
+    assert_eq!(
+        AUTHORIZATION_RESULTS,
+        [
+            AuthorizationResult::Authorized,
+            AuthorizationResult::PendingSettlement,
+            AuthorizationResult::Denied,
+        ]
+    );
+    assert_eq!(AUTHORIZATION_RESULTS[0].name(), "authorized");
+    assert_eq!(AUTHORIZATION_RESULTS[1].name(), "pending_settlement");
+    assert_eq!(AUTHORIZATION_RESULTS[2].name(), "denied");
+    assert_eq!(AUTHORIZATION_RESULTS[0].wire_code(), 0);
+    assert_eq!(AUTHORIZATION_RESULTS[1].wire_code(), 1);
+    assert_eq!(AUTHORIZATION_RESULTS[2].wire_code(), 2);
+    let spellings = [
+        SETTLEMENT_TIERS[0].name(),
+        SETTLEMENT_TIERS[1].name(),
+        SETTLEMENT_TIERS[2].name(),
+        SETTLEMENT_TIERS[3].name(),
+        AUTHORIZATION_RESULTS[0].name(),
+        AUTHORIZATION_RESULTS[1].name(),
+        AUTHORIZATION_RESULTS[2].name(),
+    ];
+    for (index, spelling) in spellings.iter().enumerate() {
+        assert!(
+            !spellings[..index].contains(spelling),
+            "the spelling {spelling} repeats"
+        );
+    }
+}
+// the_settlement_tiers_and_authorization_results_carry_their_spellings_wire_codes_and_declared_sets
+
+/// Contract: `DECLARED_CHAIN_MEMBERS` contains only `Base`, its `name()`
+///   spelling `base` and, under the `mocks` gate, `Mock`'s `mock`, no mock
+///   member in the real set and the two spellings distinct.
+/// Arrange: none.
+/// Act:     read the set and the spellings.
+/// Assert:  each equals its independent literal.
+#[test]
+fn the_declared_chain_members_hold_only_base_with_distinct_spellings() {
+    // Arrange / Act / Assert
+    assert_eq!(DECLARED_CHAIN_MEMBERS, [ChainMemberIdentifier::Base]);
+    assert_eq!(ChainMemberIdentifier::Base.name(), "base");
+    assert_eq!(ChainMemberIdentifier::Mock.name(), "mock");
+    assert_ne!(
+        ChainMemberIdentifier::Base.name(),
+        ChainMemberIdentifier::Mock.name()
+    );
+}
+// the_declared_chain_members_hold_only_base_with_distinct_spellings
+
+/// Contract: `ChainMemberIdentifier::try_new` admits the declared spelling
+///   and refuses `mock` and any other unknown text with its whole error.
+/// Arrange: `build_chain_member_identifier_constructor_params` with `text`
+///   `base`, then `mock`, then `not-a-chain`.
+/// Act:     `try_new` on each.
+/// Assert:  `Ok(ChainMemberIdentifier::Base)`, `Err(Unknown { text: "mock" })`,
+///   and `Err(Unknown { text: "not-a-chain" })`, each by `assert_eq!`.
+#[test]
+fn chain_member_identifier_admits_base_and_refuses_mock_and_unknown_text() {
+    // Arrange
+    let admitted = build_chain_member_identifier_constructor_params(
+        ChainMemberIdentifierConstructorParamsOverrides {
+            text: Some("base".to_string()),
+        },
+    );
+    let mock = build_chain_member_identifier_constructor_params(
+        ChainMemberIdentifierConstructorParamsOverrides {
+            text: Some("mock".to_string()),
+        },
+    );
+    let unknown = build_chain_member_identifier_constructor_params(
+        ChainMemberIdentifierConstructorParamsOverrides {
+            text: Some("not-a-chain".to_string()),
+        },
+    );
+
+    // Act / Assert
+    assert_eq!(
+        ChainMemberIdentifier::try_new(admitted),
+        Ok(ChainMemberIdentifier::Base)
+    );
+    assert_eq!(
+        ChainMemberIdentifier::try_new(mock),
+        Err(ChainMemberIdentifierTryNewErrorReturn::Unknown {
+            text: "mock".to_string(),
+        })
+    );
+    assert_eq!(
+        ChainMemberIdentifier::try_new(unknown),
+        Err(ChainMemberIdentifierTryNewErrorReturn::Unknown {
+            text: "not-a-chain".to_string(),
+        })
+    );
+}
+// chain_member_identifier_admits_base_and_refuses_mock_and_unknown_text
+
+/// Contract: the all-zero commitment is refused under every real scheme.
+/// Arrange: `build_handshake_key_commitment_constructor_params` with `bytes`
+///   `[0; 32]` and each member of `SIGNATURE_SCHEME_IDENTIFIERS` in turn.
+/// Act:     `HandshakeKeyCommitment::try_new`.
+/// Assert:  `Err(HandshakeKeyCommitmentTryNewErrorReturn::AllZero)` from each.
+#[test]
+fn the_all_zero_commitment_is_refused_whatever_its_scheme() {
+    for scheme in SIGNATURE_SCHEME_IDENTIFIERS {
+        // Arrange
+        let params = build_handshake_key_commitment_constructor_params(
+            HandshakeKeyCommitmentConstructorParamsOverrides {
+                bytes: Some([0; 32]),
+                scheme: Some(*scheme),
+            },
+        );
+
+        // Act
+        let result = HandshakeKeyCommitment::try_new(params);
+
+        // Assert
+        assert_eq!(
+            result,
+            Err(HandshakeKeyCommitmentTryNewErrorReturn::AllZero)
+        );
+    }
+}
+// the_all_zero_commitment_is_refused_whatever_its_scheme
+
+/// Contract: an admitted commitment returns its bytes and its scheme's wire
+///   code.
+/// Arrange: `build_handshake_key_commitment` with `bytes` `[0x44; 32]` and
+///   each member of `SIGNATURE_SCHEME_IDENTIFIERS` in turn, the first
+///   `SignatureSchemeIdentifier::Ed25519`.
+/// Act:     `try_new`, `as_bytes`, and `scheme`.
+/// Assert:  `as_bytes` equals `[0x44; 32]` and `scheme().wire_code()` equals
+///   `1` for `Ed25519` and each real member's own code.
+#[test]
+fn an_admitted_commitment_reads_back_its_bytes_and_its_scheme() {
+    // Arrange
+    let members = [
+        (SignatureSchemeIdentifier::Ed25519, 1u8),
+        (SignatureSchemeIdentifier::Secp256k1, 2u8),
+        (SignatureSchemeIdentifier::MlDsa65, 3u8),
+    ];
+
+    for (scheme, wire_code) in members {
+        // Arrange
+        let commitment =
+            build_handshake_key_commitment(HandshakeKeyCommitmentConstructorParamsOverrides {
+                bytes: Some([0x44; 32]),
+                scheme: Some(scheme),
+            });
+
+        // Act / Assert
+        assert_eq!(commitment.as_bytes(), &[0x44; 32]);
+        assert_eq!(commitment.scheme().wire_code(), wire_code);
+    }
+}
+// an_admitted_commitment_reads_back_its_bytes_and_its_scheme
+
+/// Contract: `BASE_CHAIN_GAS_PRICE_ORACLE` equals the bytes of
+///   `0x420000000000000000000000000000000000000f` and `BASE_CHAIN_DECLARATION`
+///   holds `identifier` `ChainMemberIdentifier::Base`, `adapter_version` `1`,
+///   `interface_version` `CHAIN_INTERFACE_VERSION`, `forms_identifier`
+///   `ChainFormsIdentifier::EvmV1`, `precompile_encodings` `Eip196Eip197` and
+///   `Eip2537`, `fee_entries` `execution_gas` in `gas` and `l1_data_fee` in
+///   `wei`, and seven settings statements.
+/// Arrange: none.
+/// Act:     read each constant.
+/// Assert:  each field equals its independent literal.
+#[test]
+fn the_provided_oracle_and_declaration_hold_their_stated_values() {
+    // Arrange / Act / Assert
+    assert_eq!(
+        BASE_CHAIN_GAS_PRICE_ORACLE,
+        [
+            0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x0f,
+        ]
+    );
+    assert_eq!(
+        BASE_CHAIN_DECLARATION.identifier,
+        ChainMemberIdentifier::Base
+    );
+    assert_eq!(BASE_CHAIN_DECLARATION.adapter_version, 1);
+    assert_eq!(
+        BASE_CHAIN_DECLARATION.interface_version,
+        CHAIN_INTERFACE_VERSION
+    );
+    assert_eq!(
+        BASE_CHAIN_DECLARATION.forms_identifier,
+        ChainFormsIdentifier::EvmV1
+    );
+    assert_eq!(
+        BASE_CHAIN_DECLARATION.precompile_encodings,
+        [
+            PrecompileEncoding::Eip196Eip197,
+            PrecompileEncoding::Eip2537,
+        ]
+    );
+    assert_eq!(BASE_CHAIN_DECLARATION.fee_entries.len(), 2);
+    assert_eq!(BASE_CHAIN_DECLARATION.fee_entries[0].name, "execution_gas");
+    assert_eq!(BASE_CHAIN_DECLARATION.fee_entries[0].unit, "gas");
+    assert_eq!(BASE_CHAIN_DECLARATION.fee_entries[1].name, "l1_data_fee");
+    assert_eq!(BASE_CHAIN_DECLARATION.fee_entries[1].unit, "wei");
+    assert_eq!(BASE_CHAIN_DECLARATION.settings.len(), 7);
+}
+// the_provided_oracle_and_declaration_hold_their_stated_values

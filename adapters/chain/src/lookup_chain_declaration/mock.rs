@@ -1,19 +1,12 @@
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::too_many_arguments
-)]
+#![allow(dead_code)]
 
 use super::interface::{
     LookupChainDeclarationDeps, LookupChainDeclarationFn, LookupChainDeclarationParams,
     LookupChainDeclarationPayload, LookupChainDeclarationReturn,
     LookupChainDeclarationSuccessReturn,
 };
-use crate::factory::provides::{
-    ChainDeclaration, ChainDeclarationOverrides, ChainMemberIdentifier, build_chain_declaration,
-};
+use crate::base::provides::BASE_CHAIN_DECLARATION;
+use crate::factory::provides::{ChainDeclaration, ChainMemberIdentifier};
 
 #[derive(Default)]
 pub struct LookupChainDeclarationDepsOverrides;
@@ -55,9 +48,7 @@ pub fn build_lookup_chain_declaration_success_return(
     overrides: LookupChainDeclarationSuccessReturnOverrides,
 ) -> LookupChainDeclarationSuccessReturn {
     LookupChainDeclarationSuccessReturn {
-        declaration: overrides
-            .declaration
-            .unwrap_or_else(|| build_chain_declaration(ChainDeclarationOverrides::default())),
+        declaration: overrides.declaration.unwrap_or(BASE_CHAIN_DECLARATION),
     }
 }
 

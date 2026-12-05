@@ -247,19 +247,19 @@ fn every_record_encodes_its_scalars_in_32_bytes_and_its_points_in_the_pairings_w
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             // Arrange
-            let g1 = pairing
+            let g1 = payload.pairing
                 .g1_generator(G1GeneratorParams, G1GeneratorPayload)
                 .expect("the first-group generator exists")
                 .point;
-            let g2 = pairing
+            let g2 = payload.pairing
                 .g2_generator(G2GeneratorParams, G2GeneratorPayload)
                 .expect("the second-group generator exists")
                 .point;
-            let g1_bytes = pairing
+            let g1_bytes = payload.pairing
                 .encode_g1(EncodeG1Params, EncodeG1Payload { point: g1 })
                 .expect("the first-group generator encodes")
                 .bytes;
-            let g2_bytes = pairing
+            let g2_bytes = payload.pairing
                 .encode_g2(EncodeG2Params, EncodeG2Payload { point: g2 })
                 .expect("the second-group generator encodes")
                 .bytes;
@@ -285,28 +285,28 @@ fn every_record_encodes_its_scalars_in_32_bytes_and_its_points_in_the_pairings_w
                 assert_eq!(record.r1.len(), g1_bytes.as_ref().len());
                 assert_eq!(record.pk2.len(), g2_bytes.as_ref().len());
                 assert_eq!(record.r2.len(), g2_bytes.as_ref().len());
-                pairing
+                payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.x)
                     .expect("x is an admitted scalar");
-                pairing
+                payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.y)
                     .expect("y is an admitted scalar");
-                pairing
+                payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.z1)
                     .expect("z1 is an admitted scalar");
-                pairing
+                payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.z2)
                     .expect("z2 is an admitted scalar");
-                pairing
+                payload.pairing
                     .decode_g1(DecodeG1Params, &record.pk1)
                     .expect("pk1 is an admitted first-group point");
-                pairing
+                payload.pairing
                     .decode_g1(DecodeG1Params, &record.r1)
                     .expect("r1 is an admitted first-group point");
-                pairing
+                payload.pairing
                     .decode_g2(DecodeG2Params, &record.pk2)
                     .expect("pk2 is an admitted second-group point");
-                pairing
+                payload.pairing
                     .decode_g2(DecodeG2Params, &record.r2)
                     .expect("r2 is an admitted second-group point");
             }
@@ -449,11 +449,11 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
             K: IKeyAgreementAdapter<Pairing = P>,
         {
             // Arrange
-            let g1 = pairing
+            let g1 = payload.pairing
                 .g1_generator(G1GeneratorParams, G1GeneratorPayload)
                 .expect("the first-group generator exists")
                 .point;
-            let g2 = pairing
+            let g2 = payload.pairing
                 .g2_generator(G2GeneratorParams, G2GeneratorPayload)
                 .expect("the second-group generator exists")
                 .point;
@@ -475,15 +475,15 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
             // Assert
             let success = result.expect("the generation succeeds");
             for record in &success.records {
-                let x = pairing
+                let x = payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.x)
                     .expect("x is an admitted scalar")
                     .scalar;
-                let y = pairing
+                let y = payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.y)
                     .expect("y is an admitted scalar")
                     .scalar;
-                let expected_pk1 = pairing
+                let expected_pk1 = payload.pairing
                     .mul_g1(
                         MulG1Params,
                         MulG1Payload {
@@ -493,7 +493,7 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
                     )
                     .expect("the first-group product exists")
                     .product;
-                let expected_pk2 = pairing
+                let expected_pk2 = payload.pairing
                     .mul_g2(
                         MulG2Params,
                         MulG2Payload {
@@ -503,7 +503,7 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
                     )
                     .expect("the second-group product exists")
                     .product;
-                let expected_pk1_bytes = pairing
+                let expected_pk1_bytes = payload.pairing
                     .encode_g1(
                         EncodeG1Params,
                         EncodeG1Payload {
@@ -512,7 +512,7 @@ fn every_record_carries_public_keys_that_are_the_generators_times_their_secrets(
                     )
                     .expect("the first-group key encodes")
                     .bytes;
-                let expected_pk2_bytes = pairing
+                let expected_pk2_bytes = payload.pairing
                     .encode_g2(
                         EncodeG2Params,
                         EncodeG2Payload {
@@ -684,31 +684,31 @@ fn every_record_carries_proofs_the_key_agreement_admits() {
             let success = result.expect("the generation succeeds");
             let mut possessions = Vec::new();
             for record in &success.records {
-                let pk1 = pairing
+                let pk1 = payload.pairing
                     .decode_g1(DecodeG1Params, &record.pk1)
                     .expect("pk1 is an admitted first-group point")
                     .point;
-                let pk2 = pairing
+                let pk2 = payload.pairing
                     .decode_g2(DecodeG2Params, &record.pk2)
                     .expect("pk2 is an admitted second-group point")
                     .point;
-                let r1 = pairing
+                let r1 = payload.pairing
                     .decode_g1(DecodeG1Params, &record.r1)
                     .expect("r1 is an admitted first-group point")
                     .point;
-                let z1 = pairing
+                let z1 = payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.z1)
                     .expect("z1 is an admitted scalar")
                     .scalar;
-                let r2 = pairing
+                let r2 = payload.pairing
                     .decode_g2(DecodeG2Params, &record.r2)
                     .expect("r2 is an admitted second-group point")
                     .point;
-                let z2 = pairing
+                let z2 = payload.pairing
                     .decode_scalar(DecodeScalarParams, &record.z2)
                     .expect("z2 is an admitted scalar")
                     .scalar;
-                let possession = key_agreement
+                let possession = payload.key_agreement
                     .possession_from_components(
                         PossessionFromComponentsParams,
                         PossessionFromComponentsPayload {
@@ -717,7 +717,7 @@ fn every_record_carries_proofs_the_key_agreement_admits() {
                     )
                     .expect("the possession rebuilds")
                     .possession;
-                key_agreement
+                payload.key_agreement
                     .public_keys_from_components(
                         PublicKeysFromComponentsParams,
                         PublicKeysFromComponentsPayload {
@@ -728,15 +728,15 @@ fn every_record_carries_proofs_the_key_agreement_admits() {
                     .expect("the keys are admitted with their own possession");
                 possessions.push(possession);
             }
-            let pk1 = pairing
+            let pk1 = payload.pairing
                 .decode_g1(DecodeG1Params, &success.records[0].pk1)
                 .expect("pk1 is an admitted first-group point")
                 .point;
-            let pk2 = pairing
+            let pk2 = payload.pairing
                 .decode_g2(DecodeG2Params, &success.records[0].pk2)
                 .expect("pk2 is an admitted second-group point")
                 .point;
-            let refused = key_agreement.public_keys_from_components(
+            let refused = payload.key_agreement.public_keys_from_components(
                 PublicKeysFromComponentsParams,
                 PublicKeysFromComponentsPayload {
                     components: PublicKeysComponents { pk1, pk2 },

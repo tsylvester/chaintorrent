@@ -12,26 +12,35 @@ use super::interface::{
 };
 use crate::base::provides::{
     AdmitBaseChainSettingsDeps, AdmitBaseChainSettingsParams, AdmitBaseChainSettingsPayload,
-    AdmitBaseChainSettingsReturn,
+    AdmitBaseChainSettingsReturn, mock_admit_base_chain_settings,
 };
 use crate::factory::provides::{ChainMemberIdentifier, ChainSelection, build_chain_selection};
-use crate::lookup_chain_declaration::provides::LookupChainDeclarationFn;
+use crate::lookup_chain_declaration::provides::{
+    LookupChainDeclarationFn, mock_lookup_chain_declaration,
+};
 
 #[derive(Default)]
-pub(crate) struct AdmitChainSelectionDepsOverrides;
+pub struct AdmitChainSelectionDepsOverrides {
+    pub lookup_chain_declaration: Option<LookupChainDeclarationFn>,
+    pub admit_base_chain_settings: Option<
+        for<'a> fn(
+            &AdmitBaseChainSettingsDeps<'a>,
+            AdmitBaseChainSettingsParams,
+            AdmitBaseChainSettingsPayload,
+        ) -> AdmitBaseChainSettingsReturn,
+    >,
+}
 
-pub(crate) fn build_admit_chain_selection_deps(
-    lookup_chain_declaration: LookupChainDeclarationFn,
-    admit_base_chain_settings: for<'a> fn(
-        &AdmitBaseChainSettingsDeps<'a>,
-        AdmitBaseChainSettingsParams,
-        AdmitBaseChainSettingsPayload,
-    ) -> AdmitBaseChainSettingsReturn,
-    _overrides: AdmitChainSelectionDepsOverrides,
+pub fn build_admit_chain_selection_deps(
+    overrides: AdmitChainSelectionDepsOverrides,
 ) -> AdmitChainSelectionDeps {
     AdmitChainSelectionDeps {
-        lookup_chain_declaration,
-        admit_base_chain_settings,
+        lookup_chain_declaration: overrides
+            .lookup_chain_declaration
+            .unwrap_or(mock_lookup_chain_declaration),
+        admit_base_chain_settings: overrides
+            .admit_base_chain_settings
+            .unwrap_or(mock_admit_base_chain_settings),
     }
 }
 

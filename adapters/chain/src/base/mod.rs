@@ -49,13 +49,13 @@ use crate::factory::provides::{
 #[cfg(any(test, feature = "mocks"))]
 use interface::BaseChainMockedConstructorParams;
 use interface::{
-    BaseChain, BaseChainConstructorParams, BaseChainIdentifierErrorReturn,
-    BaseChainTryNewErrorReturn, BaseChainTryNewReturn, BaseCurrentReferenceAtErrorReturn,
-    BaseEntitlementContractErrorReturn, BaseEstimateFeeErrorReturn,
-    BaseEvaluateAuthorizationBatchErrorReturn, BaseEvaluateAuthorizationErrorReturn,
-    BaseRecoverEnvelopeErrorReturn, BaseReferenceAgeErrorReturn, BaseTierOfErrorReturn,
+    BASE_CHAIN_DECLARATION, BASE_CHAIN_GAS_PRICE_ORACLE, BaseChain, BaseChainConstructorParams,
+    BaseChainIdentifierErrorReturn, BaseChainTryNewErrorReturn, BaseChainTryNewReturn,
+    BaseCurrentReferenceAtErrorReturn, BaseEntitlementContractErrorReturn,
+    BaseEstimateFeeErrorReturn, BaseEvaluateAuthorizationBatchErrorReturn,
+    BaseEvaluateAuthorizationErrorReturn, BaseRecoverEnvelopeErrorReturn,
+    BaseReferenceAgeErrorReturn, BaseTierOfErrorReturn,
 };
-use settings::provides::BASE_CHAIN_DECLARATION;
 
 mod registry_sol {
     use alloy::sol;
@@ -174,7 +174,7 @@ impl<F: IChainForms> BaseChain<F> {
             entitlementContract: Self::identity_to_address(&context.entitlement_contract)?,
             entitlement: Self::entitlement_to_word(&context.entitlement)?,
             identity: Self::identity_to_address(&context.identity)?,
-            handshakeKeyScheme: context.handshake_key.scheme().identifier(),
+            handshakeKeyScheme: context.handshake_key.scheme().wire_code(),
             handshakeKeyCommitment: B256::from(*context.handshake_key.as_bytes()),
             interval: Self::interval_to_u64(&context.interval)?,
             reference: context.reference.ordinal(),
@@ -570,8 +570,6 @@ impl<F: IChainForms> IEntitlementStateAdapter for BaseChain<F> {
 }
 
 impl<F: IChainForms> IChainAdapter for BaseChain<F> {
-    const DECLARATION: crate::factory::provides::ChainDeclaration = BASE_CHAIN_DECLARATION;
-
     fn endpoint(&self, _params: EndpointParams, _payload: EndpointPayload) -> EndpointReturn {
         Ok(EndpointSuccessReturn {
             endpoint: self.settings.endpoint.clone(),
@@ -641,7 +639,7 @@ impl<F: IChainForms> IChainAdapter for BaseChain<F> {
             input: Bytes::copy_from_slice(&payload.request.input),
         };
         let oracle = Self::call_request(
-            Address::from(self.settings.gas_price_oracle),
+            Address::from(BASE_CHAIN_GAS_PRICE_ORACLE),
             IGasPriceOracle::getL1FeeCall {
                 data: Bytes::from(transaction.encoded_for_signing()),
             }

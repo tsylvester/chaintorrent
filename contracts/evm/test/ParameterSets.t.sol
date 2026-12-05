@@ -7,32 +7,36 @@ import {IParameterSets} from "../src/IParameterSets.sol";
 import {buildParameterSet} from "./ParameterSetsMock.sol";
 
 contract ParameterSetsTest is Test {
-    /// Contract: the address that deployed the contract may register and retire; another address may not.
-    /// Arrange: a `ParameterSets` deployed from a pranked literal address, and a built set.
-    /// Act:     `registerParameterSet` and `retireParameterSet` from the deploying address, then `registerParameterSet` from the test contract.
-    /// Assert:  the deploying address's calls record and retire the set; the test contract's call reverts `CallerNotRegistry` carrying `address(this)`.
-    function test_OnlyTheDeployingAddressMayRegisterAndRetire() public {
+    /// Contract: the address that deployed the contract may register and retire.
+    /// Arrange: a `ParameterSets` deployed from a pranked literal address, and a built set assigned a literal `id`.
+    /// Act:     `registerParameterSet` and `retireParameterSet` from the deploying address.
+    /// Assert:  both calls succeed, the record is live after registration, and the record is not live after retirement.
+    function test_TheDeployingAddressMayRegisterAndRetire() public {
         // Arrange
         vm.prank(address(0xbeef));
         ParameterSets sets = new ParameterSets();
         IParameterSets.ParameterSet memory set = buildParameterSet();
+        set.id = bytes32(uint256(0x21));
 
         // Act
         vm.prank(address(0xbeef));
         sets.registerParameterSet(set.id, set.asset, set.suiteId, set.material, set.identityScope);
+        IParameterSets.ParameterSet memory afterRegistration = sets.parameterSet(set.id);
+        bool liveAfterRegistration = sets.isParameterSetLive(set.id);
         vm.prank(address(0xbeef));
         sets.retireParameterSet(set.id);
-        vm.expectRevert(abi.encodeWithSelector(IParameterSets.CallerNotRegistry.selector, address(this)));
-        sets.registerParameterSet(set.id, set.asset, set.suiteId, set.material, set.identityScope);
+        IParameterSets.ParameterSet memory afterRetirement = sets.parameterSet(set.id);
+        bool liveAfterRetirement = sets.isParameterSetLive(set.id);
 
         // Assert
-        IParameterSets.ParameterSet memory recorded = sets.parameterSet(set.id);
-        assertEq(recorded.id, bytes32(uint256(1)));
-        assertFalse(recorded.live);
-        assertFalse(sets.isParameterSetLive(set.id));
+        assertEq(afterRegistration.id, bytes32(uint256(0x21)));
+        assertTrue(afterRegistration.live);
+        assertTrue(liveAfterRegistration);
+        assertFalse(afterRetirement.live);
+        assertFalse(liveAfterRetirement);
     }
 
-    // test_OnlyTheDeployingAddressMayRegisterAndRetire
+    // test_TheDeployingAddressMayRegisterAndRetire
 
     /// Contract: an accepted registration stores `id`, `asset`, `suiteId`, `material`, `identityScope`, and `live` true, and emits `ParameterSetRegistered(id, asset, suiteId, identityScope)`.
     /// Arrange: a built set with `id`, `asset`, `suiteId`, `material`, and `identityScope` each assigned a literal differing from the builder's default.

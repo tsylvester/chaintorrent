@@ -28,7 +28,7 @@ use std::path::PathBuf;
 
 use super::factory::provides::{
     EmitErrorReturn, EmitParams, EmitPayload, EmitReturn, EmitSuccessReturn, EmittedFile,
-    GenerateDeclaration, IGenerateAdapter, VectorCount, VectorKind, VectorKindSize,
+    IGenerateAdapter, VectorCount, VectorKind, VectorKindSize,
 };
 
 use self::challenge_vectors::provides::{
@@ -75,9 +75,7 @@ use self::render::provides::{
     SolidityRecordMembersConstructorParams, SolidityStringLiteral,
     SolidityStringLiteralConstructorParams,
 };
-use self::settings::provides::{
-    GeneratedFileName, GeneratedFileNameConstructorParams, SOLIDITY_GENERATE_DECLARATION,
-};
+use self::settings::provides::{GeneratedFileName, GeneratedFileNameConstructorParams};
 
 impl<'a, P, E, K, A, D> SolidityGenerate<'a, P, E, K, A, D>
 where
@@ -129,8 +127,6 @@ where
     D: IDeliveryProofAdapter<Pairing = P>,
 {
     type Forms = D::Forms;
-
-    const DECLARATION: GenerateDeclaration = SOLIDITY_GENERATE_DECLARATION;
 
     fn emit(&self, _params: EmitParams, payload: EmitPayload<'_, Self::Forms>) -> EmitReturn {
         let emitted: Vec<_> = self
@@ -279,7 +275,9 @@ where
                 },
                 second_group,
             },
-            GroupVectorsPayload,
+            GroupVectorsPayload {
+                pairing_declaration: self.pairing_declaration,
+            },
         ) {
             Ok(groups) => groups,
             Err(error) => {

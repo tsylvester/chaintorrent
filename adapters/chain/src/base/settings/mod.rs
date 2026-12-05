@@ -7,7 +7,9 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use crate::factory::provides::{ChainEndpoint, ChainSettingBounds, ChainSettingDisposition};
+use crate::factory::provides::{
+    CHAIN_SETTING_IDENTIFIERS, ChainEndpoint, ChainSettingBounds, ChainSettingIdentifier,
+};
 use interface::{
     AdmitBaseChainSettingsDeps, AdmitBaseChainSettingsErrorReturn, AdmitBaseChainSettingsParams,
     AdmitBaseChainSettingsPayload, AdmitBaseChainSettingsReturn,
@@ -16,17 +18,6 @@ use interface::{
 };
 use serde_json::Value;
 use url::Url;
-
-const BASE_CHAIN_SETTINGS_DOCUMENT_KEYS: &[&str] = &[
-    "endpoint",
-    "settlement_endpoint",
-    "chain_identifier",
-    "registry",
-    "entitlement_contract",
-    "gas_price_oracle",
-    "anchor_state_registry",
-    "batch_page_limit",
-];
 
 impl TryFrom<Value> for BaseChainSettingsDocument {
     type Error = BaseChainSettingsDocumentErrorReturn;
@@ -40,7 +31,10 @@ impl TryFrom<Value> for BaseChainSettingsDocument {
         let mut keys: Vec<&str> = table.keys().map(String::as_str).collect();
         keys.sort_unstable();
         for key in &keys {
-            if !BASE_CHAIN_SETTINGS_DOCUMENT_KEYS.contains(key) {
+            if !CHAIN_SETTING_IDENTIFIERS
+                .iter()
+                .any(|setting| setting.name() == *key)
+            {
                 return Err(BaseChainSettingsDocumentErrorReturn::UnknownKey {
                     path: String::new(),
                     key: (*key).to_string(),
@@ -75,10 +69,6 @@ impl TryFrom<Value> for BaseChainSettingsDocument {
                 .get("entitlement_contract")
                 .and_then(Value::as_str)
                 .map(String::from),
-            gas_price_oracle: table
-                .get("gas_price_oracle")
-                .and_then(Value::as_str)
-                .map(String::from),
             anchor_state_registry: table
                 .get("anchor_state_registry")
                 .and_then(Value::as_str)
@@ -99,36 +89,39 @@ pub fn admit_base_chain_settings<'a>(
     let document = payload.document;
     Ok(AdmitBaseChainSettingsSuccessReturn {
         settings: BaseChainSettings {
-            endpoint: admit_endpoint(deps, "endpoint", document.endpoint.as_deref())?,
+            endpoint: admit_endpoint(
+                deps,
+                ChainSettingIdentifier::Endpoint,
+                document.endpoint.as_deref(),
+            )?,
             settlement_endpoint: admit_endpoint(
                 deps,
-                "settlement_endpoint",
+                ChainSettingIdentifier::SettlementEndpoint,
                 document.settlement_endpoint.as_deref(),
             )?,
             chain_identifier: admit_chain_identifier(
                 deps,
-                "chain_identifier",
+                ChainSettingIdentifier::ChainIdentifier,
                 document.chain_identifier.as_deref(),
             )?,
-            registry: admit_address(deps, "registry", document.registry.as_deref())?,
+            registry: admit_address(
+                deps,
+                ChainSettingIdentifier::Registry,
+                document.registry.as_deref(),
+            )?,
             entitlement_contract: admit_address(
                 deps,
-                "entitlement_contract",
+                ChainSettingIdentifier::EntitlementContract,
                 document.entitlement_contract.as_deref(),
-            )?,
-            gas_price_oracle: admit_address(
-                deps,
-                "gas_price_oracle",
-                document.gas_price_oracle.as_deref(),
             )?,
             anchor_state_registry: admit_address(
                 deps,
-                "anchor_state_registry",
+                ChainSettingIdentifier::AnchorStateRegistry,
                 document.anchor_state_registry.as_deref(),
             )?,
             batch_page_limit: admit_batch_page_limit(
                 deps,
-                "batch_page_limit",
+                ChainSettingIdentifier::BatchPageLimit,
                 document.batch_page_limit.as_deref(),
             )?,
         },
@@ -137,37 +130,26 @@ pub fn admit_base_chain_settings<'a>(
 
 fn resolve_setting_text(
     deps: &AdmitBaseChainSettingsDeps<'_>,
-    setting: &str,
+    setting: ChainSettingIdentifier,
     supplied: Option<&str>,
 ) -> Result<String, AdmitBaseChainSettingsErrorReturn> {
     let statement = deps
         .declaration
         .settings
         .iter()
-        .find(|statement| statement.name == setting)
-        .ok_or_else(|| AdmitBaseChainSettingsErrorReturn::UndeclaredSetting {
-            setting: setting.to_string(),
-        })?;
-    match statement.disposition {
-        ChainSettingDisposition::Fixed { value } => match supplied {
-            Some(supplied) => Err(AdmitBaseChainSettingsErrorReturn::FixedSetting {
-                setting: setting.to_string(),
-                supplied: supplied.to_string(),
-            }),
-            None => Ok(value.to_string()),
-        },
-        ChainSettingDisposition::Settable { bounds, default } => check_setting_bounds(
-            setting,
-            bounds,
-            supplied
-                .map(str::to_string)
-                .unwrap_or_else(|| default.to_string()),
-        ),
-    }
+        .find(|statement| statement.setting == setting)
+        .ok_or(AdmitBaseChainSettingsErrorReturn::UndeclaredSetting { setting })?;
+    check_setting_bounds(
+        setting,
+        statement.bounds,
+        supplied
+            .map(str::to_string)
+            .unwrap_or_else(|| statement.default.to_string()),
+    )
 }
 
 fn check_setting_bounds(
-    setting: &str,
+    setting: ChainSettingIdentifier,
     bounds: ChainSettingBounds,
     text: String,
 ) -> Result<String, AdmitBaseChainSettingsErrorReturn> {
@@ -178,7 +160,7 @@ fn check_setting_bounds(
                 Ok(text)
             } else {
                 Err(AdmitBaseChainSettingsErrorReturn::OutOfBounds {
-                    setting: setting.to_string(),
+                    setting,
                     supplied: text,
                 })
             }
@@ -188,28 +170,23 @@ fn check_setting_bounds(
 
 fn admit_endpoint(
     deps: &AdmitBaseChainSettingsDeps<'_>,
-    setting: &str,
+    setting: ChainSettingIdentifier,
     supplied: Option<&str>,
 ) -> Result<ChainEndpoint, AdmitBaseChainSettingsErrorReturn> {
     let text = resolve_setting_text(deps, setting, supplied)?;
-    Url::parse(&text).map_err(|error| AdmitBaseChainSettingsErrorReturn::Endpoint {
-        setting: setting.to_string(),
-        error,
-    })?;
+    Url::parse(&text)
+        .map_err(|error| AdmitBaseChainSettingsErrorReturn::Endpoint { setting, error })?;
     Ok(ChainEndpoint { text })
 }
 
 fn admit_chain_identifier(
     deps: &AdmitBaseChainSettingsDeps<'_>,
-    setting: &str,
+    setting: ChainSettingIdentifier,
     supplied: Option<&str>,
 ) -> Result<[u8; 32], AdmitBaseChainSettingsErrorReturn> {
     let text = resolve_setting_text(deps, setting, supplied)?;
     if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(AdmitBaseChainSettingsErrorReturn::ChainIdentifier {
-            setting: setting.to_string(),
-            text,
-        });
+        return Err(AdmitBaseChainSettingsErrorReturn::ChainIdentifier { setting, text });
     }
     let mut value = [0u8; 32];
     let mut overflow = false;
@@ -227,31 +204,22 @@ fn admit_chain_identifier(
         }
     }
     if overflow {
-        return Err(AdmitBaseChainSettingsErrorReturn::ChainIdentifier {
-            setting: setting.to_string(),
-            text,
-        });
+        return Err(AdmitBaseChainSettingsErrorReturn::ChainIdentifier { setting, text });
     }
     Ok(value)
 }
 
 fn admit_address(
     deps: &AdmitBaseChainSettingsDeps<'_>,
-    setting: &str,
+    setting: ChainSettingIdentifier,
     supplied: Option<&str>,
 ) -> Result<[u8; 20], AdmitBaseChainSettingsErrorReturn> {
     let text = resolve_setting_text(deps, setting, supplied)?;
     let Some(body) = text.strip_prefix("0x") else {
-        return Err(AdmitBaseChainSettingsErrorReturn::Address {
-            setting: setting.to_string(),
-            text,
-        });
+        return Err(AdmitBaseChainSettingsErrorReturn::Address { setting, text });
     };
     if body.len() != 40 || !body.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(AdmitBaseChainSettingsErrorReturn::Address {
-            setting: setting.to_string(),
-            text,
-        });
+        return Err(AdmitBaseChainSettingsErrorReturn::Address { setting, text });
     }
     let mut bytes = [0u8; 20];
     for (index, pair) in body.as_bytes().as_chunks::<2>().0.iter().enumerate() {
@@ -270,15 +238,12 @@ fn hex_digit(byte: u8) -> u8 {
 
 fn admit_batch_page_limit(
     deps: &AdmitBaseChainSettingsDeps<'_>,
-    setting: &str,
+    setting: ChainSettingIdentifier,
     supplied: Option<&str>,
 ) -> Result<u64, AdmitBaseChainSettingsErrorReturn> {
     let text = resolve_setting_text(deps, setting, supplied)?;
     if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(AdmitBaseChainSettingsErrorReturn::BatchPageLimit {
-            setting: setting.to_string(),
-            text,
-        });
+        return Err(AdmitBaseChainSettingsErrorReturn::BatchPageLimit { setting, text });
     }
     let mut value: u64 = 0;
     let mut overflow = false;
@@ -295,10 +260,7 @@ fn admit_batch_page_limit(
         }
     }
     if overflow || value == 0 {
-        return Err(AdmitBaseChainSettingsErrorReturn::BatchPageLimit {
-            setting: setting.to_string(),
-            text,
-        });
+        return Err(AdmitBaseChainSettingsErrorReturn::BatchPageLimit { setting, text });
     }
     Ok(value)
 }

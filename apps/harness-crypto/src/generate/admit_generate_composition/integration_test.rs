@@ -9,7 +9,6 @@ use super::super::lookup_generate_declaration::provides::{
     LookupGenerateDeclarationPayload, lookup_generate_declaration,
 };
 use super::admit_generate_composition;
-use super::interface::*;
 use super::mock::*;
 
 /// Contract: for each member of the declared set, a chain forms

@@ -3,13 +3,17 @@
 use super::create_chain;
 use super::interface::{
     BatchPageLimitParams, BatchPageLimitPayload, BatchPageLimitSuccessReturn,
+    ChainIdentifierParams, ChainIdentifierPayload, ChainIdentifierSuccessReturn,
     ChainMemberIdentifier, ChainSelection, ConsumeChainParams, ConsumeChainPayload,
-    CreateChainErrorReturn, CreateChainParams, CreateChainReturn, EndpointParams, EndpointPayload,
-    EndpointSuccessReturn, IChainAdapter, IChainConsumer, IChainForms,
+    CreateChainErrorReturn, CreateChainParams, CreateChainPayload, CreateChainReturn,
+    EndpointParams, EndpointPayload, EndpointSuccessReturn, EntitlementContractParams,
+    EntitlementContractPayload, EntitlementContractSuccessReturn, IChainAdapter, IChainConsumer,
+    IChainForms,
 };
 use super::mock::{
-    ChainEndpointOverrides, CreateChainParamsOverrides, build_chain_endpoint,
-    build_create_chain_deps, build_create_chain_params, build_create_chain_payload,
+    ChainEndpointOverrides, CreateChainDepsOverrides, CreateChainParamsOverrides,
+    MOCK_I_CHAIN_ADAPTER_DECLARATION, build_chain_endpoint, build_create_chain_deps,
+    build_create_chain_params,
 };
 use crate::admit_chain_composition::provides::{
     AdmitChainCompositionDeps, AdmitChainCompositionErrorReturn, AdmitChainCompositionFn,
@@ -20,20 +24,29 @@ use crate::admit_chain_composition::provides::{
 use crate::base::provides::{
     BaseChainSettingsOverrides, BaseChainTryNewErrorReturn, build_base_chain_settings,
 };
-use crate::create_chain_forms::provides::{
-    ConsumeCaseParams, ConsumeCasePayload, ConsumeChainFormsParams, ConsumeChainFormsPayload,
-    CreateChainFormsReturn, IChainFormsConsumer, ICreateChainFormsCaseConsumer,
-    build_create_chain_forms_case_deps, build_create_chain_forms_case_params,
-    build_create_chain_forms_case_payload, build_create_chain_forms_deps,
-    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
-    create_chain_forms_case,
+use crate::lookup_chain_declaration::provides::{
+    LookupChainDeclarationDeps, LookupChainDeclarationFn, LookupChainDeclarationParams,
+    LookupChainDeclarationPayload, LookupChainDeclarationReturn,
+    LookupChainDeclarationSuccessReturn, mock_lookup_chain_declaration,
+};
+use chain_forms::{
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeCreateChainFormsCaseParams,
+    ConsumeCreateChainFormsCasePayload, CreateChainFormsParamsOverrides, CreateChainFormsReturn,
+    IChainFormsConsumer, ICreateChainFormsCaseConsumer, build_create_chain_forms_case_deps,
+    build_create_chain_forms_case_params, build_create_chain_forms_case_payload,
+    build_create_chain_forms_deps, build_create_chain_forms_params,
+    build_create_chain_forms_payload, create_chain_forms, create_chain_forms_case,
 };
 use core::cell::Cell;
-use encoding::IEncoderAdapter;
+use encoding::{
+    CanonicalFieldValue, ICanonicalField, IDecoderAdapter, IEncoderAdapter, ToFieldParams,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ChainReading {
     pub endpoint: String,
+    pub chain_identifier: CanonicalFieldValue,
+    pub entitlement_contract: CanonicalFieldValue,
     pub limit: u64,
 }
 
@@ -41,6 +54,7 @@ pub struct ChainReading {
 struct FormsConsumer<C> {
     params: CreateChainParams,
     admit_chain_composition: AdmitChainCompositionFn,
+    lookup_chain_declaration: LookupChainDeclarationFn,
     consumer: C,
 }
 
@@ -50,16 +64,20 @@ impl<C: IChainConsumer + Clone> IChainFormsConsumer for FormsConsumer<C> {
     fn consume_chain_forms<F: IChainForms>(
         &self,
         _params: ConsumeChainFormsParams,
-        _payload: ConsumeChainFormsPayload<F>,
+        payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
         create_chain::<F, _>(
             &build_create_chain_deps(
                 self.admit_chain_composition,
                 self.consumer.clone(),
-                Default::default(),
+                CreateChainDepsOverrides {
+                    lookup_chain_declaration: Some(self.lookup_chain_declaration),
+                },
             ),
             self.params.clone(),
-            build_create_chain_payload(Default::default()),
+            CreateChainPayload {
+                forms: &payload.declaration,
+            },
         )
     }
 }
@@ -71,10 +89,10 @@ struct CaseConsumer<C> {
 impl<C: IChainConsumer + Clone> ICreateChainFormsCaseConsumer for CaseConsumer<C> {
     type Output = CreateChainFormsReturn<CreateChainReturn<C::Output>>;
 
-    fn consume_case<E: IEncoderAdapter>(
+    fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
         &self,
-        _params: ConsumeCaseParams,
-        payload: ConsumeCasePayload<'_, E>,
+        _params: ConsumeCreateChainFormsCaseParams,
+        payload: ConsumeCreateChainFormsCasePayload<'_, E>,
     ) -> Self::Output {
         create_chain_forms(
             &build_create_chain_forms_deps(
@@ -82,7 +100,10 @@ impl<C: IChainConsumer + Clone> ICreateChainFormsCaseConsumer for CaseConsumer<C
                 payload.encoder,
                 Default::default(),
             ),
-            build_create_chain_forms_params(Default::default()),
+            build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                encoder: Some(payload.declaration.concrete),
+                ..Default::default()
+            }),
             build_create_chain_forms_payload(Default::default()),
         )
     }
@@ -90,16 +111,18 @@ impl<C: IChainConsumer + Clone> ICreateChainFormsCaseConsumer for CaseConsumer<C
 
 /// Contract: `create_chain`, the mock selection admitted →
 ///   `Ok(CreateChainSuccessReturn { output })` whose output is the
-///   `K::DECLARATION.identifier` the consumer read, the consumer called
+///   `payload.declaration.identifier` the consumer read, the consumer called
 ///   once.
 /// Arrange: params from `build_create_chain_params` at its defaults, the
-///   mock selection; the chain consumer adding one to a `Cell<u32>` it
-///   borrows and returning `K::DECLARATION.identifier`; the case runner at
-///   its defaults, the mock encoding concrete.
+///   mock selection; deps whose `lookup_chain_declaration` is a handle of the
+///   production `LookupChainDeclarationFn` type returning
+///   `MOCK_I_CHAIN_ADAPTER_DECLARATION`; a chain consumer that adds one to a
+///   `Cell<u32>` it borrows and returns `payload.declaration.identifier`; the
+///   case runner at its defaults.
 /// Act:     `create_chain_forms_case(&deps, case_params, case_payload)`.
-/// Assert:  the case result and the inner result are `Ok`; the output
-///   equals `ChainMemberIdentifier::Mock` by `assert_eq!`; the counter
-///   equals `1`.
+/// Assert:  the case result and the inner result are `Ok`; the output equals
+///   the independent literal `ChainMemberIdentifier::Mock` by `assert_eq!`;
+///   the counter equals `1`.
 #[test]
 fn create_chain_hands_the_mock_concrete_to_the_consumer_exactly_once() {
     #[derive(Clone)]
@@ -113,20 +136,32 @@ fn create_chain_hands_the_mock_concrete_to_the_consumer_exactly_once() {
         fn consume_chain<K: IChainAdapter>(
             &self,
             _params: ConsumeChainParams,
-            _payload: ConsumeChainPayload<K>,
+            payload: ConsumeChainPayload<K>,
         ) -> Self::Output {
             self.calls.set(self.calls.get() + 1);
-            K::DECLARATION.identifier
+            payload.declaration.identifier
         }
+    }
+
+    fn lookup_mock_declaration(
+        _deps: &LookupChainDeclarationDeps,
+        _params: LookupChainDeclarationParams,
+        _payload: LookupChainDeclarationPayload,
+    ) -> LookupChainDeclarationReturn {
+        Ok(LookupChainDeclarationSuccessReturn {
+            declaration: MOCK_I_CHAIN_ADAPTER_DECLARATION,
+        })
     }
 
     // Arrange
     let calls = Cell::new(0);
+    let lookup_chain_declaration: LookupChainDeclarationFn = lookup_mock_declaration;
     let deps = build_create_chain_forms_case_deps(
         CaseConsumer {
             consumer: FormsConsumer {
                 params: build_create_chain_params(Default::default()),
                 admit_chain_composition: mock_admit_chain_composition,
+                lookup_chain_declaration,
                 consumer: CountingConsumer { calls: &calls },
             },
         },
@@ -139,35 +174,34 @@ fn create_chain_hands_the_mock_concrete_to_the_consumer_exactly_once() {
     let result = create_chain_forms_case(&deps, case_params, case_payload);
 
     // Assert
-    assert_eq!(
-        result
-            .expect("the encoding level admits the selection")
-            .output
-            .expect("the forms level admits the mock concrete")
-            .output
-            .expect("the composition admission admits the mock selection")
-            .output,
-        ChainMemberIdentifier::Mock
-    );
+    let output = result
+        .expect("the encoding case admits the encoding concrete")
+        .output
+        .expect("the forms factory admits the mock forms concrete")
+        .output
+        .expect("the composition admission admits the mock selection")
+        .output;
+    assert_eq!(output, ChainMemberIdentifier::Mock);
     assert_eq!(calls.get(), 1);
 }
 // create_chain_hands_the_mock_concrete_to_the_consumer_exactly_once
 
-/// Contract: `create_chain`, the `Base` selection → `Ok` whose output is
-///   the endpoint text and the limit of the concrete over the settings
-///   the selection carries.
+/// Contract: `create_chain`, the `Base` selection → `Ok` whose output is the
+///   endpoint text, the canonical chain identifier and entitlement contract,
+///   and the limit of the concrete over the settings the selection carries.
 /// Arrange: params whose selection is `ChainSelection::Base` over
 ///   `build_base_chain_settings` overriding `endpoint` with
-///   `build_chain_endpoint` over the text `https://example.test` and
-///   `batch_page_limit` with `5`, values that differ from the declared
-///   defaults `https://mainnet.base.org` and `64`; the chain consumer
-///   returning `ChainReading` over the `text` of `endpoint` and the
-///   `limit` of `batch_page_limit`, each success bound by the irrefutable
-///   pattern; the case runner at its defaults.
+///   `build_chain_endpoint` over the text `http://localhost:8545`, the chain
+///   identifier `84532` big-endian, the entitlement-contract bytes each
+///   `0xaa`, and `batch_page_limit` with `128`, values that differ from the
+///   declared defaults; a chain consumer that returns `ChainReading` over the
+///   `text` of `endpoint`, `chain_identifier` and `entitlement_contract` read
+///   through `to_field`, and the `limit` of `batch_page_limit`.
 /// Act:     `create_chain_forms_case(&deps, case_params, case_payload)`.
-/// Assert:  the case result and the inner result are `Ok`; the output
-///   equals `ChainReading { endpoint: "https://example.test".to_string(),
-///   limit: 5 }` by `assert_eq!`.
+/// Assert:  the output equals `ChainReading` holding the text
+///   `http://localhost:8545`, the canonical chain identifier `84532`, the
+///   canonical contract of forty `a` digits, and the limit `128`, each field
+///   independently asserted by `assert_eq!`.
 #[test]
 fn create_chain_constructs_the_base_concrete_over_the_settings_the_selection_carries() {
     #[derive(Clone)]
@@ -183,11 +217,30 @@ fn create_chain_constructs_the_base_concrete_over_the_settings_the_selection_car
         ) -> Self::Output {
             let Ok(EndpointSuccessReturn { endpoint }) =
                 payload.adapter.endpoint(EndpointParams, EndpointPayload);
+            let ChainIdentifierSuccessReturn { chain_identifier } = payload
+                .adapter
+                .chain_identifier(ChainIdentifierParams, ChainIdentifierPayload)
+                .expect("the base chain identifier reads");
+            let chain_identifier = ICanonicalField::to_field(ToFieldParams, &chain_identifier)
+                .expect("the chain identifier form yields its field")
+                .field;
+            let EntitlementContractSuccessReturn {
+                contract: entitlement_contract,
+            } = payload
+                .adapter
+                .entitlement_contract(EntitlementContractParams, EntitlementContractPayload)
+                .expect("the base entitlement contract reads");
+            let entitlement_contract =
+                ICanonicalField::to_field(ToFieldParams, &entitlement_contract)
+                    .expect("the entitlement contract form yields its field")
+                    .field;
             let Ok(BatchPageLimitSuccessReturn { limit }) = payload
                 .adapter
                 .batch_page_limit(BatchPageLimitParams, BatchPageLimitPayload);
             ChainReading {
                 endpoint: endpoint.text,
+                chain_identifier,
+                entitlement_contract,
                 limit,
             }
         }
@@ -201,14 +254,20 @@ fn create_chain_constructs_the_base_concrete_over_the_settings_the_selection_car
                     selection: Some(ChainSelection::Base {
                         settings: build_base_chain_settings(BaseChainSettingsOverrides {
                             endpoint: Some(build_chain_endpoint(ChainEndpointOverrides {
-                                text: Some("https://example.test".to_string()),
+                                text: Some("http://localhost:8545".to_string()),
                             })),
-                            batch_page_limit: Some(5),
+                            chain_identifier: Some([
+                                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                0, 0, 0, 0, 0, 0, 0, 1, 0x4a, 0x34,
+                            ]),
+                            entitlement_contract: Some([0xaa; 20]),
+                            batch_page_limit: Some(128),
                             ..Default::default()
                         }),
                     }),
                 }),
                 admit_chain_composition: mock_admit_chain_composition,
+                lookup_chain_declaration: mock_lookup_chain_declaration,
                 consumer: ReadingConsumer,
             },
         },
@@ -221,35 +280,40 @@ fn create_chain_constructs_the_base_concrete_over_the_settings_the_selection_car
     let result = create_chain_forms_case(&deps, case_params, case_payload);
 
     // Assert
+    let output = result
+        .expect("the encoding case admits the encoding concrete")
+        .output
+        .expect("the forms factory admits the mock forms concrete")
+        .output
+        .expect("the composition admission admits the base selection")
+        .output;
+    assert_eq!(output.endpoint, "http://localhost:8545".to_string());
     assert_eq!(
-        result
-            .expect("the encoding level admits the selection")
-            .output
-            .expect("the forms level admits the mock concrete")
-            .output
-            .expect("the composition admission admits the base selection")
-            .output,
-        ChainReading {
-            endpoint: "https://example.test".to_string(),
-            limit: 5,
-        }
+        output.chain_identifier,
+        CanonicalFieldValue::Unsigned256([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            1, 0x4a, 0x34,
+        ])
     );
+    assert_eq!(
+        output.entitlement_contract,
+        CanonicalFieldValue::FixedBytes20([0xaa; 20])
+    );
+    assert_eq!(output.limit, 128);
 }
 // create_chain_constructs_the_base_concrete_over_the_settings_the_selection_carries
 
-/// Contract: `create_chain`, the Base concrete refusing its endpoint text
-///   → `Err(CreateChainErrorReturn::Base(BaseChainTryNewErrorReturn::
-///   Endpoint(error)))`, the consumer not called.
+/// Contract: `create_chain`, the Base concrete refusing its endpoint text →
+///   `Err(CreateChainErrorReturn::Base(BaseChainTryNewErrorReturn::Endpoint(error)))`,
+///   the consumer not called.
 /// Arrange: params whose selection is `ChainSelection::Base` over
 ///   `build_base_chain_settings` overriding `endpoint` with
-///   `build_chain_endpoint` over the text `ftp://example.test`; the chain
-///   consumer adding one to a `Cell<u32>` it borrows and returning `()`;
-///   the case runner at its defaults.
+///   `build_chain_endpoint` over the text `ftp://example.test`; a chain
+///   consumer that adds one to a `Cell<u32>` and returns `()`.
 /// Act:     `create_chain_forms_case(&deps, case_params, case_payload)`.
 /// Assert:  the error matches `CreateChainErrorReturn::Base(
-///   BaseChainTryNewErrorReturn::Endpoint(error))` with the error's
-///   rendered text containing `invalid URL scheme: ftp`; the counter
-///   equals `0`.
+///   BaseChainTryNewErrorReturn::Endpoint(error))` with the error's rendered
+///   text containing `invalid URL scheme: ftp`; the counter equals `0`.
 #[test]
 fn create_chain_returns_a_base_constructor_refusal_whole_and_does_not_call_the_consumer() {
     #[derive(Clone)]
@@ -285,6 +349,7 @@ fn create_chain_returns_a_base_constructor_refusal_whole_and_does_not_call_the_c
                     }),
                 }),
                 admit_chain_composition: mock_admit_chain_composition,
+                lookup_chain_declaration: mock_lookup_chain_declaration,
                 consumer: CountingConsumer { calls: &calls },
             },
         },
@@ -298,9 +363,9 @@ fn create_chain_returns_a_base_constructor_refusal_whole_and_does_not_call_the_c
 
     // Assert
     let inner = result
-        .expect("the encoding level admits the selection")
+        .expect("the encoding case admits the encoding concrete")
         .output
-        .expect("the forms level admits the mock concrete")
+        .expect("the forms factory admits the mock forms concrete")
         .output;
     let Err(CreateChainErrorReturn::Base(BaseChainTryNewErrorReturn::Endpoint(error))) = inner
     else {
@@ -315,18 +380,18 @@ fn create_chain_returns_a_base_constructor_refusal_whole_and_does_not_call_the_c
 // create_chain_returns_a_base_constructor_refusal_whole_and_does_not_call_the_consumer
 
 /// Contract: `create_chain`, the composition admission refusing →
-///   `Err(CreateChainErrorReturn::Composition(error))` carrying the
-///   refusal unchanged, nothing constructed and the consumer not called.
-/// Arrange: params from `build_create_chain_params` at its defaults; a
-///   block-declared handle of the production type `AdmitChainCompositionFn`
-///   returning `Err(AdmitChainCompositionErrorReturn::Incompatible {
-///   forms })` over `build_chain_forms_identifier_disagreement` at its
-///   defaults; the chain consumer adding one to a `Cell<u32>` it borrows
-///   and returning `()`; the case runner at its defaults.
+///   `Err(CreateChainErrorReturn::Composition(error))` carrying the refusal
+///   unchanged, nothing constructed and the consumer not called.
+/// Arrange: params at their defaults; a block-declared handle of the
+///   production type `AdmitChainCompositionFn` that returns
+///   `Err(AdmitChainCompositionErrorReturn::Incompatible { forms:
+///   build_chain_forms_identifier_disagreement(
+///   ChainFormsIdentifierDisagreementOverrides::default()) })`; a chain
+///   consumer that adds one to a `Cell<u32>` and returns `()`.
 /// Act:     `create_chain_forms_case(&deps, case_params, case_payload)`.
 /// Assert:  the error matches `CreateChainErrorReturn::Composition(error)`
-///   with `error` equal to the refusal the handle returned by
-///   `assert_eq!`; the counter equals `0`.
+///   with `error` equal to the independently built refusal by `assert_eq!`;
+///   the counter equals `0`.
 #[test]
 fn create_chain_returns_the_composition_refusal_whole_and_constructs_nothing() {
     #[derive(Clone)]
@@ -365,6 +430,7 @@ fn create_chain_returns_the_composition_refusal_whole_and_constructs_nothing() {
             consumer: FormsConsumer {
                 params: build_create_chain_params(Default::default()),
                 admit_chain_composition: refuse_composition,
+                lookup_chain_declaration: mock_lookup_chain_declaration,
                 consumer: CountingConsumer { calls: &calls },
             },
         },
@@ -378,9 +444,9 @@ fn create_chain_returns_the_composition_refusal_whole_and_constructs_nothing() {
 
     // Assert
     let inner = result
-        .expect("the encoding level admits the selection")
+        .expect("the encoding case admits the encoding concrete")
         .output
-        .expect("the forms level admits the mock concrete")
+        .expect("the forms factory admits the mock forms concrete")
         .output;
     let Err(CreateChainErrorReturn::Composition(error)) = inner else {
         panic!("expected a composition refusal");

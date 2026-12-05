@@ -17,10 +17,6 @@ The settings are read as the borrow the params carry and held by the instance; t
 
 As `try_new`, the two providers built by `ProviderBuilder::default().connect_mocked_client(asserter)` from the params' `endpoint_transport` and `settlement_transport` `Asserter`s, then `.erased()`.
 
-## `IChainAdapter::DECLARATION`
-
-`BASE_CHAIN_DECLARATION`.
-
 ## `current_reference_at(params: CurrentReferenceAtParams, payload: CurrentReferenceAtPayload) -> CurrentReferenceAtReturn`
 
 | Branch | Condition | Decision | Dependency call | Outcome |
@@ -54,7 +50,7 @@ Decision in order; `payload.reference` is the reference under test.
 
 ## `evaluate_authorization(params: EvaluateAuthorizationParams, payload: EvaluateAuthorizationPayload<'_, Self::Forms>) -> EvaluateAuthorizationReturn`
 
-Every conversion precedes the call: the two `F::Identity` fields — `entitlement_contract` and `identity` — by `to_field` to their twenty bytes; `entitlement` by `to_field` to its 32 bytes; `interval` by `to_field` to its 64-bit value; `asset`, `deployment`, and `handshake_key` by `as_bytes`; the scheme by `identifier`; the reference by its ordinal.
+Every conversion precedes the call: the two `F::Identity` fields — `entitlement_contract` and `identity` — by `to_field` to their twenty bytes; `entitlement` by `to_field` to its 32 bytes; `interval` by `to_field` to its 64-bit value; `asset`, `deployment`, and `handshake_key` by `as_bytes`; the scheme by `wire_code`; the reference by its ordinal.
 
 | Branch | Condition | Decision | Dependency call | Outcome |
 |---|---|---|---|---|
@@ -84,7 +80,7 @@ The request's `to` converted to its twenty bytes precedes the calls; nothing is 
 
 | Branch | Condition | Decision | Dependency call | Outcome |
 |---|---|---|---|---|
-| estimated | the calls succeed and the fee fits | the oracle's return against `u128::MAX` | `estimate_gas` over a `TransactionRequest` holding the destination and the input; then `IGasPriceOracle.getL1Fee` on the gas price oracle the settings name over `TxEip1559 { chain_id, nonce: 0, gas_limit, max_fee_per_gas: 0, max_priority_fee_per_gas: 0, to, value: 0, input, access_list: empty }.encoded_for_signing()` | `Ok` of a `FeeDescription` whose entries carry, in the order `DECLARATION.fee_entries` states, each entry's name and unit and its quantity — the execution gas converted through `u128::from` and the L1 data fee |
+| estimated | the calls succeed and the fee fits | the oracle's return against `u128::MAX` | `estimate_gas` over a `TransactionRequest` holding the destination and the input; then `IGasPriceOracle.getL1Fee` on the gas price oracle `BASE_CHAIN_GAS_PRICE_ORACLE` names over `TxEip1559 { chain_id, nonce: 0, gas_limit, max_fee_per_gas: 0, max_priority_fee_per_gas: 0, to, value: 0, input, access_list: empty }.encoded_for_signing()` | `Ok` of a `FeeDescription` whose entries carry, in the order `BASE_CHAIN_DECLARATION.fee_entries` states, each entry's name and unit and its quantity — the execution gas converted through `u128::from` and the L1 data fee |
 | fee out of range | the oracle's fee does not fit `u128` | the fee against `u128::MAX` | as above | `Err(EstimateFeeErrorReturn::Base(BaseEstimateFeeErrorReturn::FeeOutOfRange { fee }))`, the fee as 32 big-endian bytes |
 | transport refused / undecodable | a call fails or a return does not decode | the call's return | as above | `Err(EstimateFeeErrorReturn::Base(BaseEstimateFeeErrorReturn::Transport(error)))` or `Base(Decode)`, each intact |
 
@@ -111,19 +107,20 @@ The `entitlement` converted to its 32 bytes and the `interval` to its 64-bit val
 
 Carried, restated in this node's terms:
 
-- `chain/create_chain_forms` entries `chain_forms_identity_survives_its_field_round_trip`, `chain_forms_entitlement_survives_its_field_round_trip`, `chain_forms_interval_survives_its_field_round_trip`, and `chain_forms_chain_identifier_survives_its_field_round_trip`: condition an identity, an entitlement, an interval, and a chain identifier form is handed to `evaluate_authorization` and the same forms are read back through `entitlement_contract` and `chain_identifier`; outcome the value that reaches the call data is the field the form yields and the form rebuilt equals the form that yielded it; route `create_chain_forms` over the forms concrete, `BaseChain::evaluate_authorization`, `BaseChain::entitlement_contract`, and `BaseChain::chain_identifier`, ending at the node; outer-edge collaborators the providers.
-- `domain/handshake_key_commitment` entry `an_admitted_commitment_reads_back_its_bytes_and_its_scheme`: condition a commitment admitted with nonzero bytes and a scheme differing from the builder's is the context's handshake key; outcome the context call data carries the commitment's bytes and the scheme's identifier unchanged; route `HandshakeKeyCommitment::try_new`, `as_bytes`, `scheme`, and `BaseChain::evaluate_authorization`; outer-edge collaborator the provider.
+- `chain-forms/factory` entries `chain_forms_identity_survives_its_field_round_trip`, `chain_forms_entitlement_survives_its_field_round_trip`, `chain_forms_interval_survives_its_field_round_trip`, and `chain_forms_chain_identifier_survives_its_field_round_trip`: condition an identity, an entitlement, an interval, and a chain identifier form is handed to `evaluate_authorization` and the same forms are read back through `entitlement_contract` and `chain_identifier`; outcome the value that reaches the call data is the field the form yields and the form rebuilt equals the form that yielded it; route `create_chain_forms` over the forms concrete, `BaseChain::evaluate_authorization`, `BaseChain::entitlement_contract`, and `BaseChain::chain_identifier`, ending at the node; outer-edge collaborators the providers.
 
 Neither passing through a function of this node nor ending at one of its tests:
 
-- the `chain/evm_forms` entries `evm_identity_form_survives_its_field_round_trip`, `evm_entitlement_form_survives_its_field_round_trip`, and `evm_interval_form_survives_its_field_round_trip` and the entries of its other forms, which end at that node's tests, this node reaching the forms only through `create_chain_forms`;
-- the `chain/create_chain_forms` entries `chain_forms_refuse_an_encoder_declaring_another_encoding_identifier`, `chain_forms_handed_to_the_consumer_declare_the_required_identifier`, `chain_forms_key_identifier_survives_its_field_round_trip`, and `chain_forms_signed_intent_survives_its_field_round_trip`, this node calling no admission, reading no declaration of the forms, and using no key identifier or signed intent;
-- the `hashing/blake3_bao` entries `commit_under_a_key_leaves_the_borrowed_key_intact`, `committed_outboard_verifies_its_content`, `extracted_paths_verify_every_chunk`, `a_challenge_response_verifies_against_the_root`, and `keyed_paths_verify_only_under_their_key`, this node reading `Root::as_bytes` and calling no commitment operation;
-- the `domain/signature_scheme_identifier` and `domain/deployment_identity` entries, this node reading their accessors only;
+- the `chain-forms/evm` entries `evm_identity_form_survives_its_field_round_trip`, `evm_entitlement_form_survives_its_field_round_trip`, and `evm_interval_form_survives_its_field_round_trip` and the entries of its other forms, which end at that node's tests, this node reaching the forms only through `chain-forms/factory`'s `create_chain_forms`;
+- the `chain-forms/factory` entries `chain_forms_key_identifier_survives_its_field_round_trip` and `chain_forms_signed_intent_survives_its_field_round_trip`, this node calling no admission, reading no declaration of the forms, and using no key identifier or signed intent;
+- the `hashing/factory` entries `commit_under_a_key_leaves_the_borrowed_key_intact`, `committed_outboard_verifies_its_content`, `extracted_paths_verify_every_chunk`, `a_challenge_response_verifies_against_the_root`, and `keyed_paths_verify_only_under_their_key`, this node reading `Root::as_bytes` and calling no commitment operation;
+- the `domain/deployment_identity` entries, this node reading its accessors only;
 - the `chain/base/settings` entry `the_declared_settings_are_admitted_through_the_real_constructors`, this node reading the settings type and the declaration constant and calling no admission.
 
 ## Integration: own entries
 
+- `the_all_zero_commitment_is_refused_whatever_its_scheme`: condition `HandshakeKeyCommitment::try_new` is called with the all-zero bytes and each member of `SIGNATURE_SCHEME_IDENTIFIERS` in turn; outcome `Err(HandshakeKeyCommitmentTryNewErrorReturn::AllZero)` from each; variation every real scheme, so a refusal that reads the scheme fails; edge that must survive the composition: the refusal precedes any context construction.
+- `an_admitted_commitment_reads_back_its_bytes_and_its_scheme`: condition a commitment admitted with nonzero bytes and a scheme differing from the builder's is the context's handshake key; outcome the context call data carries the commitment's bytes unchanged and the scheme's `wire_code()` over the real signature members; route `HandshakeKeyCommitment::try_new`, `as_bytes`, `scheme`, and `BaseChain::evaluate_authorization`; outer-edge collaborator the provider.
 - `each_tier_reads_its_own_head_and_orders_the_references`: condition `current_reference_at` is called for each of the four tiers against an endpoint whose latest, safe, and finalized blocks and whose anchor state hold four distinct heights; outcome each reference's ordinal is its tier's height and the references compare in the order of the tiers, `Included` greatest; variation the four tiers, so a mapping that reads the same head for two tiers or reverses two fails; edge that must survive the composition: the block tag the transport received for each tier is the tier's.
 - `a_context_reaches_the_registry_with_every_field`: condition `evaluate_authorization` is called with a context whose every field differs from the builders' defaults; outcome the `evaluateAuthorization` call the provider received decodes to a context equal field by field to the one handed; variation each of the nine members set to a distinct value, so a call that drops, defaults, or reorders a member fails; edge that must survive the composition: the context is the only input of the call.
 - `batch_evaluation_agrees_with_individual_evaluation`: condition `evaluate_authorization_batch` and `evaluate_authorization` are called over the same contexts against a registry answering each context by its asset; outcome the batch's result at each position equals the individual result of that position's context; variation three contexts of different assets, identities, and references whose results are `Authorized`, `PendingSettlement`, and `Denied`, so a batch that reorders or broadens a result fails; edge that must survive the composition: the per-context binding survives pagination, the next page returned unchanged.
@@ -133,7 +130,7 @@ Neither passing through a function of this node nor ending at one of its tests:
 
 ## Integration: private surface
 
-The chain of real functions `create_chain_forms` over the forms concrete resolved through the encoding factory, `BaseChain::try_new_mocked`, and each method of `BaseChain`, and the sol bindings running for real; the outer-edge collaborators mocked are the two providers' transports, through `Asserter`; the observable results are the calls the transports received and each method's return; the entries proven are the own entries above and the carried callee entries.
+The chain of real functions `chain-forms/factory`'s `create_chain_forms` over `CreateChainFormsParams { concrete, identifier, encoder }` with `identifier` `ChainFormsIdentifier::EvmV1`, `concrete` the selected forms member, and `encoder` derived from the encoding declaration, its real `admit_chain_forms_composition` and `lookup_chain_forms_declaration` running inside it, the selected forms produced through its `try_new`, and the forms consumer receiving `ConsumeChainFormsPayload { forms, declaration }` and reading the declaration from the payload rather than a trait constant, `BaseChain::try_new_mocked`, and each method of `BaseChain`, and the sol bindings running for real; the outer-edge collaborators mocked are the two providers' transports, through `Asserter`; the observable results are the calls the transports received and each method's return; the entries proven are the own entries above and the carried callee entries.
 
 ## Integration: public surface
 

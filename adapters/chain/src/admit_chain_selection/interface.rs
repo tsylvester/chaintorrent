@@ -3,6 +3,8 @@ use crate::base::provides::{
     AdmitBaseChainSettingsPayload, AdmitBaseChainSettingsReturn,
     BaseChainSettingsDocumentErrorReturn, admit_base_chain_settings,
 };
+use core::convert::Infallible;
+
 use crate::factory::provides::{ChainMemberIdentifier, ChainSelection};
 use crate::lookup_chain_declaration::provides::{
     LookupChainDeclarationFn, lookup_chain_declaration,
@@ -10,8 +12,8 @@ use crate::lookup_chain_declaration::provides::{
 
 #[derive(Clone, Copy)]
 pub struct AdmitChainSelectionDeps {
-    pub(crate) lookup_chain_declaration: LookupChainDeclarationFn,
-    pub(crate) admit_base_chain_settings: for<'a> fn(
+    pub lookup_chain_declaration: LookupChainDeclarationFn,
+    pub admit_base_chain_settings: for<'a> fn(
         &AdmitBaseChainSettingsDeps<'a>,
         AdmitBaseChainSettingsParams,
         AdmitBaseChainSettingsPayload,
@@ -35,8 +37,10 @@ pub struct AdmitChainSelectionSuccessReturn {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AdmitChainSelectionErrorReturn {
+    LookupChainDeclaration(Infallible),
     BaseDocument(BaseChainSettingsDocumentErrorReturn),
     Base(AdmitBaseChainSettingsErrorReturn),
+    UnexpectedSettings { member: ChainMemberIdentifier },
 }
 
 pub type AdmitChainSelectionReturn =
