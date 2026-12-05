@@ -1,43 +1,42 @@
 #[cfg(any(test, feature = "mocks"))]
-use chain_forms::CreateChainFormsErrorReturn;
+use chain_forms::{ChainFormsDeclaration, CreateChainFormsErrorReturn};
 use chain_forms::{
-    ChainFormsConcrete, ChainFormsDeclaration, ChainFormsIdentifier, IChainForms,
-    LookupChainFormsDeclarationFn,
+    ChainFormsConcrete, ChainFormsIdentifier, IChainForms, LookupChainFormsDeclarationFn,
 };
 use core::convert::Infallible;
 use core::num::NonZeroU32;
 #[cfg(any(test, feature = "mocks"))]
-use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
 use encoding::{
-    EncodingConcrete, EncodingDeclaration, EncodingIdentifier, IEncoderAdapter,
-    LookupEncodingDeclarationFn,
+    CreateEncodingErrorReturn, CreateEncodingParams, EncodingDeclaration, IDecoderAdapter,
+};
+use encoding::{
+    EncodingConcrete, EncodingIdentifier, IEncoderAdapter, LookupEncodingDeclarationFn,
 };
 #[cfg(any(test, feature = "mocks"))]
-use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams};
 use envelope::{
-    IKeyAgreementAdapter, KeyAgreementConcrete, KeyAgreementDeclaration,
-    LookupEnvelopeDeclarationFn,
+    CreateKeyAgreementErrorReturn, CreateKeyAgreementParams, KeyAgreementDeclaration,
 };
+use envelope::{IKeyAgreementAdapter, KeyAgreementConcrete, LookupEnvelopeDeclarationFn};
 use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 #[cfg(any(test, feature = "mocks"))]
 use hashing::Root;
 #[cfg(any(test, feature = "mocks"))]
-use kem::{CreateKemErrorReturn, CreateKemParams};
-use kem::{ICredentialKemAdapter, KemConcrete, KemDeclaration, LookupKemDeclarationFn};
+use kem::{CreateKemErrorReturn, CreateKemParams, KemDeclaration};
+use kem::{ICredentialKemAdapter, KemConcrete, LookupKemDeclarationFn};
 #[cfg(any(test, feature = "mocks"))]
-use pairing::{CreatePairingErrorReturn, CreatePairingParams};
+use pairing::{CreatePairingErrorReturn, CreatePairingParams, PairingDeclaration};
 use pairing::{
     IPairingArithmetic, IPairingReference, LookupPairingDeclarationFn, PairingConcrete,
-    PairingDeclaration,
 };
 #[cfg(any(test, feature = "mocks"))]
-use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
 use proof::{
-    DeliveryContext, DeliveryProofConcrete, DeliveryProofDeclaration,
-    DeliveryStatementVersionIdentifier, IDeliveryProofAdapter, LookupProofDeclarationFn,
-    MintPurpose, TransferPurpose,
+    CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, DeliveryProofDeclaration,
+};
+use proof::{
+    DeliveryContext, DeliveryProofConcrete, DeliveryStatementVersionIdentifier,
+    IDeliveryProofAdapter, LookupProofDeclarationFn, MintPurpose, TransferPurpose,
 };
 use random::IRandomSourceAdapter;
 #[cfg(any(test, feature = "mocks"))]
@@ -586,7 +585,7 @@ pub struct EmitSuccessReturn {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EmittedFile {
-    pub kind: Option<&'static str>,
+    pub kind: Option<VectorKind>,
     pub path: PathBuf,
 }
 

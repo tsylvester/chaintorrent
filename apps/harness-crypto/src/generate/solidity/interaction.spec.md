@@ -94,7 +94,7 @@ Dependency call `std::fs::create_dir_all` over the cell directory's filesystem p
 
 ### Computed
 
-Outcome `Ok(EmitSuccessReturn { files })`, one `EmittedFile` per file written in write order, a kind's vector file carrying `kind` `Some` of the emitted `VectorKind`'s `name()` and `path` the path written, each library's carrying `kind` `None` and its path.
+Outcome `Ok(EmitSuccessReturn { files })`, one `EmittedFile` per file written in write order, a kind's vector file carrying `kind` `Some(kind)` of the emitted `VectorKind` and `path` the path written, each library's carrying `kind` `None` and its path.
 
 ### Ordering
 

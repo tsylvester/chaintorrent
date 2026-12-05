@@ -373,13 +373,13 @@ pub fn invalidate_vector_kind_quantities(corruptions: VectorKindQuantitiesCorrup
 
 #[derive(Default)]
 pub struct EmittedFileOverrides {
-    pub kind: Option<Option<&'static str>>,
+    pub kind: Option<Option<VectorKind>>,
     pub path: Option<PathBuf>,
 }
 
 pub fn build_emitted_file(overrides: EmittedFileOverrides) -> EmittedFile {
     EmittedFile {
-        kind: overrides.kind.unwrap_or(Some("G1Addition")),
+        kind: overrides.kind.unwrap_or(Some(VectorKind::G1Addition)),
         path: overrides
             .path
             .unwrap_or_else(|| PathBuf::from("g1_addition.txt")),
@@ -398,7 +398,7 @@ pub fn invalidate_emitted_file(corruptions: EmittedFileCorruptions) -> Value {
     fields.insert(
         "kind".to_string(),
         match file.kind {
-            Some(kind) => Value::from(kind),
+            Some(kind) => Value::from(kind.name()),
             None => Value::Null,
         },
     );
@@ -681,7 +681,7 @@ impl<F: IChainForms> IGenerateAdapter for MockIGenerateAdapter<F> {
                             .map(|declaration| {
                                 let kind = declaration.kind;
                                 EmittedFile {
-                                    kind: Some(kind.name()),
+                                    kind: Some(kind),
                                     path: PathBuf::from(kind.name()),
                                 }
                             })

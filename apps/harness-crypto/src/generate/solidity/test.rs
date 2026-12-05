@@ -353,10 +353,12 @@ fn emit_refuses_sizes_missing_an_emitted_kind() {
 ///   handle at its function mock.
 /// Act:    `emit`, once, in the case consumer's method.
 /// Assert: the result is `Ok` and the `kind` of each entry of `files` equals,
-///   in order, `Some("G1Addition")`, `Some("G1Multiplication")`,
-///   `Some("PairingCheck")`, `Some("DecodeRejection")`, `Some("HashToScalar")`,
-///   `Some("IdentityMapping")`, `Some("Possession")`, `Some("Challenge")`,
-///   `Some("MintProof")`, `Some("TransferProof")`, `Some("CellValues")`,
+///   in order, `Some(VectorKind::G1Addition)`,
+///   `Some(VectorKind::G1Multiplication)`, `Some(VectorKind::PairingCheck)`,
+///   `Some(VectorKind::DecodeRejection)`, `Some(VectorKind::HashToScalar)`,
+///   `Some(VectorKind::IdentityMapping)`, `Some(VectorKind::Possession)`,
+///   `Some(VectorKind::Challenge)`, `Some(VectorKind::MintProof)`,
+///   `Some(VectorKind::TransferProof)`, `Some(VectorKind::CellValues)`,
 ///   `None`, and `None`.
 #[test]
 fn emit_hands_second_group_settings_only_where_the_pairing_has_both_groups() {
@@ -462,17 +464,17 @@ fn emit_hands_second_group_settings_only_where_the_pairing_has_both_groups() {
             .map(|file| file.kind)
             .collect::<Vec<_>>(),
         vec![
-            Some("G1Addition"),
-            Some("G1Multiplication"),
-            Some("PairingCheck"),
-            Some("DecodeRejection"),
-            Some("HashToScalar"),
-            Some("IdentityMapping"),
-            Some("Possession"),
-            Some("Challenge"),
-            Some("MintProof"),
-            Some("TransferProof"),
-            Some("CellValues"),
+            Some(VectorKind::G1Addition),
+            Some(VectorKind::G1Multiplication),
+            Some(VectorKind::PairingCheck),
+            Some(VectorKind::DecodeRejection),
+            Some(VectorKind::HashToScalar),
+            Some(VectorKind::IdentityMapping),
+            Some(VectorKind::Possession),
+            Some(VectorKind::Challenge),
+            Some(VectorKind::MintProof),
+            Some(VectorKind::TransferProof),
+            Some(VectorKind::CellValues),
             None,
             None,
         ]
@@ -746,7 +748,7 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
                 let file = success
                     .files
                     .iter()
-                    .find(|file| file.kind == Some("HashToScalar"))
+                    .find(|file| file.kind == Some(VectorKind::HashToScalar))
                     .expect("the hash-to-scalar file is written");
                 let contents = std::fs::read_to_string(&file.path).expect("the file is readable");
                 let line = contents.lines().next().expect("the file holds a line");
@@ -796,15 +798,15 @@ fn emit_routes_each_kinds_admitted_size_to_its_function() {
         panic!("emit admits the case's arrangement")
     };
     for (kind, expected) in [
-        ("G1Addition", 3),
-        ("G1Multiplication", 5),
-        ("PairingCheck", 7),
-        ("HashToScalar", 11),
-        ("IdentityMapping", 2),
-        ("Possession", 13),
-        ("Challenge", 17),
-        ("MintProof", 19),
-        ("TransferProof", 23),
+        (VectorKind::G1Addition, 3),
+        (VectorKind::G1Multiplication, 5),
+        (VectorKind::PairingCheck, 7),
+        (VectorKind::HashToScalar, 11),
+        (VectorKind::IdentityMapping, 2),
+        (VectorKind::Possession, 13),
+        (VectorKind::Challenge, 17),
+        (VectorKind::MintProof, 19),
+        (VectorKind::TransferProof, 23),
     ] {
         let file = success
             .files
@@ -1733,9 +1735,10 @@ fn emit_refuses_a_repeated_struct_name_with_its_indexes_and_writes_nothing() {
 /// Assert: `files` equals, in order, one entry per expected path, each `path`
 ///   the root joined with the two segments, the two declared names, and the
 ///   file name for a vector file and the root joined with the two segments and
-///   the configured file name for a library, and each entry's `kind` `Some` of
-///   the kind whose file it is for a vector file and `None` for the constants
-///   library's file and the records library's, and each path exists.
+///   the configured file name for a library, and each entry's `kind`
+///   `Some(VectorKind::…)` of the typed `VectorKind` whose file it is for a
+///   vector file and `None` for the constants library's file and the records
+///   library's, and each path exists.
 #[test]
 fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order() {
     // Arrange
@@ -1769,47 +1772,47 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order() {
     let library = |file: &str| root.clone().join("suite").join("generated").join(file);
     let expected = vec![
         EmittedFile {
-            kind: Some("G1Addition"),
+            kind: Some(VectorKind::G1Addition),
             path: cell("g1_addition.txt"),
         },
         EmittedFile {
-            kind: Some("G1Multiplication"),
+            kind: Some(VectorKind::G1Multiplication),
             path: cell("g1_multiplication.txt"),
         },
         EmittedFile {
-            kind: Some("PairingCheck"),
+            kind: Some(VectorKind::PairingCheck),
             path: cell("pairing_check.txt"),
         },
         EmittedFile {
-            kind: Some("DecodeRejection"),
+            kind: Some(VectorKind::DecodeRejection),
             path: cell("decode_rejection.txt"),
         },
         EmittedFile {
-            kind: Some("HashToScalar"),
+            kind: Some(VectorKind::HashToScalar),
             path: cell("hash_to_scalar.txt"),
         },
         EmittedFile {
-            kind: Some("IdentityMapping"),
+            kind: Some(VectorKind::IdentityMapping),
             path: cell("identity_mapping.txt"),
         },
         EmittedFile {
-            kind: Some("Possession"),
+            kind: Some(VectorKind::Possession),
             path: cell("possession.txt"),
         },
         EmittedFile {
-            kind: Some("Challenge"),
+            kind: Some(VectorKind::Challenge),
             path: cell("challenge.txt"),
         },
         EmittedFile {
-            kind: Some("MintProof"),
+            kind: Some(VectorKind::MintProof),
             path: cell("mint_proof.txt"),
         },
         EmittedFile {
-            kind: Some("TransferProof"),
+            kind: Some(VectorKind::TransferProof),
             path: cell("transfer_proof.txt"),
         },
         EmittedFile {
-            kind: Some("CellValues"),
+            kind: Some(VectorKind::CellValues),
             path: cell("cell_values.txt"),
         },
         EmittedFile {

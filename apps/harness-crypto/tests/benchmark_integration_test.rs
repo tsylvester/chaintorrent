@@ -3,18 +3,19 @@
 
 use core::time::Duration;
 use harness_crypto::{
+    ConsumePairingBenchmarkCaseParams, ConsumePairingBenchmarkCasePayload,
     IPairingBenchmarkCaseConsumer, PairingBenchmarkCaseParamsOverrides,
     PairingBenchmarkErrorReturn, PairingBenchmarkReturn, build_pairing_benchmark,
     build_pairing_benchmark_case_deps, build_pairing_benchmark_case_params,
     build_pairing_benchmark_case_payload, run_pairing_benchmark_case,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParamsOverrides, IPairingArithmetic,
-    IPairingConsumer, IPairingReference, MockIPairingAdapterFailureMode, PAIRING_CONCRETES,
-    PairingConcrete, SampleUniformScalarErrorReturn, build_create_pairing_params,
+    CreatePairingParamsOverrides, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete,
+    SampleUniformScalarErrorReturn, build_create_pairing_params,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, RandomSourceKind,
     build_create_random_source_params,
 };
 
@@ -22,8 +23,10 @@ use random::{
 ///   `params.pairing`'s `concrete` is a variant of `PAIRING_CONCRETES` and the
 ///   admissions pass, the `concrete` of the `Ok` measurement equals that
 ///   variant.
-/// Boundary: the public `create_pairing`, driven by the case runner; the real
-///   chain is `create_pairing`, the arm's `try_new`,
+/// Boundary: the public `create_random_source` and `create_pairing`, driven by
+///   `run_pairing_benchmark_case`; the real chain is `create_random_source`,
+///   `consume_random_source`, `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the arm's `try_new`,
 ///   `PairingBenchmark::consume_pairing`, the selected random member's
 ///   `fill_bytes`, `sample_from_uniform_bytes`, and the concrete's group
 ///   operations.
@@ -48,12 +51,11 @@ fn the_consumer_receives_the_concrete_the_params_name() {
 
         fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            random: Box<dyn IRandomSourceAdapter>,
-            params: ConsumePairingParams,
-            payload: ConsumePairingPayload<P>,
+            _params: ConsumePairingBenchmarkCaseParams,
+            payload: ConsumePairingBenchmarkCasePayload<'_, P>,
         ) -> Self::Output {
-            let benchmark = build_pairing_benchmark(random, Default::default());
-            benchmark.consume_pairing(params, payload)
+            let benchmark = build_pairing_benchmark(payload.random, Default::default());
+            benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)
         }
     }
 
@@ -91,13 +93,16 @@ fn the_consumer_receives_the_concrete_the_params_name() {
         }
     }
 }
+// the_consumer_receives_the_concrete_the_params_name
 
 /// Contract: entry `a_sampled_scalar_encodes_through_secret`; the draw of
 ///   `P::Scalar::UNIFORM_BYTES_LENGTH` bytes crosses inside a `Secret` into
 ///   `sample_from_uniform_bytes`, and the sampled scalars are consumed by the
 ///   concrete's group operations, so the output is `Ok`.
-/// Boundary: the public `create_pairing`, driven by the case runner; the real
-///   chain is `create_pairing`, the arm's `try_new`,
+/// Boundary: the public `create_random_source` and `create_pairing`, driven by
+///   `run_pairing_benchmark_case`; the real chain is `create_random_source`,
+///   `consume_random_source`, `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the arm's `try_new`,
 ///   `PairingBenchmark::consume_pairing`, the selected random member's
 ///   `fill_bytes`, `sample_from_uniform_bytes`, and the concrete's group
 ///   operations.
@@ -123,12 +128,11 @@ fn a_sampled_scalar_encodes_through_secret() {
 
         fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            random: Box<dyn IRandomSourceAdapter>,
-            params: ConsumePairingParams,
-            payload: ConsumePairingPayload<P>,
+            _params: ConsumePairingBenchmarkCaseParams,
+            payload: ConsumePairingBenchmarkCasePayload<'_, P>,
         ) -> Self::Output {
-            let benchmark = build_pairing_benchmark(random, Default::default());
-            benchmark.consume_pairing(params, payload)
+            let benchmark = build_pairing_benchmark(payload.random, Default::default());
+            benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)
         }
     }
 
@@ -160,12 +164,15 @@ fn a_sampled_scalar_encodes_through_secret() {
         }
     }
 }
+// a_sampled_scalar_encodes_through_secret
 
 /// Contract: entry `a_sampling_refusal_reaches_the_caller_unchanged`; a
 ///   sampling refusal is the output's
 ///   `Err(PairingBenchmarkErrorReturn::SampleScalar(error))`, the error whole.
-/// Boundary: the public `create_pairing`, driven by the case runner; the real
-///   chain is `create_pairing`, the mock arm's `try_new`,
+/// Boundary: the public `create_random_source` and `create_pairing`, driven by
+///   `run_pairing_benchmark_case`; the real chain is `create_random_source`,
+///   `consume_random_source`, `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the mock arm's `try_new`,
 ///   `PairingBenchmark::consume_pairing`, the selected random member's
 ///   `fill_bytes`, and `sample_from_uniform_bytes`.
 /// Mocked:   the pairing family's mock concrete, selected by configuration;
@@ -194,12 +201,11 @@ fn a_sampling_refusal_reaches_the_caller_unchanged() {
 
         fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            random: Box<dyn IRandomSourceAdapter>,
-            params: ConsumePairingParams,
-            payload: ConsumePairingPayload<P>,
+            _params: ConsumePairingBenchmarkCaseParams,
+            payload: ConsumePairingBenchmarkCasePayload<'_, P>,
         ) -> Self::Output {
-            let benchmark = build_pairing_benchmark(random, Default::default());
-            benchmark.consume_pairing(params, payload)
+            let benchmark = build_pairing_benchmark(payload.random, Default::default());
+            benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)
         }
     }
 
@@ -239,12 +245,15 @@ fn a_sampling_refusal_reaches_the_caller_unchanged() {
         );
     }
 }
+// a_sampling_refusal_reaches_the_caller_unchanged
 
 /// Contract: entry `every_operation_is_timed_on_every_concrete`; the `Ok`
 ///   measurement's timings for `mul_g1`, `mul_g2`, `msm_g1`, `msm_g2`, and
 ///   `pairing_product_is_one` are each greater than `Duration::ZERO`.
-/// Boundary: the public `create_pairing`, driven by the case runner; the real
-///   chain is `create_pairing`, the arm's `try_new`,
+/// Boundary: the public `create_random_source` and `create_pairing`, driven by
+///   `run_pairing_benchmark_case`; the real chain is `create_random_source`,
+///   `consume_random_source`, `create_pairing`, `admit_pairing_composition`,
+///   `lookup_pairing_declaration`, the arm's `try_new`,
 ///   `PairingBenchmark::consume_pairing`, the selected random member's
 ///   `fill_bytes`, `sample_from_uniform_bytes`, and the concrete's group
 ///   operations and clock reads.
@@ -268,12 +277,11 @@ fn every_operation_is_timed_on_every_concrete() {
 
         fn consume_pairing_benchmark_case<P: IPairingArithmetic + IPairingReference>(
             &self,
-            random: Box<dyn IRandomSourceAdapter>,
-            params: ConsumePairingParams,
-            payload: ConsumePairingPayload<P>,
+            _params: ConsumePairingBenchmarkCaseParams,
+            payload: ConsumePairingBenchmarkCasePayload<'_, P>,
         ) -> Self::Output {
-            let benchmark = build_pairing_benchmark(random, Default::default());
-            benchmark.consume_pairing(params, payload)
+            let benchmark = build_pairing_benchmark(payload.random, Default::default());
+            benchmark.consume_pairing(payload.pairing_params, payload.pairing_payload)
         }
     }
 
@@ -313,3 +321,4 @@ fn every_operation_is_timed_on_every_concrete() {
         }
     }
 }
+// every_operation_is_timed_on_every_concrete

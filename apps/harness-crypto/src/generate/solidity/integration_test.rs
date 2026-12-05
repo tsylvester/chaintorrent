@@ -61,7 +61,6 @@ use super::mapping_vectors::provides::{
     MappingVectorsErrorReturn, build_hash_to_scalar_vector_description,
     build_identity_mapping_vector_description, mapping_vectors,
 };
-use super::mock::*;
 use super::possession_vectors::provides::{
     POSSESSION_VECTOR_MEMBER_NAMES, PossessionVectorDescription,
     build_possession_vector_description, possession_vectors,
@@ -69,6 +68,7 @@ use super::possession_vectors::provides::{
 use super::proof_vectors::provides::{
     build_mint_proof_vector_description, build_transfer_proof_vector_description, proof_vectors,
 };
+use super::provides::*;
 use super::rejection_vectors::provides::{build_rejection_vector_description, rejection_vectors};
 use super::render::provides::{
     SolidityCompilerVersionOverrides, SolidityConstantNameConstructorParamsOverrides,
@@ -400,11 +400,11 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
                                         panic!("emit admits the case's arrangement")
                                     };
                                     assert_eq!(success.files.len(), emitted.len() + 2);
-                                    for (index, kind) in emitted.iter().enumerate() {
+                                    for (index, kind) in emitted.iter().copied().enumerate() {
                                         let names = settings
                                             .kinds
                                             .iter()
-                                            .find(|entry| entry.kind == *kind)
+                                            .find(|entry| entry.kind == kind)
                                             .map(|entry| &entry.names)
                                             .expect("the settings hold every emitted kind");
                                         let expected = root
@@ -413,7 +413,7 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order_under_the_ce
                                             .join(concrete_name)
                                             .join(encoding_name)
                                             .join(names.file_name.as_str());
-                                        assert_eq!(success.files[index].kind, Some(kind.name()));
+                                        assert_eq!(success.files[index].kind, Some(kind));
                                         assert_eq!(success.files[index].path, expected);
                                         assert!(expected.exists());
                                     }
@@ -522,23 +522,22 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
             size: Some(VectorKindSize::Enumerated),
         }),
     ];
-    let expected_lines = |kind: &str| -> usize {
+    let expected_lines = |kind: VectorKind| -> usize {
         match kind {
-            "G1Addition" => 3,
-            "G1Multiplication" => 5,
-            "PairingCheck" => 7,
-            "G2Addition" => 11,
-            "G1MultiScalarMultiplication" => 13,
-            "G2MultiScalarMultiplication" => 17,
-            "DecodeRejection" => usize::MAX,
-            "HashToScalar" => 5 * 29,
-            "IdentityMapping" => 2,
-            "Possession" => 31,
-            "Challenge" => 2 * 37,
-            "MintProof" => 41,
-            "TransferProof" => 43,
-            "CellValues" => 1,
-            _ => panic!("an emitted kind's spelling is one the block names"),
+            VectorKind::G1Addition => 3,
+            VectorKind::G1Multiplication => 5,
+            VectorKind::PairingCheck => 7,
+            VectorKind::G2Addition => 11,
+            VectorKind::G1MultiScalarMultiplication => 13,
+            VectorKind::G2MultiScalarMultiplication => 17,
+            VectorKind::DecodeRejection => usize::MAX,
+            VectorKind::HashToScalar => 5 * 29,
+            VectorKind::IdentityMapping => 2,
+            VectorKind::Possession => 31,
+            VectorKind::Challenge => 2 * 37,
+            VectorKind::MintProof => 41,
+            VectorKind::TransferProof => 43,
+            VectorKind::CellValues => 1,
         }
     };
     let settings = build_solidity_generate_settings(SolidityGenerateSettingsOverrides {
@@ -776,7 +775,7 @@ fn each_kinds_file_holds_one_hex_line_per_record_at_its_admitted_size() {
                                         let text = std::fs::read_to_string(&file.path)
                                             .expect("the kind's file was written");
                                         let lines: Vec<&str> = text.lines().collect();
-                                        if kind == "DecodeRejection" {
+                                        if kind == VectorKind::DecodeRejection {
                                             assert_eq!(lines.len(), rejection_lines);
                                         } else {
                                             assert_eq!(lines.len(), expected_lines(kind));
@@ -974,11 +973,11 @@ fn every_written_line_decodes_under_its_kinds_description() {
                     let text =
                         std::fs::read_to_string(&file.path).expect("the kind's file was written");
                     let decoded = match kind {
-                        "G1Addition"
-                        | "G1Multiplication"
-                        | "G2Addition"
-                        | "G1MultiScalarMultiplication"
-                        | "G2MultiScalarMultiplication" => {
+                        VectorKind::G1Addition
+                        | VectorKind::G1Multiplication
+                        | VectorKind::G2Addition
+                        | VectorKind::G1MultiScalarMultiplication
+                        | VectorKind::G2MultiScalarMultiplication => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -996,7 +995,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "PairingCheck" => {
+                        VectorKind::PairingCheck => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1014,7 +1013,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "DecodeRejection" => {
+                        VectorKind::DecodeRejection => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1032,7 +1031,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "HashToScalar" => {
+                        VectorKind::HashToScalar => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1050,7 +1049,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "IdentityMapping" => {
+                        VectorKind::IdentityMapping => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1068,7 +1067,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "Possession" => {
+                        VectorKind::Possession => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1086,7 +1085,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "Challenge" => {
+                        VectorKind::Challenge => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1104,7 +1103,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "MintProof" => {
+                        VectorKind::MintProof => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1122,7 +1121,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "TransferProof" => {
+                        VectorKind::TransferProof => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1140,7 +1139,7 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        "CellValues" => {
+                        VectorKind::CellValues => {
                             let mut decoded = 0usize;
                             for line in text.lines() {
                                 assert!(
@@ -1158,7 +1157,6 @@ fn every_written_line_decodes_under_its_kinds_description() {
                             }
                             decoded
                         }
-                        _ => panic!("an emitted kind's spelling is one the block names"),
                     };
                     assert_eq!(decoded, text.lines().count());
                 }

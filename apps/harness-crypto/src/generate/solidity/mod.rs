@@ -166,11 +166,11 @@ where
                     kind: declaration.kind,
                 });
             };
-            kind_settings.push((names.kind, declaration.kind, names, size));
+            kind_settings.push((declaration.kind, names, size));
         }
 
         let size_of = |kind: VectorKind| -> Result<&VectorKindSize, EmitErrorReturn> {
-            let Some((_, _, _, size)) = kind_settings.iter().find(|entry| entry.1 == kind) else {
+            let Some((_, _, size)) = kind_settings.iter().find(|entry| entry.0 == kind) else {
                 return Err(EmitErrorReturn::MissingKindSize { kind });
             };
             Ok(&size.size)
@@ -241,6 +241,8 @@ where
                 kem: &self.kem_declaration,
                 key_agreement: &self.key_agreement_declaration,
                 delivery_proof: &self.proof_declaration,
+                pairing_declaration: &self.pairing_declaration,
+                chain_forms_declaration: &self.chain_forms_declaration,
             },
         ) {
             Ok(constants) => constants,
@@ -314,6 +316,7 @@ where
             MappingVectorsPayload {
                 key_agreement: &self.key_agreement_declaration,
                 delivery_proof: &self.proof_declaration,
+                kem_declaration: &self.kem_declaration,
                 identities: payload.identities,
             },
         ) {
@@ -351,7 +354,6 @@ where
             },
             ChallengeVectorsParams {
                 count: challenge_count,
-                statement_version: self.statement_version,
             },
             ChallengeVectorsPayload {
                 delivery_proof: &self.proof_declaration,
@@ -433,16 +435,8 @@ where
             let mut members = Vec::with_capacity(names.len());
             for (name, field_kind) in names.into_iter().zip(fields.iter()) {
                 let Ok(named) = self.encoder.type_name(TypeNameParams, *field_kind);
-                let abi_type = match SolidityAbiType::try_new(SolidityAbiTypeConstructorParams {
-                    name: named.name.name().to_owned(),
-                }) {
-                    Ok(abi_type) => abi_type,
-                    Err(error) => {
-                        return Err(EmitErrorReturn::Solidity(
-                            SolidityGenerateErrorReturn::AbiType(error),
-                        ));
-                    }
-                };
+                let Ok(abi_type) =
+                    SolidityAbiType::try_new(SolidityAbiTypeConstructorParams { name: named.name });
                 members.push(SolidityRecordMember {
                     name,
                     kind: *field_kind,
@@ -468,7 +462,7 @@ where
         };
 
         let mut staged = Vec::with_capacity(kind_settings.len());
-        for (kind, name, settings, _size) in &kind_settings {
+        for (kind, settings, _size) in &kind_settings {
             let (contents, members) = match kind {
                 VectorKind::G1Addition => {
                     let member_names = match group_operation.member_names() {
@@ -940,7 +934,7 @@ where
                     (contents, members)
                 }
             };
-            staged.push((*name, *settings, contents, members));
+            staged.push((*kind, *settings, contents, members));
         }
 
         let concrete_segment =
@@ -976,7 +970,7 @@ where
         let mut declarations = Vec::with_capacity(kind_settings.len());
         let mut writes: Vec<(VectorKind, String, PathBuf)> =
             Vec::with_capacity(kind_settings.len());
-        for (name, settings, contents, members) in staged {
+        for (kind, settings, contents, members) in staged {
             let path =
                 match SolidityStringLiteral::try_new(SolidityStringLiteralConstructorParams {
                     text: settings.names.file_name.as_str().to_string(),
@@ -996,7 +990,7 @@ where
                 path,
             });
             writes.push((
-                name,
+                kind,
                 contents,
                 cell_path.join(settings.names.file_name.as_str()),
             ));
@@ -1045,7 +1039,7 @@ where
             ));
         }
         let mut files = Vec::with_capacity(writes.len() + 2);
-        for (name, contents, file_path) in writes {
+        for (kind, contents, file_path) in writes {
             if let Err(error) = fs::write(&file_path, contents) {
                 return Err(EmitErrorReturn::Solidity(
                     SolidityGenerateErrorReturn::WriteFile {
@@ -1055,7 +1049,7 @@ where
                 ));
             }
             files.push(EmittedFile {
-                kind: Some(name.name()),
+                kind: Some(kind),
                 path: file_path,
             });
         }
