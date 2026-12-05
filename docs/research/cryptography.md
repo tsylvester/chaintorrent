@@ -17,7 +17,7 @@ Every rule in this specification belongs to exactly one of four classes, and the
 
 Two consequences follow. A **required but unresolved** item is not a licence to improvise: two honest implementations that each fill the same gap differently produce systems that disagree about what a valid deployment or a valid decryption is, which is worse than an acknowledged hole. And an **implementation choice** never becomes normative by being the only one anyone has built — the adapter boundaries exist precisely so that the first implementation does not become the definition.
 
-Undetermined items are tracked in the To-Do list of `docs/workplans/current/ChainTorrent MVP.md` rather than resolved here.
+Undetermined items are tracked in the To-Do list of `docs/workplans/to-do.md` rather than resolved here.
 
 ### Distribution Invariants: 
 * **Swarm Content is Encrypted:** No plaintext objects are exchanged in the swarm.
