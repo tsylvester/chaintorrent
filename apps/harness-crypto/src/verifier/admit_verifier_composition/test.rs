@@ -1,18 +1,19 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::{
-    ChainDeclarationOverrides, ChainFormsDeclarationOverrides, ChainMemberIdentifier,
-    build_chain_declaration, build_chain_forms_declaration,
+use chain::{ChainDeclarationOverrides, ChainMemberIdentifier, build_chain_declaration};
+use chain_forms::{
+    ChainFormsDeclarationOverrides, ChainFormsIdentifier, build_chain_forms_declaration,
 };
 use encoding::{EncodingDeclarationOverrides, EncodingIdentifier, build_encoding_declaration};
 use pairing::{PairingDeclarationOverrides, VerifierGroupArithmetic, build_pairing_declaration};
 
 use crate::generate::provides::{
-    EncodingIdentifierDisagreementOverrides, GenerateDeclarationOverrides,
-    build_encoding_identifier_disagreement, build_generate_declaration,
+    ContractSuiteIdentifier, GenerateDeclarationOverrides, build_generate_declaration,
 };
 
-use super::super::factory::provides::{VerifierDeclarationOverrides, build_verifier_declaration};
+use super::super::factory::provides::{
+    VerifierConcreteKind, VerifierDeclarationOverrides, build_verifier_declaration,
+};
 use super::super::lookup_verifier_declaration::provides::{
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationFn, LookupVerifierDeclarationParams,
     LookupVerifierDeclarationPayload, LookupVerifierDeclarationReturn,
@@ -141,67 +142,6 @@ fn a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers
 }
 // a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers
 
-/// Contract: an encoder declaration carrying `EncodingIdentifier::Mock`
-///   while the handle's declaration requires `EncodingIdentifier::
-///   EthereumAbiV1`, every other declaration at a required value →
-///   `Err(Incompatible)` holding the encoding disagreement and no other.
-/// Arrange: the encoder declaration built with `identifier`
-///   `Some(EncodingIdentifier::Mock)`, so a refusal that names the
-///   declared identifier as the required one, that also names another
-///   disagreement, or that succeeds, fails.
-/// Act:    `admit_verifier_composition`.
-/// Assert: the result equals `Err(AdmitVerifierCompositionErrorReturn::
-///   Incompatible { chain_forms: None, chain_member: None, encoding:
-///   Some(build_encoding_identifier_disagreement(
-///   EncodingIdentifierDisagreementOverrides { required:
-///   Some(EncodingIdentifier::EthereumAbiV1), declared:
-///   Some(EncodingIdentifier::Mock) })), verifier_form: None,
-///   contract_suite: None })`.
-#[test]
-fn an_encoder_declaring_another_encoding_identifier_is_refused_naming_both_identifiers() {
-    // Arrange
-    let deps =
-        build_admit_verifier_composition_deps(mock_lookup_verifier_declaration, Default::default());
-    let params = build_admit_verifier_composition_params(Default::default());
-    let chain_forms = build_chain_forms_declaration(Default::default());
-    let chain = build_chain_declaration(Default::default());
-    let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-        identifier: Some(EncodingIdentifier::Mock),
-        ..Default::default()
-    });
-    let pairing = build_pairing_declaration(Default::default());
-    let generate = build_generate_declaration(Default::default());
-    let payload = build_admit_verifier_composition_payload(
-        &chain_forms,
-        &chain,
-        &encoder,
-        &pairing,
-        &generate,
-        Default::default(),
-    );
-
-    // Act
-    let result = admit_verifier_composition(&deps, params, payload);
-
-    // Assert
-    assert_eq!(
-        result,
-        Err(AdmitVerifierCompositionErrorReturn::Incompatible {
-            chain_forms: None,
-            chain_member: None,
-            encoding: Some(build_encoding_identifier_disagreement(
-                EncodingIdentifierDisagreementOverrides {
-                    required: Some(EncodingIdentifier::EthereumAbiV1),
-                    declared: Some(EncodingIdentifier::Mock),
-                },
-            )),
-            verifier_form: None,
-            contract_suite: None,
-        })
-    );
-}
-// an_encoder_declaring_another_encoding_identifier_is_refused_naming_both_identifiers
-
 /// Contract: a pairing declaration carrying `VerifierGroupArithmetic::
 ///   BothGroups` while the handle's declaration serves `FirstGroupOnly`
 ///   alone, every other declaration at a required value →
@@ -289,36 +229,66 @@ fn a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_a
 }
 // a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_and_the_declared_form
 
-/// Contract: a generate declaration emitting for the contract suite
-///   `other` while the handle's declaration verifies against `evm`,
-///   every other declaration at a required value → `Err(Incompatible)`
-///   holding the contract suite disagreement and no other.
-/// Arrange: the generate declaration built with `contract_suite`
-///   `Some("other")` and the encoder declaration at `EthereumAbiV1`, so
-///   a refusal that names the declared suite as the required one, that
-///   also names another disagreement, or that succeeds, fails.
+/// Contract: the identifier `VerifierConcreteKind::Mock` with
+///   declarations carrying the values the mock member's declaration
+///   requires — `ChainFormsIdentifier::EvmV1`, `ChainMemberIdentifier::
+///   Base`, `EncodingIdentifier::EthereumAbiV1`, `ContractSuiteIdentifier
+///   ::Evm`, and a pairing declaration carrying `VerifierGroupArithmetic
+///   ::FirstGroupOnly` → `Ok(AdmitVerifierCompositionSuccessReturn)`.
+/// Arrange: the test's own function `lookup_returning_the_mock_
+///   declaration` typed `LookupVerifierDeclarationFn`, composed from
+///   `build_lookup_verifier_declaration_success_return` over
+///   `LookupVerifierDeclarationSuccessReturnOverrides` holding
+///   `build_verifier_declaration` with `identifier`
+///   `Some(VerifierConcreteKind::Mock)`, handed as the handle; every
+///   declaration built independently at a required value.
 /// Act:    `admit_verifier_composition`.
-/// Assert: the result equals `Err(AdmitVerifierCompositionErrorReturn::
-///   Incompatible { chain_forms: None, chain_member: None, encoding:
-///   None, verifier_form: None, contract_suite: Some(
-///   build_contract_suite_disagreement(
-///   ContractSuiteDisagreementOverrides { required: Some("evm"),
-///   declared: Some("other") })) })`.
+/// Assert: the result equals `Ok(build_admit_verifier_composition_
+///   success_return(Default::default()))`.
 #[test]
-fn a_generate_member_emitting_for_another_contract_suite_is_refused_naming_both_suites() {
+fn the_mock_member_is_admitted_against_the_values_it_requires() {
     // Arrange
-    let deps =
-        build_admit_verifier_composition_deps(mock_lookup_verifier_declaration, Default::default());
-    let params = build_admit_verifier_composition_params(Default::default());
-    let chain_forms = build_chain_forms_declaration(Default::default());
-    let chain = build_chain_declaration(Default::default());
+    fn lookup_returning_the_mock_declaration(
+        _deps: &LookupVerifierDeclarationDeps,
+        _params: LookupVerifierDeclarationParams,
+        _payload: LookupVerifierDeclarationPayload,
+    ) -> LookupVerifierDeclarationReturn {
+        let _: LookupVerifierDeclarationFn = lookup_returning_the_mock_declaration;
+        Ok(build_lookup_verifier_declaration_success_return(
+            LookupVerifierDeclarationSuccessReturnOverrides {
+                declaration: Some(build_verifier_declaration(VerifierDeclarationOverrides {
+                    identifier: Some(VerifierConcreteKind::Mock),
+                    ..Default::default()
+                })),
+            },
+        ))
+    }
+
+    let deps = build_admit_verifier_composition_deps(
+        lookup_returning_the_mock_declaration,
+        Default::default(),
+    );
+    let params = build_admit_verifier_composition_params(AdmitVerifierCompositionParamsOverrides {
+        identifier: Some(VerifierConcreteKind::Mock),
+    });
+    let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides {
+        identifier: Some(ChainFormsIdentifier::EvmV1),
+        ..Default::default()
+    });
+    let chain = build_chain_declaration(ChainDeclarationOverrides {
+        identifier: Some(ChainMemberIdentifier::Base),
+        ..Default::default()
+    });
     let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
         identifier: Some(EncodingIdentifier::EthereumAbiV1),
         ..Default::default()
     });
-    let pairing = build_pairing_declaration(Default::default());
+    let pairing = build_pairing_declaration(PairingDeclarationOverrides {
+        verifier_group_arithmetic: Some(VerifierGroupArithmetic::FirstGroupOnly),
+        ..Default::default()
+    });
     let generate = build_generate_declaration(GenerateDeclarationOverrides {
-        contract_suite: Some("other"),
+        contract_suite: Some(ContractSuiteIdentifier::Evm),
         ..Default::default()
     });
     let payload = build_admit_verifier_composition_payload(
@@ -336,54 +306,76 @@ fn a_generate_member_emitting_for_another_contract_suite_is_refused_naming_both_
     // Assert
     assert_eq!(
         result,
-        Err(AdmitVerifierCompositionErrorReturn::Incompatible {
-            chain_forms: None,
-            chain_member: None,
-            encoding: None,
-            verifier_form: None,
-            contract_suite: Some(build_contract_suite_disagreement(
-                ContractSuiteDisagreementOverrides {
-                    required: Some("evm"),
-                    declared: Some("other"),
-                },
-            )),
-        })
+        Ok(build_admit_verifier_composition_success_return(
+            Default::default()
+        ))
     );
 }
-// a_generate_member_emitting_for_another_contract_suite_is_refused_naming_both_suites
+// the_mock_member_is_admitted_against_the_values_it_requires
 
-/// Contract: a chain declaration carrying `ChainMemberIdentifier::Mock`,
-///   an encoder declaration carrying `EncodingIdentifier::Mock`, and a
-///   generate declaration emitting for `other` at once →
-///   `Err(Incompatible)` holding the chain member, encoding, and
-///   contract suite disagreements together and neither of the other two.
-/// Arrange: those three declarations built with the three overrides and
-///   the chain forms and pairing declarations at their defaults, so a
-///   refusal that drops any disagreement, that names a met requirement,
-///   or that succeeds, fails.
+/// Contract: a chain declaration carrying `ChainMemberIdentifier::Mock`
+///   beside a pairing declaration carrying a verifier form the member
+///   does not serve → `Err(Incompatible)` holding the chain member and
+///   verifier form disagreements together, `chain_forms`, `encoding`,
+///   and `contract_suite` `None`.
+/// Arrange: the `lookup_serving_first_group_only` handle of the block
+///   above, the chain declaration built with `identifier`
+///   `Some(ChainMemberIdentifier::Mock)`, the pairing declaration built
+///   with `verifier_group_arithmetic` `Some(VerifierGroupArithmetic::
+///   BothGroups)`, and the chain forms, encoder, and generate
+///   declarations built independently at their required values.
 /// Act:    `admit_verifier_composition`.
 /// Assert: the result equals `Err(AdmitVerifierCompositionErrorReturn::
-///   Incompatible { chain_forms: None, chain_member: Some(…), encoding:
-///   Some(…), verifier_form: None, contract_suite: Some(…) })`, each
-///   `Some` the whole disagreement the three blocks above state.
+///   Incompatible { chain_forms: None, chain_member: Some(
+///   build_chain_member_identifier_disagreement(
+///   ChainMemberIdentifierDisagreementOverrides { required:
+///   Some(ChainMemberIdentifier::Base), declared:
+///   Some(ChainMemberIdentifier::Mock) })), encoding: None,
+///   verifier_form: Some(build_verifier_form_disagreement(
+///   VerifierFormDisagreementOverrides { required:
+///   Some(&[VerifierGroupArithmetic::FirstGroupOnly]), declared:
+///   Some(VerifierGroupArithmetic::BothGroups) })), contract_suite:
+///   None })` by `assert_eq!`.
 #[test]
 fn every_unmet_requirement_is_named_in_one_refusal() {
     // Arrange
+    fn lookup_serving_first_group_only(
+        _deps: &LookupVerifierDeclarationDeps,
+        _params: LookupVerifierDeclarationParams,
+        _payload: LookupVerifierDeclarationPayload,
+    ) -> LookupVerifierDeclarationReturn {
+        let _: LookupVerifierDeclarationFn = lookup_serving_first_group_only;
+        Ok(build_lookup_verifier_declaration_success_return(
+            LookupVerifierDeclarationSuccessReturnOverrides {
+                declaration: Some(build_verifier_declaration(VerifierDeclarationOverrides {
+                    verifier_forms: Some(&[VerifierGroupArithmetic::FirstGroupOnly]),
+                    ..Default::default()
+                })),
+            },
+        ))
+    }
+
     let deps =
-        build_admit_verifier_composition_deps(mock_lookup_verifier_declaration, Default::default());
+        build_admit_verifier_composition_deps(lookup_serving_first_group_only, Default::default());
     let params = build_admit_verifier_composition_params(Default::default());
-    let chain_forms = build_chain_forms_declaration(Default::default());
+    let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides {
+        identifier: Some(ChainFormsIdentifier::EvmV1),
+        ..Default::default()
+    });
     let chain = build_chain_declaration(ChainDeclarationOverrides {
         identifier: Some(ChainMemberIdentifier::Mock),
         ..Default::default()
     });
     let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-        identifier: Some(EncodingIdentifier::Mock),
+        identifier: Some(EncodingIdentifier::EthereumAbiV1),
         ..Default::default()
     });
-    let pairing = build_pairing_declaration(Default::default());
+    let pairing = build_pairing_declaration(PairingDeclarationOverrides {
+        verifier_group_arithmetic: Some(VerifierGroupArithmetic::BothGroups),
+        ..Default::default()
+    });
     let generate = build_generate_declaration(GenerateDeclarationOverrides {
-        contract_suite: Some("other"),
+        contract_suite: Some(ContractSuiteIdentifier::Evm),
         ..Default::default()
     });
     let payload = build_admit_verifier_composition_payload(
@@ -409,19 +401,14 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
                     declared: Some(ChainMemberIdentifier::Mock),
                 },
             )),
-            encoding: Some(build_encoding_identifier_disagreement(
-                EncodingIdentifierDisagreementOverrides {
-                    required: Some(EncodingIdentifier::EthereumAbiV1),
-                    declared: Some(EncodingIdentifier::Mock),
+            encoding: None,
+            verifier_form: Some(build_verifier_form_disagreement(
+                VerifierFormDisagreementOverrides {
+                    required: Some(&[VerifierGroupArithmetic::FirstGroupOnly]),
+                    declared: Some(VerifierGroupArithmetic::BothGroups),
                 },
             )),
-            verifier_form: None,
-            contract_suite: Some(build_contract_suite_disagreement(
-                ContractSuiteDisagreementOverrides {
-                    required: Some("evm"),
-                    declared: Some("other"),
-                },
-            )),
+            contract_suite: None,
         })
     );
 }

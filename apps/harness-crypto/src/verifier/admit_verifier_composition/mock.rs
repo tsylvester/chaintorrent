@@ -6,11 +6,12 @@
     clippy::too_many_arguments
 )]
 
-use chain::{ChainDeclaration, ChainFormsDeclaration, ChainMemberIdentifier};
+use chain::{ChainDeclaration, ChainMemberIdentifier};
+use chain_forms::ChainFormsDeclaration;
 use encoding::EncodingDeclaration;
 use pairing::{PairingDeclaration, VerifierGroupArithmetic};
 
-use crate::generate::provides::GenerateDeclaration;
+use crate::generate::provides::{ContractSuiteIdentifier, GenerateDeclaration};
 
 use super::super::factory::provides::VerifierConcreteKind;
 use super::super::lookup_verifier_declaration::provides::LookupVerifierDeclarationFn;
@@ -111,16 +112,16 @@ pub fn build_verifier_form_disagreement(
 
 #[derive(Default)]
 pub struct ContractSuiteDisagreementOverrides {
-    pub required: Option<&'static str>,
-    pub declared: Option<&'static str>,
+    pub required: Option<ContractSuiteIdentifier>,
+    pub declared: Option<ContractSuiteIdentifier>,
 }
 
 pub fn build_contract_suite_disagreement(
     overrides: ContractSuiteDisagreementOverrides,
 ) -> ContractSuiteDisagreement {
     ContractSuiteDisagreement {
-        required: overrides.required.unwrap_or("evm"),
-        declared: overrides.declared.unwrap_or("other"),
+        required: overrides.required.unwrap_or(ContractSuiteIdentifier::Evm),
+        declared: overrides.declared.unwrap_or(ContractSuiteIdentifier::Evm),
     }
 }
 

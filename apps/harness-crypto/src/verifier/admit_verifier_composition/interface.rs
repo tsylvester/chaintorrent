@@ -1,11 +1,11 @@
-use chain::{
-    ChainDeclaration, ChainFormsDeclaration, ChainFormsIdentifierDisagreement,
-    ChainMemberIdentifier,
-};
+use chain::{ChainDeclaration, ChainFormsIdentifierDisagreement, ChainMemberIdentifier};
+use chain_forms::ChainFormsDeclaration;
 use encoding::EncodingDeclaration;
 use pairing::{PairingDeclaration, VerifierGroupArithmetic};
 
-use crate::generate::provides::{EncodingIdentifierDisagreement, GenerateDeclaration};
+use crate::generate::provides::{
+    ContractSuiteIdentifier, EncodingIdentifierDisagreement, GenerateDeclaration,
+};
 
 use super::super::factory::provides::VerifierConcreteKind;
 use super::super::lookup_verifier_declaration::provides::{
@@ -17,7 +17,7 @@ pub struct AdmitVerifierCompositionDeps {
     pub lookup_verifier_declaration: LookupVerifierDeclarationFn,
 }
 
-pub(crate) const ADMIT_VERIFIER_COMPOSITION_DEPS: AdmitVerifierCompositionDeps =
+pub const ADMIT_VERIFIER_COMPOSITION_DEPS: AdmitVerifierCompositionDeps =
     AdmitVerifierCompositionDeps {
         lookup_verifier_declaration,
     };
@@ -53,8 +53,8 @@ pub struct VerifierFormDisagreement {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ContractSuiteDisagreement {
-    pub required: &'static str,
-    pub declared: &'static str,
+    pub required: ContractSuiteIdentifier,
+    pub declared: ContractSuiteIdentifier,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -4,8 +4,8 @@ use alloy::primitives::Bytes;
 use alloy::rpc::json_rpc::ErrorPayload;
 use alloy::transports::mock::Asserter;
 use chain::{
-    EstimateFeeParams, FeeRequestOverrides, IChainAdapter, IEntitlementStateAdapter,
-    build_estimate_fee_payload, build_fee_request,
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides, IChainAdapter,
+    IEntitlementStateAdapter, build_fee_description, build_fee_entry, build_fee_quantity,
 };
 use pairing::{IPairingArithmetic, IPairingReference, VerifierGroupArithmetic};
 use proof::{
@@ -82,9 +82,8 @@ fn verify_on_chain_returns_accepted_with_the_fee_description_the_chain_estimates
                     payload.pairing,
                     DeliveryProofWireComponentsOverrides {
                         relation: Some(DeliveryRelation::Mint),
-                        verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                        second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic
-                        {
+                        verifier_form: Some(payload.verifier_form),
+                        second_group_first_messages: match payload.verifier_form {
                             VerifierGroupArithmetic::BothGroups => None,
                             VerifierGroupArithmetic::FirstGroupOnly => {
                                 let messages = build_mint_second_group_first_messages(
@@ -119,29 +118,25 @@ fn verify_on_chain_returns_accepted_with_the_fee_description_the_chain_estimates
             );
 
             // Assert
-            let components = DeliveryProofComponents::try_from(wire())
-                .expect("the wire carries the relation's and the form's counts");
-            let Ok(calldata) = subject.calldata(&AlgebraicStatement::Mint(&statement), components)
-            else {
-                panic!("the statement and components encode")
-            };
-            let request = build_fee_request::<D::Forms>(FeeRequestOverrides {
-                input: Some(calldata),
-                ..Default::default()
+            let expected_description = build_fee_description(FeeDescriptionOverrides {
+                entries: Some(vec![
+                    build_fee_entry(FeeEntryOverrides {
+                        name: Some("execution_gas"),
+                        unit: Some("gas"),
+                        quantity: Some(build_fee_quantity(FeeQuantityOverrides { value: Some(1) })),
+                    }),
+                    build_fee_entry(FeeEntryOverrides {
+                        name: Some("l1_data_fee"),
+                        unit: Some("wei"),
+                        quantity: Some(build_fee_quantity(FeeQuantityOverrides { value: Some(2) })),
+                    }),
+                ]),
             });
-            let estimated = payload.chain.estimate_fee(
-                EstimateFeeParams,
-                build_estimate_fee_payload(&request, Default::default()),
-            );
-            let Ok(estimated) = estimated else {
-                panic!("the chain adapter estimates the verifying transaction's fee")
-            };
             assert_eq!(
                 result.ok(),
                 Some(VerifyOnChainSuccessReturn::Accepted {
                     cost: build_verify_cost(VerifyCostOverrides {
-                        description: Some(estimated.description),
-                        ..Default::default()
+                        description: Some(expected_description),
                     }),
                 })
             );
@@ -215,8 +210,8 @@ fn verify_on_chain_returns_rejected_when_the_contract_returns_false() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
@@ -327,8 +322,8 @@ fn verify_on_chain_returns_rejected_when_the_call_reverts() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(

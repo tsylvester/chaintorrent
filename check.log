@@ -232,189 +232,6 @@ help: a similar name exists in the module
 3 + use chain::build_create_chain_params;
   |
 
-error[E0432]: unresolved import `chain::ChainFormsDeclaration`
- --> apps\harness-crypto\src\verifier\admit_verifier_composition\interface.rs:2:23
-  |
-2 |     ChainDeclaration, ChainFormsDeclaration, ChainFormsIdentifierDisagreement,
-  |                       ^^^^^^^^^^^^^^^^^^^^^ no `ChainFormsDeclaration` in the root
-  |
-help: a similar name exists in the module
-  |
-2 -     ChainDeclaration, ChainFormsDeclaration, ChainFormsIdentifierDisagreement,
-2 +     ChainDeclaration, ChainDeclaration, ChainFormsIdentifierDisagreement,
-  |
-
-error[E0432]: unresolved import `chain::ChainFormsDeclaration`
- --> apps\harness-crypto\src\verifier\admit_verifier_composition\mock.rs:9:31
-  |
-9 | use chain::{ChainDeclaration, ChainFormsDeclaration, ChainMemberIdentifier};
-  |                               ^^^^^^^^^^^^^^^^^^^^^ no `ChainFormsDeclaration` in the root
-  |
-help: a similar name exists in the module
-  |
-9 - use chain::{ChainDeclaration, ChainFormsDeclaration, ChainMemberIdentifier};
-9 + use chain::{ChainDeclaration, ChainDeclaration, ChainMemberIdentifier};
-  |
-
-error[E0432]: unresolved imports `chain::CreateChainFormsErrorReturn`, `chain::CreateChainFormsParams`
- --> apps\harness-crypto\src\verifier\evm\interface.rs:6:29
-  |
-6 |     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
-  |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^ no `CreateChainFormsParams` in the root
-  |                             |
-  |                             no `CreateChainFormsErrorReturn` in the root
-  |
-help: a similar name exists in the module
-  |
-6 -     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
-6 +     CreateChainErrorReturn, CreateChainErrorReturn, CreateChainFormsParams, CreateChainParams,
-  |
-help: a similar name exists in the module
-  |
-6 -     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
-6 +     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainParams, CreateChainParams,
-  |
-
-error[E0432]: unresolved imports `chain::ConsumeChainFormsParams`, `chain::ConsumeChainFormsPayload`, `chain::CreateChainFormsParams`, `chain::IChainFormsConsumer`, `chain::build_create_chain_forms_deps`, `chain::build_create_chain_forms_params`, `chain::build_create_chain_forms_payload`, `chain::create_chain_forms`
-  --> apps\harness-crypto\src\verifier\evm\mock.rs:11:30
-   |
-11 |     AdmitChainCompositionFn, ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeChainParams,
-   |                              ^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^ no `ConsumeChainFormsPayload` in the root
-   |                              |
-   |                              no `ConsumeChainFormsParams` in the root
-12 |     ConsumeChainPayload, CreateChainFormsParams, CreateChainParams, IChainAdapter, IChainConsumer,
-   |                          ^^^^^^^^^^^^^^^^^^^^^^ no `CreateChainFormsParams` in the root
-13 |     IChainForms, IChainFormsConsumer, IEntitlementStateAdapter, admit_chain_composition,
-   |                  ^^^^^^^^^^^^^^^^^^^ no `IChainFormsConsumer` in the root
-14 |     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-   |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_params` in the root
-   |                              |
-   |                              no `build_create_chain_forms_deps` in the root
-15 |     build_create_chain_forms_payload, build_create_chain_params, build_create_chain_payload,
-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_payload` in the root
-16 |     create_chain, create_chain_forms,
-   |                   ^^^^^^^^^^^^^^^^^^ no `create_chain_forms` in the root
-   |
-help: a similar name exists in the module
-   |
-11 -     AdmitChainCompositionFn, ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeChainParams,
-11 +     AdmitChainCompositionFn, ConsumeChainParams, ConsumeChainFormsPayload, ConsumeChainParams,
-   |
-help: a similar name exists in the module
-   |
-11 -     AdmitChainCompositionFn, ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeChainParams,
-11 +     AdmitChainCompositionFn, ConsumeChainFormsParams, ConsumeChainPayload, ConsumeChainParams,
-   |
-help: a similar name exists in the module
-   |
-12 -     ConsumeChainPayload, CreateChainFormsParams, CreateChainParams, IChainAdapter, IChainConsumer,
-12 +     ConsumeChainPayload, CreateChainParams, CreateChainParams, IChainAdapter, IChainConsumer,
-   |
-help: a similar name exists in the module
-   |
-13 -     IChainForms, IChainFormsConsumer, IEntitlementStateAdapter, admit_chain_composition,
-13 +     IChainForms, IChainConsumer, IEntitlementStateAdapter, admit_chain_composition,
-   |
-help: a similar name exists in the module
-   |
-14 -     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-14 +     build_create_chain_deps, build_create_chain_deps, build_create_chain_forms_params,
-   |
-help: a similar name exists in the module
-   |
-14 -     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-14 +     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_params,
-   |
-help: a similar name exists in the module
-   |
-15 -     build_create_chain_forms_payload, build_create_chain_params, build_create_chain_payload,
-15 +     build_create_chain_payload, build_create_chain_params, build_create_chain_payload,
-   |
-help: a similar name exists in the module
-   |
-16 -     create_chain, create_chain_forms,
-16 +     create_chain, create_chain,
-   |
-
-error[E0432]: unresolved imports `chain::CreateChainFormsErrorReturn`, `chain::CreateChainFormsParams`
- --> apps\harness-crypto\src\verifier\factory\interface.rs:7:29
-  |
-7 |     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
-  |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^ no `CreateChainFormsParams` in the root
-  |                             |
-  |                             no `CreateChainFormsErrorReturn` in the root
-  |
-help: a similar name exists in the module
-  |
-7 -     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
-7 +     CreateChainErrorReturn, CreateChainErrorReturn, CreateChainFormsParams, CreateChainParams,
-  |
-help: a similar name exists in the module
-  |
-7 -     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
-7 +     CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainParams, CreateChainParams,
-  |
-
-error[E0432]: unresolved imports `chain::ConsumeChainFormsParams`, `chain::ConsumeChainFormsPayload`, `chain::CreateChainFormsParams`, `chain::IChainFormsConsumer`, `chain::build_create_chain_forms_deps`, `chain::build_create_chain_forms_params`, `chain::build_create_chain_forms_payload`, `chain::create_chain_forms`
-  --> apps\harness-crypto\src\verifier\factory\mock.rs:10:75
-   |
-10 |     AdmitChainCompositionFn, ChainFormsIdentifier, ChainMemberIdentifier, ConsumeChainFormsParams,
-   |                                                                           ^^^^^^^^^^^^^^^^^^^^^^^ no `ConsumeChainFormsParams` in the root
-11 |     ConsumeChainFormsPayload, ConsumeChainParams, ConsumeChainPayload, CreateChainFormsParams,
-   |     ^^^^^^^^^^^^^^^^^^^^^^^^ no `ConsumeChainFormsPayload` in the root ^^^^^^^^^^^^^^^^^^^^^^ no `CreateChainFormsParams` in the root
-12 |     CreateChainParams, FeeDescription, IChainAdapter, IChainConsumer, IChainForms,
-13 |     IChainFormsConsumer, IEntitlementStateAdapter, admit_chain_composition,
-   |     ^^^^^^^^^^^^^^^^^^^ no `IChainFormsConsumer` in the root
-14 |     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-   |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_params` in the root
-   |                              |
-   |                              no `build_create_chain_forms_deps` in the root
-15 |     build_create_chain_forms_payload, build_create_chain_params, build_create_chain_payload,
-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_payload` in the root
-16 |     build_fee_description, create_chain, create_chain_forms,
-   |                                          ^^^^^^^^^^^^^^^^^^ no `create_chain_forms` in the root
-   |
-help: a similar name exists in the module
-   |
-10 -     AdmitChainCompositionFn, ChainFormsIdentifier, ChainMemberIdentifier, ConsumeChainFormsParams,
-10 +     AdmitChainCompositionFn, ChainFormsIdentifier, ChainMemberIdentifier, ConsumeChainParams,
-   |
-help: a similar name exists in the module
-   |
-11 -     ConsumeChainFormsPayload, ConsumeChainParams, ConsumeChainPayload, CreateChainFormsParams,
-11 +     ConsumeChainPayload, ConsumeChainParams, ConsumeChainPayload, CreateChainFormsParams,
-   |
-help: a similar name exists in the module
-   |
-11 -     ConsumeChainFormsPayload, ConsumeChainParams, ConsumeChainPayload, CreateChainFormsParams,
-11 +     ConsumeChainFormsPayload, ConsumeChainParams, ConsumeChainPayload, CreateChainParams,
-   |
-help: a similar name exists in the module
-   |
-13 -     IChainFormsConsumer, IEntitlementStateAdapter, admit_chain_composition,
-13 +     IChainConsumer, IEntitlementStateAdapter, admit_chain_composition,
-   |
-help: a similar name exists in the module
-   |
-14 -     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-14 +     build_create_chain_deps, build_create_chain_deps, build_create_chain_forms_params,
-   |
-help: a similar name exists in the module
-   |
-14 -     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-14 +     build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_params,
-   |
-help: a similar name exists in the module
-   |
-15 -     build_create_chain_forms_payload, build_create_chain_params, build_create_chain_payload,
-15 +     build_create_chain_payload, build_create_chain_params, build_create_chain_payload,
-   |
-help: a similar name exists in the module
-   |
-16 -     build_fee_description, create_chain, create_chain_forms,
-16 +     build_fee_description, create_chain, create_chain,
-   |
-
 error[E0432]: unresolved imports `crate::generate::provides::GeneratedDirectoryTryNewErrorReturn`, `crate::generate::provides::GeneratedFileNameTryNewErrorReturn`, `crate::generate::provides::SolidityConstantNameTryNewErrorReturn`, `crate::generate::provides::SolidityLibraryNameTryNewErrorReturn`, `crate::generate::provides::SolidityMemberNameTryNewErrorReturn`, `crate::generate::provides::SolidityTypeNameTryNewErrorReturn`, `crate::generate::provides::SpdxLicenseIdentifierTryNewErrorReturn`
    --> apps\harness-crypto\src\config\admit_generate\interface.rs:5:23
     |
@@ -618,6 +435,12 @@ error[E0432]: unresolved import `crate::verifier::provides::EvmVerifierEndpointT
    |
 19 | use crate::verifier::provides::{EvmVerifierEndpointTryNewErrorReturn, VerifierConcrete};
    |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `EvmVerifierEndpointTryNewErrorReturn` in `verifier::provides`
+   |
+help: a similar name exists in the module
+   |
+19 - use crate::verifier::provides::{EvmVerifierEndpointTryNewErrorReturn, VerifierConcrete};
+19 + use crate::verifier::provides::{VerifierConcreteKindTryNewErrorReturn, VerifierConcrete};
+   |
 
 error[E0432]: unresolved imports `crate::verifier::provides::EvmVerifierEndpointConstructorParamsOverrides`, `crate::verifier::provides::EvmVerifierSettingsOverrides`, `crate::verifier::provides::build_evm_verifier_endpoint`, `crate::verifier::provides::build_evm_verifier_settings`
   --> apps\harness-crypto\src\config\mock.rs:30:5
@@ -631,15 +454,10 @@ error[E0432]: unresolved imports `crate::verifier::provides::EvmVerifierEndpoint
    |     |
    |     no `build_evm_verifier_endpoint` in `verifier::provides`
    |
-note: struct `crate::verifier::evm::settings::provides::EvmVerifierSettingsOverrides` exists but is inaccessible
-  --> apps\harness-crypto\src\verifier\evm\settings\mock.rs:19:1
-   |
-19 | pub struct EvmVerifierSettingsOverrides;
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
 help: a similar name exists in the module
    |
 30 -     EvmVerifierEndpointConstructorParamsOverrides, EvmVerifierSettingsOverrides, VerifierConcrete,
-30 +     MockIVerifierAdapterConstructorParamsOverrides, EvmVerifierSettingsOverrides, VerifierConcrete,
+30 +     VerifierConcreteKindConstructorParamsOverrides, EvmVerifierSettingsOverrides, VerifierConcrete,
    |
 
 error[E0432]: unresolved imports `crate::verifier::provides::EvmVerifierEndpoint`, `crate::verifier::provides::EvmVerifierEndpointConstructorParams`, `crate::verifier::provides::EvmVerifierSettings`
@@ -651,15 +469,10 @@ error[E0432]: unresolved imports `crate::verifier::provides::EvmVerifierEndpoint
    |     |                    no `EvmVerifierEndpointConstructorParams` in `verifier::provides`
    |     no `EvmVerifierEndpoint` in `verifier::provides`
    |
-note: struct `crate::verifier::evm::settings::provides::EvmVerifierSettings` exists but is inaccessible
-  --> apps\harness-crypto\src\verifier\evm\settings\interface.rs:13:1
-   |
-13 | pub struct EvmVerifierSettings;
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
 help: a similar name exists in the module
    |
 21 -     EvmVerifierEndpoint, EvmVerifierEndpointConstructorParams, EvmVerifierSettings,
-21 +     EvmVerifierEndpoint, MockIVerifierAdapterConstructorParams, EvmVerifierSettings,
+21 +     EvmVerifierEndpoint, VerifierConcreteKindConstructorParams, EvmVerifierSettings,
    |
 
 error[E0432]: unresolved import `crate::verifier::provides::L1DataFee`
@@ -678,103 +491,11 @@ error[E0432]: unresolved import `crate::verifier::provides::L1DataFee`
    |                                |
    |                                no `L1DataFee` in `verifier::provides`
 
-error[E0432]: unresolved imports `chain::ChainFormsConcrete`, `chain::DECLARED_CHAIN_FORMS_SELECTIONS`
- --> apps\harness-crypto\src\config\admit_selections\integration_test.rs:3:13
-  |
-3 | use chain::{ChainFormsConcrete, DECLARED_CHAIN_FORMS_SELECTIONS};
-  |             ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_CHAIN_FORMS_SELECTIONS` in the root
-  |             |
-  |             no `ChainFormsConcrete` in the root
-
-error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
- --> apps\harness-crypto\src\config\admit_selections\integration_test.rs:7:5
-  |
-7 |     DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete, MockIHashToScalarAdapterFailureMode,
-  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
-
-error[E0432]: unresolved import `chain::DECLARED_CHAIN_FORMS_SELECTIONS`
- --> apps\harness-crypto\src\config\admit_selections\test_basic.rs:3:5
-  |
-3 | use chain::DECLARED_CHAIN_FORMS_SELECTIONS;
-  |     ^^^^^^^-------------------------------
-  |            |
-  |            no `DECLARED_CHAIN_FORMS_SELECTIONS` in the root
-
-error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
- --> apps\harness-crypto\src\config\admit_selections\test_basic.rs:6:5
-  |
-6 | use hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS;
-  |     ^^^^^^^^^^^^^^^^----------------------------------
-  |                     |
-  |                     no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
-
-error[E0438]: const `DECLARATION` is not a member of trait `IGenerateAdapter`
-   --> apps\harness-crypto\src\generate\solidity\mod.rs:133:5
-    |
-133 |     const DECLARATION: GenerateDeclaration = SOLIDITY_GENERATE_DECLARATION;
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not a member of trait `IGenerateAdapter`
-
-error[E0432]: unresolved import `chain::DECLARED_CHAIN_FORMS_SELECTIONS`
- --> apps\harness-crypto\src\config\integration_test.rs:9:5
-  |
-9 | use chain::DECLARED_CHAIN_FORMS_SELECTIONS;
-  |     ^^^^^^^-------------------------------
-  |            |
-  |            no `DECLARED_CHAIN_FORMS_SELECTIONS` in the root
-
-error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
-  --> apps\harness-crypto\src\config\integration_test.rs:12:5
-   |
-12 | use hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS;
-   |     ^^^^^^^^^^^^^^^^----------------------------------
-   |                     |
-   |                     no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
-
-error[E0432]: unresolved imports `chain::CHAIN_FORMS_CONCRETES`, `chain::CreateChainFormsParamsOverrides`, `chain::build_create_chain_forms_params`
- --> apps\harness-crypto\src\measure\integration_test.rs:4:5
-  |
-4 |     CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-  |     ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `CreateChainFormsParamsOverrides` in the root
-  |     |
-  |     no `CHAIN_FORMS_CONCRETES` in the root
-5 |     build_create_chain_forms_params,
-  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_params` in the root
-  |
-help: a similar name exists in the module
-  |
-4 -     CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-4 +     CHAIN_FORMS_CONCRETES, CreateChainParamsOverrides, IChainForms,
-  |
-help: a similar name exists in the module
-  |
-5 -     build_create_chain_forms_params,
-5 +     build_create_chain_params,
-  |
-
-error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
-  --> apps\harness-crypto\src\measure\integration_test.rs:15:40
-   |
-15 |     CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete,
-   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
-
 error[E0425]: cannot find type `ChainFormsConcrete` in crate `chain`
   --> apps\harness-crypto\src\config\admit_selections\mock.rs:68:33
    |
 68 |     pub concrete: Option<chain::ChainFormsConcrete>,
    |                                 ^^^^^^^^^^^^^^^^^^ not found in `chain`
-
-error[E0423]: expected value, found struct `GroupVectorsPayload`
-   --> apps\harness-crypto\src\generate\solidity\mod.rs:282:13
-    |
-282 |               GroupVectorsPayload,
-    |               ^^^^^^^^^^^^^^^^^^^ help: use struct literal syntax instead: `GroupVectorsPayload { pairing_declaration: val }`
-    |
-   ::: apps\harness-crypto\src\generate\solidity\group_vectors\interface.rs:108:1
-    |
-108 | / pub struct GroupVectorsPayload {
-109 | |     pub pairing_declaration: PairingDeclaration,
-110 | | }
-    | |_- `GroupVectorsPayload` defined here
 
 error[E0423]: expected value, found struct `CreateDeliveryProofPayload`
    --> apps\harness-crypto\src\run\key_agreement_consumer\mod.rs:105:13
@@ -860,9 +581,9 @@ help: a unit struct with a similar name exists
    |
 
 error[E0423]: expected value, found struct `CreateRandomSourceDeps`
-   --> apps\harness-crypto\src\verifier\evm\mock.rs:398:14
+   --> apps\harness-crypto\src\verifier\factory\mock.rs:822:14
     |
-398 |             &CreateRandomSourceDeps,
+822 |             &CreateRandomSourceDeps,
     |              ^^^^^^^^^^^^^^^^^^^^^^
     |
    ::: adapters\random\src\factory\interface.rs:79:1
@@ -875,42 +596,18 @@ error[E0423]: expected value, found struct `CreateRandomSourceDeps`
     |
 help: use struct literal syntax instead
     |
-398 |             &CreateRandomSourceDeps { consumer: val },
+822 |             &CreateRandomSourceDeps { consumer: val },
     |                                     +++++++++++++++++
 help: a unit struct with a similar name exists
     |
-398 -             &CreateRandomSourceDeps,
-398 +             &CreateRandomSourcePayload,
-    |
-
-error[E0423]: expected value, found struct `CreateRandomSourceDeps`
-   --> apps\harness-crypto\src\verifier\factory\mock.rs:840:14
-    |
-840 |             &CreateRandomSourceDeps,
-    |              ^^^^^^^^^^^^^^^^^^^^^^
-    |
-   ::: adapters\random\src\factory\interface.rs:79:1
-    |
- 79 | pub struct CreateRandomSourceDeps<C: IRandomSourceConsumer> {
-    | ----------------------------------------------------------- `CreateRandomSourceDeps` defined here
-...
- 87 | pub struct CreateRandomSourcePayload;
-    | ------------------------------------ similarly named unit struct `CreateRandomSourcePayload` defined here
-    |
-help: use struct literal syntax instead
-    |
-840 |             &CreateRandomSourceDeps { consumer: val },
-    |                                     +++++++++++++++++
-help: a unit struct with a similar name exists
-    |
-840 -             &CreateRandomSourceDeps,
-840 +             &CreateRandomSourcePayload,
+822 -             &CreateRandomSourceDeps,
+822 +             &CreateRandomSourcePayload,
     |
 
 error[E0576]: cannot find method or associated constant `DECLARATION` in trait `IChainForms`
-   --> apps\harness-crypto\src\verifier\factory\mod.rs:50:84
+   --> apps\harness-crypto\src\verifier\factory\mod.rs:53:84
     |
- 50 |               chain_forms: &<<C as IEntitlementStateAdapter>::Forms as IChainForms>::DECLARATION,
+ 53 |               chain_forms: &<<C as IEntitlementStateAdapter>::Forms as IChainForms>::DECLARATION,
     |                                                                                      ^^^^^^^^^^^ not found in `IChainForms`
     |
    ::: adapters\chain-forms\src\factory\interface.rs:170:5
@@ -926,9 +623,23 @@ error[E0576]: cannot find method or associated constant `DECLARATION` in trait `
     |
 help: maybe you meant this associated function
     |
- 50 -             chain_forms: &<<C as IEntitlementStateAdapter>::Forms as IChainForms>::DECLARATION,
- 50 +             chain_forms: &<<C as IEntitlementStateAdapter>::Forms as IChainForms>::signed_intent,
+ 53 -             chain_forms: &<<C as IEntitlementStateAdapter>::Forms as IChainForms>::DECLARATION,
+ 53 +             chain_forms: &<<C as IEntitlementStateAdapter>::Forms as IChainForms>::signed_intent,
     |
+
+error[E0432]: unresolved imports `chain::ChainFormsConcrete`, `chain::DECLARED_CHAIN_FORMS_SELECTIONS`
+ --> apps\harness-crypto\src\config\admit_selections\integration_test.rs:3:13
+  |
+3 | use chain::{ChainFormsConcrete, DECLARED_CHAIN_FORMS_SELECTIONS};
+  |             ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_CHAIN_FORMS_SELECTIONS` in the root
+  |             |
+  |             no `ChainFormsConcrete` in the root
+
+error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
+ --> apps\harness-crypto\src\config\admit_selections\integration_test.rs:7:5
+  |
+7 |     DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete, MockIHashToScalarAdapterFailureMode,
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
 
 warning: unused import: `build_create_delivery_proof_payload`
   --> apps\harness-crypto\src\delivery\mint\mock.rs:62:5
@@ -956,23 +667,94 @@ warning: unused import: `super::interface::ADMIT_GENERATE_SELECTION_DEPS`
 2 | pub(crate) use super::interface::ADMIT_GENERATE_SELECTION_DEPS;
   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+error[E0432]: unresolved import `chain::DECLARED_CHAIN_FORMS_SELECTIONS`
+ --> apps\harness-crypto\src\config\admit_selections\test_basic.rs:3:5
+  |
+3 | use chain::DECLARED_CHAIN_FORMS_SELECTIONS;
+  |     ^^^^^^^-------------------------------
+  |            |
+  |            no `DECLARED_CHAIN_FORMS_SELECTIONS` in the root
+
 warning: unused import: `super::mock::*`
  --> apps\harness-crypto\src\generate\solidity\provides.rs:8:9
   |
 8 | pub use super::mock::*;
   |         ^^^^^^^^^^^^^^
 
-warning: unused import: `super::admit_verifier_composition`
- --> apps\harness-crypto\src\verifier\admit_verifier_composition\provides.rs:1:16
+error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
+ --> apps\harness-crypto\src\config\admit_selections\test_basic.rs:6:5
   |
-1 | pub(crate) use super::admit_verifier_composition;
-  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | use hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS;
+  |     ^^^^^^^^^^^^^^^^----------------------------------
+  |                     |
+  |                     no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
 
-warning: unused import: `super::admit_verifier_selection`
- --> apps\harness-crypto\src\verifier\admit_verifier_selection\provides.rs:1:16
+warning: unused imports: `EVM_VERIFIER_CONTEXT_FIELD_KINDS` and `EvmVerifierField`
+ --> apps\harness-crypto\src\verifier\evm\provides.rs:3:5
   |
-1 | pub(crate) use super::admit_verifier_selection;
-  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3 |     EVM_VERIFIER_CONTEXT_FIELD_KINDS, EvmVerifierErrorReturn, EvmVerifierField,
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                          ^^^^^^^^^^^^^^^^
+
+warning: unused import: `EvmVerifierTryNewReturn`
+ --> apps\harness-crypto\src\verifier\evm\provides.rs:7:48
+  |
+7 |     EvmVerifier, EvmVerifierConstructorParams, EvmVerifierTryNewReturn,
+  |                                                ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::mock::*`
+  --> apps\harness-crypto\src\verifier\evm\provides.rs:10:16
+   |
+10 | pub(crate) use super::mock::*;
+   |                ^^^^^^^^^^^^^^
+
+warning: unused import: `IVerifierAdapter`
+  --> apps\harness-crypto\src\verifier\factory\mod.rs:23:5
+   |
+23 |     IVerifierAdapter, IVerifierConsumer, VerifierConcrete,
+   |     ^^^^^^^^^^^^^^^^
+
+error[E0432]: unresolved import `chain::DECLARED_CHAIN_FORMS_SELECTIONS`
+ --> apps\harness-crypto\src\config\integration_test.rs:9:5
+  |
+9 | use chain::DECLARED_CHAIN_FORMS_SELECTIONS;
+  |     ^^^^^^^-------------------------------
+  |            |
+  |            no `DECLARED_CHAIN_FORMS_SELECTIONS` in the root
+
+error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
+  --> apps\harness-crypto\src\config\integration_test.rs:12:5
+   |
+12 | use hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS;
+   |     ^^^^^^^^^^^^^^^^----------------------------------
+   |                     |
+   |                     no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
+
+error[E0432]: unresolved imports `chain::CHAIN_FORMS_CONCRETES`, `chain::CreateChainFormsParamsOverrides`, `chain::build_create_chain_forms_params`
+ --> apps\harness-crypto\src\measure\integration_test.rs:4:5
+  |
+4 |     CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
+  |     ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `CreateChainFormsParamsOverrides` in the root
+  |     |
+  |     no `CHAIN_FORMS_CONCRETES` in the root
+5 |     build_create_chain_forms_params,
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_params` in the root
+  |
+help: a similar name exists in the module
+  |
+4 -     CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
+4 +     CHAIN_FORMS_CONCRETES, CreateChainParamsOverrides, IChainForms,
+  |
+help: a similar name exists in the module
+  |
+5 -     build_create_chain_forms_params,
+5 +     build_create_chain_params,
+  |
+
+error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
+  --> apps\harness-crypto\src\measure\integration_test.rs:15:40
+   |
+15 |     CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete,
+   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
 
 error[E0432]: unresolved imports `chain::CHAIN_FORMS_CONCRETES`, `chain::CreateChainFormsParamsOverrides`, `chain::build_create_chain_forms_params`
  --> apps\harness-crypto\src\report\integration_test.rs:4:5
@@ -1075,6 +857,60 @@ help: a similar name exists in the module
  6 +     CreateChainFormsParamsOverrides, CreateChainFormsReturn, IChainForms, IChainConsumer,
    |
 
+error[E0223]: ambiguous associated type
+   --> apps\harness-crypto\src\measure\mock.rs:667:10
+    |
+667 |     ) -> Self::Output {
+    |          ^^^^^^^^^^^^
+    |
+help: use fully-qualified syntax
+    |
+667 -     ) -> Self::Output {
+667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as AddLength>::Output {
+    |
+667 -     ) -> Self::Output {
+667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as BitOr>::Output {
+    |
+667 -     ) -> Self::Output {
+667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as Gcd>::Output {
+    |
+667 -     ) -> Self::Output {
+667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as IntoFuture>::Output {
+    |
+    = and 27 other candidates
+
+error[E0223]: ambiguous associated type
+  --> apps\harness-crypto\src\run\chain_forms_consumer\mod.rs:95:10
+   |
+95 |     ) -> Self::Output {
+   |          ^^^^^^^^^^^^
+   |
+help: use fully-qualified syntax
+   |
+95 -     ) -> Self::Output {
+95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as AddLength>::Output {
+   |
+95 -     ) -> Self::Output {
+95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as BitOr>::Output {
+   |
+95 -     ) -> Self::Output {
+95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as Gcd>::Output {
+   |
+95 -     ) -> Self::Output {
+95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as IntoFuture>::Output {
+   |
+   = and 27 other candidates
+
+error[E0204]: the trait `Copy` cannot be implemented for this type
+  --> apps\harness-crypto\src\measure\interface.rs:58:12
+   |
+57 | #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+   |                 ---- in this derive macro expansion
+58 | pub struct DeliveryCosts {
+   |            ^^^^^^^^^^^^^
+59 |     pub mint: VerifyCost,
+   |     -------------------- this field does not implement `Copy`
+
 error[E0432]: unresolved imports `chain::ConsumeCaseParams`, `chain::ConsumeCasePayload`, `chain::ConsumeChainFormsParams`, `chain::ConsumeChainFormsPayload`, `chain::CreateChainFormsReturn`, `chain::IChainFormsConsumer`, `chain::ICreateChainFormsCaseConsumer`, `chain::build_create_chain_forms_case_deps`, `chain::build_create_chain_forms_case_params`, `chain::build_create_chain_forms_case_payload`, `chain::build_create_chain_forms_deps`, `chain::build_create_chain_forms_params`, `chain::build_create_chain_forms_payload`, `chain::create_chain_forms`, `chain::create_chain_forms_case`
  --> apps\harness-crypto\src\run\admit_contexts\test_basic.rs:4:5
   |
@@ -1147,94 +983,6 @@ help: a similar name exists in the module
 7 -     build_create_chain_forms_case_payload, build_create_chain_forms_deps,
 7 +     build_create_chain_payload, build_create_chain_forms_deps,
   |
-
-error[E0223]: ambiguous associated type
-   --> apps\harness-crypto\src\measure\mock.rs:667:10
-    |
-667 |     ) -> Self::Output {
-    |          ^^^^^^^^^^^^
-    |
-help: use fully-qualified syntax
-    |
-667 -     ) -> Self::Output {
-667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as AddLength>::Output {
-    |
-667 -     ) -> Self::Output {
-667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as BitOr>::Output {
-    |
-667 -     ) -> Self::Output {
-667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as Gcd>::Output {
-    |
-667 -     ) -> Self::Output {
-667 +     ) -> <measure::mock::CaseAtChainForms<'a, P, E, C> as IntoFuture>::Output {
-    |
-    = and 27 other candidates
-
-error[E0223]: ambiguous associated type
-  --> apps\harness-crypto\src\run\chain_forms_consumer\mod.rs:95:10
-   |
-95 |     ) -> Self::Output {
-   |          ^^^^^^^^^^^^
-   |
-help: use fully-qualified syntax
-   |
-95 -     ) -> Self::Output {
-95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as AddLength>::Output {
-   |
-95 -     ) -> Self::Output {
-95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as BitOr>::Output {
-   |
-95 -     ) -> Self::Output {
-95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as Gcd>::Output {
-   |
-95 -     ) -> Self::Output {
-95 +     ) -> <chain_forms_consumer::interface::ChainFormsConsumer<'a, P, E> as IntoFuture>::Output {
-   |
-   = and 27 other candidates
-
-error[E0223]: ambiguous associated type
-   --> apps\harness-crypto\src\verifier\evm\mock.rs:301:10
-    |
-301 |     ) -> Self::Output {
-    |          ^^^^^^^^^^^^
-    |
-help: use fully-qualified syntax
-    |
-301 -     ) -> Self::Output {
-301 +     ) -> <evm::mock::CaseAtChainForms<'a, P, E, C> as AddLength>::Output {
-    |
-301 -     ) -> Self::Output {
-301 +     ) -> <evm::mock::CaseAtChainForms<'a, P, E, C> as BitOr>::Output {
-    |
-301 -     ) -> Self::Output {
-301 +     ) -> <evm::mock::CaseAtChainForms<'a, P, E, C> as Gcd>::Output {
-    |
-301 -     ) -> Self::Output {
-301 +     ) -> <evm::mock::CaseAtChainForms<'a, P, E, C> as IntoFuture>::Output {
-    |
-    = and 27 other candidates
-
-error[E0223]: ambiguous associated type
-   --> apps\harness-crypto\src\verifier\factory\mock.rs:737:10
-    |
-737 |     ) -> Self::Output {
-    |          ^^^^^^^^^^^^
-    |
-help: use fully-qualified syntax
-    |
-737 -     ) -> Self::Output {
-737 +     ) -> <verifier::factory::mock::CaseAtChainForms<'a, P, E, C> as AddLength>::Output {
-    |
-737 -     ) -> Self::Output {
-737 +     ) -> <verifier::factory::mock::CaseAtChainForms<'a, P, E, C> as BitOr>::Output {
-    |
-737 -     ) -> Self::Output {
-737 +     ) -> <verifier::factory::mock::CaseAtChainForms<'a, P, E, C> as Gcd>::Output {
-    |
-737 -     ) -> Self::Output {
-737 +     ) -> <verifier::factory::mock::CaseAtChainForms<'a, P, E, C> as IntoFuture>::Output {
-    |
-    = and 27 other candidates
 
 error[E0432]: unresolved imports `chain::ConsumeCaseParams`, `chain::ConsumeCasePayload`, `chain::ConsumeChainFormsParams`, `chain::ConsumeChainFormsPayload`, `chain::CreateChainFormsReturn`, `chain::IChainFormsConsumer`, `chain::ICreateChainFormsCaseConsumer`, `chain::build_create_chain_forms_case_deps`, `chain::build_create_chain_forms_case_params`, `chain::build_create_chain_forms_case_payload`, `chain::build_create_chain_forms_deps`, `chain::build_create_chain_forms_params`, `chain::build_create_chain_forms_payload`, `chain::create_chain_forms`, `chain::create_chain_forms_case`
  --> apps\harness-crypto\src\run\admit_contexts\test_error.rs:4:5
@@ -1309,16 +1057,6 @@ help: a similar name exists in the module
 7 +     build_create_chain_payload, build_create_chain_forms_deps,
   |
 
-error[E0204]: the trait `Copy` cannot be implemented for this type
-  --> apps\harness-crypto\src\measure\interface.rs:58:12
-   |
-57 | #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-   |                 ---- in this derive macro expansion
-58 | pub struct DeliveryCosts {
-   |            ^^^^^^^^^^^^^
-59 |     pub mint: VerifyCost,
-   |     -------------------- this field does not implement `Copy`
-
 error[E0432]: unresolved imports `chain::ChainFormsConcrete`, `chain::CreateChainFormsParams`, `chain::CreateChainFormsReturn`, `chain::CreateChainFormsSuccessReturn`, `chain::DECLARED_CHAIN_FORMS_SELECTIONS`, `chain::build_create_chain_forms_deps`, `chain::build_create_chain_forms_params`, `chain::build_create_chain_forms_payload`, `chain::create_chain_forms`
  --> apps\harness-crypto\src\run\chain_forms_consumer\integration_test.rs:6:5
   |
@@ -1382,6 +1120,11 @@ error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTI
 22 | use hash_to_scalar::{DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarIdentifier};
    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
 
+Some errors have detailed explanations: E0204, E0223, E0423, E0425, E0432, E0576.
+For more information about an error, try `rustc --explain E0204`.
+warning: `harness-crypto` (lib) generated 9 warnings
+error: could not compile `harness-crypto` (lib) due to 31 previous errors; 9 warnings emitted
+warning: build failed, waiting for other jobs to finish...
 error[E0432]: unresolved imports `chain::ConsumeCaseParams`, `chain::ConsumeCasePayload`, `chain::ConsumeChainFormsParams`, `chain::ConsumeChainFormsPayload`, `chain::CreateChainFormsReturn`, `chain::IChainFormsConsumer`, `chain::ICreateChainFormsCaseConsumer`, `chain::build_create_chain_forms_case_deps`, `chain::build_create_chain_forms_case_params`, `chain::build_create_chain_forms_case_payload`, `chain::build_create_chain_forms_deps`, `chain::build_create_chain_forms_params`, `chain::build_create_chain_forms_payload`, `chain::create_chain_forms`, `chain::create_chain_forms_case`
   --> apps\harness-crypto\src\run\chain_forms_consumer\test_basic.rs:6:5
    |
@@ -1502,11 +1245,6 @@ help: a similar name exists in the module
 6 +     build_create_chain_forms_payload, create_chain,
   |
 
-Some errors have detailed explanations: E0204, E0223, E0423, E0425, E0432, E0438, E0576.
-For more information about an error, try `rustc --explain E0204`.
-warning: `harness-crypto` (lib) generated 7 warnings
-error: could not compile `harness-crypto` (lib) due to 42 previous errors; 7 warnings emitted
-warning: build failed, waiting for other jobs to finish...
 error[E0432]: unresolved imports `chain::CHAIN_FORMS_CONCRETES`, `chain::CreateChainFormsParamsOverrides`, `chain::build_create_chain_forms_params`
  --> apps\harness-crypto\src\run\delivery_proof_consumer\integration_test.rs:6:5
   |
@@ -1779,33 +1517,6 @@ error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTI
    |
 15 |     DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarIdentifier, IHashToScalarAdapter,
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
-
-error[E0432]: unresolved imports `chain::CHAIN_FORMS_CONCRETES`, `chain::CreateChainFormsParamsOverrides`, `chain::build_create_chain_forms_params`
- --> apps\harness-crypto\src\verifier\evm\integration_test.rs:8:5
-  |
-8 |     CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, EstimateFeeParams, FeeRequestOverrides,
-  |     ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `CreateChainFormsParamsOverrides` in the root
-  |     |
-  |     no `CHAIN_FORMS_CONCRETES` in the root
-9 |     IChainAdapter, IEntitlementStateAdapter, build_create_chain_forms_params,
-  |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_params` in the root
-  |
-help: a similar name exists in the module
-  |
-8 -     CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, EstimateFeeParams, FeeRequestOverrides,
-8 +     CHAIN_FORMS_CONCRETES, CreateChainParamsOverrides, EstimateFeeParams, FeeRequestOverrides,
-  |
-help: a similar name exists in the module
-  |
-9 -     IChainAdapter, IEntitlementStateAdapter, build_create_chain_forms_params,
-9 +     IChainAdapter, IEntitlementStateAdapter, build_create_chain_params,
-  |
-
-error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
-  --> apps\harness-crypto\src\verifier\evm\integration_test.rs:17:40
-   |
-17 |     CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS,
-   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
 
 error[E0432]: unresolved imports `chain::CHAIN_FORMS_CONCRETES`, `chain::CreateChainFormsParamsOverrides`, `chain::build_create_chain_forms_params`
  --> apps\harness-crypto\src\verifier\factory\integration_test.rs:4:5
@@ -2084,15 +1795,15 @@ error[E0432]: unresolved imports `crate::verifier::provides::EvmVerifierEndpoint
    |     |
    |     no `EvmVerifierEndpointTryNewErrorReturn` in `verifier::provides`
    |
-note: struct `crate::verifier::evm::settings::provides::EvmVerifierSettings` exists but is inaccessible
-  --> apps\harness-crypto\src\verifier\evm\settings\interface.rs:13:1
-   |
-13 | pub struct EvmVerifierSettings;
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
 help: a similar name exists in the module
    |
 41 -     EvmVerifierEndpoint, EvmVerifierEndpointConstructorParams,
-41 +     EvmVerifierEndpoint, MockIVerifierAdapterConstructorParams,
+41 +     EvmVerifierEndpoint, VerifierConcreteKindConstructorParams,
+   |
+help: a similar name exists in the module
+   |
+42 -     EvmVerifierEndpointTryNewErrorReturn, EvmVerifierSettings, VERIFIER_CONCRETES,
+42 +     VerifierConcreteKindTryNewErrorReturn, EvmVerifierSettings, VERIFIER_CONCRETES,
    |
 
 error[E0432]: unresolved import `crate::verifier::provides::L1DataFee`
@@ -2472,388 +2183,6 @@ help: a similar name exists in the module
 58 +     GENERATE_CONCRETES, GenerateConcrete, GenerateDeclaration,
    |
 
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:250:22
-    |
-250 |             let g1 = pairing
-    |                      ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-250 -             let g1 = pairing
-251 -                 .g1_generator(G1GeneratorParams, G1GeneratorPayload)
-250 +             let g1 = pairing::g1_generator(G1GeneratorParams, G1GeneratorPayload)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:254:22
-    |
-254 |             let g2 = pairing
-    |                      ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-254 -             let g2 = pairing
-255 -                 .g2_generator(G2GeneratorParams, G2GeneratorPayload)
-254 +             let g2 = pairing::g2_generator(G2GeneratorParams, G2GeneratorPayload)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:258:28
-    |
-258 |             let g1_bytes = pairing
-    |                            ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-258 -             let g1_bytes = pairing
-259 -                 .encode_g1(EncodeG1Params, EncodeG1Payload { point: g1 })
-258 +             let g1_bytes = pairing::encode_g1(EncodeG1Params, EncodeG1Payload { point: g1 })
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:262:28
-    |
-262 |             let g2_bytes = pairing
-    |                            ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-262 -             let g2_bytes = pairing
-263 -                 .encode_g2(EncodeG2Params, EncodeG2Payload { point: g2 })
-262 +             let g2_bytes = pairing::encode_g2(EncodeG2Params, EncodeG2Payload { point: g2 })
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:288:17
-    |
-288 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-288 -                 pairing
-289 -                     .decode_scalar(DecodeScalarParams, &record.x)
-288 +                 pairing::decode_scalar(DecodeScalarParams, &record.x)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:291:17
-    |
-291 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-291 -                 pairing
-292 -                     .decode_scalar(DecodeScalarParams, &record.y)
-291 +                 pairing::decode_scalar(DecodeScalarParams, &record.y)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:294:17
-    |
-294 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-294 -                 pairing
-295 -                     .decode_scalar(DecodeScalarParams, &record.z1)
-294 +                 pairing::decode_scalar(DecodeScalarParams, &record.z1)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:297:17
-    |
-297 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-297 -                 pairing
-298 -                     .decode_scalar(DecodeScalarParams, &record.z2)
-297 +                 pairing::decode_scalar(DecodeScalarParams, &record.z2)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:300:17
-    |
-300 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-300 -                 pairing
-301 -                     .decode_g1(DecodeG1Params, &record.pk1)
-300 +                 pairing::decode_g1(DecodeG1Params, &record.pk1)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:303:17
-    |
-303 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-303 -                 pairing
-304 -                     .decode_g1(DecodeG1Params, &record.r1)
-303 +                 pairing::decode_g1(DecodeG1Params, &record.r1)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:306:17
-    |
-306 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-306 -                 pairing
-307 -                     .decode_g2(DecodeG2Params, &record.pk2)
-306 +                 pairing::decode_g2(DecodeG2Params, &record.pk2)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:309:17
-    |
-309 |                 pairing
-    |                 ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-309 -                 pairing
-310 -                     .decode_g2(DecodeG2Params, &record.r2)
-309 +                 pairing::decode_g2(DecodeG2Params, &record.r2)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:452:22
-    |
-452 |             let g1 = pairing
-    |                      ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-452 -             let g1 = pairing
-453 -                 .g1_generator(G1GeneratorParams, G1GeneratorPayload)
-452 +             let g1 = pairing::g1_generator(G1GeneratorParams, G1GeneratorPayload)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:456:22
-    |
-456 |             let g2 = pairing
-    |                      ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-456 -             let g2 = pairing
-457 -                 .g2_generator(G2GeneratorParams, G2GeneratorPayload)
-456 +             let g2 = pairing::g2_generator(G2GeneratorParams, G2GeneratorPayload)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:478:25
-    |
-478 |                 let x = pairing
-    |                         ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-478 -                 let x = pairing
-479 -                     .decode_scalar(DecodeScalarParams, &record.x)
-478 +                 let x = pairing::decode_scalar(DecodeScalarParams, &record.x)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:482:25
-    |
-482 |                 let y = pairing
-    |                         ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-482 -                 let y = pairing
-483 -                     .decode_scalar(DecodeScalarParams, &record.y)
-482 +                 let y = pairing::decode_scalar(DecodeScalarParams, &record.y)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:486:36
-    |
-486 |                 let expected_pk1 = pairing
-    |                                    ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-486 -                 let expected_pk1 = pairing
-487 -                     .mul_g1(
-486 +                 let expected_pk1 = pairing::mul_g1(
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:496:36
-    |
-496 |                 let expected_pk2 = pairing
-    |                                    ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-496 -                 let expected_pk2 = pairing
-497 -                     .mul_g2(
-496 +                 let expected_pk2 = pairing::mul_g2(
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:506:42
-    |
-506 |                 let expected_pk1_bytes = pairing
-    |                                          ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-506 -                 let expected_pk1_bytes = pairing
-507 -                     .encode_g1(
-506 +                 let expected_pk1_bytes = pairing::encode_g1(
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:515:42
-    |
-515 |                 let expected_pk2_bytes = pairing
-    |                                          ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-515 -                 let expected_pk2_bytes = pairing
-516 -                     .encode_g2(
-515 +                 let expected_pk2_bytes = pairing::encode_g2(
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:687:27
-    |
-687 |                 let pk1 = pairing
-    |                           ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-687 -                 let pk1 = pairing
-688 -                     .decode_g1(DecodeG1Params, &record.pk1)
-687 +                 let pk1 = pairing::decode_g1(DecodeG1Params, &record.pk1)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:691:27
-    |
-691 |                 let pk2 = pairing
-    |                           ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-691 -                 let pk2 = pairing
-692 -                     .decode_g2(DecodeG2Params, &record.pk2)
-691 +                 let pk2 = pairing::decode_g2(DecodeG2Params, &record.pk2)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:695:26
-    |
-695 |                 let r1 = pairing
-    |                          ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-695 -                 let r1 = pairing
-696 -                     .decode_g1(DecodeG1Params, &record.r1)
-695 +                 let r1 = pairing::decode_g1(DecodeG1Params, &record.r1)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:699:26
-    |
-699 |                 let z1 = pairing
-    |                          ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-699 -                 let z1 = pairing
-700 -                     .decode_scalar(DecodeScalarParams, &record.z1)
-699 +                 let z1 = pairing::decode_scalar(DecodeScalarParams, &record.z1)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:703:26
-    |
-703 |                 let r2 = pairing
-    |                          ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-703 -                 let r2 = pairing
-704 -                     .decode_g2(DecodeG2Params, &record.r2)
-703 +                 let r2 = pairing::decode_g2(DecodeG2Params, &record.r2)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:707:26
-    |
-707 |                 let z2 = pairing
-    |                          ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-707 -                 let z2 = pairing
-708 -                     .decode_scalar(DecodeScalarParams, &record.z2)
-707 +                 let z2 = pairing::decode_scalar(DecodeScalarParams, &record.z2)
-    |
-
-error[E0425]: cannot find value `key_agreement` in this scope
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:711:34
-    |
-711 |                 let possession = key_agreement
-    |                                  ^^^^^^^^^^^^^ not found in this scope
-
-error[E0425]: cannot find value `key_agreement` in this scope
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:720:17
-    |
-720 |                 key_agreement
-    |                 ^^^^^^^^^^^^^ not found in this scope
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:731:23
-    |
-731 |             let pk1 = pairing
-    |                       ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-731 -             let pk1 = pairing
-732 -                 .decode_g1(DecodeG1Params, &success.records[0].pk1)
-731 +             let pk1 = pairing::decode_g1(DecodeG1Params, &success.records[0].pk1)
-    |
-
-error[E0423]: expected value, found crate `pairing`
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:735:23
-    |
-735 |             let pk2 = pairing
-    |                       ^^^^^^^
-    |
-help: use the path separator to refer to an item
-    |
-735 -             let pk2 = pairing
-736 -                 .decode_g2(DecodeG2Params, &success.records[0].pk2)
-735 +             let pk2 = pairing::decode_g2(DecodeG2Params, &success.records[0].pk2)
-    |
-
-error[E0425]: cannot find value `key_agreement` in this scope
-   --> apps\harness-crypto\src\generate\solidity\possession_vectors\integration_test.rs:739:27
-    |
-739 |             let refused = key_agreement.public_keys_from_components(
-    |                           ^^^^^^^^^^^^^ not found in this scope
-
 error[E0532]: expected tuple struct or tuple variant, found unit variant `GenerateConcrete::Mock`
     --> apps\harness-crypto\src\run\chain_forms_consumer\integration_test.rs:1874:17
      |
@@ -2885,12 +2214,6 @@ help: if you import `Mock`, refer to it directly
 1874 -                 GenerateConcrete::Mock(MockIGenerateAdapterFailureMode::WriteRefused) => {
 1874 +                 Mock(MockIGenerateAdapterFailureMode::WriteRefused) => {
      |
-
-warning: unused import: `super::interface::*`
-  --> apps\harness-crypto\src\generate\admit_generate_composition\integration_test.rs:12:5
-   |
-12 | use super::interface::*;
-   |     ^^^^^^^^^^^^^^^^^^^
 
 warning: unused import: `super::interface::*`
  --> apps\harness-crypto\src\generate\admit_generate_composition\test.rs:7:5
@@ -3558,6 +2881,6 @@ help: use fully-qualified syntax
     |
     = and 27 other candidates
 
-Some errors have detailed explanations: E0204, E0223, E0423, E0425, E0432, E0438, E0532, E0576.
-warning: `harness-crypto` (lib test) generated 7 warnings (5 duplicates)
-error: could not compile `harness-crypto` (lib test) due to 183 previous errors; 7 warnings emitted
+Some errors have detailed explanations: E0204, E0223, E0423, E0425, E0432, E0532, E0576.
+warning: `harness-crypto` (lib test) generated 9 warnings (8 duplicates)
+error: could not compile `harness-crypto` (lib test) due to 139 previous errors; 9 warnings emitted

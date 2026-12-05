@@ -8,35 +8,47 @@
 
 use alloy::transports::mock::Asserter;
 use chain::{
-    AdmitChainCompositionFn, ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeChainParams,
-    ConsumeChainPayload, CreateChainFormsParams, CreateChainParams, IChainAdapter, IChainConsumer,
-    IChainForms, IChainFormsConsumer, IEntitlementStateAdapter, admit_chain_composition,
-    build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, build_create_chain_params, build_create_chain_payload,
-    create_chain, create_chain_forms,
+    AdmitChainCompositionFn, ConsumeChainParams, ConsumeChainPayload, CreateChainDepsOverrides,
+    CreateChainParams, CreateChainPayload, IChainAdapter, IChainConsumer, IEntitlementStateAdapter,
+    admit_chain_composition, build_create_chain_deps, build_create_chain_params, create_chain,
+    lookup_chain_declaration,
+};
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ConsumeChainFormsParams, ConsumeChainFormsPayload,
+    CreateChainFormsDepsOverrides, CreateChainFormsParams, CreateChainFormsParamsOverrides,
+    IChainForms, IChainFormsConsumer, admit_chain_forms_composition, build_create_chain_forms_deps,
+    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
+    lookup_chain_forms_declaration,
 };
 use encoding::{
     CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingParams,
-    IDecoderAdapter, IEncoderAdapter, IEncodingConsumer, build_create_encoding_deps,
-    build_create_encoding_params, build_create_encoding_payload, create_encoding,
+    IEncoderAdapter, IEncodingConsumer, build_create_encoding_deps, build_create_encoding_params,
+    build_create_encoding_payload, create_encoding, lookup_encoding_declaration,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, IHashToScalarAdapter, build_create_hash_to_scalar_deps,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarParams,
+    IHashToScalarAdapter, IHashToScalarConsumer, build_create_hash_to_scalar_deps,
     build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, create_hash_to_scalar,
+    lookup_hash_to_scalar_declaration,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingAdapter,
-    IPairingArithmetic, IPairingConsumer, IPairingReference, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, IPairingAdapter, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    PairingDeclaration, VerifierGroupArithmetic, admit_pairing_composition,
+    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
+    create_pairing, lookup_pairing_declaration,
 };
 use proof::{
-    ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload, CreateDeliveryProofParams,
-    IDeliveryProofAdapter, IDeliveryProofConsumer, build_create_delivery_proof_deps,
-    build_create_delivery_proof_params, build_create_delivery_proof_payload, create_delivery_proof,
+    ADMIT_PROOF_COMPOSITION_DEPS, ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload,
+    CreateDeliveryProofDepsOverrides, CreateDeliveryProofParams,
+    CreateDeliveryProofPayloadOverrides, IDeliveryProofAdapter, IDeliveryProofConsumer,
+    admit_proof_composition, build_create_delivery_proof_deps, build_create_delivery_proof_params,
+    build_create_delivery_proof_payload, create_delivery_proof, lookup_proof_declaration,
 };
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourceParams, CreateRandomSourcePayload,
-    IRandomSourceAdapter, build_create_random_source_params, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
+    CreateRandomSourcePayload, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params, create_random_source,
 };
 
 use super::interface::{
@@ -45,12 +57,10 @@ use super::interface::{
     EvmVerifierCaseReturn, EvmVerifierCaseSuccessReturn, EvmVerifierConstructorParams,
     IEvmVerifierCaseConsumer, RunEvmVerifierCaseFn,
 };
-use super::settings::provides::{EvmVerifierSettings, build_evm_verifier_settings};
 
 #[derive(Default)]
 pub struct EvmVerifierConstructorParamsOverrides {
     pub verifier_address: Option<CanonicalFieldValue>,
-    pub settings: Option<EvmVerifierSettings>,
 }
 
 pub(crate) fn build_evm_verifier_constructor_params<'a, P, C, D>(
@@ -71,9 +81,6 @@ where
         verifier_address: overrides
             .verifier_address
             .unwrap_or(CanonicalFieldValue::FixedBytes20([0x11; 20])),
-        settings: overrides
-            .settings
-            .unwrap_or_else(|| build_evm_verifier_settings(Default::default())),
     }
 }
 
@@ -178,6 +185,7 @@ pub struct ConsumeEvmVerifierCasePayloadOverrides;
 
 pub fn build_consume_evm_verifier_case_payload<'a, P, C, D>(
     pairing: &'a P,
+    verifier_form: VerifierGroupArithmetic,
     chain: &'a C,
     delivery_proof: &'a D,
     _overrides: ConsumeEvmVerifierCasePayloadOverrides,
@@ -189,6 +197,7 @@ where
 {
     ConsumeEvmVerifierCasePayload {
         pairing,
+        verifier_form,
         chain,
         delivery_proof,
     }
@@ -197,6 +206,7 @@ where
 struct CaseAtDeliveryProof<'a, P: IPairingArithmetic, K: IChainAdapter, C: IEvmVerifierCaseConsumer>
 {
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
     chain: &'a K,
     consumer: &'a C,
 }
@@ -219,6 +229,7 @@ where
                 build_consume_evm_verifier_case_params(Default::default()),
                 build_consume_evm_verifier_case_payload(
                     self.pairing,
+                    self.pairing_declaration.verifier_group_arithmetic,
                     self.chain,
                     &payload.adapter,
                     Default::default(),
@@ -228,8 +239,14 @@ where
     }
 }
 
-struct CaseAtChain<'a, P: IPairingArithmetic, E, C: IEvmVerifierCaseConsumer> {
+struct CaseAtChain<'a, P, E, C>
+where
+    P: IPairingArithmetic,
+    E: IEncoderAdapter,
+    C: IEvmVerifierCaseConsumer,
+{
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
     hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
     encoder: &'a E,
     source: &'a dyn IRandomSourceAdapter,
@@ -237,7 +254,7 @@ struct CaseAtChain<'a, P: IPairingArithmetic, E, C: IEvmVerifierCaseConsumer> {
     consumer: &'a C,
 }
 
-impl<'a, P, E, C> IChainConsumer for CaseAtChain<'a, P, E, C>
+impl<P, E, C> IChainConsumer for CaseAtChain<'_, P, E, C>
 where
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter,
@@ -250,25 +267,33 @@ where
         _params: ConsumeChainParams,
         payload: ConsumeChainPayload<K>,
     ) -> Self::Output {
+        let delivery_proof_deps = build_create_delivery_proof_deps(
+            self.pairing,
+            self.hashing,
+            self.encoder,
+            self.source,
+            CaseAtDeliveryProof {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                chain: &payload.adapter,
+                consumer: self.consumer,
+            },
+            CreateDeliveryProofDepsOverrides {
+                lookup_proof_declaration: Some(lookup_proof_declaration),
+                admit_proof_composition: Some(admit_proof_composition),
+                admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+            },
+        );
         match create_delivery_proof(
-            &build_create_delivery_proof_deps(
-                self.pairing,
-                self.hashing,
-                self.encoder,
-                self.source,
-                CaseAtDeliveryProof {
-                    pairing: self.pairing,
-                    chain: &payload.adapter,
-                    consumer: self.consumer,
-                },
-                Default::default(),
-            ),
+            &delivery_proof_deps,
             CreateDeliveryProofParams {
                 concrete: self.delivery_proof.concrete,
-                algebra: self.delivery_proof.algebra,
                 statement_version: self.delivery_proof.statement_version,
             },
-            build_create_delivery_proof_payload(Default::default()),
+            build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                pairing_declaration: Some(self.pairing_declaration),
+                ..Default::default()
+            }),
         ) {
             Ok(success) => success.output,
             Err(error) => Err(EvmVerifierCaseErrorReturn::DeliveryProof(error)),
@@ -276,8 +301,14 @@ where
     }
 }
 
-struct CaseAtChainForms<'a, P: IPairingArithmetic, E, C: IEvmVerifierCaseConsumer> {
+struct CaseAtChainForms<'a, P, E, C>
+where
+    P: IPairingArithmetic,
+    E: IEncoderAdapter,
+    C: IEvmVerifierCaseConsumer,
+{
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
     hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
     encoder: &'a E,
     source: &'a dyn IRandomSourceAdapter,
@@ -286,7 +317,7 @@ struct CaseAtChainForms<'a, P: IPairingArithmetic, E, C: IEvmVerifierCaseConsume
     consumer: &'a C,
 }
 
-impl<'a, P, E, C> IChainFormsConsumer for CaseAtChainForms<'a, P, E, C>
+impl<P, E, C> IChainFormsConsumer for CaseAtChainForms<'_, P, E, C>
 where
     P: IPairingArithmetic + IPairingReference,
     E: IEncoderAdapter,
@@ -297,23 +328,29 @@ where
     fn consume_chain_forms<F: IChainForms>(
         &self,
         _params: ConsumeChainFormsParams,
-        _payload: ConsumeChainFormsPayload<F>,
+        payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
+        let chain_deps = build_create_chain_deps(
+            admit_chain_composition as AdmitChainCompositionFn,
+            CaseAtChain {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: self.hashing,
+                encoder: self.encoder,
+                source: self.source,
+                delivery_proof: self.delivery_proof,
+                consumer: self.consumer,
+            },
+            CreateChainDepsOverrides {
+                lookup_chain_declaration: Some(lookup_chain_declaration),
+            },
+        );
         match create_chain::<F, _>(
-            &build_create_chain_deps(
-                admit_chain_composition as AdmitChainCompositionFn,
-                CaseAtChain {
-                    pairing: self.pairing,
-                    hashing: self.hashing,
-                    encoder: self.encoder,
-                    source: self.source,
-                    delivery_proof: self.delivery_proof,
-                    consumer: self.consumer,
-                },
-                Default::default(),
-            ),
+            &chain_deps,
             self.chain.clone(),
-            build_create_chain_payload(Default::default()),
+            CreateChainPayload {
+                forms: &payload.declaration,
+            },
         ) {
             Ok(success) => success.output,
             Err(error) => Err(EvmVerifierCaseErrorReturn::Chain(error)),
@@ -321,8 +358,13 @@ where
     }
 }
 
-struct CaseAtEncoding<'a, P: IPairingArithmetic, C: IEvmVerifierCaseConsumer> {
+struct CaseAtEncoding<'a, P, C>
+where
+    P: IPairingArithmetic,
+    C: IEvmVerifierCaseConsumer,
+{
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
     hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
     source: &'a dyn IRandomSourceAdapter,
     chain_forms: &'a CreateChainFormsParams,
@@ -331,37 +373,155 @@ struct CaseAtEncoding<'a, P: IPairingArithmetic, C: IEvmVerifierCaseConsumer> {
     consumer: &'a C,
 }
 
-impl<'a, P, C> IEncodingConsumer for CaseAtEncoding<'a, P, C>
+impl<P, C> IEncodingConsumer for CaseAtEncoding<'_, P, C>
 where
     P: IPairingArithmetic + IPairingReference,
     C: IEvmVerifierCaseConsumer,
 {
     type Output = EvmVerifierCaseReturn<C::Output>;
 
-    fn consume_encoding<E: IEncoderAdapter + IDecoderAdapter>(
+    fn consume_encoding<E: IEncoderAdapter + encoding::IDecoderAdapter>(
         &self,
         _params: ConsumeEncodingParams,
         payload: ConsumeEncodingPayload<E>,
     ) -> Self::Output {
+        let chain_forms_deps = build_create_chain_forms_deps(
+            CaseAtChainForms {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: self.hashing,
+                encoder: &payload.adapter,
+                source: self.source,
+                chain: self.chain,
+                delivery_proof: self.delivery_proof,
+                consumer: self.consumer,
+            },
+            &payload.adapter,
+            CreateChainFormsDepsOverrides {
+                lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+            },
+        );
         match create_chain_forms(
-            &build_create_chain_forms_deps(
-                CaseAtChainForms {
-                    pairing: self.pairing,
-                    hashing: self.hashing,
-                    encoder: &payload.adapter,
-                    source: self.source,
-                    chain: self.chain,
-                    delivery_proof: self.delivery_proof,
-                    consumer: self.consumer,
-                },
-                &payload.adapter,
-                Default::default(),
-            ),
-            *self.chain_forms,
+            &chain_forms_deps,
+            build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                concrete: Some(self.chain_forms.concrete),
+                identifier: Some(self.chain_forms.identifier),
+                encoder: Some(payload.declaration.concrete),
+            }),
             build_create_chain_forms_payload(Default::default()),
         ) {
             Ok(success) => success.output,
             Err(error) => Err(EvmVerifierCaseErrorReturn::ChainForms(error)),
+        }
+    }
+}
+
+struct CaseAtRandomSource<'a, P, C>
+where
+    P: IPairingArithmetic,
+    C: IEvmVerifierCaseConsumer,
+{
+    pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
+    hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    encoding: &'a CreateEncodingParams,
+    chain_forms: &'a CreateChainFormsParams,
+    chain: &'a CreateChainParams,
+    delivery_proof: &'a CreateDeliveryProofParams,
+    consumer: &'a C,
+}
+
+impl<P, C> IRandomSourceConsumer for CaseAtRandomSource<'_, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: IEvmVerifierCaseConsumer,
+{
+    type Output = EvmVerifierCaseReturn<C::Output>;
+
+    fn consume_random_source<K: IRandomSourceAdapter>(
+        &self,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<K>,
+    ) -> Self::Output {
+        let encoding_deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: self.hashing,
+                source: &payload.source,
+                chain_forms: self.chain_forms,
+                chain: self.chain,
+                delivery_proof: self.delivery_proof,
+                consumer: self.consumer,
+            },
+            encoding::CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
+        match create_encoding(
+            &encoding_deps,
+            CreateEncodingParams {
+                selection: self.encoding.selection,
+            },
+            build_create_encoding_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(EvmVerifierCaseErrorReturn::Encoding(error)),
+        }
+    }
+}
+
+struct CaseAtHashToScalar<'a, P, C>
+where
+    P: IPairingArithmetic,
+    C: IEvmVerifierCaseConsumer,
+{
+    pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
+    random_source: &'a CreateRandomSourceParams,
+    encoding: &'a CreateEncodingParams,
+    chain_forms: &'a CreateChainFormsParams,
+    chain: &'a CreateChainParams,
+    delivery_proof: &'a CreateDeliveryProofParams,
+    consumer: &'a C,
+}
+
+impl<P, C> IHashToScalarConsumer<P::Scalar> for CaseAtHashToScalar<'_, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: IEvmVerifierCaseConsumer,
+{
+    type Output = EvmVerifierCaseReturn<C::Output>;
+
+    fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
+        &self,
+        _params: ConsumeHashToScalarParams,
+        payload: ConsumeHashToScalarPayload<P::Scalar, K>,
+    ) -> Self::Output {
+        let random_source_deps = build_create_random_source_deps(
+            CaseAtRandomSource {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: &payload.adapter,
+                encoding: self.encoding,
+                chain_forms: self.chain_forms,
+                chain: self.chain,
+                delivery_proof: self.delivery_proof,
+                consumer: self.consumer,
+            },
+            Default::default(),
+        );
+        match create_random_source(
+            &random_source_deps,
+            CreateRandomSourceParams {
+                kind: self.random_source.kind,
+            },
+            CreateRandomSourcePayload,
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(EvmVerifierCaseErrorReturn::RandomSource(error)),
         }
     }
 }
@@ -384,46 +544,28 @@ impl<C: IEvmVerifierCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let hashing = match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
-            *self.hash_to_scalar,
-            build_create_hash_to_scalar_payload(Default::default()),
-        ) {
-            Ok(hashing) => hashing,
-            Err(error) => {
-                return Err(EvmVerifierCaseErrorReturn::HashToScalar(error));
-            }
-        };
-        let source = match create_random_source(
-            &CreateRandomSourceDeps,
-            CreateRandomSourceParams {
-                kind: self.random_source.kind,
-            },
-            CreateRandomSourcePayload,
-        ) {
-            Ok(source) => source,
-            Err(error) => {
-                return Err(EvmVerifierCaseErrorReturn::RandomSource(error));
-            }
-        };
-        match create_encoding(
-            &build_create_encoding_deps(CaseAtEncoding {
+        let hash_to_scalar_deps = build_create_hash_to_scalar_deps(
+            CaseAtHashToScalar {
                 pairing: &payload.adapter,
-                hashing: &*hashing.adapter,
-                source: &*source.adapter,
+                pairing_declaration: payload.declaration,
+                random_source: self.random_source,
+                encoding: self.encoding,
                 chain_forms: self.chain_forms,
                 chain: self.chain,
                 delivery_proof: self.delivery_proof,
                 consumer: self.consumer,
-            }),
-            CreateEncodingParams {
-                concrete: self.encoding.concrete,
-                identifier: self.encoding.identifier,
             },
-            build_create_encoding_payload(Default::default()),
+            hash_to_scalar::CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar(
+            &hash_to_scalar_deps,
+            *self.hash_to_scalar,
+            build_create_hash_to_scalar_payload(Default::default()),
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(EvmVerifierCaseErrorReturn::Encoding(error)),
+            Err(error) => Err(EvmVerifierCaseErrorReturn::HashToScalar(error)),
         }
     }
 }
@@ -434,19 +576,23 @@ pub fn run_evm_verifier_case<C: IEvmVerifierCaseConsumer>(
     _payload: EvmVerifierCasePayload,
 ) -> EvmVerifierCaseReturn<C::Output> {
     let _: RunEvmVerifierCaseFn<C> = run_evm_verifier_case;
+    let pairing_deps = build_create_pairing_deps(
+        CaseAtPairing {
+            hash_to_scalar: &params.hash_to_scalar,
+            random_source: &params.random_source,
+            encoding: &params.encoding,
+            chain_forms: &params.chain_forms,
+            chain: &params.chain,
+            delivery_proof: &params.delivery_proof,
+            consumer: &deps.consumer,
+        },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        ADMIT_PAIRING_COMPOSITION_DEPS,
+        Default::default(),
+    );
     match create_pairing(
-        &build_create_pairing_deps(
-            CaseAtPairing {
-                hash_to_scalar: &params.hash_to_scalar,
-                random_source: &params.random_source,
-                encoding: &params.encoding,
-                chain_forms: &params.chain_forms,
-                chain: &params.chain,
-                delivery_proof: &params.delivery_proof,
-                consumer: &deps.consumer,
-            },
-            Default::default(),
-        ),
+        &pairing_deps,
         params.pairing,
         build_create_pairing_payload(Default::default()),
     ) {

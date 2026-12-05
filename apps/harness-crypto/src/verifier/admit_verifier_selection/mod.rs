@@ -7,12 +7,6 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use serde_json;
-
-use super::evm::provides::{
-    AdmitEvmVerifierSettingsDeps, AdmitEvmVerifierSettingsParams, AdmitEvmVerifierSettingsPayload,
-    EvmVerifierSettingsDocument,
-};
 #[cfg(any(test, feature = "mocks"))]
 use super::factory::provides::MockIVerifierAdapterFailureMode;
 use super::factory::provides::{VerifierConcrete, VerifierConcreteKind};
@@ -32,12 +26,11 @@ pub fn admit_verifier_selection(
 ) -> AdmitVerifierSelectionReturn {
     match params.identifier {
         VerifierConcreteKind::Evm => {
-            let document = match EvmVerifierSettingsDocument::try_from(payload) {
-                Ok(document) => document,
-                Err(error) => {
-                    return Err(AdmitVerifierSelectionErrorReturn::EvmDocument(error));
-                }
-            };
+            if !matches!(&payload, serde_json::Value::Object(entries) if entries.is_empty()) {
+                return Err(AdmitVerifierSelectionErrorReturn::UnexpectedSettings {
+                    member: params.identifier,
+                });
+            }
             let Ok(looked_up) = (deps.lookup_verifier_declaration)(
                 &LookupVerifierDeclarationDeps,
                 LookupVerifierDeclarationParams {
@@ -45,22 +38,29 @@ pub fn admit_verifier_selection(
                 },
                 LookupVerifierDeclarationPayload,
             );
-            let Ok(admitted) = (deps.admit_evm_verifier_settings)(
-                &AdmitEvmVerifierSettingsDeps {
-                    declaration: &looked_up.declaration,
-                },
-                AdmitEvmVerifierSettingsParams,
-                AdmitEvmVerifierSettingsPayload { document },
-            );
+            let _ = looked_up.declaration;
             Ok(AdmitVerifierSelectionSuccessReturn {
-                selection: VerifierConcrete::Evm {
-                    settings: Box::new(admitted.settings),
-                },
+                selection: VerifierConcrete::Evm,
             })
         }
         #[cfg(any(test, feature = "mocks"))]
-        VerifierConcreteKind::Mock => Ok(AdmitVerifierSelectionSuccessReturn {
-            selection: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
-        }),
+        VerifierConcreteKind::Mock => {
+            if !matches!(&payload, serde_json::Value::Object(entries) if entries.is_empty()) {
+                return Err(AdmitVerifierSelectionErrorReturn::UnexpectedSettings {
+                    member: params.identifier,
+                });
+            }
+            let Ok(looked_up) = (deps.lookup_verifier_declaration)(
+                &LookupVerifierDeclarationDeps,
+                LookupVerifierDeclarationParams {
+                    identifier: params.identifier,
+                },
+                LookupVerifierDeclarationPayload,
+            );
+            let _ = looked_up.declaration;
+            Ok(AdmitVerifierSelectionSuccessReturn {
+                selection: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
+            })
+        }
     }
 }

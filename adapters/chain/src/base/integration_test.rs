@@ -1316,10 +1316,9 @@ fn a_handshake_commitment_reaches_the_call_data_unchanged() {
                 assert_eq!(commitment.scheme().wire_code(), scheme.wire_code());
                 let requests = endpoint_log.take();
                 assert_eq!(requests.len(), scheme_index + 1);
-                let input: Bytes = serde_json::from_value(
-                    requests[scheme_index]["params"][0]["input"].clone(),
-                )
-                .expect("the call input is bytes");
+                let input: Bytes =
+                    serde_json::from_value(requests[scheme_index]["params"][0]["input"].clone())
+                        .expect("the call input is bytes");
                 let decoded = Registry::evaluateAuthorizationCall::abi_decode(&input)
                     .expect("the call input decodes through the binding");
                 assert_eq!(decoded.context.handshakeKeyCommitment, B256::from(bytes));

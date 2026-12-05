@@ -4,7 +4,6 @@ mod interface;
 #[cfg(any(test, feature = "mocks"))]
 mod mock;
 pub mod provides;
-mod settings;
 #[cfg(test)]
 mod test_basic;
 #[cfg(test)]
@@ -44,15 +43,14 @@ use tokio::runtime::Builder;
 use url::Url;
 
 use super::factory::provides::{
-    IVerifierAdapter, VerifierDeclaration, VerifyCost, VerifyOnChainErrorReturn,
-    VerifyOnChainParams, VerifyOnChainReturn, VerifyOnChainSuccessReturn,
+    IVerifierAdapter, VerifyCost, VerifyOnChainErrorReturn, VerifyOnChainParams,
+    VerifyOnChainReturn, VerifyOnChainSuccessReturn,
 };
 use interface::{
     EVM_VERIFIER_CONTEXT_FIELD_KINDS, EvmVerifier, EvmVerifierConstructorParams,
     EvmVerifierErrorReturn, EvmVerifierField, EvmVerifierTryNewErrorReturn,
     EvmVerifierTryNewReturn,
 };
-use settings::provides::EVM_VERIFIER_DECLARATION;
 
 sol!(
     IDeliveryVerifier,
@@ -596,8 +594,6 @@ where
     C: IChainAdapter,
     D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
 {
-    const DECLARATION: VerifierDeclaration = EVM_VERIFIER_DECLARATION;
-
     type DeliveryProof = D;
 
     fn verify_on_chain(

@@ -31,4 +31,4 @@ The real function `lookup_verifier_declaration`, which calls no function; the ob
 
 ## Integration: public surface
 
-The crate's `lib.rs` re-exports `verifier::provides`, which re-exports this module's `provides`, so the interface types and, under the `mocks` feature, the builders and the function mock are public; the function is exported at crate visibility, so no outside caller invokes it and no outcome is observable through the public surface, and this node carries no public integration test.
+The crate's `lib.rs` re-exports `verifier/provides.rs`, which re-exports this module's `provides.rs`, so the function itself, the interface types and, under the `mocks` feature, the builders and the function mock are public; the public integration test `apps/harness-crypto/tests/lookup_verifier_declaration_integration_test.rs` invokes `lookup_verifier_declaration` over `VERIFIER_CONCRETES` and `VerifierConcreteKind::Mock`, observes each returned declaration, and proves both own entries — `every_declared_member_returns_the_declaration_it_owns` and `the_mock_member_returns_the_declaration_it_owns` — with no private constant or concrete access.

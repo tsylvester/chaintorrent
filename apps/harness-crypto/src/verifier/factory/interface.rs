@@ -1,72 +1,53 @@
 use chain::{
-    ChainFormsIdentifier, ChainMemberIdentifier, FeeDescription, IChainAdapter,
+    ChainDeclaration, ChainMemberIdentifier, FeeDescription, IChainAdapter,
     IEntitlementStateAdapter,
 };
 #[cfg(any(test, feature = "mocks"))]
-use chain::{
-    CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
-};
+use chain::{CreateChainErrorReturn, CreateChainParams};
+#[cfg(any(test, feature = "mocks"))]
+use chain_forms::{ChainFormsConcrete, CreateChainFormsErrorReturn};
+use chain_forms::{ChainFormsDeclaration, ChainFormsIdentifier};
 use encoding::{CanonicalFieldValue, EncodingDeclaration, EncodingIdentifier};
 #[cfg(any(test, feature = "mocks"))]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams};
+#[cfg(any(test, feature = "mocks"))]
+use envelope::KeyAgreementDeclaration;
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
 };
-use pairing::{IPairingAdapter, VerifierGroupArithmetic};
+use pairing::{IPairingAdapter, PairingDeclaration, VerifierGroupArithmetic};
 #[cfg(any(test, feature = "mocks"))]
 use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
-use proof::{DeliveryRelation, IDeliveryProofAdapter, VerifyPayload};
+use proof::{
+    DeliveryRelation, DeliveryStatementVersionIdentifier, IDeliveryProofAdapter, VerifyPayload,
+};
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 
 use super::super::admit_verifier_composition::provides::{
-    AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
+    AdmitVerifierCompositionDeps, AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
 };
-use super::super::evm::provides::{
-    EvmVerifierErrorReturn, EvmVerifierSettings, EvmVerifierTryNewErrorReturn,
-};
-use crate::generate::provides::GenerateDeclaration;
+use super::super::evm::provides::{EvmVerifierErrorReturn, EvmVerifierTryNewErrorReturn};
+use super::super::lookup_verifier_declaration::provides::LookupVerifierDeclarationFn;
+use crate::generate::provides::{ContractSuiteIdentifier, GenerateDeclaration};
 
 pub const VERIFIER_INTERFACE_VERSION: u32 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VerifierSettingBounds {
-    Unbounded,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VerifierSettingDisposition {
-    Fixed {
-        value: &'static str,
-    },
-    Settable {
-        bounds: VerifierSettingBounds,
-        default: &'static str,
-    },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct VerifierSettingStatement {
-    pub name: &'static str,
-    pub disposition: VerifierSettingDisposition,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VerifierDeclaration {
     pub identifier: VerifierConcreteKind,
-    pub name: &'static str,
     pub verifier_forms: &'static [VerifierGroupArithmetic],
-    pub statement_versions: &'static [u16],
+    pub statement_versions: &'static [DeliveryStatementVersionIdentifier],
     pub adapter_version: u32,
     pub interface_version: u32,
     pub chain_forms_identifier: ChainFormsIdentifier,
     pub chain_member: ChainMemberIdentifier,
     pub encoding_identifier: EncodingIdentifier,
-    pub contract_suite: &'static str,
-    pub settings: &'static [VerifierSettingStatement],
+    pub contract_suite: ContractSuiteIdentifier,
+    pub settings: &'static [()],
 }
 
 pub struct VerifyOnChainParams;
@@ -109,8 +90,6 @@ pub enum MockIVerifierAdapterVerifyOnChainErrorReturn {
 pub type VerifyOnChainReturn = Result<VerifyOnChainSuccessReturn, VerifyOnChainErrorReturn>;
 
 pub trait IVerifierAdapter {
-    const DECLARATION: VerifierDeclaration;
-
     type DeliveryProof: IDeliveryProofAdapter;
 
     fn verify_on_chain(
@@ -133,13 +112,44 @@ pub enum VerifierConcreteKind {
     Mock,
 }
 
+impl VerifierConcreteKind {
+    pub const fn name(self) -> &'static str {
+        match self {
+            VerifierConcreteKind::Evm => "evm",
+            #[cfg(any(test, feature = "mocks"))]
+            VerifierConcreteKind::Mock => "mock",
+        }
+    }
+
+    pub fn try_new(
+        params: VerifierConcreteKindConstructorParams,
+    ) -> VerifierConcreteKindTryNewReturn {
+        for member in VERIFIER_CONCRETES {
+            if params.text == member.name() {
+                return Ok(*member);
+            }
+        }
+        Err(VerifierConcreteKindTryNewErrorReturn::Unknown { text: params.text })
+    }
+}
+
+pub struct VerifierConcreteKindConstructorParams {
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VerifierConcreteKindTryNewErrorReturn {
+    Unknown { text: String },
+}
+
+pub type VerifierConcreteKindTryNewReturn =
+    Result<VerifierConcreteKind, VerifierConcreteKindTryNewErrorReturn>;
+
 pub const VERIFIER_CONCRETES: &[VerifierConcreteKind] = &[VerifierConcreteKind::Evm];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VerifierConcrete {
-    Evm {
-        settings: Box<EvmVerifierSettings>,
-    },
+    Evm,
     #[cfg(any(test, feature = "mocks"))]
     Mock(MockIVerifierAdapterFailureMode),
 }
@@ -158,6 +168,7 @@ pub struct ConsumeVerifierParams;
 
 pub struct ConsumeVerifierPayload<V: IVerifierAdapter> {
     pub adapter: V,
+    pub declaration: VerifierDeclaration,
 }
 
 pub struct CreateVerifierDeps<
@@ -170,9 +181,14 @@ pub struct CreateVerifierDeps<
     pub pairing: &'a P,
     pub chain: &'a C,
     pub delivery_proof: &'a D,
+    pub chain_forms: &'a ChainFormsDeclaration,
+    pub chain_declaration: &'a ChainDeclaration,
+    pub pairing_declaration: &'a PairingDeclaration,
     pub encoder: &'a EncodingDeclaration,
     pub generate: &'a GenerateDeclaration,
     pub admit_verifier_composition: AdmitVerifierCompositionFn,
+    pub admit_verifier_composition_deps: &'a AdmitVerifierCompositionDeps,
+    pub lookup_verifier_declaration: LookupVerifierDeclarationFn,
     pub consumer: K,
 }
 
@@ -180,7 +196,7 @@ pub struct CreateVerifierDeps<
 pub struct CreateVerifierParams {
     pub concrete: VerifierConcrete,
     pub verifier_address: CanonicalFieldValue,
-    pub statement_version: u16,
+    pub statement_version: DeliveryStatementVersionIdentifier,
 }
 
 pub struct CreateVerifierPayload;
@@ -192,7 +208,9 @@ pub struct CreateVerifierSuccessReturn<O> {
 #[derive(Debug)]
 pub enum CreateVerifierErrorReturn {
     Composition(AdmitVerifierCompositionErrorReturn),
-    UnsupportedStatementVersion { version: u16 },
+    UnsupportedStatementVersion {
+        version: DeliveryStatementVersionIdentifier,
+    },
     Evm(EvmVerifierTryNewErrorReturn),
 }
 
@@ -234,6 +252,9 @@ pub struct ConsumeCreateVerifierCasePayload<
     pub pairing: &'a P,
     pub chain: &'a C,
     pub delivery_proof: &'a D,
+    pub pairing_declaration: &'a PairingDeclaration,
+    pub chain_forms_declaration: &'a ChainFormsDeclaration,
+    pub chain_declaration: &'a ChainDeclaration,
     pub encoder: &'a EncodingDeclaration,
     pub generate: &'a GenerateDeclaration,
 }
@@ -248,14 +269,21 @@ pub struct CreateVerifierCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: CreateVerifierChainFormsCaseParams,
     pub chain: CreateChainParams,
     pub delivery_proof: CreateDeliveryProofParams,
     pub random_source: CreateRandomSourceParams,
 }
 
 #[cfg(any(test, feature = "mocks"))]
+pub struct CreateVerifierChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
+}
+
+#[cfg(any(test, feature = "mocks"))]
 pub struct CreateVerifierCasePayload<'a> {
+    pub envelope: &'a KeyAgreementDeclaration,
     pub generate: &'a GenerateDeclaration,
 }
 
@@ -267,13 +295,13 @@ pub struct CreateVerifierCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug)]
 pub enum CreateVerifierCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
-    CreateChain(CreateChainErrorReturn),
-    CreateDeliveryProof(CreateDeliveryProofErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    Chain(CreateChainErrorReturn),
+    DeliveryProof(CreateDeliveryProofErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -281,7 +309,7 @@ pub type CreateVerifierCaseReturn<O> =
     Result<CreateVerifierCaseSuccessReturn<O>, CreateVerifierCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunCreateVerifierCaseFn<C> =
+pub type RunCreateVerifierCaseFn<C: ICreateVerifierCaseConsumer> =
     fn(
         &CreateVerifierCaseDeps<C>,
         CreateVerifierCaseParams,

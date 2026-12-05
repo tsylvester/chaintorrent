@@ -7,92 +7,105 @@
 )]
 
 use chain::{
-    AdmitChainCompositionFn, ChainFormsIdentifier, ChainMemberIdentifier, ConsumeChainFormsParams,
-    ConsumeChainFormsPayload, ConsumeChainParams, ConsumeChainPayload, CreateChainFormsParams,
-    CreateChainParams, FeeDescription, IChainAdapter, IChainConsumer, IChainForms,
-    IChainFormsConsumer, IEntitlementStateAdapter, admit_chain_composition,
-    build_create_chain_deps, build_create_chain_forms_deps, build_create_chain_forms_params,
-    build_create_chain_forms_payload, build_create_chain_params, build_create_chain_payload,
-    build_fee_description, create_chain, create_chain_forms,
+    AdmitChainCompositionFn, ChainDeclaration, ChainMemberIdentifier, ConsumeChainParams,
+    ConsumeChainPayload, CreateChainDepsOverrides, CreateChainParams, CreateChainPayload,
+    FeeDescription, IChainAdapter, IChainConsumer, IChainForms, IEntitlementStateAdapter,
+    admit_chain_composition, build_create_chain_deps, build_create_chain_params,
+    build_fee_description, create_chain, lookup_chain_declaration,
+};
+use chain_forms::{
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, ChainFormsConcrete, ChainFormsDeclaration,
+    ChainFormsIdentifier, ConsumeChainFormsParams, ConsumeChainFormsPayload,
+    CreateChainFormsDepsOverrides, CreateChainFormsParamsOverrides, IChainFormsConsumer,
+    admit_chain_forms_composition, build_create_chain_forms_deps, build_create_chain_forms_params,
+    build_create_chain_forms_payload, create_chain_forms, lookup_chain_forms_declaration,
 };
 use core::convert::Infallible;
 use encoding::{
     CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingParams,
     EncodingDeclaration, EncodingIdentifier, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
     build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
-    create_encoding,
+    create_encoding, lookup_encoding_declaration,
 };
+use envelope::KeyAgreementDeclaration;
 use hash_to_scalar::{
-    CreateHashToScalarParams, IHashToScalarAdapter, build_create_hash_to_scalar_deps,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarParams,
+    IHashToScalarAdapter, IHashToScalarConsumer, build_create_hash_to_scalar_deps,
     build_create_hash_to_scalar_params, build_create_hash_to_scalar_payload, create_hash_to_scalar,
+    lookup_hash_to_scalar_declaration,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParams, IPairingAdapter,
-    IPairingArithmetic, IPairingConsumer, IPairingReference, VerifierGroupArithmetic,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParams, IPairingAdapter, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    PairingDeclaration, VerifierGroupArithmetic, admit_pairing_composition,
     build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
-    create_pairing,
+    create_pairing, lookup_pairing_declaration,
 };
 use proof::{
-    AlgebraicStatement, ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload,
-    CreateDeliveryProofParams, DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofComponents,
-    DeliveryRelation, IDeliveryProofAdapter, IDeliveryProofConsumer, ProofComponentsParams,
-    ProofComponentsPayload, VerifyPayload, build_create_delivery_proof_deps,
-    build_create_delivery_proof_params, build_create_delivery_proof_payload, create_delivery_proof,
+    ADMIT_PROOF_COMPOSITION_DEPS, AlgebraicStatement, ConsumeDeliveryProofParams,
+    ConsumeDeliveryProofPayload, CreateDeliveryProofDepsOverrides, CreateDeliveryProofParams,
+    CreateDeliveryProofPayloadOverrides, DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofComponents,
+    DeliveryRelation, DeliveryStatementVersionIdentifier, IDeliveryProofAdapter,
+    IDeliveryProofConsumer, ProofComponentsParams, ProofComponentsPayload, VerifyPayload,
+    admit_proof_composition, build_create_delivery_proof_deps, build_create_delivery_proof_params,
+    build_create_delivery_proof_payload, create_delivery_proof, lookup_proof_declaration,
 };
 use random::{
-    CreateRandomSourceDeps, CreateRandomSourceParams, CreateRandomSourcePayload,
-    IRandomSourceAdapter, build_create_random_source_params, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
+    CreateRandomSourcePayload, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params, create_random_source,
 };
-use serde_json::{Map, Value};
 
 use super::interface::{
     ConsumeCreateVerifierCaseParams, ConsumeCreateVerifierCasePayload, ConsumeVerifierParams,
     ConsumeVerifierPayload, CreateVerifierCaseDeps, CreateVerifierCaseErrorReturn,
     CreateVerifierCaseParams, CreateVerifierCasePayload, CreateVerifierCaseReturn,
-    CreateVerifierCaseSuccessReturn, CreateVerifierDeps, CreateVerifierFn, CreateVerifierParams,
-    CreateVerifierPayload, CreateVerifierReturn, CreateVerifierSuccessReturn,
-    ICreateVerifierCaseConsumer, IVerifierAdapter, IVerifierConsumer,
+    CreateVerifierCaseSuccessReturn, CreateVerifierChainFormsCaseParams, CreateVerifierDeps,
+    CreateVerifierFn, CreateVerifierParams, CreateVerifierPayload, CreateVerifierReturn,
+    CreateVerifierSuccessReturn, ICreateVerifierCaseConsumer, IVerifierAdapter, IVerifierConsumer,
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
     RunCreateVerifierCaseFn, VERIFIER_INTERFACE_VERSION, VerifierConcrete, VerifierConcreteKind,
-    VerifierDeclaration, VerifierSettingBounds, VerifierSettingDisposition,
-    VerifierSettingStatement, VerifyCost, VerifyOnChainErrorReturn, VerifyOnChainParams,
-    VerifyOnChainReturn, VerifyOnChainSuccessReturn,
+    VerifierConcreteKindConstructorParams, VerifierDeclaration, VerifyCost,
+    VerifyOnChainErrorReturn, VerifyOnChainParams, VerifyOnChainReturn, VerifyOnChainSuccessReturn,
 };
 
 use super::super::admit_verifier_composition::provides::{
-    AdmitVerifierCompositionFn, mock_admit_verifier_composition,
+    AdmitVerifierCompositionDeps, AdmitVerifierCompositionFn, mock_admit_verifier_composition,
 };
-use super::super::evm::provides::{
-    EvmVerifierSettings, build_evm_verifier_settings, invalidate_evm_verifier_settings,
+use super::super::lookup_verifier_declaration::provides::{
+    LookupVerifierDeclarationFn, mock_lookup_verifier_declaration,
 };
-use crate::generate::provides::GenerateDeclaration;
+use crate::generate::provides::{ContractSuiteIdentifier, GenerateDeclaration};
+
+const MOCK_ADMIT_VERIFIER_COMPOSITION_DEPS: AdmitVerifierCompositionDeps =
+    AdmitVerifierCompositionDeps {
+        lookup_verifier_declaration: mock_lookup_verifier_declaration,
+    };
 
 #[derive(Default)]
 pub struct VerifierDeclarationOverrides {
     pub identifier: Option<VerifierConcreteKind>,
-    pub name: Option<&'static str>,
     pub verifier_forms: Option<&'static [VerifierGroupArithmetic]>,
-    pub statement_versions: Option<&'static [u16]>,
+    pub statement_versions: Option<&'static [DeliveryStatementVersionIdentifier]>,
     pub adapter_version: Option<u32>,
     pub interface_version: Option<u32>,
     pub chain_forms_identifier: Option<ChainFormsIdentifier>,
     pub chain_member: Option<ChainMemberIdentifier>,
     pub encoding_identifier: Option<EncodingIdentifier>,
-    pub contract_suite: Option<&'static str>,
-    pub settings: Option<&'static [VerifierSettingStatement]>,
+    pub contract_suite: Option<ContractSuiteIdentifier>,
+    pub settings: Option<&'static [()]>,
 }
 
 pub fn build_verifier_declaration(overrides: VerifierDeclarationOverrides) -> VerifierDeclaration {
     VerifierDeclaration {
         identifier: overrides.identifier.unwrap_or(VerifierConcreteKind::Evm),
-        name: overrides.name.unwrap_or("evm"),
         verifier_forms: overrides.verifier_forms.unwrap_or(&[
             VerifierGroupArithmetic::FirstGroupOnly,
             VerifierGroupArithmetic::BothGroups,
         ]),
         statement_versions: overrides
             .statement_versions
-            .unwrap_or(&[DELIVERY_STATEMENT_VERSION_ONE]),
+            .unwrap_or(&[DeliveryStatementVersionIdentifier::V1]),
         adapter_version: overrides.adapter_version.unwrap_or(1),
         interface_version: overrides
             .interface_version
@@ -106,29 +119,35 @@ pub fn build_verifier_declaration(overrides: VerifierDeclarationOverrides) -> Ve
         encoding_identifier: overrides
             .encoding_identifier
             .unwrap_or(EncodingIdentifier::EthereumAbiV1),
-        contract_suite: overrides.contract_suite.unwrap_or("evm"),
+        contract_suite: overrides
+            .contract_suite
+            .unwrap_or(ContractSuiteIdentifier::Evm),
         settings: overrides.settings.unwrap_or(&[]),
     }
 }
 
 #[derive(Default)]
-pub struct VerifierSettingStatementOverrides {
-    pub name: Option<&'static str>,
-    pub disposition: Option<VerifierSettingDisposition>,
+pub struct VerifierConcreteKindConstructorParamsOverrides {
+    pub text: Option<String>,
 }
 
-pub fn build_verifier_setting_statement(
-    overrides: VerifierSettingStatementOverrides,
-) -> VerifierSettingStatement {
-    VerifierSettingStatement {
-        name: overrides.name.unwrap_or("setting"),
-        disposition: overrides
-            .disposition
-            .unwrap_or(VerifierSettingDisposition::Settable {
-                bounds: VerifierSettingBounds::Unbounded,
-                default: "default",
-            }),
+pub fn build_verifier_concrete_kind_constructor_params(
+    overrides: VerifierConcreteKindConstructorParamsOverrides,
+) -> VerifierConcreteKindConstructorParams {
+    VerifierConcreteKindConstructorParams {
+        text: overrides.text.unwrap_or_else(|| "evm".to_string()),
     }
+}
+
+#[derive(Default)]
+pub struct VerifierConcreteKindConstructorParamsCorruptions;
+
+pub fn invalidate_verifier_concrete_kind_constructor_params(
+    mut params: VerifierConcreteKindConstructorParams,
+    _corruptions: VerifierConcreteKindConstructorParamsCorruptions,
+) -> VerifierConcreteKindConstructorParams {
+    params.text = "unknown".to_string();
+    params
 }
 
 #[derive(Default)]
@@ -155,18 +174,17 @@ pub fn build_verify_cost(overrides: VerifyCostOverrides) -> VerifyCost {
 
 pub(crate) const MOCK_I_VERIFIER_ADAPTER_DECLARATION: VerifierDeclaration = VerifierDeclaration {
     identifier: VerifierConcreteKind::Mock,
-    name: "mock",
     verifier_forms: &[
         VerifierGroupArithmetic::FirstGroupOnly,
         VerifierGroupArithmetic::BothGroups,
     ],
-    statement_versions: &[DELIVERY_STATEMENT_VERSION_ONE],
+    statement_versions: &[DeliveryStatementVersionIdentifier::V1],
     adapter_version: 1,
     interface_version: VERIFIER_INTERFACE_VERSION,
     chain_forms_identifier: ChainFormsIdentifier::EvmV1,
-    chain_member: ChainMemberIdentifier::Mock,
-    encoding_identifier: EncodingIdentifier::Mock,
-    contract_suite: "evm",
+    chain_member: ChainMemberIdentifier::Base,
+    encoding_identifier: EncodingIdentifier::EthereumAbiV1,
+    contract_suite: ContractSuiteIdentifier::Evm,
     settings: &[],
 };
 
@@ -222,8 +240,6 @@ pub(crate) fn build_mock_i_verifier_adapter<'a, D: IDeliveryProofAdapter>(
 }
 
 impl<'a, D: IDeliveryProofAdapter> IVerifierAdapter for MockIVerifierAdapter<'a, D> {
-    const DECLARATION: VerifierDeclaration = MOCK_I_VERIFIER_ADAPTER_DECLARATION;
-
     type DeliveryProof = D;
 
     fn verify_on_chain(
@@ -273,16 +289,16 @@ impl<'a, D: IDeliveryProofAdapter> IVerifierAdapter for MockIVerifierAdapter<'a,
 pub struct CreateVerifierParamsOverrides {
     pub concrete: Option<VerifierConcrete>,
     pub verifier_address: Option<CanonicalFieldValue>,
-    pub statement_version: Option<u16>,
+    pub statement_version: Option<DeliveryStatementVersionIdentifier>,
 }
 
 pub fn build_create_verifier_params(
     overrides: CreateVerifierParamsOverrides,
 ) -> CreateVerifierParams {
     CreateVerifierParams {
-        concrete: overrides
-            .concrete
-            .unwrap_or_else(|| build_verifier_concrete(Default::default())),
+        concrete: overrides.concrete.unwrap_or(VerifierConcrete::Mock(
+            MockIVerifierAdapterFailureMode::NoFailure,
+        )),
         verifier_address: overrides
             .verifier_address
             .unwrap_or(CanonicalFieldValue::FixedBytes20([0x11; 20])),
@@ -293,117 +309,17 @@ pub fn build_create_verifier_params(
 }
 
 #[derive(Default)]
-pub struct CreateVerifierParamsCorruptions {
-    pub concrete: Option<Value>,
-    pub verifier_address: Option<Value>,
-    pub statement_version: Option<Value>,
-}
+pub struct VerifierConcreteOverrides;
 
-fn byte_array(bytes: &[u8]) -> Value {
-    Value::Array(bytes.iter().map(|byte| Value::from(*byte)).collect())
-}
-
-fn canonical_field_value(value: &CanonicalFieldValue) -> Value {
-    let mut variant = Map::new();
-    match value {
-        CanonicalFieldValue::FixedBytes32(bytes) => {
-            variant.insert("FixedBytes32".to_string(), byte_array(bytes));
+pub fn build_verifier_concrete(
+    kind: VerifierConcreteKind,
+    _overrides: VerifierConcreteOverrides,
+) -> VerifierConcrete {
+    match kind {
+        VerifierConcreteKind::Evm => VerifierConcrete::Evm,
+        VerifierConcreteKind::Mock => {
+            VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure)
         }
-        CanonicalFieldValue::Unsigned16(value) => {
-            variant.insert("Unsigned16".to_string(), Value::from(*value));
-        }
-        CanonicalFieldValue::Unsigned32(value) => {
-            variant.insert("Unsigned32".to_string(), Value::from(*value));
-        }
-        CanonicalFieldValue::Unsigned64(value) => {
-            variant.insert("Unsigned64".to_string(), Value::from(*value));
-        }
-        CanonicalFieldValue::Text(text) => {
-            variant.insert("Text".to_string(), Value::from(text.clone()));
-        }
-        CanonicalFieldValue::Bytes(bytes) => {
-            variant.insert("Bytes".to_string(), byte_array(bytes));
-        }
-        CanonicalFieldValue::FixedBytes20(bytes) => {
-            variant.insert("FixedBytes20".to_string(), byte_array(bytes));
-        }
-        CanonicalFieldValue::Unsigned256(bytes) => {
-            variant.insert("Unsigned256".to_string(), byte_array(bytes));
-        }
-    }
-    Value::Object(variant)
-}
-
-pub fn invalidate_create_verifier_params(corruptions: CreateVerifierParamsCorruptions) -> Value {
-    let params = build_create_verifier_params(Default::default());
-    let mut fields = Map::new();
-    fields.insert(
-        "concrete".to_string(),
-        match &params.concrete {
-            VerifierConcrete::Evm { .. } => {
-                let mut variant = Map::new();
-                variant.insert(
-                    "settings".to_string(),
-                    invalidate_evm_verifier_settings(Default::default()),
-                );
-                let mut concrete = Map::new();
-                concrete.insert("Evm".to_string(), Value::Object(variant));
-                Value::Object(concrete)
-            }
-            VerifierConcrete::Mock(failure_mode) => {
-                let mut concrete = Map::new();
-                concrete.insert(
-                    "Mock".to_string(),
-                    Value::from(match failure_mode {
-                        MockIVerifierAdapterFailureMode::NoFailure => "NoFailure",
-                        MockIVerifierAdapterFailureMode::RpcRefused => "RpcRefused",
-                    }),
-                );
-                Value::Object(concrete)
-            }
-        },
-    );
-    fields.insert(
-        "verifier_address".to_string(),
-        canonical_field_value(&params.verifier_address),
-    );
-    fields.insert(
-        "statement_version".to_string(),
-        Value::from(params.statement_version),
-    );
-    if let Some(concrete) = corruptions.concrete {
-        fields.insert("concrete".to_string(), concrete);
-    }
-    if let Some(verifier_address) = corruptions.verifier_address {
-        fields.insert("verifier_address".to_string(), verifier_address);
-    }
-    if let Some(statement_version) = corruptions.statement_version {
-        fields.insert("statement_version".to_string(), statement_version);
-    }
-    Value::Object(fields)
-}
-
-#[derive(Default)]
-pub struct VerifierConcreteOverrides {
-    pub kind: Option<VerifierConcreteKind>,
-    pub settings: Option<EvmVerifierSettings>,
-    pub failure_mode: Option<MockIVerifierAdapterFailureMode>,
-}
-
-pub fn build_verifier_concrete(overrides: VerifierConcreteOverrides) -> VerifierConcrete {
-    match overrides.kind.unwrap_or(VerifierConcreteKind::Mock) {
-        VerifierConcreteKind::Evm => VerifierConcrete::Evm {
-            settings: Box::new(
-                overrides
-                    .settings
-                    .unwrap_or_else(|| build_evm_verifier_settings(Default::default())),
-            ),
-        },
-        VerifierConcreteKind::Mock => VerifierConcrete::Mock(
-            overrides
-                .failure_mode
-                .unwrap_or(MockIVerifierAdapterFailureMode::NoFailure),
-        ),
     }
 }
 
@@ -427,13 +343,20 @@ pub fn build_consume_verifier_params(
 }
 
 #[derive(Default)]
-pub struct ConsumeVerifierPayloadOverrides;
+pub struct ConsumeVerifierPayloadOverrides {
+    pub declaration: Option<VerifierDeclaration>,
+}
 
 pub fn build_consume_verifier_payload<V: IVerifierAdapter>(
     adapter: V,
-    _overrides: ConsumeVerifierPayloadOverrides,
+    overrides: ConsumeVerifierPayloadOverrides,
 ) -> ConsumeVerifierPayload<V> {
-    ConsumeVerifierPayload { adapter }
+    ConsumeVerifierPayload {
+        adapter,
+        declaration: overrides
+            .declaration
+            .unwrap_or(MOCK_I_VERIFIER_ADAPTER_DECLARATION),
+    }
 }
 
 #[derive(Default)]
@@ -446,33 +369,48 @@ pub fn build_create_verifier_payload(
 }
 
 #[derive(Default)]
-pub struct CreateVerifierDepsOverrides {
+pub struct CreateVerifierDepsOverrides<'a> {
     pub admit_verifier_composition: Option<AdmitVerifierCompositionFn>,
+    pub admit_verifier_composition_deps: Option<&'a AdmitVerifierCompositionDeps>,
+    pub lookup_verifier_declaration: Option<LookupVerifierDeclarationFn>,
 }
 
 pub fn build_create_verifier_deps<'a, P, C, D, K>(
     pairing: &'a P,
     chain: &'a C,
     delivery_proof: &'a D,
+    chain_forms: &'a ChainFormsDeclaration,
+    chain_declaration: &'a ChainDeclaration,
+    pairing_declaration: &'a PairingDeclaration,
     encoder: &'a EncodingDeclaration,
     generate: &'a GenerateDeclaration,
     consumer: K,
-    overrides: CreateVerifierDepsOverrides,
+    overrides: CreateVerifierDepsOverrides<'a>,
 ) -> CreateVerifierDeps<'a, P, C, D, K>
 where
     P: IPairingAdapter,
     C: IChainAdapter,
     D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
 {
+    let admit_verifier_composition_deps = overrides
+        .admit_verifier_composition_deps
+        .unwrap_or(&MOCK_ADMIT_VERIFIER_COMPOSITION_DEPS);
     CreateVerifierDeps {
         pairing,
         chain,
         delivery_proof,
+        chain_forms,
+        chain_declaration,
+        pairing_declaration,
         encoder,
         generate,
         admit_verifier_composition: overrides
             .admit_verifier_composition
             .unwrap_or(mock_admit_verifier_composition),
+        admit_verifier_composition_deps,
+        lookup_verifier_declaration: overrides
+            .lookup_verifier_declaration
+            .unwrap_or(mock_lookup_verifier_declaration),
         consumer,
     }
 }
@@ -480,13 +418,14 @@ where
 pub struct MockIVerifierConsumer;
 
 impl<D: IDeliveryProofAdapter> IVerifierConsumer<D> for MockIVerifierConsumer {
-    type Output = ();
+    type Output = VerifierDeclaration;
 
     fn consume_verifier<V: IVerifierAdapter<DeliveryProof = D>>(
         &self,
         _params: ConsumeVerifierParams,
-        _payload: ConsumeVerifierPayload<V>,
+        payload: ConsumeVerifierPayload<V>,
     ) -> Self::Output {
+        payload.declaration
     }
 }
 
@@ -518,7 +457,7 @@ pub struct CreateVerifierCaseParamsOverrides {
     pub pairing: Option<CreatePairingParams>,
     pub hash_to_scalar: Option<CreateHashToScalarParams>,
     pub encoding: Option<CreateEncodingParams>,
-    pub chain_forms: Option<CreateChainFormsParams>,
+    pub chain_forms: Option<CreateVerifierChainFormsCaseParams>,
     pub chain: Option<CreateChainParams>,
     pub delivery_proof: Option<CreateDeliveryProofParams>,
     pub random_source: Option<CreateRandomSourceParams>,
@@ -539,7 +478,7 @@ pub fn build_create_verifier_case_params(
             .unwrap_or_else(|| build_create_encoding_params(Default::default())),
         chain_forms: overrides
             .chain_forms
-            .unwrap_or_else(|| build_create_chain_forms_params(Default::default())),
+            .unwrap_or_else(|| build_create_verifier_chain_forms_case_params(Default::default())),
         chain: overrides
             .chain
             .unwrap_or_else(|| build_create_chain_params(Default::default())),
@@ -549,6 +488,21 @@ pub fn build_create_verifier_case_params(
         random_source: overrides
             .random_source
             .unwrap_or_else(|| build_create_random_source_params(Default::default())),
+    }
+}
+
+#[derive(Default)]
+pub struct CreateVerifierChainFormsCaseParamsOverrides {
+    pub concrete: Option<ChainFormsConcrete>,
+    pub identifier: Option<ChainFormsIdentifier>,
+}
+
+pub fn build_create_verifier_chain_forms_case_params(
+    overrides: CreateVerifierChainFormsCaseParamsOverrides,
+) -> CreateVerifierChainFormsCaseParams {
+    CreateVerifierChainFormsCaseParams {
+        concrete: overrides.concrete.unwrap_or(ChainFormsConcrete::Mock),
+        identifier: overrides.identifier.unwrap_or(ChainFormsIdentifier::EvmV1),
     }
 }
 
@@ -566,10 +520,11 @@ pub fn build_create_verifier_case_deps<C: ICreateVerifierCaseConsumer>(
 pub struct CreateVerifierCasePayloadOverrides;
 
 pub fn build_create_verifier_case_payload<'a>(
+    envelope: &'a KeyAgreementDeclaration,
     generate: &'a GenerateDeclaration,
     _overrides: CreateVerifierCasePayloadOverrides,
 ) -> CreateVerifierCasePayload<'a> {
-    CreateVerifierCasePayload { generate }
+    CreateVerifierCasePayload { envelope, generate }
 }
 
 #[derive(Default)]
@@ -588,6 +543,9 @@ pub fn build_consume_create_verifier_case_payload<'a, P, C, D>(
     pairing: &'a P,
     chain: &'a C,
     delivery_proof: &'a D,
+    pairing_declaration: &'a PairingDeclaration,
+    chain_forms_declaration: &'a ChainFormsDeclaration,
+    chain_declaration: &'a ChainDeclaration,
     encoder: &'a EncodingDeclaration,
     generate: &'a GenerateDeclaration,
     _overrides: ConsumeCreateVerifierCasePayloadOverrides,
@@ -601,6 +559,9 @@ where
         pairing,
         chain,
         delivery_proof,
+        pairing_declaration,
+        chain_forms_declaration,
+        chain_declaration,
         encoder,
         generate,
     }
@@ -623,8 +584,11 @@ struct CaseAtDeliveryProof<
     C: ICreateVerifierCaseConsumer,
 > {
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
+    chain_forms_declaration: ChainFormsDeclaration,
+    chain_declaration: ChainDeclaration,
     chain: &'a K,
-    encoder: &'a EncodingDeclaration,
+    encoder_declaration: &'a EncodingDeclaration,
     generate: &'a GenerateDeclaration,
     consumer: &'a C,
 }
@@ -649,7 +613,10 @@ where
                     self.pairing,
                     self.chain,
                     &payload.adapter,
-                    self.encoder,
+                    &self.pairing_declaration,
+                    &self.chain_forms_declaration,
+                    &self.chain_declaration,
+                    self.encoder_declaration,
                     self.generate,
                     Default::default(),
                 ),
@@ -660,11 +627,14 @@ where
 
 struct CaseAtChain<'a, P: IPairingArithmetic, E, C: ICreateVerifierCaseConsumer> {
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
+    chain_forms_declaration: ChainFormsDeclaration,
     hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
     encoder: &'a E,
     encoder_declaration: &'a EncodingDeclaration,
     source: &'a dyn IRandomSourceAdapter,
     delivery_proof: &'a CreateDeliveryProofParams,
+    envelope: &'a KeyAgreementDeclaration,
     generate: &'a GenerateDeclaration,
     consumer: &'a C,
 }
@@ -682,42 +652,54 @@ where
         _params: ConsumeChainParams,
         payload: ConsumeChainPayload<K>,
     ) -> Self::Output {
+        let deps = build_create_delivery_proof_deps(
+            self.pairing,
+            self.hashing,
+            self.encoder,
+            self.source,
+            CaseAtDeliveryProof {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                chain_forms_declaration: self.chain_forms_declaration,
+                chain_declaration: payload.declaration,
+                chain: &payload.adapter,
+                encoder_declaration: self.encoder_declaration,
+                generate: self.generate,
+                consumer: self.consumer,
+            },
+            CreateDeliveryProofDepsOverrides {
+                lookup_proof_declaration: Some(lookup_proof_declaration),
+                admit_proof_composition: Some(admit_proof_composition),
+                admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+            },
+        );
         match create_delivery_proof(
-            &build_create_delivery_proof_deps(
-                self.pairing,
-                self.hashing,
-                self.encoder,
-                self.source,
-                CaseAtDeliveryProof {
-                    pairing: self.pairing,
-                    chain: &payload.adapter,
-                    encoder: self.encoder_declaration,
-                    generate: self.generate,
-                    consumer: self.consumer,
-                },
-                Default::default(),
-            ),
+            &deps,
             CreateDeliveryProofParams {
                 concrete: self.delivery_proof.concrete,
-                algebra: self.delivery_proof.algebra,
                 statement_version: self.delivery_proof.statement_version,
             },
-            build_create_delivery_proof_payload(Default::default()),
+            build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+                envelope_declaration: Some(self.envelope.clone()),
+                pairing_declaration: Some(self.pairing_declaration),
+            }),
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(CreateVerifierCaseErrorReturn::CreateDeliveryProof(error)),
+            Err(error) => Err(CreateVerifierCaseErrorReturn::DeliveryProof(error)),
         }
     }
 }
 
 struct CaseAtChainForms<'a, P: IPairingArithmetic, E, C: ICreateVerifierCaseConsumer> {
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
     hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
     encoder: &'a E,
     encoder_declaration: &'a EncodingDeclaration,
     source: &'a dyn IRandomSourceAdapter,
     chain: &'a CreateChainParams,
     delivery_proof: &'a CreateDeliveryProofParams,
+    envelope: &'a KeyAgreementDeclaration,
     generate: &'a GenerateDeclaration,
     consumer: &'a C,
 }
@@ -733,39 +715,49 @@ where
     fn consume_chain_forms<F: IChainForms>(
         &self,
         _params: ConsumeChainFormsParams,
-        _payload: ConsumeChainFormsPayload<F>,
+        payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
+        let deps = build_create_chain_deps(
+            admit_chain_composition as AdmitChainCompositionFn,
+            CaseAtChain {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                chain_forms_declaration: payload.declaration,
+                hashing: self.hashing,
+                encoder: self.encoder,
+                encoder_declaration: self.encoder_declaration,
+                source: self.source,
+                delivery_proof: self.delivery_proof,
+                envelope: self.envelope,
+                generate: self.generate,
+                consumer: self.consumer,
+            },
+            CreateChainDepsOverrides {
+                lookup_chain_declaration: Some(lookup_chain_declaration),
+            },
+        );
         match create_chain::<F, _>(
-            &build_create_chain_deps(
-                admit_chain_composition as AdmitChainCompositionFn,
-                CaseAtChain {
-                    pairing: self.pairing,
-                    hashing: self.hashing,
-                    encoder: self.encoder,
-                    encoder_declaration: self.encoder_declaration,
-                    source: self.source,
-                    delivery_proof: self.delivery_proof,
-                    generate: self.generate,
-                    consumer: self.consumer,
-                },
-                Default::default(),
-            ),
+            &deps,
             self.chain.clone(),
-            build_create_chain_payload(Default::default()),
+            CreateChainPayload {
+                forms: &payload.declaration,
+            },
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(CreateVerifierCaseErrorReturn::CreateChain(error)),
+            Err(error) => Err(CreateVerifierCaseErrorReturn::Chain(error)),
         }
     }
 }
 
 struct CaseAtEncoding<'a, P: IPairingArithmetic, C: ICreateVerifierCaseConsumer> {
     pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
     hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
     source: &'a dyn IRandomSourceAdapter,
-    chain_forms: &'a CreateChainFormsParams,
+    chain_forms: &'a CreateVerifierChainFormsCaseParams,
     chain: &'a CreateChainParams,
     delivery_proof: &'a CreateDeliveryProofParams,
+    envelope: &'a KeyAgreementDeclaration,
     generate: &'a GenerateDeclaration,
     consumer: &'a C,
 }
@@ -782,27 +774,146 @@ where
         _params: ConsumeEncodingParams,
         payload: ConsumeEncodingPayload<E>,
     ) -> Self::Output {
+        let deps = build_create_chain_forms_deps(
+            CaseAtChainForms {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: self.hashing,
+                encoder: &payload.adapter,
+                encoder_declaration: &payload.declaration,
+                source: self.source,
+                chain: self.chain,
+                delivery_proof: self.delivery_proof,
+                envelope: self.envelope,
+                generate: self.generate,
+                consumer: self.consumer,
+            },
+            &payload.adapter,
+            CreateChainFormsDepsOverrides {
+                lookup_chain_forms_declaration: Some(lookup_chain_forms_declaration),
+                admit_chain_forms_composition: Some(admit_chain_forms_composition),
+                admit_chain_forms_composition_deps: Some(ADMIT_CHAIN_FORMS_COMPOSITION_DEPS),
+            },
+        );
         match create_chain_forms(
-            &build_create_chain_forms_deps(
-                CaseAtChainForms {
-                    pairing: self.pairing,
-                    hashing: self.hashing,
-                    encoder: &payload.adapter,
-                    encoder_declaration: &E::DECLARATION,
-                    source: self.source,
-                    chain: self.chain,
-                    delivery_proof: self.delivery_proof,
-                    generate: self.generate,
-                    consumer: self.consumer,
-                },
-                &payload.adapter,
-                Default::default(),
-            ),
-            *self.chain_forms,
+            &deps,
+            build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                concrete: Some(self.chain_forms.concrete),
+                identifier: Some(self.chain_forms.identifier),
+                encoder: Some(payload.declaration.concrete),
+            }),
             build_create_chain_forms_payload(Default::default()),
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(CreateVerifierCaseErrorReturn::CreateChainForms(error)),
+            Err(error) => Err(CreateVerifierCaseErrorReturn::ChainForms(error)),
+        }
+    }
+}
+
+struct CaseAtRandomSource<'a, P: IPairingArithmetic, C: ICreateVerifierCaseConsumer> {
+    pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
+    hashing: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    encoding: &'a CreateEncodingParams,
+    chain_forms: &'a CreateVerifierChainFormsCaseParams,
+    chain: &'a CreateChainParams,
+    delivery_proof: &'a CreateDeliveryProofParams,
+    envelope: &'a KeyAgreementDeclaration,
+    generate: &'a GenerateDeclaration,
+    consumer: &'a C,
+}
+
+impl<P, C> IRandomSourceConsumer for CaseAtRandomSource<'_, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: ICreateVerifierCaseConsumer,
+{
+    type Output = CreateVerifierCaseReturn<C::Output>;
+
+    fn consume_random_source<K: IRandomSourceAdapter>(
+        &self,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<K>,
+    ) -> Self::Output {
+        let deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: self.hashing,
+                source: &payload.source,
+                chain_forms: self.chain_forms,
+                chain: self.chain,
+                delivery_proof: self.delivery_proof,
+                envelope: self.envelope,
+                generate: self.generate,
+                consumer: self.consumer,
+            },
+            encoding::CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
+        match create_encoding(
+            &deps,
+            CreateEncodingParams {
+                selection: self.encoding.selection,
+            },
+            build_create_encoding_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(CreateVerifierCaseErrorReturn::Encoding(error)),
+        }
+    }
+}
+
+struct CaseAtHashToScalar<'a, P: IPairingArithmetic, C: ICreateVerifierCaseConsumer> {
+    pairing: &'a P,
+    pairing_declaration: PairingDeclaration,
+    random_source: &'a CreateRandomSourceParams,
+    encoding: &'a CreateEncodingParams,
+    chain_forms: &'a CreateVerifierChainFormsCaseParams,
+    chain: &'a CreateChainParams,
+    delivery_proof: &'a CreateDeliveryProofParams,
+    envelope: &'a KeyAgreementDeclaration,
+    generate: &'a GenerateDeclaration,
+    consumer: &'a C,
+}
+
+impl<P, C> IHashToScalarConsumer<P::Scalar> for CaseAtHashToScalar<'_, P, C>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: ICreateVerifierCaseConsumer,
+{
+    type Output = CreateVerifierCaseReturn<C::Output>;
+
+    fn consume_hash_to_scalar<K: IHashToScalarAdapter<P::Scalar>>(
+        &self,
+        _params: ConsumeHashToScalarParams,
+        payload: ConsumeHashToScalarPayload<P::Scalar, K>,
+    ) -> Self::Output {
+        let deps = build_create_random_source_deps(
+            CaseAtRandomSource {
+                pairing: self.pairing,
+                pairing_declaration: self.pairing_declaration,
+                hashing: &payload.adapter,
+                encoding: self.encoding,
+                chain_forms: self.chain_forms,
+                chain: self.chain,
+                delivery_proof: self.delivery_proof,
+                envelope: self.envelope,
+                generate: self.generate,
+                consumer: self.consumer,
+            },
+            Default::default(),
+        );
+        match create_random_source(
+            &deps,
+            CreateRandomSourceParams {
+                kind: self.random_source.kind,
+            },
+            CreateRandomSourcePayload,
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(CreateVerifierCaseErrorReturn::RandomSource(error)),
         }
     }
 }
@@ -811,9 +922,10 @@ struct CaseAtPairing<'a, C: ICreateVerifierCaseConsumer> {
     hash_to_scalar: &'a CreateHashToScalarParams,
     random_source: &'a CreateRandomSourceParams,
     encoding: &'a CreateEncodingParams,
-    chain_forms: &'a CreateChainFormsParams,
+    chain_forms: &'a CreateVerifierChainFormsCaseParams,
     chain: &'a CreateChainParams,
     delivery_proof: &'a CreateDeliveryProofParams,
+    envelope: &'a KeyAgreementDeclaration,
     generate: &'a GenerateDeclaration,
     consumer: &'a C,
 }
@@ -826,47 +938,30 @@ impl<C: ICreateVerifierCaseConsumer> IPairingConsumer for CaseAtPairing<'_, C> {
         _params: ConsumePairingParams,
         payload: ConsumePairingPayload<P>,
     ) -> Self::Output {
-        let hashing = match create_hash_to_scalar::<P::Scalar>(
-            &build_create_hash_to_scalar_deps(Default::default()),
-            *self.hash_to_scalar,
-            build_create_hash_to_scalar_payload(Default::default()),
-        ) {
-            Ok(hashing) => hashing,
-            Err(error) => {
-                return Err(CreateVerifierCaseErrorReturn::CreateHashToScalar(error));
-            }
-        };
-        let source = match create_random_source(
-            &CreateRandomSourceDeps,
-            CreateRandomSourceParams {
-                kind: self.random_source.kind,
-            },
-            CreateRandomSourcePayload,
-        ) {
-            Ok(source) => source,
-            Err(error) => {
-                return Err(CreateVerifierCaseErrorReturn::CreateRandomSource(error));
-            }
-        };
-        match create_encoding(
-            &build_create_encoding_deps(CaseAtEncoding {
+        let deps = build_create_hash_to_scalar_deps(
+            CaseAtHashToScalar {
                 pairing: &payload.adapter,
-                hashing: &*hashing.adapter,
-                source: &*source.adapter,
+                pairing_declaration: payload.declaration,
+                random_source: self.random_source,
+                encoding: self.encoding,
                 chain_forms: self.chain_forms,
                 chain: self.chain,
                 delivery_proof: self.delivery_proof,
+                envelope: self.envelope,
                 generate: self.generate,
                 consumer: self.consumer,
-            }),
-            CreateEncodingParams {
-                concrete: self.encoding.concrete,
-                identifier: self.encoding.identifier,
             },
-            build_create_encoding_payload(Default::default()),
+            hash_to_scalar::CreateHashToScalarDepsOverrides {
+                lookup: Some(lookup_hash_to_scalar_declaration),
+            },
+        );
+        match create_hash_to_scalar(
+            &deps,
+            *self.hash_to_scalar,
+            build_create_hash_to_scalar_payload(Default::default()),
         ) {
             Ok(success) => success.output,
-            Err(error) => Err(CreateVerifierCaseErrorReturn::CreateEncoding(error)),
+            Err(error) => Err(CreateVerifierCaseErrorReturn::HashToScalar(error)),
         }
     }
 }
@@ -877,24 +972,29 @@ pub fn run_create_verifier_case<C: ICreateVerifierCaseConsumer>(
     payload: CreateVerifierCasePayload<'_>,
 ) -> CreateVerifierCaseReturn<C::Output> {
     let _: RunCreateVerifierCaseFn<C> = run_create_verifier_case;
+    let pairing_deps = build_create_pairing_deps(
+        CaseAtPairing {
+            hash_to_scalar: &params.hash_to_scalar,
+            random_source: &params.random_source,
+            encoding: &params.encoding,
+            chain_forms: &params.chain_forms,
+            chain: &params.chain,
+            delivery_proof: &params.delivery_proof,
+            envelope: payload.envelope,
+            generate: payload.generate,
+            consumer: &deps.consumer,
+        },
+        lookup_pairing_declaration,
+        admit_pairing_composition,
+        ADMIT_PAIRING_COMPOSITION_DEPS,
+        Default::default(),
+    );
     match create_pairing(
-        &build_create_pairing_deps(
-            CaseAtPairing {
-                hash_to_scalar: &params.hash_to_scalar,
-                random_source: &params.random_source,
-                encoding: &params.encoding,
-                chain_forms: &params.chain_forms,
-                chain: &params.chain,
-                delivery_proof: &params.delivery_proof,
-                generate: payload.generate,
-                consumer: &deps.consumer,
-            },
-            Default::default(),
-        ),
+        &pairing_deps,
         params.pairing,
         build_create_pairing_payload(Default::default()),
     ) {
         Ok(success) => success.output,
-        Err(error) => Err(CreateVerifierCaseErrorReturn::CreatePairing(error)),
+        Err(error) => Err(CreateVerifierCaseErrorReturn::Pairing(error)),
     }
 }

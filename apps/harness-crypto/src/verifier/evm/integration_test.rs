@@ -5,17 +5,15 @@ use alloy::rpc::json_rpc::ErrorPayload;
 use alloy::sol_types::SolCall;
 use alloy::transports::mock::Asserter;
 use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, EstimateFeeParams, FeeRequestOverrides,
-    IChainAdapter, IEntitlementStateAdapter, build_create_chain_forms_params,
+    EstimateFeeParams, FeeRequestOverrides, IChainAdapter, IEntitlementStateAdapter,
     build_create_chain_params, build_estimate_fee_payload, build_fee_request,
 };
-use encoding::{
-    CreateEncodingParamsOverrides, DECLARED_ENCODING_SELECTIONS, build_create_encoding_params,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, build_create_chain_forms_params,
 };
-use envelope::EnvelopeAlgebra;
+use encoding::{CreateEncodingParamsOverrides, ENCODING_CONCRETES, build_create_encoding_params};
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS,
-    build_create_hash_to_scalar_params,
+    CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, build_create_hash_to_scalar_params,
 };
 use pairing::{
     CreatePairingParamsOverrides, EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload,
@@ -72,8 +70,8 @@ use super::mock::*;
 ///   witness order, and the second-group first messages the adapter's form
 ///   carries reaching the calldata in that order — are proven here.
 /// Arrange: every member of `PAIRING_CONCRETES`, nested over every member
-///   of `DECLARED_HASH_TO_SCALAR_SELECTIONS`, every member of
-///   `DECLARED_ENCODING_SELECTIONS`, every member of
+///   of `HASH_TO_SCALAR_CONCRETES`, every member of
+///   `ENCODING_CONCRETES`, every member of
 ///   `CHAIN_FORMS_CONCRETES`, every member of `DELIVERY_PROOF_CONCRETES` in
 ///   the verifier form the resolved pairing's declaration decides, the
 ///   chain `build_create_chain_params` defaults to, the `Mock` member
@@ -352,8 +350,8 @@ fn a_real_proofs_calldata_decodes_to_its_statement_and_proof_at_the_pairings_enc
     }
 
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for hash_to_scalar_selection in HASH_TO_SCALAR_CONCRETES {
+            for encoding_selection in ENCODING_CONCRETES {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
                     for delivery_proof_concrete in DELIVERY_PROOF_CONCRETES {
                         for random_kind in RANDOM_SOURCE_KINDS {
@@ -369,14 +367,12 @@ fn a_real_proofs_calldata_decodes_to_its_statement_and_proof_at_the_pairings_enc
                                     )),
                                     hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                         CreateHashToScalarParamsOverrides {
-                                            concrete: Some(hash_to_scalar_selection.concrete),
-                                            identifier: Some(hash_to_scalar_selection.identifier),
+                                            concrete: Some(*hash_to_scalar_selection),
                                         },
                                     )),
                                     encoding: Some(build_create_encoding_params(
                                         CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding_selection.concrete),
-                                            identifier: Some(encoding_selection.identifier),
+                                            selection: Some(*encoding_selection),
                                         },
                                     )),
                                     chain_forms: Some(build_create_chain_forms_params(
@@ -389,7 +385,6 @@ fn a_real_proofs_calldata_decodes_to_its_statement_and_proof_at_the_pairings_enc
                                     delivery_proof: Some(build_create_delivery_proof_params(
                                         CreateDeliveryProofParamsOverrides {
                                             concrete: Some(*delivery_proof_concrete),
-                                            algebra: Some(EnvelopeAlgebra::PairingElGamal),
                                             statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                                         },
                                     )),
@@ -584,8 +579,8 @@ fn an_accepted_verdict_and_its_cost_reaches_the_caller_for_a_real_proof() {
     }
 
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for hash_to_scalar_selection in HASH_TO_SCALAR_CONCRETES {
+            for encoding_selection in ENCODING_CONCRETES {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
                     for delivery_proof_concrete in DELIVERY_PROOF_CONCRETES {
                         for random_kind in RANDOM_SOURCE_KINDS {
@@ -601,14 +596,12 @@ fn an_accepted_verdict_and_its_cost_reaches_the_caller_for_a_real_proof() {
                                     )),
                                     hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                         CreateHashToScalarParamsOverrides {
-                                            concrete: Some(hash_to_scalar_selection.concrete),
-                                            identifier: Some(hash_to_scalar_selection.identifier),
+                                            concrete: Some(*hash_to_scalar_selection),
                                         },
                                     )),
                                     encoding: Some(build_create_encoding_params(
                                         CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding_selection.concrete),
-                                            identifier: Some(encoding_selection.identifier),
+                                            selection: Some(*encoding_selection),
                                         },
                                     )),
                                     chain_forms: Some(build_create_chain_forms_params(
@@ -621,7 +614,6 @@ fn an_accepted_verdict_and_its_cost_reaches_the_caller_for_a_real_proof() {
                                     delivery_proof: Some(build_create_delivery_proof_params(
                                         CreateDeliveryProofParamsOverrides {
                                             concrete: Some(*delivery_proof_concrete),
-                                            algebra: Some(EnvelopeAlgebra::PairingElGamal),
                                             statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                                         },
                                     )),
@@ -750,8 +742,8 @@ fn a_rejecting_chain_returns_rejected_for_a_real_proof() {
     }
 
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for hash_to_scalar_selection in HASH_TO_SCALAR_CONCRETES {
+            for encoding_selection in ENCODING_CONCRETES {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
                     for delivery_proof_concrete in DELIVERY_PROOF_CONCRETES {
                         for random_kind in RANDOM_SOURCE_KINDS {
@@ -767,14 +759,12 @@ fn a_rejecting_chain_returns_rejected_for_a_real_proof() {
                                     )),
                                     hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                         CreateHashToScalarParamsOverrides {
-                                            concrete: Some(hash_to_scalar_selection.concrete),
-                                            identifier: Some(hash_to_scalar_selection.identifier),
+                                            concrete: Some(*hash_to_scalar_selection),
                                         },
                                     )),
                                     encoding: Some(build_create_encoding_params(
                                         CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding_selection.concrete),
-                                            identifier: Some(encoding_selection.identifier),
+                                            selection: Some(*encoding_selection),
                                         },
                                     )),
                                     chain_forms: Some(build_create_chain_forms_params(
@@ -787,7 +777,6 @@ fn a_rejecting_chain_returns_rejected_for_a_real_proof() {
                                     delivery_proof: Some(build_create_delivery_proof_params(
                                         CreateDeliveryProofParamsOverrides {
                                             concrete: Some(*delivery_proof_concrete),
-                                            algebra: Some(EnvelopeAlgebra::PairingElGamal),
                                             statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                                         },
                                     )),
@@ -933,8 +922,8 @@ fn a_reverting_chain_returns_rejected_for_a_real_proof() {
     }
 
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for hash_to_scalar_selection in HASH_TO_SCALAR_CONCRETES {
+            for encoding_selection in ENCODING_CONCRETES {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
                     for delivery_proof_concrete in DELIVERY_PROOF_CONCRETES {
                         for random_kind in RANDOM_SOURCE_KINDS {
@@ -950,14 +939,12 @@ fn a_reverting_chain_returns_rejected_for_a_real_proof() {
                                     )),
                                     hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                         CreateHashToScalarParamsOverrides {
-                                            concrete: Some(hash_to_scalar_selection.concrete),
-                                            identifier: Some(hash_to_scalar_selection.identifier),
+                                            concrete: Some(*hash_to_scalar_selection),
                                         },
                                     )),
                                     encoding: Some(build_create_encoding_params(
                                         CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding_selection.concrete),
-                                            identifier: Some(encoding_selection.identifier),
+                                            selection: Some(*encoding_selection),
                                         },
                                     )),
                                     chain_forms: Some(build_create_chain_forms_params(
@@ -970,7 +957,6 @@ fn a_reverting_chain_returns_rejected_for_a_real_proof() {
                                     delivery_proof: Some(build_create_delivery_proof_params(
                                         CreateDeliveryProofParamsOverrides {
                                             concrete: Some(*delivery_proof_concrete),
-                                            algebra: Some(EnvelopeAlgebra::PairingElGamal),
                                             statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                                         },
                                     )),
@@ -1115,8 +1101,8 @@ fn a_real_proof_of_the_other_relation_is_refused_before_any_chain_read() {
     }
 
     for pairing_concrete in PAIRING_CONCRETES {
-        for hash_to_scalar_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for hash_to_scalar_selection in HASH_TO_SCALAR_CONCRETES {
+            for encoding_selection in ENCODING_CONCRETES {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
                     for delivery_proof_concrete in DELIVERY_PROOF_CONCRETES {
                         for random_kind in RANDOM_SOURCE_KINDS {
@@ -1132,14 +1118,12 @@ fn a_real_proof_of_the_other_relation_is_refused_before_any_chain_read() {
                                     )),
                                     hash_to_scalar: Some(build_create_hash_to_scalar_params(
                                         CreateHashToScalarParamsOverrides {
-                                            concrete: Some(hash_to_scalar_selection.concrete),
-                                            identifier: Some(hash_to_scalar_selection.identifier),
+                                            concrete: Some(*hash_to_scalar_selection),
                                         },
                                     )),
                                     encoding: Some(build_create_encoding_params(
                                         CreateEncodingParamsOverrides {
-                                            concrete: Some(encoding_selection.concrete),
-                                            identifier: Some(encoding_selection.identifier),
+                                            selection: Some(*encoding_selection),
                                         },
                                     )),
                                     chain_forms: Some(build_create_chain_forms_params(
@@ -1152,7 +1136,6 @@ fn a_real_proof_of_the_other_relation_is_refused_before_any_chain_read() {
                                     delivery_proof: Some(build_create_delivery_proof_params(
                                         CreateDeliveryProofParamsOverrides {
                                             concrete: Some(*delivery_proof_concrete),
-                                            algebra: Some(EnvelopeAlgebra::PairingElGamal),
                                             statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                                         },
                                     )),

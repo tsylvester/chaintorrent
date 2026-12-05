@@ -7,20 +7,23 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use chain::{IChainAdapter, IChainForms, IEntitlementStateAdapter};
+use chain::{IChainAdapter, IEntitlementStateAdapter};
 use pairing::IPairingAdapter;
 use proof::IDeliveryProofAdapter;
 
 use super::admit_verifier_composition::provides::{
-    ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionParams,
-    AdmitVerifierCompositionPayload,
+    AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
 };
 use super::evm::provides::{EvmVerifier, EvmVerifierConstructorParams};
+use super::lookup_verifier_declaration::provides::{
+    LookupVerifierDeclarationDeps, LookupVerifierDeclarationParams,
+    LookupVerifierDeclarationPayload,
+};
 
 use self::interface::{
     ConsumeVerifierParams, ConsumeVerifierPayload, CreateVerifierDeps, CreateVerifierErrorReturn,
     CreateVerifierParams, CreateVerifierPayload, CreateVerifierReturn, CreateVerifierSuccessReturn,
-    IVerifierAdapter, IVerifierConsumer, VerifierConcrete,
+    IVerifierConsumer, VerifierConcrete, VerifierConcreteKind,
 };
 #[cfg(any(test, feature = "mocks"))]
 use self::mock::{MockIVerifierAdapter, MockIVerifierAdapterConstructorParams};
@@ -36,26 +39,30 @@ pub fn create_verifier<
     params: CreateVerifierParams,
     _payload: CreateVerifierPayload,
 ) -> CreateVerifierReturn<K::Output> {
-    let declaration = match &params.concrete {
-        VerifierConcrete::Evm { .. } => <EvmVerifier<'a, P, C, D> as IVerifierAdapter>::DECLARATION,
+    let identifier = match &params.concrete {
+        VerifierConcrete::Evm => VerifierConcreteKind::Evm,
         #[cfg(any(test, feature = "mocks"))]
-        VerifierConcrete::Mock(_) => <MockIVerifierAdapter<'a, D> as IVerifierAdapter>::DECLARATION,
+        VerifierConcrete::Mock(_) => VerifierConcreteKind::Mock,
     };
     if let Err(error) = (deps.admit_verifier_composition)(
-        &ADMIT_VERIFIER_COMPOSITION_DEPS,
-        AdmitVerifierCompositionParams {
-            identifier: declaration.identifier,
-        },
+        deps.admit_verifier_composition_deps,
+        AdmitVerifierCompositionParams { identifier },
         AdmitVerifierCompositionPayload {
-            chain_forms: &<<C as IEntitlementStateAdapter>::Forms as IChainForms>::DECLARATION,
-            chain: &C::DECLARATION,
+            chain_forms: deps.chain_forms,
+            chain: deps.chain_declaration,
             encoder: deps.encoder,
-            pairing: &P::DECLARATION,
+            pairing: deps.pairing_declaration,
             generate: deps.generate,
         },
     ) {
         return Err(CreateVerifierErrorReturn::Composition(error));
     }
+    let Ok(looked_up) = (deps.lookup_verifier_declaration)(
+        &LookupVerifierDeclarationDeps,
+        LookupVerifierDeclarationParams { identifier },
+        LookupVerifierDeclarationPayload,
+    );
+    let declaration = looked_up.declaration;
     if !declaration
         .statement_versions
         .contains(&params.statement_version)
@@ -65,18 +72,21 @@ pub fn create_verifier<
         });
     }
     match params.concrete {
-        VerifierConcrete::Evm { settings } => {
+        VerifierConcrete::Evm => {
             let adapter = EvmVerifier::try_new(EvmVerifierConstructorParams {
                 pairing: deps.pairing,
                 chain: deps.chain,
                 delivery_proof: deps.delivery_proof,
                 verifier_address: params.verifier_address,
-                settings: *settings,
             })
             .map_err(CreateVerifierErrorReturn::Evm)?;
-            let output = deps
-                .consumer
-                .consume_verifier(ConsumeVerifierParams, ConsumeVerifierPayload { adapter });
+            let output = deps.consumer.consume_verifier(
+                ConsumeVerifierParams,
+                ConsumeVerifierPayload {
+                    adapter,
+                    declaration,
+                },
+            );
             Ok(CreateVerifierSuccessReturn { output })
         }
         #[cfg(any(test, feature = "mocks"))]
@@ -86,9 +96,13 @@ pub fn create_verifier<
                     failure_mode,
                     delivery_proof: deps.delivery_proof,
                 });
-            let output = deps
-                .consumer
-                .consume_verifier(ConsumeVerifierParams, ConsumeVerifierPayload { adapter });
+            let output = deps.consumer.consume_verifier(
+                ConsumeVerifierParams,
+                ConsumeVerifierPayload {
+                    adapter,
+                    declaration,
+                },
+            );
             Ok(CreateVerifierSuccessReturn { output })
         }
     }

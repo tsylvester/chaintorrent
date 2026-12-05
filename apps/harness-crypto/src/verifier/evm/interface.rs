@@ -1,30 +1,38 @@
 use alloy::primitives::Address;
 use alloy::providers::DynProvider;
 use alloy::transports::TransportError;
-#[cfg(any(test, feature = "mocks"))]
 use chain::{
-    CreateChainErrorReturn, CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainParams,
+    ChainMemberIdentifier, EstimateFeeErrorReturn, IChainAdapter, IEntitlementStateAdapter,
 };
-use chain::{EstimateFeeErrorReturn, IChainAdapter, IChainForms, IEntitlementStateAdapter};
-use encoding::{CanonicalFieldKind, CanonicalFieldValue, FromFieldErrorReturn};
+#[cfg(any(test, feature = "mocks"))]
+use chain::{CreateChainErrorReturn, CreateChainParams};
+use chain_forms::{ChainFormsIdentifier, IChainForms};
+#[cfg(any(test, feature = "mocks"))]
+use chain_forms::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use encoding::{CanonicalFieldKind, CanonicalFieldValue, EncodingIdentifier, FromFieldErrorReturn};
 #[cfg(any(test, feature = "mocks"))]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams};
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
-use pairing::IPairingAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
 };
-use proof::IDeliveryProofAdapter;
+use pairing::{IPairingAdapter, VerifierGroupArithmetic};
 #[cfg(any(test, feature = "mocks"))]
 use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
+use proof::{
+    DELIVERY_STATEMENT_VERSION_ONE, DeliveryStatementVersionIdentifier, IDeliveryProofAdapter,
+};
 #[cfg(any(test, feature = "mocks"))]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use tokio::runtime::Runtime;
 use url::ParseError;
 
-use super::settings::provides::EvmVerifierSettings;
+use super::super::factory::provides::{
+    VERIFIER_INTERFACE_VERSION, VerifierConcreteKind, VerifierDeclaration,
+};
+use crate::generate::provides::ContractSuiteIdentifier;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EvmVerifierField {
@@ -52,7 +60,6 @@ pub struct EvmVerifierConstructorParams<
     pub chain: &'a C,
     pub delivery_proof: &'a D,
     pub verifier_address: CanonicalFieldValue,
-    pub settings: EvmVerifierSettings,
 }
 
 pub struct EvmVerifier<
@@ -94,6 +101,25 @@ pub enum EvmVerifierErrorReturn {
     Fee(EstimateFeeErrorReturn),
 }
 
+const EVM_VERIFIER_STATEMENT_VERSIONS: &[DeliveryStatementVersionIdentifier] =
+    &[DELIVERY_STATEMENT_VERSION_ONE];
+
+pub(crate) const EVM_VERIFIER_DECLARATION: VerifierDeclaration = VerifierDeclaration {
+    identifier: VerifierConcreteKind::Evm,
+    verifier_forms: &[
+        VerifierGroupArithmetic::FirstGroupOnly,
+        VerifierGroupArithmetic::BothGroups,
+    ],
+    statement_versions: EVM_VERIFIER_STATEMENT_VERSIONS,
+    adapter_version: 1,
+    interface_version: VERIFIER_INTERFACE_VERSION,
+    chain_forms_identifier: ChainFormsIdentifier::EvmV1,
+    chain_member: ChainMemberIdentifier::Base,
+    encoding_identifier: EncodingIdentifier::EthereumAbiV1,
+    contract_suite: ContractSuiteIdentifier::Evm,
+    settings: &[],
+};
+
 #[cfg(any(test, feature = "mocks"))]
 pub trait IEvmVerifierCaseConsumer {
     type Output;
@@ -120,6 +146,7 @@ pub struct ConsumeEvmVerifierCasePayload<
     D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
 > {
     pub pairing: &'a P,
+    pub verifier_form: VerifierGroupArithmetic,
     pub chain: &'a C,
     pub delivery_proof: &'a D,
 }

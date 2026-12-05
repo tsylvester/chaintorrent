@@ -83,6 +83,7 @@ pub enum EnvelopeAlgebraTryNewErrorReturn {
 
 pub type EnvelopeAlgebraTryNewReturn = Result<EnvelopeAlgebra, EnvelopeAlgebraTryNewErrorReturn>;
 
+#[derive(Clone)]
 pub struct KeyAgreementDeclaration {
     pub concrete: KeyAgreementConcrete,
     pub identifier: KeyAgreementIdentifier,

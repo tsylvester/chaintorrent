@@ -6,9 +6,6 @@
     clippy::too_many_arguments
 )]
 
-use serde_json;
-
-use super::super::evm::provides::AdmitEvmVerifierSettingsFn;
 use super::super::factory::provides::{
     VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides, build_verifier_concrete,
 };
@@ -23,12 +20,10 @@ pub(crate) struct AdmitVerifierSelectionDepsOverrides;
 
 pub(crate) fn build_admit_verifier_selection_deps(
     lookup_verifier_declaration: LookupVerifierDeclarationFn,
-    admit_evm_verifier_settings: AdmitEvmVerifierSettingsFn,
     _overrides: AdmitVerifierSelectionDepsOverrides,
 ) -> AdmitVerifierSelectionDeps {
     AdmitVerifierSelectionDeps {
         lookup_verifier_declaration,
-        admit_evm_verifier_settings,
     }
 }
 
@@ -55,10 +50,10 @@ pub fn build_admit_verifier_selection_success_return(
 ) -> AdmitVerifierSelectionSuccessReturn {
     AdmitVerifierSelectionSuccessReturn {
         selection: overrides.selection.unwrap_or_else(|| {
-            build_verifier_concrete(VerifierConcreteOverrides {
-                kind: Some(VerifierConcreteKind::Evm),
-                ..Default::default()
-            })
+            build_verifier_concrete(
+                VerifierConcreteKind::Evm,
+                VerifierConcreteOverrides::default(),
+            )
         }),
     }
 }

@@ -79,8 +79,8 @@ fn verify_on_chain_refuses_a_mint_statement_with_a_transfer_proof() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Transfer),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_transfer_second_group_first_messages(
@@ -199,8 +199,8 @@ fn verify_on_chain_refuses_a_transfer_statement_with_a_mint_proof() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
@@ -316,8 +316,8 @@ fn verify_on_chain_refuses_when_nothing_is_deployed_at_the_verifier_address() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
@@ -428,8 +428,8 @@ fn verify_on_chain_returns_the_transports_refusal_of_the_code_read() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
@@ -536,8 +536,8 @@ fn verify_on_chain_returns_the_transports_refusal_of_the_verifying_call() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
@@ -649,8 +649,8 @@ fn verify_on_chain_returns_a_json_rpc_refusal_without_revert_data_as_an_rpc_erro
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
@@ -761,8 +761,8 @@ fn verify_on_chain_returns_the_refusal_of_a_result_that_does_not_decode() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
@@ -881,8 +881,8 @@ fn verify_on_chain_returns_the_chain_adapters_fee_refusal() {
                 payload.pairing,
                 DeliveryProofWireComponentsOverrides {
                     relation: Some(DeliveryRelation::Mint),
-                    verifier_form: Some(P::DECLARATION.verifier_group_arithmetic),
-                    second_group_first_messages: match P::DECLARATION.verifier_group_arithmetic {
+                    verifier_form: Some(payload.verifier_form),
+                    second_group_first_messages: match payload.verifier_form {
                         VerifierGroupArithmetic::BothGroups => None,
                         VerifierGroupArithmetic::FirstGroupOnly => {
                             let messages = build_mint_second_group_first_messages(
