@@ -1,8 +1,8 @@
-Begin by reading `docs/agents/index.md`. For each workplan item, reference `index.md` and 
+Begin by reading `docs/agents/index.md`. For each workplan item, reference `index.md` and follow the routing matrix to the rules that govern that item in the workplan. 
 
 Your cycle is: 
 
-Select the first incomplete item. Read everything necessary to understand the fix. Complete the fix. Review the completed work for accuracy. Correct if necessary. Mark it complete. Restart the cycle
+Select the first incomplete item. Read everything necessary to understand the fix. Complete the fix. Review the completed work for accuracy. Correct if necessary. Mark it complete. Restart the cycle. 
 
 You must obey the @workplan-structure.md rules that dictate when a node is changed from "complete" to "incomplete". 
 

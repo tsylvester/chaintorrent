@@ -3,6 +3,12 @@
   "hooks": {
     "beforeShellExecution": [
       { "command": "deno run --allow-read .cursor/terminal-guard/guard.ts" }
+    ],
+    "beforeReadFile": [
+      { "command": "deno run --allow-read --allow-env .cursor/scope-guard/guard.ts" }
+    ],
+    "preToolUse": [
+      { "command": "deno run --allow-read --allow-env .cursor/scope-guard/guard.ts", "matcher": "Write|Delete|Grep" }
     ]
   }
 }

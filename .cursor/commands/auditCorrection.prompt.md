@@ -8,4 +8,4 @@ You will work against the workplan files only. Do NOT read any file outside of d
 
 If you run into something you cannot complete, explain the problem to the user and halt.
 
-Do only the two that are not completed. Do not recheck the completed work.
+Do not recheck the completed work.

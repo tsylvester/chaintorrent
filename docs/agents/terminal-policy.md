@@ -13,12 +13,15 @@ A command may run only if it passes **both** gates:
 
 Both gates. Read-only but has an internal equivalent still fails (gate 1). No equivalent but executes or mutates still fails (gate 2).
 
+`cargo fmt --all` is admitted as the one exception to gate 2: it is non-destructive.
+
 ## By category
 
 **Allowed** (passes both — the proof surface the methodology depends on):
 
 - read-only type-check — e.g. `deno check`, `tsc --noEmit`, `cargo check`, `forge build`
 - read-only lint — e.g. `deno lint`, `eslint` (no `--fix`), `biome check` (no `--write`), `cargo clippy`, `cargo fmt --check`, `forge fmt --check`
+- formatting — `cargo fmt --all`, which is non-destructive: it rewrites layout only
 
 **Denied, and why:**
 

@@ -92,6 +92,24 @@ A single node **may** edit several interfaces and guards to provide for its one 
 - A node is addressed by its deepest unique path segment.
 - Intra-node and inter-node work is dependency-ordered, producers first. The order itself is owned by [tdd-ordering](tdd-ordering.md); the author confirms nodes sit in that order and moves a dependent node after its provider if not.
 
+## Workplan files
+
+A workplan file holds the nodes of one milestone for one encapsulated unit. The unit is a family, which is its crate, or, for source units that belong to no family, the cluster their subgroup file of the [dependency map](../project-planning/dependency-map.md) names. A family whose source units fall in more than one milestone has one workplan file in each of those milestones.
+
+The file lives at `docs/workplans/<milestone>/<unit>.md`. `<milestone>` is the milestone's heading in [milestones.md](../project-planning/milestones.md), and `<unit>` is the family's or cluster's name in its subgroup file, both in kebab case. A file is addressed by that path. Neither segment carries an ordinal (see [Identity and ordering](#identity-and-ordering)).
+
+The file opens with its header, which is links and nothing else:
+
+- the milestone's section in [milestones.md](../project-planning/milestones.md);
+- the unit's anchor in its subgroup file;
+- every upstream workplan file, which is each file holding a node that a node of this file depends on in the subgroup file's `Depends on` column.
+
+The header states nothing those documents state, so a workplan carries no copy of a problem statement, objectives, or expected outcome. It names no downstream workplan file. A workplan file's consumers are found from their own headers.
+
+Beneath the header, the file's nodes stand in the dependency order of their subgroup file, each family location's increment node after the concrete it adds.
+
+A node not yet authored is its title line alone: the checkbox and the ticket's `crate/module` path, with no title text and no elements beneath it. Authoring the node writes its title and its elements into that line's place.
+
 ## Incrementing an existing workplan
 
 - Preserve all existing detail when adding requirements. We increment and improve, not replace — unless the user explicitly changes an existing requirement.

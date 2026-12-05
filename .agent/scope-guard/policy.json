@@ -1,0 +1,33 @@
+{
+  "description": "Per-role file scope for orchestrated runs (docs/agents/orchestration.md). Engine and environment contract: .agent/scope-guard/README.md. Each role names the repo-relative path prefixes a run may read and write. 'any' admits every path inside the project. The entry $AGENT_WRITE_PATHS expands to the paths the orchestrator names for the run. An entry ending in '/' admits everything beneath it; any other entry admits that path and everything beneath it.",
+  "roles": {
+    "refine": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": ["docs/project-planning/"]
+    },
+    "frame": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": ["$AGENT_WRITE_PATHS"]
+    },
+    "plan": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": ["$AGENT_WRITE_PATHS"]
+    },
+    "generate": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": ["$AGENT_WRITE_PATHS"]
+    },
+    "validate": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": []
+    },
+    "fix": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": ["$AGENT_WRITE_PATHS"]
+    },
+    "implement": {
+      "read": "any",
+      "write": ["$AGENT_WRITE_PATHS"]
+    }
+  }
+}

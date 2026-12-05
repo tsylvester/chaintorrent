@@ -23,6 +23,7 @@ Single source of truth for how agents work in this repo. Every rule lives in exa
 - [logging](logging.md) — debug by logging, believe failures literally
 - [insanity-loop](insanity-loop.md) — break repetitive failure and recover by starting over
 - [line-length](line-length.md) — do not wrap lines, do not write long lines 
+- [orchestration](orchestration.md) — orchestrated runs: authority of the handoff, a run is a turn, reports as output, who runs tests and commits
 
 ## Standards topics — govern file content
 

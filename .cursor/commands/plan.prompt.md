@@ -1,3 +1,11 @@
-Read `.cursor/commands/generateNode.prompt.md`, `docs/agents/workplan-structure.md`, `docs/agents/tdd-ordering.md`, and `docs/agents/integrationTest.md`. Explain, citing the section of each that states it, how a dependency-map ticket becomes a workplan node: where a node's requirements come from, how it uses the types, functions, and constructions upstream nodes already authored rather than recreating them, which integration entries it carries, the element order, and where the node is written. Sources are the planning documents and the workplan nodes; code on disk is not a source. Describe the process the repository states; do not add steps it does not state.
+Write the placeholders of one workplan file. The workplan file you are handed is the scope.
 
-Then read the node lines of every workplan in `docs/workplans/current` and list, in dependency order, the nodes not yet authored within the current milestone: each a title line with no elements beneath it, named by its ticket. Edit nothing.
+Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md`, `docs/agents/tdd-ordering.md`, and `docs/agents/families.md`, "A further concrete extends its family". Then read the file's header, the milestone section it links, and the unit's rows in the subgroup file it links. Code on disk is not a source.
+
+Beneath the header, write one placeholder for each source unit of this unit that the milestone's Scope names, in the dependency order of the subgroup file, and one placeholder for each family location's increment, after the concrete it adds. A placeholder has the form `docs/agents/workplan-structure.md`, "Workplan files", states.
+
+Keep every placeholder and every authored node already in the file, in place. Author no node. Edit nothing but this file.
+
+Halt with a discovery report (`docs/agents/discovery-halt.md`) when the milestone names this unit only as a cluster with no source units, which is the refine lane's work, or when a source unit in the Scope has no row in the subgroup file.
+
+Report each placeholder written, in order, with the row that requires it. Declare your mode and sign.

@@ -1,0 +1,15 @@
+Write the workplan files of one milestone. The milestone you are handed is the scope.
+
+Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md`, "Workplan files". Then read the milestone's section in `docs/project-planning/milestones.md` and the subgroup files of `docs/project-planning/dependency-map` that map its scope. Code on disk is not a source.
+
+The milestone's units are the families and clusters its subgroup files name for the source units, or the clusters, in its Scope. For each unit, write `docs/workplans/<milestone>/<unit>.md` from `docs/workplans/empty-workplan.md`:
+
+- the header's milestone link and unit link;
+- one upstream link for each workplan file that holds a dependency, in the subgroup file's `Depends on` column, of any of the unit's rows: the dependency's milestone is the milestone whose Scope names it, and its unit is the family or cluster its subgroup file names;
+- the To-Do List heading.
+
+Write no placeholder and no node. A workplan file that already exists is not rewritten: compare its header with the links derived here and report each difference.
+
+Halt with a discovery report (`docs/agents/discovery-halt.md`) when a dependency is named in no milestone's Scope, or a unit has no name in its subgroup file.
+
+Report each file written and each upstream link with the dependency that requires it. Declare your mode and sign.
