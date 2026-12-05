@@ -25,25 +25,25 @@ A node marked complete whose content changes returns to unbuilt, and its files a
 
 **How to work.**
 - Pick up the first document that has no sub-items.
-- Read the document.
-- At each instance of a string or section that hosts an instance of the problem, create a new bullet under the document, and add an anchor to the start and end of the string or section that needs corrected. 
-- Then give instructions for how to correct the string or section to comply with the correction to be made. 
-- Increment through the document until all instances of the problem have been bulleted and have a method of correction.
-- Review the document again to ensure that the bullets listed for the document are comprehensive, coherent, complete, and correct. 
-- Halt and ask the user to review your work. 
+- Read the whole document or node and every rules topic applicable to it before authoring corrections.
+- At each instance of a rule violation, create a new bullet under the document or node, with an anchor to the start and end of the string or section that requires correction.
+- Give the exact instruction for correcting that instance to its compliant state. A factory entry marked for revision receives these anchored correction bullets just as every other revised node does; a placeholder saying only that the node must be revised is not a correction.
+- Increment through the document or node until every violation has been bulleted and given a method of correction. Do not limit the review to instances resembling the first defect found.
+- Review the whole document or node against the applicable rules again, ensuring that the bullets are comprehensive, coherent, complete, and correct and that no unlisted violation remains.
+- Halt and ask the user to review your work.
 
 ## Correction Procedure
 
 **How to work.**
 - Find each node by its heading, the backticked node name at the start of a top-level bullet, in the document.
 - Do not read forward. You will not benefit from swamping your context by trying to read everything at once. Read incrementally as you go. 
-- Edit only the bullets named below and leave every other bullet as it is.
+- Edit only the text identified by the correction bullets. The bullets do not limit the review: if whole-node review discovers a violation for which no correction bullet exists, report the discovery and halt so the correction document can receive the required correction before workplan editing continues.
 - Elements in a workplan node follow the status marking rules from `workplan-structure.md`.
 - Where an item says "replace X with Y", X is quoted from the node exactly; find it and substitute Y word for word.
 - Keep each bullet on one unbroken line.
 - Put no rule names or explanations into node text. Write the text the item gives.
 - Complete one item at a time. 
-- In this document, mark each item completed when the relevant line in the workplan is updated. 
+- Mark each correction item completed only when its specified correction has been applied. A node's corrections are complete only when every violation in that node has been addressed and a whole-node review finds no remaining violation.
 - Do not batch edits to any document. One edit per document per item. No lumps, blobs, or batches. 
 - Move to the next item.
 - Do not try to apply multiple edits from this document at once. Work one by one.  
@@ -86,9 +86,8 @@ Documents are corrected in the order the planning pipeline produced them.
 
 Each entry names its nodes in Work Breakdown Structure order and, per node, the elements that change. An element not named is unchanged. Within a named node, every restatement of a changed item in `objective`, `role`, `module`, `deps`, `context_slice`, and `requirements` is corrected with it.
 
-* `[ ]`   **`[Workplan Name].md`.**
-  * `[ ]`   `[Node to be fixed]`
-    * `[ ]`   `[Node subitem details]`: `someItem` [isFixed].
+* `[ ]`   `[Node to be fixed]`
+  * `[ ]`   `[Node subitem details]`: `someItem` [isFixed].
 
 ## Completion check
 

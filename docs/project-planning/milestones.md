@@ -1,13 +1,13 @@
 <!-- Template: parenthesis_milestone_schema.md -->
 # Index
 
-The milestones for the ChainTorrent MVP: the middle view between the plan and the workplan's nodes, spanning the empty repository to the delivered MVP. Milestones are addressed by their dependency role and never by ordinal; each names what precedes it and what it unblocks, so insertion and reordering leave every other milestone's text valid.
+The milestones for the ChainTorrent MVP and its reconciled post-quantum transition (`Log 57`), spanning the empty repository to clean-machine release and `Base → Chain_PQ` continuity. Milestones are addressed strictly by their dependency role and never by ordinal; each names what precedes it and what it unblocks, so insertion and reordering leave every other milestone's text valid.
 
 - Executive Summary
 - Pipeline Context
 - Selection Criteria
 - Shared Infrastructure
-- Milestones, grouped by delivery role: foundation; cryptographic validation harness; protocol core and contract suite; local daemon and package serving; onboarding shells and services; acceptance and release
+- Milestones, grouped by delivery role: foundation; cryptographic validation harness; protocol core and contract suites; local daemon and package serving; onboarding shells and services; acceptance and release
 - Iteration Semantics
 - Features Context
 - Feasibility Insights
@@ -15,800 +15,780 @@ The milestones for the ChainTorrent MVP: the middle view between the plan and th
 - Architecture Summary, Services, Components, Dependency Resolution, Component Details, Integration Requirements
 - Migration Context
 
-Sources: [product requirements](product-requirements.md), [technical requirements](technical-requirements.md), [system architecture](system-architecture.md), [dependency map](dependency-map.md), [tech stack](tech-stack.md), [feature spec](feature-spec.md), [success metrics](success-metrics.md), [risk register](risk-register.md), and the specifications under [docs/research](../research/) and the [workplan](../workplans/current/ChainTorrent%20MVP.md).
+Sources: [post-quantum-transition.md](../research/post-quantum-transition.md), [cryptography.md](../research/cryptography.md), [MVP Scope](../research/MVP%20Scope.md), [MVP Application Requirements](../research/MVP%20Application%20Requirements.md), [MVP Execution Trace](../research/MVP%20Execution%20Trace.md), [docs/agents](../agents/), [revised business case](business-case-revised.md), [feature spec](feature-spec.md), [technical approach](technical-approach.md), [technical feasibility](technical-feasibility.md), [non-functional requirements](non-functional-requirements.md), [risk register](risk-register.md), [success metrics](success-metrics.md), [product requirements](product-requirements.md), [system architecture](system-architecture.md), [tech stack](tech-stack.md), [technical requirements](technical-requirements.md), and [dependency map](dependency-map.md).
 
 # Executive Summary
 
-The milestones, in groupings by delivery role, carry the work from an empty repository to a released MVP. The foundation grouping establishes the workspace and its lint table, the secret type, the randomness family, and the build on Windows, macOS, and Linux.
-The cryptographic validation harness grouping builds the domain's identifier modules, the hashing family with its root type, the encoding family whose first description is the root type's, the derivation context in the sidecar layer, and the pairing, key-derivation, hash-to-scalar, credential KEM, and envelope families, each from its first ticket, which carries the family's interface, to its factory, which follows every concrete, then the chain-forms family's `chain-forms/evm` concrete with its declaration lookup, no-settings selection admission, composition admission, and `chain-forms/factory`,
-then the delivery proof family's mint and transfer transcript descriptions every proof-producing ticket consumes, its challenge function, its concrete, and `proof/factory`, the on-chain verifier, and the parameter-set contract, which creates the suite's toolchain, then `chain/base/settings`, which creates the chain crate, the Base concrete, which follows `proof/factory` and authors the ABI descriptions of the contracts it binds, and the chain family's declaration lookup, selection admission, composition admission, and `chain/factory`, which follow Base and precede the harness's verifier client, configuration, and run,
-the harness's own generate and verifier families, the harness's typed configuration, run, output, and binary, and the identity account, binding, and registry contracts, which read the generated constants, measures them on Base Sepolia against the configured piece-group size and curve defaults, records any adjustment the data supports, and yields the project's throughput calibration.
-The protocol core grouping builds the signature, transport, discovery, storage, and seed-host families at ticket resolution beside the harness, without any chain, with `librqbit` as the transport concrete, and then the domain model, the cipher family with the sidecar layer, the remainder of the EVM contract suite as the chain family's on-chain concrete with its on-chain adapter registry, and the chain and submission families' remaining tickets after the registry and entitlement contracts.
-The daemon grouping builds durable jobs and configuration, identity and custody once the relayer's submission factory exists, the plaintext CAS and package host, the First Finder engine, and credential delivery and per-attempt authorization, then the resolution orchestrator over every source, then the daemon composition, the composition resolver, the settings service, and the daemon and installer binaries, once every module they compose exists, the installer's, the publisher path's, and the claim verifier's among them, and then reaches the demonstrable milestone at which an ordinary `npm install` is served at the registry's speed, registers and prefetches, a second identity resolves against the swarm with the registry down, and the north star, first-run independence, and install wall-clock are observed. The shells and services grouping builds the relayer ahead of the identity milestone; the installation coordinator's families and workflow on Windows, macOS, and Linux, the publisher path, and the claim verifier ahead of the daemon composition; and the control surfaces, the site with its WebAssembly demonstration, observability reconciliation, and the demonstration harness after it. The acceptance and release grouping runs the transaction flow proof on the Base mainnet pilot, closes external review and legal prerequisites, runs every acceptance scenario on clean machines, records the dogfood baseline, and releases.
+The milestones, grouped by delivery role, carry the system from an empty repository to a verified release across a two-stage chain rollout (`Base → Chain_PQ`). The **foundation** grouping establishes the Cargo workspace and lint table, the non-formattable `zeroize` secret wrapper, the OS randomness family, and clean ephemeral CI across Windows, macOS, and Linux.
 
-Each milestone states its purpose, scope by subsystem and ticket, entry conditions, exit proof by requirement and scenario identifier, deliverables, owner role, and what it unblocks. Resolution follows the dependency map's decay: the foundation and harness groupings, the signature and swarm milestones, and the tickets on the path to `chain/factory` are at ticket resolution; the remaining milestones are re-mapped to tickets as the harness closes and outward from there. The stop criteria from the product requirements sit at the milestones where they can first be evaluated.
+The **cryptographic validation harness** grouping builds the 64-byte domain identifier modules, `adapters/hashing` (`ct_merkle_512_4k` Option C1 universal `CT-MERKLE-512-4K-V1` `asset_root` + raw `bytes64` digests + `SHAKE256`, alongside legacy `blake3_bao`), `adapters/encoding` (`canonical_field_reader` and `abi` over `alloy` EVM + `64 B`-word `QRVM` ABI), `adapters/kdf` (`kmac256` Option H1 + legacy `blake3_keyed`), subset-only `adapters/{pairing,hash-to-scalar}` collaborators (`Gate A`), and capability-only `adapters/{kem,envelope,chain-forms,proof}` (`c12_mp`, `mlwe_envelope`, `ml_kem_pairwise`, `pq`, `lnp22_ve` alongside classical `Base` concretes).
+It then builds `adapters/chain` (`base` and `pq` authoring language-neutral `Registry` and `IEntitlement` ABIs ahead of verifier clients), `apps/harness-crypto` (`benchmark`, `delivery/{mint,transfer}`, `generate/{solidity/*,qrvm}`, `verifier/{evm,qrvm}`, `measure`, `report`, `config`, `run/collaborator_consumer` routing collaborator bundles per cell via `declaration.collaborators`, `output`, and `main`), and the foundational `contracts/evm` verifier/binding/registry contracts, measuring sizes, timings, and verifier gas/CPU (`16 KiB` classical; `4 MiB` PQ piece-group defaults) to calibrate project velocity.
+
+The **protocol core and contract suites** grouping builds `adapters/signature` (`ml_dsa_87` Category 5 primary target, `ml_dsa_65`, `composite_mldsa_p384`, `ed25519`, `secp256k1` under `SignatureCollaboratorSet`, `scheme_id: uint16`) and the swarm/storage families (`transport` over the `librqbit` soft-fork, `discovery`, `storage/redb`, `seed-host`) at source-unit resolution in parallel with the harness.
+Coarser milestone-level spans then cover the remaining `Domain model` (`suite/`, `hash_card/`), `Payload cipher and sidecar layer` (`cipher/aes_ctr`), the public-plaintext `Base` `contracts/evm` suite (`$0.00` public-only guard `LC-03`, Day-1 `bytes64` `pqKeyCommitment` anchors, `AdapterRegistry`), the parallel first-party **`Chain_PQ`** substrate and `contracts/pq` suite (`theQRL/go-qrl` `QRVM` with `CSHAKE256_512`, `0x03` `ML-DSA-87`, `0x08`–`0x0B`, `1.5 MiB` `txMaxSize`, ~2 s BFT, native sponsorship, `importFrozenSnapshot` `B_freeze`), and the `chain/quorum_view`, `submission`, and `discovery/seeder_map` increments.
+
+The **local daemon and package serving** grouping builds durable jobs/configuration (`XA-02` IPC), identity/custody (`W3C CID`/`AKP` DID, `Q17g` pairing), 64-byte `CT-MERKLE-512-4K-V1` plaintext CAS and npm package host, First Finder ingest, credential delivery and 2-of-3 quorum authorization, hedged resolution (`SI-20` cache-only mode), daemon/installer composition (`IC-05`, `IC-09`), and the demonstrable dogfood milestone (`AS-29`).
+The **onboarding shells and services** grouping builds the `XA-11` relayer, 3-OS installation coordinator, CLI and `Tauri 2` desktop, VS Code and `npx chaintorrent` shells, explicit publisher path (`LC-03`), `XA-11` `CT-CLAIM-VOUCHER-V1` claim verifier (`X33`), `SW-08` seed host/site + `apps/wasm-demo`, observability reconciliation (`RO-03`–`RO-08`), and `apps/harness-demo`.
+The **acceptance and release** grouping closes external cryptographic and `LI-01`/`LI-02` legal/export prerequisites, executes the public-dogfood Transaction Flow Proof on `Base`, rehearses `Chain_PQ` `B_freeze` snapshot migration, passes `AS-01`–`AS-30` on clean machines, records the dogfood baseline, and releases.
+
+Each milestone states its purpose, scope, entry conditions, exit proof by requirement and scenario identifier, deliverables, owner role, and what it unblocks. Resolution follows [dependency-map.md](dependency-map.md)'s decay: the foundation, cryptographic harness, `signature`, and swarm/storage milestones (through `Swarm transport and seed host`) carry source-unit detail; all later milestones carry milestone-level scope and post-quantum requirements without premature per-file expansion until refined in place after harness calibration.
 
 # Pipeline Context
 
-This document sits between the product and technical requirements above it and the workplan's nodes below it. The [technical requirements](technical-requirements.md) fix what the system must contain; the [dependency map](dependency-map.md) fixes what depends on what and holds the harness at ticket resolution; this document segments that into milestones with entry and exit conditions; the workplan's Work Breakdown Structure then holds one node per source file, authored through the repository's ordinary path from the tickets a milestone names. The master plan, which the pipeline places before this document, summarizes these milestones into the implementation view; it can be produced from this document without loss.
+This document segments the system defined by [product-requirements.md](product-requirements.md), [system-architecture.md](system-architecture.md), [tech-stack.md](tech-stack.md), and [technical-requirements.md](technical-requirements.md), and ordered by [dependency-map.md](dependency-map.md), into provable milestones with explicit entry conditions, boundary-crossing exit proofs, and stop criteria, predicating nothing on downstream planning or implementation artifacts.
 
-Two repository rules govern everything below. Nodes and groupings are addressed relationally, never numbered. Each node is one source file with its full support system, authored test-first in the fixed element order, one file per turn, with a commit only at the end of a chain that can be integration-tested.
+Two repository rules ([docs/agents](../agents/)) govern every milestone:
+- **Relational addressing.** Milestones and groupings are addressed strictly by dependency role, never by ordinal number.
+- **Producer-first source-unit discipline.** Each source unit corresponds to one source file, contract, or library in [technical-requirements.md](technical-requirements.md)'s file tree, built test-first in immutable producer-to-consumer order, with integration verification and version-control closure sitting at the end of each completed producer-to-consumer chain.
 
 # Selection Criteria
 
-A milestone is drawn where all of the following hold.
+A milestone is drawn where all of the following hold:
 
-- **It ends at a provable boundary.** Its exit is a set of requirement rows and, where one exists, an acceptance scenario, proven through the boundary the requirement names, never by a unit test where the proof crosses a process, adapter, storage, network, custody, or chain boundary.
-- **Its dependencies are complete before it starts.** Entry conditions name the milestones that must have closed; nothing inside a milestone waits on something outside it.
-- **Its entry conditions are code dependencies.** A milestone depends on another only when a file it authors needs a file the other authors in order to be written: a type, a trait, a function, or an interface it imports, or a configuration file it is built under. What a file needs only in order to run, output a program writes, a deployed contract, a measured value, is a runtime input; the dependency map's Runtime sequence holds the harness's, a milestone whose exit runs another milestone's output states it as a runtime input, and no runtime input is an entry condition.
-- **It is the smallest span that yields something the next milestone consumes.** A milestone that produces nothing consumable is merged into its consumer; one that produces two independent things is split.
-- **It carries a commit when it authors files.** The last node in a milestone's chain holds the integration test and the commit, per the workplan-structure rule that neither is ever a node of its own; a milestone that authors no file, the harness measurement, the demonstrable milestone, and the acceptance and release milestones, closes on its exit.
-- **Where a stop criterion can first be evaluated, the milestone names it.** The post-harness re-map, the acceptance run, and review closure each carry one.
-- **It has one owner by role.** Roles are those the product requirements and success metrics use.
-- **It begins each family it introduces at that family's first ticket and closes the family at its factory.** Where the milestone is at ticket resolution, the first ticket, the family's first concrete or a family-owned function preceding it, authors the family's generic interface, capability declaration, and mock as its producers and creates the crate; each further concrete with settable values is preceded by its own settings-document type, its guard, and the admission of its own settings, a concrete without settable values having no settings module and its selection admission refusing supplied settings, and each family-owned function — declaration lookup, selection admission, and, where the family admits a composition, composition admission — follows ahead of the factory; the factory ticket, which constructs only admitted selections the family's admission functions have returned, whether or not they carry settings, follows every concrete and every family-owned function, carries the family's integration test across factory and concretes, and carries the milestone's commit where the family closes the milestone's chain; the factory ticket is authored once, after the family's last concrete, and precedes every consumer, each consumer depending on the specific admission surface it uses — selection admission, declaration lookup, composition admission — or the factory, rather than on the factory alone. No ticket consumes a concrete, and the declarations exist from the family's first ticket. Where the milestone is not yet at ticket resolution, this rule holds at the milestone's existing resolution only — the family begins ahead of its consumers and admission precedes construction — without inventing ticket detail.
+- **It ends at a provable boundary.** Its exit cites requirement rows and acceptance scenarios proven across the real process, adapter, storage, network, custody, or chain boundary the requirement names — never isolated unit mocks alone.
+- **Its dependencies are complete before it starts.** Entry conditions name the upstream milestones whose code surfaces must exist before work inside the milestone begins.
+- **Its entry conditions are compile-time/authoring dependencies.** A milestone depends on another only when a file it authors imports a type, trait, function, ABI description, or workspace/CI configuration authored there; runtime outputs (generated vector directories, deployed `Base` Sepolia or `Chain_PQ` devnet records, measured defaults) follow [dependency-map.md](dependency-map.md)'s Runtime sequence and order zero milestones.
+- **It is the smallest span yielding a consumable boundary.** A span producing nothing consumable merges into its consumer; one producing two independent boundaries splits.
+- **It closes cleanly at chain completion.** Milestones that author source files close with the boundary-crossing integration test over their completed chain; execution-only milestones (`Harness measurement and report`, the demonstrable dogfood milestone, and the acceptance/release gates) close on their measured or observed exit evidence.
+- **Stop criteria sit where first evaluable.** Velocity/funding calibration at `Harness measurement and report`, review/legal closure before `Transaction flow proof`, and guardrail enforcement at `Acceptance run` each carry explicit stop conditions.
+- **One owner role.** Owner roles match [product-requirements.md](product-requirements.md) and [success-metrics.md](success-metrics.md).
+- **Encapsulated capability-only families and visitor bundles (`Gate A`).** At source-unit resolution, a family's first unit creates its crate and authors the capability-only generic interface, member/value identifiers, `<Family>CollaboratorSet` / `I<Family>Collaborators` visitor traits where only a subset of concretes require a collaborator ([composition.md](../agents/composition.md)), declaration type, and mock; concrete `settings` admissions precede settable concretes (no-settings concretes refuse supplied settings); `lookup_<family>_declaration`, `admit_<family>_selection`, and `admit_<family>_composition` (`declaration.collaborators == B::SET`) precede `<family>/factory`; and consumers depend solely on public admission/factory surfaces ([families.md](../agents/families.md)). At coarser milestone resolution, the same boundary holds at family-cluster level without inventing source-unit detail prematurely.
 
 # Shared Infrastructure
 
-Built once in the foundation grouping and consumed by every later milestone.
+Built once in foundational or early producer milestones and consumed downstream:
 
 | Infrastructure | Provides | Built in |
 | --- | --- | --- |
-| Cargo workspace with rings as crates | A domain crate, a workflows crate, one crate per adapter family holding its `factory` module and its private concretes, apps, each created by the node of the first module that lives in it; glob members; a lint table forbidding `unsafe_code` and denying `unwrap_used`, `expect_used`, `panic`, and `as_conversions` in production code; a ring violation is a compile error | Workspace and discipline bootstrap for the manifest; each crate at its first module |
-| Continuous integration on clean ephemeral runners for Windows, macOS, and Linux | `cargo check`, `cargo clippy`, `cargo fmt --check`, the tests, `cargo-audit`, `cargo-deny` on every push in the Rust workflow definition; `forge build`, `forge fmt --check`, and `forge test`, the TypeScript linter, `cargo-fuzz`, and end-to-end scenarios on clean runners each in a workflow definition of its own, authored once and complete by the ticket that first needs it, so no ticket amends a definition another ticket created | Workspace and discipline bootstrap for the Rust definition; `contracts/evm/ParameterSets`, the contract suite's first source file, for the Solidity definition; the first shell or webview ticket for the TypeScript definition; the first fuzz target and the first end-to-end scenario for theirs |
-| Encoding family | `encoding/canonical_field_reader`, creating the crate with the canonical field types and the reader every field list is checked through; `encoding/abi`, implementing `IEncoderAdapter` and `IDecoderAdapter` through `alloy`'s sol types, which the EVM suite reproduces natively, and authoring them under one versioned encoding identifier with the declaration, proven over the root type's description and the byte-string and width vectors, for everything hashed, signed, stored, or framed over IPC, with no settings module and its selection admission refusing every supplied setting; the family's member and encoding identifier types and its declaration lookup and selection admission authored ahead of `encoding/factory`, which follows them | Pairing adapters and key derivation, after the hashing family |
-| Randomness family | `random/os` over the operating system's generator, authoring the interface that fills bytes, the declaration, and the family's mock, with no settings module and its selection admission refusing every supplied setting; the family's declaration lookup and selection admission; `random/factory` following them with the family's integration test and the grouping's commit | Workspace and discipline bootstrap |
-| Secret type | A `domain` type that cannot be formatted or serialized, exposes the wrapped value only through an explicit accessor, and zeroizes on drop through `zeroize`, a domain crate dependency | Workspace and discipline bootstrap |
-| Telemetry family and tracing with correlation | `telemetry/local_metrics`, authoring the exporter interface and its own settings admission; `telemetry/tracing`, per-request correlation identifiers across every subsystem and its own settings admission; `telemetry/opentelemetry`, the OpenTelemetry exporter concrete and its own settings admission; the family's declaration lookup, selection admission, and composition admission; `telemetry/factory`, following the concretes and the three functions | Durable jobs and configuration |
-| Storage engine family | `storage/redb`, authoring the key-value store interface with tables, transactions, and checkpoints, with no settings module and its selection admission refusing every supplied setting; the family's declaration lookup and selection admission; `storage/factory` following them; consumed through its admission surfaces and factory by the job engine, the configuration registry, and every index | Swarm transport and seed host, at its first consumer |
-| Local chain and test chain | Anvil in the developer loop; Base Sepolia for deployment; Foundry scripts under `contracts/evm` emitting each deployed address as a deployment record keyed by its suite identifier and pairing-owned curve identifier, a runtime output a later run reads as a configuration layer over the shipped defaults | Delivery proof and on-chain verifier |
-| Generated verifier constants and vectors | The constants library and the vector-record library under the generated directory and, in each cell directory beneath it, one vector file per vector kind the generate member declares under its vector-kind identifier, produced from the Rust reference by `harness-crypto/generate/solidity`, the generate member named for the source-language identifier it emits, admitted through the generate family's selection and composition admission before it writes, and the functions it owns, each vector file one ABI-encoded, language-neutral record per line rendering the record's canonical wire description at that file boundary, holding its kind's configured count, enumerated set, or configured inputs, every file and library name the configuration's, written under the generated directory `contracts/evm/foundry.toml` grants, which the configuration's shipped default names, when the harness binary's run calls the generator, and committed, since the Solidity continuous-integration definition runs only Foundry; Foundry tests enumerate the cell directories, join each kind's file name, which the vector-record library carries, to the cell directory they read, and decode each line with that library's function for the kind | Delivery proof and on-chain verifier |
-| Harness configuration | `harness-crypto/config`, the typed configuration the harness owns with a shipped default for every value it passes as params or payload — the matrix's lists excepted — the member and value identifier per family, the generate member named for the source-language identifier it emits, the matrix's lists of pairing members, target-group encoding identifiers, and encodings, each the family's real declared set where the configuration carries none, the forms identifier, the identity scope, the delivery-statement version, the chain selection, its member under its own settings table, the statements' context values, the identities admitted under the identity scope, the iteration counts, the per-kind settings of each declared vector kind, its file, struct, decode function, and path constant names and, for a drawn kind, its count, the generated libraries' file and library names, the output paths, the Foundry project root and the generated directory relative to it, the directory `contracts/evm/foundry.toml` grants, the Solidity compiler version and license identifier the generated libraries open with, one verifier selection and the deployment records, each keyed by its contract suite's declared suite identifier and the pairing-owned curve identifier, the measurement's settings, the report's destinations, and the output destinations the run's outcome is written to, standard output, a file, or both, overridable from a configuration file and from command-line flags treated as untrusted documents each identifier's owner admits, and authored after every ticket whose values it carries, the verifier, measurement, and report tickets among them; `harness-crypto/run` composes every family from it over the consumers it owns, each consumer using the admission surface it needs — selection admission, declaration lookup, composition admission, or the factory — completing composition admission before files, deployment calls, measurements, or output, admitting each configured context into the resolved forms once through `harness-crypto/run/admit_contexts`, `harness-crypto/output` writes the run's outcome, success or refusal rendered to canonical spellings or wire codes only at that boundary, to its destinations, and the binary calls the three in turn | Delivery proof and on-chain verifier |
-| Code signing | Apple, Authenticode, and Sigstore identities enrolled during the harness grouping so they exist before the onboarding grouping | Workspace and discipline bootstrap, enrollment started; installation coordinator, first use |
-| Demonstration harness | Controlled participants, wallets, chain state, and fault injection; load-bearing under the completion boundary | Its own milestone in the shells and services grouping |
-| Metrics store and release-evidence format | The RO-03 record and the harness output document, every closed-set field carrying its owner-typed identifier and rendered to canonical spellings or wire codes only at the report boundary | Durable jobs and configuration; harness measurement and report |
+| Cargo workspace with rings as crates | `crates/domain`, `crates/workflows`, `adapters/*` (factory + admissions public, concretes private), and `apps/*` created at their first module; lint table forbidding `unsafe_code` and denying `unwrap_used`, `expect_used`, `panic`, and `as_conversions` in production code | Workspace and discipline bootstrap |
+| Ephemeral 3-OS CI (Windows, macOS, Linux) | `.github/workflows/rust.yml` (`cargo check`, `cargo clippy`, `cargo fmt --check`, tests, `cargo-audit`, `cargo-deny`); dedicated workflows authored once at first need for Solidity/Foundry (`contracts/evm/ParameterSets`), `Chain_PQ` `QRVM` (`contracts/pq`), TypeScript (`eslint`/`tsc --noEmit`), `cargo-fuzz`, and clean-machine E2E | Workspace bootstrap for Rust; first needing milestone for each additional workflow |
+| Non-formattable `Secret` wrapper | `domain/secret` wrapping sensitive bytes with explicit accessor only, compile-time exclusion of `Debug`/`Display`/`Serialize`, and `zeroize`-on-drop (`CR-07`) | Workspace and discipline bootstrap |
+| Randomness family (`adapters/random`) | `random/os` (`rand_core`/`getrandom`), `lookup_random_declaration`, no-settings `admit_random_selection`, and `random/factory` (`CR-05`, consumed by hedged `ML-DSA`, lattice, `Q17g` pairing, and pairing concretes) | Workspace and discipline bootstrap |
+| Hashing & sponge family (`adapters/hashing`) | `hashing/ct_merkle_512_4k` (`CT-MERKLE-512-4K-V1` `4 KiB` leaves over `Keccak-f[1600]` `cSHAKE256-512`, `3.125%` outboard, universal Option C1 `Public` `asset_root` & CAS key, raw `bytes64` digests, `SHAKE256` XOF) + legacy `blake3_bao`, admissions, and `hashing/factory` | Core cryptographic primitives, sponge commitments, and pairing collaborators |
+| Encoding family (`adapters/encoding`) | `encoding/canonical_field_reader`, `encoding/abi` (`alloy` 32-byte EVM ABI with `bytes20` + `64 B`-word `QRVM` ABI), canonical-field contract carrying cross-family credential/envelope/key sequences, admissions, and `encoding/factory` | Core cryptographic primitives, sponge commitments, and pairing collaborators |
+| KDF family (`adapters/kdf`) | `kdf/kmac256` (`NIST SP 800-185` Option H1 canonical default) + legacy `kdf/blake3_keyed`, admissions, and `kdf/factory` | Core cryptographic primitives, sponge commitments, and pairing collaborators |
+| Storage engine family (`adapters/storage`) | `storage/redb` 4.3.0 transactional embedded B-tree tables and checkpoints, admissions, and `storage/factory` | Swarm transport and seed host |
+| Telemetry family (`adapters/telemetry`) | `telemetry/{local_metrics,tracing,opentelemetry}` (`XA-11` TLS 1.3), per-request correlation IDs, secret-free `RO-03`–`RO-08` schema, admissions, and `telemetry/factory` | Durable jobs and configuration |
+| Two-stage local & test chains | Stage `Base`: `Anvil` + `Base` Sepolia (`contracts/evm/deployments/base-sepolia.toml`). Stage `Chain_PQ`: local/devnet `theQRL/go-qrl` `QRVM` (`CSHAKE256_512`, `0x03`, `0x08`–`0x0B`, `1.5 MiB` `txMaxSize`, ~2 s BFT, `chain-pq-devnet.toml`) + `B_freeze` rehearsal | Delivery proof and on-chain verifier (`Base`); First-party `Chain_PQ` milestone (`Chain_PQ`) |
+| Generated verifier constants & hex-line vectors | Committed `0x`-prefixed ABI-encoded vector files (one record per line) and constants under `contracts/evm/generated/` (`generate/solidity`) and `contracts/pq/generated/` (`generate/qrvm`), keeping Foundry and `QRVM` CI hermetic | Delivery proof and on-chain verifier (`solidity`); First-party `Chain_PQ` (`qrvm` consumption) |
+| Validation harness config & collaborator router | `harness-crypto/config` (`harness.toml` + `--config`/`--set` overlays), `run/collaborator_consumer` routing `pairing`/`hash-to-scalar` vs. `hashing`/`kdf` bundles per cell by `declaration.collaborators`, `output`, and `main` | Delivery proof and on-chain verifier |
+| Code signing (`XA-08`, `S30`) & `XA-11` TLS 1.3 | Apple Developer ID + notarization, Microsoft Authenticode, and Sigstore `cosign` enrolled during harness work; `rustls` (`aws-lc-rs`) `RFC 10024` `0x11ED`/`0x11EC` TLS 1.3 + pinned pure `ML-DSA-87` on service channels | Bootstrap (enrollment) & Installation coordinator / Services |
+| Demonstration harness & release-evidence format | `apps/harness-demo` (`AS-01`–`AS-30` multi-participant fault/incompatibility/`X33` runner) and owner-typed `RO-03` + `harness-crypto/report` JSON evidence | Demonstration harness; Harness measurement and report |
 
 # Milestones
 
-Within each grouping, milestones are listed in dependency order; where two are independent, the text says so.
+Within each grouping, milestones are listed in dependency order; where two are independent, the text states so.
 
 ## Foundation grouping
 
 ### Workspace and discipline bootstrap
 
-**Purpose.** Turn the empty repository into a workspace where a node can be authored and proven on Windows, macOS, and Linux.
+**Purpose.** Turn the empty repository into a lint-enforced workspace building cleanly across Windows, macOS, and Linux.
 
-**Scope.** The tickets `workspace/cargo`, `domain/secret`, `random/os`, `random/lookup_random_declaration`, `random/admit_random_selection`, `random/factory`, and `workspace/ci`: the virtual workspace manifest with the glob members `crates/*`, `adapters/*`, and `apps/*`, the lint table, and the `[patch.crates-io]` overlay pointing `librqbit` at the project's overlay branch `chaintorrent-overlay` in `https://github.com/tsylvester/rqbit`, which exists at a tagged upstream release before the bootstrap as external setup; `rust-toolchain.toml`, `deny.toml` with the license allowlist and that repository as its allowed git source, and `.gitignore`; the `domain` crate, created by its secret module; the `adapters/random` crate, created by the operating-system concrete, which authors the byte-filling interface, the declaration, the family's mock, and the member identifier with its total spellings over the family's real source set as its producers, the operating-system concrete having no settings module, `random/lookup_random_declaration` reading declarations without constructing the concrete and `random/admit_random_selection` refusing every supplied setting and returning the selection without settings, the family-owned functions authored between the concrete and `random/factory`, the factory following them and carrying the family's integration test across factory and concrete; no encoding family here, since nothing encodable exists yet; no crate created ahead of the module that first lives in it, each configuration file authored once and complete by the ticket that creates it, and each crate's manifest and barrel receiving one entry per module from that module's ticket; the element mapping applied as one module directory per function, one adapter per file, and a family crate's `factory` module as its factory; the GitHub Actions matrix over Windows, macOS, and Linux running the `cargo` checks, the tests, and the audits; Apple, Microsoft, and Sigstore signing enrollment started. `random/factory` carries the milestone's integration test and commit.
+**Scope.** Source units `workspace/cargo`, `domain/secret`, `random/os`, `random/lookup_random_declaration`, `random/admit_random_selection`, `random/factory`, and `workspace/ci` ([foundation-and-core-primitives.md](./dependency-map/foundation-and-core-primitives.md)):
+- Virtual `Cargo.toml` (`crates/*`, `adapters/*`, `apps/*`, workspace lint table, and `[patch.crates-io]` `librqbit` overlay on `https://github.com/tsylvester/rqbit` branch `chaintorrent-overlay`), `rust-toolchain.toml`, `deny.toml`, and `.gitignore`, each authored once and complete.
+- `domain/secret` creating `crates/domain` (`zeroize`-on-drop, non-formattable, non-serializable); `random/os` (`rand_core`/`getrandom`) creating `adapters/random`, followed by `lookup_random_declaration`, no-settings `admit_random_selection`, and `random/factory` with the family integration test.
+- `.github/workflows/rust.yml` on ephemeral Windows, macOS, and Linux runners; Apple, Microsoft Authenticode, and Sigstore signing enrollment (`XA-08`) initiated in parallel.
 
 **Entry.** None.
 
-**Exit.** The workspace and every crate its tickets create build and pass checks on Windows, macOS, and Linux; the lint table rejects the denied constructs in production code; `cargo-deny` enforces the allowlist; the secret type is proven at compile time to implement no formatting or serialization trait; each family crate exposes its family-owned functions and factory's surface and no concrete; the operating-system concrete's repeated draws of a fixed width are pairwise distinct across a fixed count and a filled buffer of a fixed length holds more than one distinct byte value, the source alone being proven here, with CR-05's per-bootstrap independence proven at the First Finder engine and its reproducible publisher derivation at the explicit publisher path. Requirement rows: CR-05 for the randomness source, CR-07 for the secret type, XA-07 for the facilities, NF-M07 as the authoring discipline.
+**Exit.** Workspace and crates pass `cargo fmt --check`, `cargo check`, `cargo clippy`, tests, `cargo-deny`, and `cargo-audit` on Windows, macOS, and Linux; `domain/secret` implements neither `Debug`/`Display` nor `Serialize`; `adapters/random` exposes only admissions and `factory` (`CR-05` pairwise-distinct draws and entropy checks; `CR-07`; `XA-07`; `NF-M07`).
 
-**Deliverables.** The workspace; the CI definition; the domain and random crates, the random family's member identifier, no settings module and its no-settings selection admission, and its three family-owned functions among them; the signing enrollment requests filed.
+**Deliverables.** Workspace manifests, `.github/workflows/rust.yml`, `crates/domain` (`secret`), `adapters/random`, and filed code-signing enrollments.
 
 **Owner.** Project lead with the platform implementer.
 
-**Unblocks.** Everything.
+**Unblocks.** Everything downstream.
 
 ## Cryptographic validation harness grouping
 
-Mapped at ticket resolution in the dependency map. The independent starting points are `pairing/bn254_arkworks`, which carries the pairing interface with its sampling bound, and the domain's identifier modules, with the hashing family beside them; the encoding family follows the hashing family, the derivation context in the sidecar layer follows the hashing factory, the identifiers, and the encoding factory, and `kdf/blake3_keyed`, the first ticket that encodes a context, follows the encoding factory; every other ticket consumes one of them, and each family's factory follows every concrete of the family. The harness constructs every cell of the selected pairing concretes, target-group encoding identifiers, and encodings through the factories, so an invalid combination is refused here as the daemon's resolver will refuse it. External cryptographic review starts on the composition claims when this grouping starts.
+Mapped at source-unit resolution in [dependency-map.md](dependency-map.md). Independent starting points are the 64-byte domain identifier units, `hashing/ct_merkle_512_4k`, and subset-only `pairing/bn254_arkworks`; `encoding` follows `hashing`, `kdf` follows `encoding`, and `hash-to-scalar` (`params`-named scalar field, zero `pairing` dependency) follows `encoding`. Capability-only `kem`, `envelope`, `chain-forms`, and `proof` build over canonical field sequences and `<Family>CollaboratorSet` visitor bundles, while external cryptographic and `LI-01`/`LI-02` legal/export reviews begin in parallel when this grouping starts.
 
-### Pairing adapters and key derivation
+### Core cryptographic primitives, sponge commitments, and pairing collaborators
 
-**Purpose.** The group arithmetic and derivation every cryptographic ticket calls, on both curves, with encodings that match the precompiles, behind families whose declarations and admission functions precede their factories from the first ticket.
+**Purpose.** Establish the `Keccak-f[1600]` Option H1 sponge/KDF, Option C1 64-byte `CT-MERKLE-512-4K-V1` commitments, canonical EVM/`QRVM` ABI encoding, and subset-only `pairing` / `hash-to-scalar` collaborators behind factory admission surfaces.
 
-**Scope.** `pairing/bn254_arkworks`, authoring `IPairingAdapter`, the reference trait `IPairingReference`, beside the generic interface, with the scalar field's order and the precompile encoding of the defined point outside each source group's prime-order subgroup, the group-element and scalar associated types with the sampling bound on the scalar type, sample from uniform bytes, the declaration of the concrete's member identifier, of the curve identifier, of second-group arithmetic at the verifier, of the precompile-encoding identifiers, and of the target-group encoding identifier, and the family's mock as its producers, owning its scalar and group-element types over its library's elements behind fallible constructors, implementing the sampling bound on its scalar type, proving the in-range draw, with no settings module and its selection admission refusing every supplied setting, and creating the crate;
-`pairing/bn254_halo2curves`, `pairing/bls12_381_arkworks`, and `pairing/bls12_381_halo2curves`, one concrete per curve per library, each naming only its own library, each owning its scalar and group-element types over its library's elements, each with no settings module and its selection admission refusing every supplied setting, each implementing and proving the sampling bound on its scalar type, and each proven by executing the family's target-group encoding identifier's definition in its tests, the BLS12-381 concretes also against the CFRG draft's published value;
-`pairing/lookup_pairing_declaration`, `pairing/admit_pairing_selection`, and `pairing/admit_pairing_composition`, the family's declaration lookup, selection admission, and composition admission, each a ticket preceding `pairing/factory`; `pairing/factory`, constructing only the admitted selection, with composition admission returning the family's `Incompatible` where a selection requires a target-group encoding identifier no composed declaration provides;
-`harness-crypto/benchmark`, which admits every pairing member through the family's selection admission and has composition admission resolve it before the factory constructs it, measures scalar multiplication, multi-scalar multiplication, and pairing on each, and records each member's measurements, with every concrete remaining beneath the factory, creating the `apps/harness-crypto` crate;
-the domain's identifier modules, `domain/deployment_identity`, `domain/suite_identifier`, `domain/parameter_set_identifier`, `domain/group_index`, and `domain/piece_geometry`, each with its fallible `try_new` constructor enforcing its invariants;
-`hashing/blake3_bao`, implementing root and outboard construction, streaming and random-access verification, and random challenge and response as one adapter with keyed mode for the keyed plaintext-root disclosure mode, and authoring the commitment interface, the root, outboard, path, and chunk types, the root type being the object's BLAKE3/Bao root and the asset's identity with its fallible constructor refusing the all-zero value, the commitment-scheme identifier the hash-card carries, the declaration of the commitment scheme and the chunk length, and the family's mock as its producers, with no settings module and its selection admission refusing every supplied setting, every operation over bytes, with no digest operation and no identity-hash identifier, depending on no encoding;
-`hashing/lookup_hashing_declaration`, `hashing/admit_hashing_selection`, and `hashing/admit_hashing_composition` preceding `hashing/factory`, which constructs only the admitted selection, with the family admitting a member by the commitment-scheme identifier alone;
-`encoding/canonical_field_reader`, the encoding family's first ticket, creating the `adapters/encoding` crate and authoring the canonical field-kind and type-name identifier types with total spellings and declared wire codes, the eight canonical field kinds and their values, the byte-string, fixed twenty-byte, and 256-bit unsigned kinds among them, the field list, and the canonical-field contract as its producers, with the canonical field reader, the one check that a field list matches a description's field kinds in count and in kind, every description's rebuild and every encoder's check reading through it and carrying its refusal unchanged;
-`encoding/abi`, authoring `IEncoderAdapter` and `IDecoderAdapter` under one versioned encoding identifier, the operation returning the encoding family's type-name identifier for a canonical field-kind identifier, the declaration carrying the encoding identifier and the total mapping from each canonical field-kind identifier to its type-name identifier, and the family's mock as its producers and implementing both, with no settings module and its selection admission refusing every supplied setting, realizing the type-name mapping as the ABI table, its known-answer vectors the root type's through its description and its identifiers' encodings authored from the ABI specification, its round trip and its rejections of truncated input, trailing bytes, non-canonical padding, and a wrong element count running over the same values, and encoding the byte-string kind that carries a group element's precompile encoding as ABI `bytes` and, for the proof family's transcript descriptions, the fixed twenty-byte and 256-bit unsigned kinds, each named as a width, the kinds being `encoding/canonical_field_reader`'s, each against its own known-answer vector with the decoder rejecting a word outside the width;
-`encoding/lookup_encoding_declaration` and `encoding/admit_encoding_selection` preceding `encoding/factory`, which constructs only admitted selections and carries the family's integration test across factory, concrete, and description;
-`kdf/blake3_keyed` for every off-chain derivation over a context its caller encodes through the encoding family, authoring the derivation interface and the KDF identifier, with no settings module and its selection admission refusing every supplied setting, then the family's declaration lookup and selection admission, then `kdf/factory`; `hash-to-scalar/keccak256` for the identity mapping and the challenge, authoring the interface that maps domain-tagged bytes to a scalar and its identifier, with no settings module and its selection admission refusing every supplied setting, then the family's declaration lookup and selection admission, then `hash-to-scalar/factory`.
+**Scope.** Source units across [foundation-and-core-primitives.md](./dependency-map/foundation-and-core-primitives.md), [cryptographic-delivery-families.md](./dependency-map/cryptographic-delivery-families.md), and `harness-crypto/benchmark`:
+- *Domain identifiers:* `domain/{deployment_identity,suite_identifier,parameter_set_identifier,group_index,piece_geometry}` (`bytes64` digests and fallible `try_new` constructors).
+- *Hashing & sponge (`adapters/hashing`):* `hashing/ct_merkle_512_4k` (`CT-MERKLE-512-4K-V1` `4 KiB` leaves over `cSHAKE256-512`, `3.125%` outboard, `u64le(i)`, `u64le(total_len)` in `is_root`, `0`-byte root check, `Public`/`Keyed`/`Absent`, raw `bytes64` non-scalar digests, `SHAKE256` XOF, universal Option C1 `Public` `asset_root` & CAS key, zero name-hashing `PR-02`, zero `encoding` dependency) + legacy `hashing/blake3_bao`, `lookup_hashing_declaration`, `admit_hashing_selection`, `admit_hashing_composition`, and `hashing/factory`.
+- *Encoding (`adapters/encoding`):* `encoding/canonical_field_reader` (`bytes64`, `bytes32`, `bytes20`, `uint16`, `uint32`, `uint64`, `uint256`, `string`, `bytes` field kinds & canonical-field contract), `encoding/abi` (`alloy` EVM ABI with `FixedBytes20` as `bytes20` + `64 B`-word `QRVM` ABI), `lookup_encoding_declaration`, `admit_encoding_selection`, and `encoding/factory`.
+- *KDF (`adapters/kdf`):* `kdf/kmac256` (`NIST SP 800-185` Option H1 canonical default over `sha3`/`tiny-keccak`) + legacy `kdf/blake3_keyed`, `lookup_kdf_declaration`, `admit_kdf_selection`, and `kdf/factory`.
+- *Subset-only collaborators (`Gate A`):* `pairing/{bn254_arkworks,bn254_halo2curves,bls12_381_arkworks,bls12_381_halo2curves}` (`arkworks` 0.6.0 & `halo2curves` 0.10.0 exact `(p^12 - 1)/r` Miller-loop & CFRG vectors), `lookup_pairing_declaration`, `admit_pairing_selection`, `admit_pairing_composition`, and `pairing/factory`; `hash-to-scalar/keccak256` (mapping domain-tagged bytes into `params`-named scalar fields, zero `pairing` dependency), `lookup_hash_to_scalar_declaration`, `admit_hash_to_scalar_selection`, and `hash-to-scalar/factory`; plus `harness-crypto/benchmark` timing sponge/KDF and curve primitives (`E93`).
 
 **Entry.** Workspace and discipline bootstrap.
 
-**Exit.** CR-10 vectors against precompile behavior including subgroup rejection and encoding edge cases on both curves, each curve member admitted through the pairing family's admission functions and constructed through its factory, and each scalar type's draw from uniform bytes landing in its field; each pairing concrete encoding the pairing of the two generators to the identifier's definition executed in its tests, the two libraries of each curve encoding the same pairing to the same bytes and returning the same scalar field order and the same outside-the-subgroup encodings, each of which its own decoder refuses, and composition admission refusing a selection whose required target-group encoding identifier no composed declaration provides; CR-02 corruption of roots, paths, chunks, lengths, and order detected across construction, verification, and challenge, through the hashing family's admission functions and factory, which admits a member by the commitment-scheme identifier alone and whose family carries no digest operation; the ABI concrete encoding the root type through its description and the identifiers to their known-answer vectors, round-tripping them, and rejecting malformed input, and encoding a byte string and each width kind to its known-answer vector, and returning for every canonical field-kind identifier its encoding-owned type-name identifier, the fixed twenty-byte kind's identifier rendered as `bytes20` at the generated-source boundary; CR-11's derivation and hash-to-scalar produce the specification's outputs with context strings, serialization, and output lengths frozen, matching known-answer vectors from an independent implementation; the benchmark's measurements recorded over every pairing member.
+**Exit.** `CR-02` corruption of roots, paths, `u64le(i)` leaf indices, `0`-byte inputs, and final-chunk lengths rejected across `ct_merkle_512_4k` and `blake3_bao` under Option C1; `encoding/abi` round-tripping 64-byte roots and canonical field kinds across EVM and `64 B` `QRVM` layouts while rejecting malformed inputs; `CR-11` NIST CAVP / known-answer vectors passing for `cSHAKE256-512`, `KMAC256`, `SHAKE256`, `blake3_keyed`, and `hash-to-scalar/keccak256`; `CR-10` subgroup rejection, exact `(p^12 - 1)/r` target-group byte equality across `arkworks` and `halo2curves`, and `Incompatible` refusal on mismatched encodings; `harness-crypto/benchmark` recording sponge and pairing baselines.
 
-**Deliverables.** The pairing, hashing, encoding, KDF, and hash-to-scalar crates, each family's identifier types, no settings modules and no-settings selection admissions, and three family-owned functions among them; the domain's identifier modules the derivation context composes; the benchmark record.
+**Deliverables.** `domain` identifier modules; `adapters/{hashing,encoding,kdf,pairing,hash-to-scalar}`; `apps/harness-crypto` (`benchmark`).
 
 **Owner.** Cryptography implementer.
 
-**Unblocks.** Credential KEM, envelope, delivery proof.
+**Unblocks.** Credential KEM; Envelope; Delivery proof and on-chain verifier; Signature services; Swarm transport and seed host.
 
 ### Credential KEM
 
-**Purpose.** The construction that makes decryption capability native and distinct per interval, and the wrap that lets every live set open one ciphertext.
+**Purpose.** Capability-only per-interval decryption credentials (`C12-MP` post-quantum primary target and `BB1` classical `Base` / `Alternative D`), plus the Option H1 `KMAC256` sidecar wrap that lets every live parameter set open one ciphertext.
 
-**Scope.** `kem/bb1_depth_one`, implementing setup, issue, rerandomize, validity, encapsulate, well-formedness, and decapsulate as one adapter, owning its parameter-set, credential, capsule, and identity-element types, and authoring `ICredentialKemAdapter` with its associated types, the identity-scope declaration carrying the identity mapping's domain tag, and the family's mock as its producers, with no settings module and its selection admission refusing every supplied setting; `kem/lookup_kem_declaration`, `kem/admit_kem_selection`, and `kem/admit_kem_composition`, the family's declaration lookup, selection admission, and composition admission comparing the declared identity scopes with the scope its params carry before any construction, each preceding `kem/factory`, which constructs only admitted selections; `workflows/sidecar/derivation_context` and its description, the derivation context composed of the hashing family's root type as its asset component with the domain's identifier modules, which create the workflows crate; `workflows/sidecar/wrap` and `workflows/sidecar/unwrap`, the wrapping key derived through the KDF family's admitted selection and the XOR wrap and unwrap of a piece-group key, which create no crate. The KEM's asset-scope identity bytes are the root's canonical field through its description.
+**Scope.** Source units across `adapters/kem` ([cryptographic-delivery-families.md](./dependency-map/cryptographic-delivery-families.md)) and `crates/workflows/src/sidecar` ([workflows-and-composition.md](./dependency-map/workflows-and-composition.md)):
+- `kem/c12_mp`: pure-Rust `[MP12]` `Module-LWE` primary PQ concrete (`Alternative B` asset scope, `R_p = Z_p[X]/(X^{256}+1)`, `p ≡ 5 mod 8`, `KemCollaboratorSet::LatticeXof`) with `[MP12]` trapdoor `T_0` **`issuance secret`** (`R_Z` erased on setup), `e_{rest}` reconstructing `a_head` mod `p` (`26.9–44.6 KiB`), 1D integer Gaussian `reissue` keeping invariants constant across `∞` resales (`R09`), `SHAKE256` `FO` capsules (`45.6–75.8 KiB`), and 0-byte `checkCapsule`; creates `adapters/kem` and authors capability-only `ICredentialKemAdapter`, `KemCollaboratorSet` / `IKemCollaborators` (`None`, `PairingAndHashToScalar`, `LatticeXof`), `credential-form` and `identity-scope` value identifiers, declaration type, and mock (zero pairing types on the surface).
+- `kem/bb1_depth_one`: classical depth-one Boneh–Boyen concrete (`KemCollaboratorSet::PairingAndHashToScalar`) for public-plaintext `Base` (`C11a` entitlement scope / `C11c` escrow asset scope) and optional explicit-publisher `Alternative D` (`C11a` + `C12-MP` `KMAC256` dual-PRF combiner on `Chain_PQ`, `S32`), followed by `kem/lookup_kem_declaration`, no-settings `kem/admit_kem_selection`, `kem/admit_kem_composition` (`declaration.collaborators == B::SET`), and `kem/factory`.
+- `workflows/sidecar/{derivation_context,wrap,unwrap}` creating `crates/workflows`: `DerivationContext` over 64-byte `hashing` root and `bytes64` identifiers, Option H1 `KMAC256` (`blake3_keyed` legacy) wrapping-key derivation, and XOR piece-group key wrap/unwrap.
 
-**Entry.** Pairing adapters and key derivation, with every pairing concrete's definition test passing, since the encapsulated value's bytes are that test's subject.
+**Entry.** Core cryptographic primitives, sponge commitments, and pairing collaborators.
 
-**Exit.** CR-08 algebraic properties: cross-holder agreement on the encapsulated value, cross-set agreement with two independently generated parameter sets unwrapping one piece-group key through the wrap, rerandomized-credential validity, cross-entitlement non-convertibility under the entitlement scope, holder-authored grants under the asset scope, malformed-capsule rejection, trivial identity-element refusal; CD-08's scope declaration refused by the family's selection or composition admission where it must be.
+**Exit.** `CR-08` and `CR-11` across `c12_mp` and `bb1_depth_one`: cross-holder `K` agreement, two independent parameter sets unwrapping one piece-group key via `sidecar/unwrap`, `∞`-hop `reissue` invariant preservation (`R09`), 0-byte `FO` and pairing malformed-capsule rejection, trivial-identity refusal, and `CD-08` scope/collaborator mismatch refused as `Incompatible` before construction.
 
-**Deliverables.** The KEM crate, its no-settings selection admission and three family-owned functions among its modules; the workflows crate with the derivation context, its description, and the sidecar wrap and unwrap.
+**Deliverables.** `adapters/kem` (`c12_mp`, `bb1_depth_one`, admissions, `factory`); `crates/workflows` (`sidecar/{derivation_context,wrap,unwrap}`).
 
 **Owner.** Cryptography implementer.
 
-**Unblocks.** Envelope, whose wrap and unwrap carry the KEM's `CredentialComponents`; delivery proof.
+**Unblocks.** Delivery proof and on-chain verifier; Payload cipher and sidecar layer.
 
 ### Envelope
 
-**Purpose.** Delivery of a credential to a recipient's registered keys and nothing else's.
+**Purpose.** Capability-only recipient key registration with proofs of possession, credential-envelope wrapping over canonical field sequences, and hedged `Q17g` pairwise key establishment.
 
-**Scope.** `envelope/possession_statement`, the family-owned description of a proof of possession's statement, the key's and the commitment's precompile encodings as byte strings, implementing the encoding contract and creating the envelope crate; `envelope/pairing_elgamal`, implementing key generation under proofs of possession, wrap, and unwrap as one adapter with identity-element and shared-secret rejection, each proof's challenge the hash-to-scalar mapping of the encoded possession statement, the key pair's secrets drawn by the caller and the coins and nonces through the randomness family, wrapping and unwrapping the KEM's `CredentialComponents`, owning its key-pair, public-key, possession, and envelope types, and authoring `IKeyAgreementAdapter` with those types as associated types with their fallible constructors, a recipient's public keys admitted only with their proof of possession, the envelope-algebra declaration carrying the proofs of possession's domain tags, and the family's mock as its producers, with no settings module and its selection admission refusing every supplied setting; `envelope/lookup_envelope_declaration` and `envelope/admit_envelope_selection`, the family's declaration lookup and selection admission, each preceding `envelope/factory`, which constructs only admitted selections. The validity check of an unwrapped credential belongs to the credential engine through the KEM family's admitted selection, not to the envelope.
+**Scope.** Source units in `adapters/envelope` ([cryptographic-delivery-families.md](./dependency-map/cryptographic-delivery-families.md)), decoupled from `adapters/kem` (`Gate A`):
+- `envelope/possession_statement`: canonical-field description of recipient PoP statements (`0x09` `T1` short-key PoP & Schnorr PoP); creates `adapters/envelope`.
+- `envelope/mlwe_envelope`: primary PQ `Module-LWE` concrete (`EnvelopeCollaboratorSet::Lattice`) with `(seed_B, t_B)` public keys (`3.8–6.6 KiB`), mandatory `0x09` `T1` short-key PoP (`75–112 KiB` QROM), and 1-step deterministic `I_ν`-omitted stream mask (`52.5–94.1 KiB`) over canonical field sequences; authors capability-only `IKeyAgreementAdapter`, `EnvelopeCollaboratorSet` / `IEnvelopeCollaborators` (`None`, `Pairing`, `Lattice`), `envelope-algebra` identifier, declaration, and mock.
+- `envelope/pairing_elgamal` (`EnvelopeCollaboratorSet::Pairing` for classical `Base` & `Alternative D`: dual source-group secrets, Schnorr PoP, identity-element rejection) and `envelope/ml_kem_pairwise` (`Q17g` `FIPS 203` `ML-KEM-1024` `0x0042` / `MLKEM1024-P384` `0x0051` floor over `ml-kem` + `p384`, §7.2 `ek` validation, hedged coin `m` `X33`, immediate `dk_pair` zeroization `IW-05`), followed by `lookup_envelope_declaration`, no-settings `admit_envelope_selection`, `admit_envelope_composition`, and `envelope/factory`.
 
-**Entry.** Pairing adapters and key derivation, including the encoding contract's byte-string kind; credential KEM, whose admitted family surfaces supply `CredentialComponents`.
+**Entry.** Core cryptographic primitives, sponge commitments, and pairing collaborators (independent of `adapters/kem`).
 
-**Exit.** CR-04: independent coins, shared or identity secrets rejected, exact round trip, swapped keys or elements yield decryption failure or an invalid credential; LC-08's registration hygiene at the algebra level.
+**Exit.** `CR-04`, `LC-08` algebra checks, and `IW-05`/`X33` `Q17g` transport checks: exact canonical-field round trips, unproven/degenerate/`ek`-invalid keys rejected, hedged coin `m` enforced and `dk_pair` zeroized, and wrong collaborator sets refused as `Incompatible`.
 
-**Deliverables.** The envelope crate, its no-settings selection admission and three family-owned functions among its modules.
+**Deliverables.** `adapters/envelope` (`possession_statement`, `mlwe_envelope`, `pairing_elgamal`, `ml_kem_pairwise`, admissions, `factory`).
 
 **Owner.** Cryptography implementer.
 
-**Unblocks.** Delivery proof.
+**Unblocks.** Delivery proof and on-chain verifier; Identity and custody.
 
 ### Delivery proof and on-chain verifier
 
-**Purpose.** The proof the contract verifies before it records an interval, in Rust as the reference and in Solidity as the shipped contract, bit for bit.
+**Purpose.** Capability-only Rust delivery proofs (`lnp22_ve` `E77`+`E84` 1-step QROM VE and `schnorr_fs`), two-stage `chain-forms` and `chain` client families, `apps/harness-crypto` generators/verifiers/runner, and foundational `contracts/evm` parity contracts.
 
-**Scope.** `chain-forms/evm`, the EVM suite's identity, entitlement, interval, and chain-identifier forms over the kinds the suite's schemas fix as a private concrete of the chain forms family, with the identity form's address derivation over a public key's canonical bytes and its scheme identifier, the signature family's scheme-identifier type taken through that family's `provides` and no duplicate type held, the signed-intent form as EIP-712 typed data over the call's fields, chain, contract, nonce, and expiry, shared by every EVM chain concrete, constructed over a borrowed encoder from which it reads each typed-data member's encoding-owned type-name identifier, and declaring the encoding identifier it requires,
-consuming the canonical-field contract and authoring, in `adapters/chain-forms`'s factory module, `IChainForms`, the family's form interface and the family's declaration, naming address derivation and the signed-intent form, a forms identifier with adapter and interface versions, declaring both beside the identity, entitlement, interval, and chain-identifier forms and each form bounded by that contract, and the family's mock, covering both, and creating the `adapters/chain-forms` crate;
-`chain-forms/lookup_chain_forms_declaration`, `chain-forms/admit_chain_forms_selection`, and `chain-forms/admit_chain_composition`, the chain forms family's declaration lookup, no-settings selection admission, and composition admission, following `chain-forms/evm`; the lookup reads the forms declaration without construction, the no-settings selection admission refuses every supplied setting, and the composition admission compares the forms and encoding requirements as typed identifiers;
-`chain-forms/factory`, constructing the forms concrete the admitted selection names over the borrowed encoder it takes in its deps, the forms selection routed through the family's selection admission, the forms identifier the hash-card carries as an explicit field, supplied by the configuration in the harness and read from the deployment record in the daemon, admitted through that selection, its composition admission comparing the suite-required forms and encoding identifiers as typed values against the resolved declarations before it constructs forms or touches a side effect, and handing the admitted forms concrete to a consumer generic over the form interface; every proof ticket follows `chain-forms/factory`;
-`proof/mint_statement` and `proof/transfer_statement`, the family-owned descriptions of the mint and transfer transcripts under delivery-statement version one, the transcripts' asset field the root type taken through its description, carrying the purposes as declared data with their sixteen-bit codes and relations, generic over the chain forms family's identity, entitlement, interval, and chain-identifier forms with the entitlement contract in the identity form, the first creating the `adapters/proof` crate;
-`proof/schnorr_fs/challenge`, the Fiat–Shamir challenge the concrete owns, the hash-to-scalar mapping of a transcript's encoding under the proof's domain tag through the encoding and hash-to-scalar concretes the hash-card's identifiers name;
-`proof/schnorr_fs`, the mint and transfer provers and the verifier in both forms as one adapter, declaring both forms and authoring `IDeliveryProofAdapter`, the algebraic statement types over the pairing's elements, the declaration of supported envelope algebras, verifier forms, and delivery-statement versions and of the challenge and weight domain tags, and the family's mock as its producers;
-`proof/schnorr_fs` has no settings module, with its selection admission refusing every supplied setting;
-`proof/lookup_proof_declaration`, `proof/admit_proof_selection`, and `proof/admit_proof_composition`, the family's declaration lookup, selection admission, and composition admission comparing the resolved envelope's algebra, the verifier form the resolved pairing declares, and the delivery-statement version the hash-card names before any construction;
-`proof/factory`, calling `proof/admit_proof_composition` before it constructs anything and constructing only the member the admitted selection names;
-`harness-crypto/delivery/mint`, the mint delivery from a typed mint context and an `AdmittedKemIdentity`, setting up the parameter set, deriving the identity element, issuing, generating and admitting the recipient's keys, wrapping, and proving the mint, returning the statement and proof, the parameter set, identity element, and credential, copies of the witnesses the mint prover took, the recipient as a `DeliveryHolder`, and its uniforms, owning `AdmittedKemIdentity` and `DeliveryHolder`, adding a `Clone` impl for `DeliveryContext` in the proof family's factory interface and `Clone` and `Copy` to the KEM's `SetupScope` and `KemIdentity`, and creating the `delivery` module;
-`harness-crypto/delivery/transfer`, the transfer delivery from a typed transfer context, the parameter set, the identity element, and a holder, unwrapping, rerandomising, generating and admitting the buyer's keys, wrapping, and proving the transfer, returning the statement and proof, the credential, copies of the witnesses the transfer prover took, the buyer as a holder the next transfer takes, and its uniforms;
-these two own every delivery the harness proves, encodes, or times, and no other ticket composes a delivery step;
-the functions the Solidity generate concrete owns, each its own ticket ahead of the adapter:
-`harness-crypto/generate/solidity/render`, rendering a constants library from a name and an ordered list of named entries and a vector-record library from a name and, per vector kind, a struct with its members, a decode function, and a path constant, under the license identifier and the compiler version its params carry, and owning the entry type, the record-declaration type, and the validated name types, each record member carrying its name, its canonical field-kind identifier, and its encoding-owned type-name identifier resolved by the caller, with the identifier's declared ABI spelling rendered only at the generated-file boundary, so that it stays pure and reads no adapter;
-`harness-crypto/generate/solidity/constants`, each family's domain tags read from its declaration, the delivery-statement version, the purpose codes, both transcripts' field sequences as encoding-owned type-name identifiers read from the borrowed encoder, with a fixed twenty-byte kind rendered as `bytes20` only in the generated source, the signed-intent form's key-identifier domain tag, intent domain name and version, intent struct name, and member names read from the declaration of the forms it is handed, the type-name identifiers of the nonce and expiry kinds and of each canonical field-kind identifier read from the borrowed encoder, and the cell's values record it returns — the curve and precompile-encoding identifiers the pairing declares rendered by their declared wire codes at this file boundary, the scalar field's order, the generators' encodings, and whether the verifier has second-group arithmetic — owning its record type, its canonical description, and its member names;
-and the vector functions, each returning typed records with their canonical descriptions and member names:
-`harness-crypto/generate/solidity/group_vectors`, the group-operation and pairing-product records in the form the pairing declares, each kind drawn, and declaring `VectorCount` and `MsmTermCount` in the generate family's factory interface, the first source file requiring them;
-`harness-crypto/generate/solidity/rejection_vectors`, candidate encodings the suite must refuse, each naming what it decodes into, the outside-the-subgroup candidates the pairing family's, an enumerated kind;
-`harness-crypto/generate/solidity/mapping_vectors`, the hash-to-scalar records, drawn, and the identity-mapping records, one per `AdmittedKemIdentity` it is handed, admitting no identity;
-`harness-crypto/generate/solidity/possession_vectors`, keys with their proofs' components, drawn;
-`harness-crypto/generate/solidity/challenge_vectors`, standalone mint and transfer transcripts over the typed contexts it is handed, with their encodings and challenges, drawn, rebuilding no form and declaring `CanonicalDeliveryContext` and `DeliveryContextField` until their first consumers move them;
-and `harness-crypto/generate/solidity/proof_vectors`, mint and transfer statements with their proofs' components, drawn, a mint record encoding one mint delivery and a transfer record a mint delivery followed by a transfer delivery, composing no delivery step, drawing nothing, and admitting nothing;
-the contract suite identity the generate and verifier families take as a typed identifier declared in the suite's own declaration — the EVM suite's declared identity authored by its first source file `contracts/evm/ParameterSets` — with no domain enumeration of suites and no text copy held;
-and `harness-crypto/generate/solidity/settings`, the admission of the concrete's own settings in the trusted form, refusing a value for a setting the declaration fixes and a settable value outside its declared bounds and taking the declared default where the document supplies none, owning the concrete's settings type, its settings-document type, and the guard narrowing to it, and authoring, as its producers, the generate family's declaration type with the member identifier, the vector-kind identifier, each kind's sizing and second-group gate, and each setting's statement, and the concrete's declaration constant;
-`harness-crypto/generate/solidity`, the adapter generic over the form interface, constructed over the adapters and declarations its caller obtained through the pairing, credential KEM, key-agreement, proof, hash-to-scalar, encoding, and randomness families' admitted selections and factories over the forms that function hands it, calling each function it owns with each drawn kind's configured count, resolving every record member's encoding-owned type-name identifier from its borrowed encoder before calling `render`, which renders the identifier's declared ABI spelling only at the generated-file boundary, and declaring the encoding identifier it requires, encoding each record through the encoder into one line, writing one vector file per kind its declaration names in the cell directory, and the constants library and the vector-record library in the generated directory outside every cell directory, the vector-record library's path constant holding each kind's file name, every file and library name its per-kind settings and params carry, with the typed mint and transfer contexts, the mapping identities, and the proof identity as `AdmittedKemIdentity` values arriving as payload, admitting no identity and rebuilding no form,
-and authoring the generate family's interface with its associated `Forms` type, the per-kind settings type, and the interface naming `VectorCount` and `MsmTermCount` as `group_vectors` declares them, over the declaration `harness-crypto/generate/solidity/settings` authors, which names the kinds it emits with each kind's sizing, the enumerated kind holding the cell's values record among them,
-`harness-crypto/generate/admit_generate_selection`, the generate family's selection admission calling the selected member's settings admission over that member's own table;
-`harness-crypto/generate/lookup_generate_declaration`, the family's declaration lookup;
-and `harness-crypto/generate/admit_generate_composition`, admitting the chain forms identifier and the encoding identifier the member requires against the resolved forms' and the borrowed encoder's declarations before construction,
-then `harness-crypto/generate/factory`, admitting a configuration only when its per-kind settings name exactly the declared kinds and calling `harness-crypto/generate/admit_generate_composition` before constructing anything, its consumer trait generic over the forms, and taking no scope;
-`contracts/evm/ParameterSets`, the records the registry consumes, the suite's first source file in its declared source language, authoring the suite's declared identity the deployment records key on,
-creating `contracts/evm/foundry.toml`, granting read access to the generated directory and the ABI description directory and write access to the deployments directory alone with `ffi` disabled and compiling through the IR pipeline with `via_ir = true`, and the Solidity continuous-integration definition with `forge build`, `forge fmt --check`, and `forge test`, each authored once and complete;
-`domain/handshake_key_commitment`, the commitment to an identity's bound handshake key under the signature family's scheme identifier taken through that family's `provides`, following `signature/factory`;
-`chain/base/settings`, the chain family's settings module, creating the `adapters/chain` crate, owning the complete chain declaration — stating the endpoint, the gas price oracle, the chain identifier, the entitlement contract, and the precompile encodings, each fixed or settable within declared bounds with a default, the gas price oracle reaching no family surface — its settings-document type and guard, and the admission of its own settings, owning the declaration in full;
-`chain/base`, following `proof/factory`, the Base concrete through `alloy`, authoring, as its producers, the registry's and the entitlement interface's language-neutral ABI descriptions under `contracts/evm/abi/` and binding them through `sol!`, with Base's tier mapping, the entitlement-state views, and the event and calldata reader, binding the resolved forms declaration and authoring no forms,
-authoring the chain interface, `ISettlementAdapter`, `IEntitlementStateAdapter`, the attempt context, the family's member identifier, selection, declared set, consumer surface, and mock, and the estimated fee of a transaction its caller hands it, never settled, as the family's description;
-`chain/lookup_chain_declaration`, `chain/admit_chain_selection`, and `chain/admit_chain_composition`, the family's one declaration lookup, one selection admission, and one composition admission, each authored once after `chain/base`: the lookup reading the chain member's declaration, the selection admission narrowing Base's untrusted settings through its guard and invoking its settings admission, and the composition admission comparing only the forms requirement with the resolved forms declaration — precompile requirements and provisions compared by the pairing family's composition admission — each preceding `chain/factory`;
-then `chain/factory`, calling `chain/admit_chain_composition` before it constructs anything and constructing the chain concrete the admitted selection names, with its `base` branch, and handing it to the family's consumer;
-`harness-crypto/verifier/evm`, authoring, as its producers, the delivery verifier's language-neutral ABI description `contracts/evm/abi/IDeliveryVerifier.json`, binding it through `alloy`'s `sol!`, and authoring no contract source and no toolchain file, consuming the chain family through `chain/factory`, the EVM concrete, named for the ABI it speaks, over the deployed verifier through `alloy`, generic over the form interface, constructed over the borrowed adapters and declarations its caller hands it and calling no factory, its statements' context values the canonical field values its params carry, reaching the deployed verifier at the endpoint of the chain adapter its factory hands it, the deployed location carried in the factory's params beside the selection, reading acceptance and cost, the cost carried as the family's cost description, which carries the chain family's estimated-fee description, and authoring the verifier family's interface, declaration, and mock, with no settings module and its selection admission refusing every supplied setting;
-`harness-crypto/verifier/admit_verifier_selection`, the verifier family's selection admission refusing every supplied setting and returning the selection without settings;
-`harness-crypto/verifier/lookup_verifier_declaration`, the family's declaration lookup;
-and `harness-crypto/verifier/admit_verifier_composition`, admitting the chain, forms, encoding, curve, verifier-form, and suite identifiers the member requires against the resolved chain, forms, encoder, pairing, and generate declarations, each requirement stated in its providing family's value identifier and never naming another family's member, before construction,
-then `harness-crypto/verifier/factory`, calling `harness-crypto/verifier/admit_verifier_composition` before constructing anything and constructing the concrete over the chain adapter it is handed;
-`harness-crypto/measure`, size, timing, and gas capture per cell, an adapter over the operating system's monotonic clock as `harness-crypto/benchmark` is, each iteration taking fresh inputs from the delivery functions untimed and timing only `prove_mint`, `prove_transfer`, `verify` for each relation, or `decapsulate` over a capsule it encapsulates, each the mean over the configured iteration count, the capsule, envelope, and each relation's proof bytes from the pairing's encoders over the objects it produced, and its own mint and transfer submitted through the admitted verifier member, an accepted delivery's cost carried as the verifier family's cost description;
-`harness-crypto/report`, the release-evidence report written under the destinations its params carry;
-`harness-crypto/config`, the typed configuration the harness owns with a shipped default for every value it passes as params or payload — the matrix's lists excepted — the member and value identifier per family, the identity scope, the statements' context values, the identities admitted under that scope, an `AssetIdentityHash` under the asset scope and canonical bytes under the entitlement scope, the per-kind vector settings, the generated libraries' names, the Foundry project root and the generated directory relative to it, the directory `contracts/evm/foundry.toml` grants, the Solidity compiler version and license identifier the generated libraries open with, the matrix's lists of pairing members, target-group encoding identifiers, and encodings, each the family's real declared set where the configuration carries none, one verifier selection, the deployment records, of which the shipped defaults hold none, the measurement's settings, the report's destinations, and the output destinations among them, overridable from a configuration file and from command-line flags treated as untrusted documents each identifier's owner admits, following every ticket whose values it carries,
-composed over `harness-crypto/config/layers`, `harness-crypto/config/admit_selections`, `harness-crypto/config/admit_statements`, which admits every identity once under the scope `admit_selections` admitted, admits the deployment records, a map keyed by each contract suite's declared identity and the pairing-owned curve identifier, value by value, a malformed address refused with its key, admitting a declared curve identifier without a record for the initial generation run and refusing a key naming no declared curve identifier through the pairing owner's typed error carrying that text, and moves `CanonicalDeliveryContext` out of `harness-crypto/generate/solidity/challenge_vectors`, `harness-crypto/config/admit_generate`, and `harness-crypto/config/admit_output`;
-`harness-crypto/run/admit_contexts`, admitting a canonical context, the chain identifier and the entitlement contract `harness-crypto/run/chain_consumer` hands it, and its purpose into a typed `DeliveryContext` once, where the forms are resolved, a form's refusal returned with its field, and moving `DeliveryContextField` out of `harness-crypto/generate/solidity/challenge_vectors`;
-the run's consumers, one per family surface it uses, each its own ticket innermost first:
-`harness-crypto/run/generate_consumer`, calling `emit` with the typed contexts and the admitted identities;
-`harness-crypto/run/verifier_consumer`, calling `harness-crypto/measure` over the verifier concrete and the adapters and declarations it carries, with the typed contexts, the proof identity, and the configured iteration count;
-`harness-crypto/run/delivery_proof_consumer`, calling the generate factory with `harness-crypto/run/generate_consumer`, then calling the verifier factory with the configured verifier selection over the borrowed chain it carries and `harness-crypto/run/verifier_consumer`, the deployment record it was handed carried beside the selection in the factory's params as the deployed location, where it was handed none returning the refusal naming the curve identifier after the generate factory's call has written the files;
-`harness-crypto/run/key_agreement_consumer`, carrying the typed contexts and admitted identities;
-`harness-crypto/run/kem_consumer`, pairing each admitted identity with its setup scope as an `AdmittedKemIdentity` and carrying them with the typed contexts;
-`harness-crypto/run/chain_consumer`, receiving the chain, reading the chain identifier and the entitlement contract from it, admitting the mint and transfer contexts through `harness-crypto/run/admit_contexts`, and calling the KEM family's admitted selection and factory, carrying the borrowed chain inward;
-`harness-crypto/run/chain_forms_consumer`, calling the chain factory with the configured chain selection over the forms it received, its consumer `harness-crypto/run/chain_consumer`;
-and `harness-crypto/run/encoding_consumer`; each carrying the configured verifier selection, the deployment-record lookup's result, and the measurement settings to the consumer it constructs; and `harness-crypto/run/pairing_consumer`, handed a cell's concrete, reading the curve identifier from the received pairing's declaration and the contract suite identity the configured verifier member requires through `harness-crypto/verifier/lookup_verifier_declaration`, looking up the deployment record that identity and the curve identifier key, and carrying the result inward with the verifier selection and the cell's encoding selection, which it hands `create_encoding`;
-`harness-crypto/run`, the harness's composition root and with its consumers its only caller of a family's factory, obtaining the randomness source through the randomness family's admitted selection and factory, iterating the selected pairing members in list order and, within each, the selected target-group encoding identifiers in list order, calling `create_pairing` for each such pair with the benchmark as its consumer and, for each selected encoding in list order, with the pairing consumer, the cell's encoding carried to it as its encoding selection, completing, where the family admits a composition, every family's composition admission before any file, deployment call, measurement, or output, no refusal ending the run, and returning the run's outcome — the benchmark's measurements per pair and, per cell, its outcome, the files written, the measurements, and the report `harness-crypto/report` records over them where the cell ran to completion, its refusal where it refused, every pair's and every cell's outcome carried once in iteration order, each naming its member identifiers, in the error arm when any is refused — its public integration test running the whole chain;
-`harness-crypto/output`, writing the outcome, success or refusal rendered to canonical spellings or declared wire codes only at that boundary, to each configured destination, standard output, a file, or both;
-`harness-crypto/main`, the binary entry, calling the configuration, the run, and the output in turn and setting the exit status;
-`contracts/evm/PairingLib` over EIP-196, EIP-197, and EIP-2537 with contract-side subgroup checks, its constants read from the committed constants library covering the values that are the same for every cell, and its tests run once per cell directory they enumerate under the generated directory, reading that directory's values and vector files through the generated vector-record library;
-`contracts/evm/DeliveryVerifier`, authoring, as its producers, the delivery verifier's Solidity interface `contracts/evm/src/IDeliveryVerifier.sol`, realized against the ABI description `harness-crypto/verifier/evm` authors, with its interface test, implementing it, and declaring the delivery-statement versions and verifier form under which the adapter registry binds it, receiving the scalar field's order and the generators' encodings as constructor arguments, and its tests run once per cell directory they enumerate under the generated directory;
-the contract tickets that verify or assemble signed intents, each building under that Foundry configuration, authoring its ABI description, and reading the key-identifier tag, the intent form's domain, struct, and member names, and the type names from the committed constants library: `contracts/evm/IdentityAccount`, the ERC-1271 identity account with its device registry, signer admission, re-scoping, and revocation, the `isDeviceAdmitted` view, and signed-intent verification, authoring, as its producers, the signature verifier interface every on-chain signature check passes through per declared signature-scheme identifier;
-`contracts/evm/Binding`, binding the handshake key's scheme identifier and commitment and creating the account;
-and `contracts/evm/Registry`, with asset and alias records, deployments, sidecars, parameter sets, source keys, grant requests, and `evaluateAuthorization` with its batch, realizing its interface against the ABI description `chain/base` authors, and authoring, as its producers, the entitlement token form's interface with its views and settlement events, realized against the ABI description `chain/base` authors, and the identity adapter and attestation verifier interfaces;
-`contracts/evm/deploy` to Anvil and Base Sepolia once per distinct curve identifier in the verifier form its values state, emitting each deployed address as a deployment record keyed by the suite's declared identity and that pairing-owned curve identifier, a runtime output the harness's later runs read as a configuration layer over the shipped defaults, the layer's table holding one key per distinct curve identifier rendered by its declared wire code beneath the suite's declared identity, and carrying the milestone's commit with the generated directory and the deployment record.
-The delivery functions follow `proof/factory` and precede `harness-crypto/generate/solidity/render`, every function the generate concrete owns following `harness-crypto/delivery/mint`;
-`contracts/evm/ParameterSets` follows `workspace/ci`, `chain-forms/evm` follows `encoding/factory` and `signature/factory`, `chain-forms/lookup_chain_forms_declaration`, `chain-forms/admit_chain_forms_selection`, and `chain-forms/admit_chain_composition` follow it, `chain-forms/factory` follows them and precedes every proof ticket, `domain/handshake_key_commitment` follows `signature/factory`, `chain/base/settings` and `chain/base` follow `proof/factory` — `chain/base` also following `domain/handshake_key_commitment` — the chain family's declaration lookup, selection admission, and composition admission and `chain/factory` follow `chain/base`, and `harness-crypto/verifier/evm` follows `chain/factory`, so nothing on the path to `chain/factory` needs a harness ticket at or after the verifier client;
-the configuration's admission functions follow the tickets whose types they admit, each family's selection admission, declaration lookup, and, where the family admits a composition, composition admission following its concrete and preceding its factory, `harness-crypto/config/admit_selections` and `harness-crypto/config/admit_generate` following the selection admissions they call, and `harness-crypto/config/admit_output` following `harness-crypto/report`; `harness-crypto/run/admit_contexts` follows `harness-crypto/config`, and the run's consumers follow it;
-`contracts/evm/PairingLib` and `contracts/evm/DeliveryVerifier` follow `harness-crypto/main`, `contracts/evm/IdentityAccount` follows `contracts/evm/DeliveryVerifier`, `contracts/evm/Binding` follows `contracts/evm/IdentityAccount`, `contracts/evm/Registry` follows `contracts/evm/Binding` and `contracts/evm/ParameterSets`, and `contracts/evm/deploy` follows them; the generated directory, the deployed verifier, and the measured defaults are runtime inputs, held in the dependency map's Runtime sequence.
+**Scope.** Source units and `QRVM` harness clusters across [cryptographic-delivery-families.md](./dependency-map/cryptographic-delivery-families.md), [chain-client-family.md](./dependency-map/chain-client-family.md), [harness-generators-and-verifiers.md](./dependency-map/harness-generators-and-verifiers.md), [harness-config-and-runner.md](./dependency-map/harness-config-and-runner.md), and [contract-suites.md](./dependency-map/contract-suites.md):
+- *Chain forms (`adapters/chain-forms`):* `chain-forms/evm` (`20 B` right-padded `bytes20` identity + EIP-712 signed intents on `Base`) and `chain-forms/pq` (`64 B` `bytes64` native identity + `ML-DSA-87` intents on `Chain_PQ`, both importing `signature`'s `scheme_id: uint16` with zero signature-concrete dependencies), `lookup_chain_forms_declaration`, no-settings `admit_chain_forms_selection`, `admit_chain_forms_composition`, and `chain-forms/factory`.
+- *Delivery proof (`adapters/proof`):* capability-only `proof/{mint_statement,transfer_statement}` generic over `IChainForms` (`bytes64` asset/parameter-set digests, `uint16` purpose codes, zero `pairing` dependency); `proof/lnp22_ve` (`DeliveryProofCollaboratorSet::Lattice`: `E77` exact `c_bar = 1, α_slack = 1` + `E84` 512-bit round-chained QROM FS, 1-step unchained `E_n` across mint/sale/grant/replacement, `223–350 KiB` Regime B / `422–676 KiB` Regime A, zero outer `FS[Π^t]` `X31`); `proof/schnorr_fs/challenge` and `proof/schnorr_fs` (`DeliveryProofCollaboratorSet::Pairing`: `E_o`-chained dual-form `Base` prover/verifier); `lookup_proof_declaration`, no-settings `admit_proof_selection`, `admit_proof_composition`, and `proof/factory`.
+- *Chain client (`adapters/chain`):* `domain/handshake_key_commitment` (`bytes64` + `uint16` `schemeId`); `chain/base/settings` and `chain/base` (`alloy` 2.5.0 public-plaintext `Base` client authoring `contracts/evm/abi/{Registry,IEntitlement}.json`, Day-1 `bytes64` `pq_key_commitment` + `ML-DSA-87` rotation check); `chain/pq/settings` and `chain/pq` (`theQRL/go-qrl` `QRVM` client authoring `contracts/pq/abi/{Registry,IEntitlement}.json`, ~2 s BFT tiers, zero `pairing` dependency); `lookup_chain_declaration`, `admit_chain_selection`, `admit_chain_composition`, and `chain/factory`.
+- *Harness drivers, generators, & verifiers (`apps/harness-crypto`):* capability-only `delivery/{mint,transfer}` (`issuance secret`, 1-step `E_n` & `E_o`-chained); `generate/solidity/{render,constants,group_vectors,rejection_vectors,mapping_vectors,possession_vectors,challenge_vectors,proof_vectors,settings}`, `generate/solidity`, `generate/qrvm` (committed `contracts/pq/generated/` lattice/sponge/`0x08`–`0x0A` vectors), admissions, and `generate/factory`; `verifier/evm` (`contracts/evm/abi/IDeliveryVerifier.json`) and `verifier/qrvm` (`contracts/pq/abi/IDeliveryVerifier.json` over `0x09`/`0x0A`), admissions, `verifier/factory`, `measure`, and `report`.
+- *Harness config & collaborator-routing runner (`apps/harness-crypto`):* `config/{layers,admit_selections,admit_statements,admit_generate,admit_output}`, `config` (`harness.toml`), `run/{admit_contexts,generate_consumer,verifier_consumer,delivery_proof_consumer,key_agreement_consumer,kem_consumer,chain_consumer,chain_forms_consumer,encoding_consumer,collaborator_consumer}` (routing collaborator bundles per cell strictly by `declaration.collaborators`), `run`, `output`, and `main`.
+- *Foundational `Base` EVM contracts (`contracts/evm`):* `ParameterSets` (`foundry.toml` with `ffi = false`, `via_ir = true`, restricted `fs_permissions`, plus `.github/workflows/contracts.yml`), `PairingLib` (`BLS12-381` `EIP-2537` primary, `BN254` `EIP-196`/`197` retained), `DeliveryVerifier`, `IdentityAccount` (`ERC-1271` + explicit `IntentNonce` `X33`), `Binding` (`(schemeId: uint16, handshakeKeyCommitment: bytes64)` + Day-1 `bytes64` `pqKeyCommitment` with `ML-DSA-87` rotation calldata guard), `Registry` (`$0.00` public-plaintext `Base` guard `LC-03`, Option C1 `bytes64` roots, `evaluateAuthorization`), and `contracts/evm/deploy` (`base-sepolia.toml`).
 
-**Entry.** Credential KEM and envelope; signature services, whose `signature/factory` exports the scheme identifier the chain forms family's identity form and the handshake key commitment take through the family's `provides`, running beside this grouping ahead of `chain-forms/evm`.
+**Entry.** Credential KEM; Envelope; Signature services (plus Post-quantum signature concretes for `uint16` `ML-DSA-87` scheme declarations).
 
-**Exit.** CR-09 in both verifier forms with every statement field and response mutated and replay across settlements rejected;
-CD-03 on each curve form with record-contradicting statements rejected;
-the Rust verifier and the deployed contract agree on every vector;
-the hash-to-scalar identity-mapping and challenge vectors mirrored to the suite's language by the generator and reproduced by the deployed verifier;
-the proof family's composition admission refuses each curve and verifier-form combination it must and a hash-card naming a delivery-statement version no description supports;
-the chain family's composition admission refuses a forms selection whose identifier the suite does not require and hands the admitted one to a consumer that never names it;
-every mint and transfer delivery's statement and proof accepted by the reference verifier, its returned witnesses proving that statement again to a proof the reference verifier accepts, and a transfer from a transfer's returned holder accepted likewise;
-each configured context admitted once into its forms and each identity once under the admitted scope, a refused form reported with its field and a refused identity with its document path;
-the harness run composes every family through its admission surfaces and factory from the configuration's values, with a file and a flag override each shown to replace a default;
-the run's outcome, success or refusal, written to standard output, to a configured file, and to both, as the configuration names, with the benchmark's measurements for every selected member in a success;
-the generated constants rendering every identity field of a transcript as `bytes20`, which the deployed verifier encodes it as;
-the generate family's selection admission refusing per-kind settings that omit a declared kind, name an undeclared one, or give a count to a kind that is not drawn;
-the identity account refusing foreign, expired, replayed, revoked-signer, and out-of-permission intents, and the registry's `evaluateAuthorization` returning each of its three states with its batch agreeing with individual evaluation, through Foundry tests;
-the chain family's composition admission refusing a forms selection whose identifier the chain member's declaration does not list before constructing anything, the chain concrete's settings admission refusing a setting outside its declared bounds and a value for a setting the chain fixes, and the Base concrete's tier mapping and envelope recovery from events and calldata proven against the bound ABI descriptions;
-each declared kind's vector file in each cell directory holding its configured count, its enumerated set, or one record per configured input, every line decoding through the vector-record library's function for that kind; the generated directory written by that run before the pairing library's tests read it and carried by the milestone's commit; a cell whose identifiers its pairing member does not declare refused by the pairing family's composition admission and reported as incompatible, every other cell still run, and a run whose cells are all completed or incompatible succeeding; the verifier deployed on Base Sepolia, one address per distinct curve identifier emitted as the deployment record.
+**Exit.** `CR-09` and `CD-03` bit-for-bit acceptance and mutated-field/round-chain/replay rejection across `lnp22_ve` and `schnorr_fs`; `IC-05` refusal of mismatched `<Family>CollaboratorSet`, forms, encoding, or statement versions before file emission or RPC side effects; `run/collaborator_consumer` routing `pairing`/`hash-to-scalar` strictly to classical cells and sponge/KDF bundles to PQ cells; `LC-13` and `X33` intent/nonce checks, Day-1 `pqKeyCommitment` binding, and `evaluateAuthorization` batch parity passing in Foundry; committed `generated/` directories and `Base` Sepolia verifier deployment records emitted.
 
-**Deliverables.** The proof crate with its transcript descriptions, the `adapters/chain-forms` crate containing `IChainForms`, `chain-forms/evm`, its declaration lookup, no-settings selection admission, composition admission, and `chain-forms/factory`, and the `adapters/chain` crate containing `chain/base/settings`, Base and its declaration and settings, declaration lookup, selection admission, composition admission, and `chain/factory`, each authored once, the domain's handshake key commitment module taking the signature family's scheme identifier through `provides`, the suite's declared identity authored by its first source file, the delivery module with its mint and transfer functions, the generate and verifier families with their Solidity and EVM concretes, the generate concrete's settings admission, the verifier concrete's no-settings selection admission, and their declaration lookup, selection admission, and composition admission, the measurement and report modules, the harness configuration with its identity admission, the run with its context admission, the output, and the binary,
-the committed generated directory, the delivery verifier's ABI description, authored by the verifier client, and its Solidity interface, authored by the on-chain verifier, the Foundry configuration and the Solidity continuous-integration definition, created by the parameter-set contract, the registry's and the entitlement interface's ABI descriptions, authored by the Base concrete, the signature verifier, entitlement, identity adapter, and attestation verifier interfaces, the identity account, binding, parameter-set, and registry contracts with their ABI descriptions, the Solidity pairing library and the on-chain verifier, the Base Sepolia deployment record.
+**Deliverables.** `adapters/{chain-forms,proof,chain}`, `domain/handshake_key_commitment`, complete `apps/harness-crypto`, foundational `contracts/evm/{ParameterSets,PairingLib,DeliveryVerifier,IdentityAccount,Binding,Registry,deploy}`, committed `generated/` vectors, and `base-sepolia.toml`.
 
 **Owner.** Cryptography implementer with the contract implementer.
 
-**Unblocks.** Harness measurement; registry and entitlement contracts; the chain and submission families.
+**Unblocks.** Harness measurement and report; Domain model; Registry and entitlement contracts; First-party `Chain_PQ` milestone; Chain and submission families.
 
 ### Harness measurement and report
 
-**Purpose.** Measure what nothing has measured, fix the parameters that gate every node that encrypts, and calibrate throughput.
+**Purpose.** Record empirical classical and post-quantum sizes, timings, and verifier gas/CPU, confirm piece-group defaults, and calibrate engineering throughput.
 
-**Scope.** No new ticket. The harness binary's next run after `contracts/evm/deploy`, with the deployment-record layer — each record keyed by its typed suite identity and pairing-owned curve identifier, rendered to declared wire codes at the layer file's boundary and admitted through the owning configuration boundary — layered over its shipped defaults, verifies against the deployed verifiers, measures, and writes the report's typed measurement and outcome values to its configured destinations, and the end-to-end tests that read the deployment records run against them here, outside the ordinary `cargo test` cycle; the release evidence, the throughput record, and the re-map of the remaining protocol core milestones follow from what it writes.
+**Scope.** Execution-only milestone running `harness-crypto/main --config` over live `Base` Sepolia (`Q08` remainder / `Q06` second pass) and local/devnet `Chain_PQ` `0x09`/`0x0A` endpoints (`E93`), outside `cargo test`, emitting typed JSON release-evidence reports (`harness-crypto/report`) and calibrating source-unit build velocity before refining downstream milestones.
 
-**Entry.** Delivery proof and on-chain verifier.
+**Entry.** Delivery proof and on-chain verifier (with `Chain_PQ` `0x09`/`0x0A` live fee figures recorded once the `Chain_PQ` devnet opens; `Q15` free-path dollar fee ceiling stays held until live `Chain_PQ` fee parameters exist).
 
-**Exit.** CD-07 and AS-21: capsule, envelope, and proof sizes; decapsulation time per piece group; proof generation and verification time; delivery cost for a mint and a transfer through the verifier family's cost description, which carries the chain family's estimated-fee description, on both curve members, the L1 fee noted as Sepolia's; the measurements, the piece-group size and curve-identifier defaults in force, and any adjustment the data supports recorded as typed values in release evidence; tickets closed per unit of time recorded across the grouping.
+**Exit.** `CD-07` and `AS-21`: capsule, envelope, PoP, and proof byte sizes, per-group decapsulation and proof timings, and verifier gas/CPU recorded across declared classical (`16 KiB` piece-group default) and post-quantum (`C12-MP` + `MlweEnvelope` + `Lnp22Ve`, `4 MiB` piece-group default) suites, alongside source-unit velocity calibration.
 
-**Deliverables.** The release-evidence document; the throughput record; the first evidence-based estimate of the remaining work, produced by re-mapping the remaining protocol core milestones to tickets.
+**Stop criterion.** Calibrated throughput sets staffing and sequencing for the remaining protocol-core, 3-OS packaging, and `Chain_PQ` tracks; any unresolvable soundness discrepancy halts downstream work.
 
-**Owner.** Cryptography implementer; project lead for the default adjustment, the re-map, and the funding decision.
+**Deliverables.** JSON release-evidence measurement report, confirmed piece-group defaults, and calibrated velocity baseline.
 
-**Unblocks.** The re-map and the funding stop criterion.
+**Owner.** Cryptography implementer; project lead for default adjustments and staffing/scope decisions.
 
-## Protocol core and contract suite grouping
+**Unblocks.** Downstream refinement of post-swarm milestones and external cryptographic review inputs.
 
-The signature and swarm milestones are at ticket resolution and run beside the harness from the encoding and hashing families' closure onward, since their first tickets encode and hash and they depend on nothing the harness measures; the hashing family is built at the head of the harness grouping, in pairing adapters and key derivation, because its root type is the asset's identity and the first type the encoding family describes; the tickets on the path to `chain/factory`, `domain/handshake_key_commitment`, `chain/base/settings`, `chain/base`, the chain family's declaration lookup, selection admission, and composition admission, and `chain/factory`, are at ticket resolution in the delivery proof and on-chain verifier milestone, ahead of `harness-crypto/verifier/evm`, because the harness's verifier client, configuration, and run consume the chain family through its factory; the remaining milestones are re-mapped to tickets when `contracts/evm/deploy` commits.
+## Protocol core and contract suites grouping
 
-### Domain model
-
-**Purpose.** The protocol's remaining types, each fixed where it is first consumed, with the canonical description every encoded one needs.
-
-**Scope.** The protocol's remaining types, each authored in the node of the file that first consumes it and housed in the module that implements it, the identifier modules being harness tickets and the derivation context a sidecar-layer ticket; the `domain` crate holds only the types its own modules implement and no asset identity, no derivation context, and no family's closed-set identifier; for each encoded type housed in a crate the encoding family depends on, its canonical description as the encoding family's module `encoding/<type>`, implementing the family's canonical-field contract for that type, one module per type, authored after the type and before the first ticket that encodes it; a type housed in a crate that depends on the encoding family carries its canonical description as a module of that crate, as `envelope/possession_statement`, `proof/mint_statement`, and `workflows/sidecar/derivation_context` do; `domain/handshake_key_commitment`, which the attempt context `chain/base` authors carries, is mapped in the delivery proof and on-chain verifier milestone.
-
-**Entry.** Pairing adapters and key derivation, credential KEM, envelope, and delivery proof and on-chain verifier, whose families own the types the remaining types carry.
-
-**Exit.** Every remaining type constructed only through its fallible constructor; every encoded type's canonical description encoding and decoding it through the encoding family's admitted member.
-
-**Deliverables.** The remaining domain types and their canonical descriptions.
-
-**Owner.** The owner of each type's first consumer.
-
-**Unblocks.** Payload cipher and sidecar layer; registry and entitlement contracts; durable jobs and configuration.
-
-### Payload cipher and sidecar layer
-
-**Purpose.** The symmetric layer, and the sidecar that lets every live parameter set open one ciphertext.
-
-**Scope.** `cipher/aes_ctr` with the 64/64 counter layout, continuous-stream addressing, extent and index bounds, authoring `IPayloadCipherAdapter`, the counter-layout and addressable-extent value identifiers and declarations, and the family's mock as its producers, carrying its settings-document type, its guard, and its settings admission only where it has settable values, with no settings module otherwise, and the family's declaration lookup, selection admission, and composition admission, each preceding `cipher/factory`, which constructs only admitted selections; `workflows/sidecar/build`, per live parameter set a capsule and wrapped piece-group key per group committed by that set's Bao root, each sidecar its own object; `workflows/sidecar/validate`, manifest, hash-card, and sidecar validation in the ordering the specification requires; the decapsulation-to-cipher seam; the `sample_deployment` generator for the site demonstration, which needs the cipher and so lives here rather than in the harness.
-
-**Entry.** Domain model; pairing adapters and key derivation, for the hashing family; the credential KEM milestone, for the derivation context and the wrap. The `sample_deployment` generator carries the configured piece-group size default.
-
-**Exit.** CR-01 vectors including maximum-valid counters and overflow rejection; CR-06 fuzzing with chain and custody spies proving validation precedes any credential exercise; a two-set sidecar opening one ciphertext under a credential of either set; the sample deployment bundled for the WebAssembly build.
-
-**Deliverables.** The cipher crate, its settings admission where it has settable values and three family-owned functions among its modules; the validation workflow; the sample deployment.
-
-**Owner.** Cryptography implementer.
-
-**Unblocks.** Decryption pipeline, First Finder engine, the site demonstration.
+`Signature services`, `Post-quantum signature concretes`, and `Swarm transport and seed host` are mapped at source-unit resolution and run in parallel with the validation harness from `encoding/factory` and `hashing/factory` onward; all milestones beyond `Swarm transport and seed host` stay at milestone-level detail until refined in place after harness calibration.
 
 ### Signature services
 
-**Purpose.** Per-layer signatures behind one family that resolves a scheme identifier per layer.
+**Purpose.** Deterministic classical per-layer signatures behind `ISignatureAdapter` and `SignatureCollaboratorSet`.
 
-**Scope.** `signature/ed25519` with domain separation and complete-message binding, authoring `ISignatureAdapter`, signing and verification over the public-key and signature types the concrete supplies as associated types, no key recovery and no address derivation in the trait, the per-layer declaration of scheme identifier, the family's member identifier, the family's declaration type, and the family's scheme-identifier type with its `uint8` wire mapping authored in the family's factory module and exported through `provides`, key and signature lengths, recovery support, and layers served, and the family's mock as its producers, with no settings module and its selection admission refusing every supplied setting; `signature/secp256k1` through `alloy`, declaring recovery support and signing the bytes the chain forms family's signed-intent form hands it, owning no message format and no address derivation, with no settings module and its selection admission refusing every supplied setting; `signature/lookup_signature_declaration`, `signature/admit_signature_selection`, and `signature/admit_signature_composition`, the family's declaration lookup, selection admission, and composition admission comparing the selected member's declared scheme identifier, layers served, key and signature lengths, and recovery support against the required values its params carry, each preceding `signature/factory`, which calls composition admission before it constructs anything, resolves a scheme identifier per layer with a branch per concrete the family holds at that ticket, and carries the milestone's integration test and commit; the family's lattice concrete, `signature/ml_dsa_65`, and the factory's branch for it are the post-quantum signature concrete milestone's. The binding schema with the DID Document types belongs to the identity family and is authored in the identity and custody milestone.
+**Scope.** Classical source units in `adapters/signature` ([foundation-and-core-primitives.md](./dependency-map/foundation-and-core-primitives.md)):
+- `signature/ed25519` (`ed25519-dalek` under `SignatureCollaboratorSet::None` for classical `Base` public-plaintext handshake/content layers) and `signature/secp256k1` (`alloy`/`k256` under `SignatureCollaboratorSet::None`, declaring recovery support for the classical `Base` chain layer alone with `0` `Chain_PQ` migration or `pq_key_commitment` rotation authority `X33`), behind `ISignatureAdapter`, `SignatureCollaboratorSet` / `ISignatureCollaborators`, `scheme_id: uint16` exported via `provides`, `lookup_signature_declaration`, no-settings `admit_signature_selection`, `admit_signature_composition` (`declaration.collaborators == B::SET`), and `signature/factory`.
 
-**Entry.** The encoding family's closure at `encoding/factory`, inside pairing adapters and key derivation. Independent of the rest of the harness and of the cipher milestone.
+**Entry.** Core cryptographic primitives, sponge commitments, and pairing collaborators (`encoding/factory` and `random/factory`).
 
-**Exit.** CR-03: valid signatures verified; cross-domain, cross-layer, truncated-context, wrong-scheme, and replay substitutions rejected, each scheme identifier resolved through the family's admission functions and factory for its layer.
+**Exit.** `CR-03`: valid signatures verified; cross-domain, cross-layer, truncated-context, wrong-scheme, wrong-collaborator-set, and replay substitutions (`X33`) rejected.
 
-**Deliverables.** The signature crate, its member and scheme identifiers, its concretes' no-settings selection admissions, and its three family-owned functions among its modules.
+**Deliverables.** `adapters/signature` deterministic concretes (`ed25519`, `secp256k1`), `uint16` `scheme_id`, admissions, and `signature/factory`.
 
 **Owner.** Cryptography implementer.
 
-**Unblocks.** Identity and custody; contract binding surface.
+**Unblocks.** Post-quantum signature concretes; Delivery proof and on-chain verifier; Identity and custody.
+
+### Post-quantum signature concretes
+
+**Purpose.** NIST Category 5 primary (`ML-DSA-87`), Category 3 floor (`ML-DSA-65`), and `P-384`-paired Category 5 hybrid floor (`RFC 10073`) signers across handshake, content, voucher, Day-1 `pq_key_commitment`, and `Chain_PQ` account layers.
+
+**Scope.** Lattice and composite source units in `adapters/signature` ([foundation-and-core-primitives.md](./dependency-map/foundation-and-core-primitives.md)) under `SignatureCollaboratorSet::RandomSource`:
+- `signature/ml_dsa_87` (Category 5 primary target, `2,592 B` pk / `4,627 B` sig over pure-Rust `fips204` 0.5.0, `ctx ≤ 255 B`), `signature/ml_dsa_65` (Category 3 floor over `fips204`), and `signature/composite_mldsa_p384` (`RFC 10073` `.49`/`.46` `P-384`-only Cat 5 hybrid floor over `fips204` + `p384` + `sha2`, zero component-key reuse `S40`), plus their branches in `lookup_signature_declaration`, `admit_signature_selection`, `admit_signature_composition`, and `signature/factory`.
+
+**Entry.** Signature services. Independent of `Swarm transport and seed host`.
+
+**Exit.** `CR-03` and `S40`/`S42` against NIST ACVP and Wycheproof vectors: hedged signing via `random/factory`, `ctx` domain separation (`ctx = ""` inside `RFC 9964` JOSE; `ctx = "chaintorrent.claim-voucher.v1"` for vouchers), component-key isolation, and `Incompatible` refusal when `SignatureCollaboratorSet::None` is supplied for a hedged member.
+
+**Deliverables.** `signature/{ml_dsa_87,ml_dsa_65,composite_mldsa_p384}` and full `adapters/signature` admission/factory coverage.
+
+**Owner.** Cryptography implementer.
+
+**Unblocks.** Delivery proof and on-chain verifier (`domain/handshake_key_commitment` & `chain-forms/pq`); Identity and custody; Claim verifier and escrow claim; First-party `Chain_PQ` milestone.
 
 ### Swarm transport and seed host
 
-**Purpose.** Bytes moving between machines with nothing readable in transit, provable with no chain and no KEM.
+**Purpose.** Transfer, discover, store, and streaming-Merkle-verify opaque ciphertext and sidecar objects across sessions with zero chain or KEM dependency.
 
-**Scope.** `transport/rqbit`, over the overlay branch the workspace manifest names, with the concrete's hooks and the upstream issues opened, root-to-infohash translation, torrent creation per object with the ciphertext and each sidecar as its own object and locator, Bao verification of every completed piece after the library's SHA-1 check through the hashing family's admitted selection and factory, seeder-map peer injection, and the engine capability, authoring `ISwarmTransportAdapter`, the locator types, the family's member identifier and its locator-form and engine-capability identifier types, the declaration, and the family's mock as its producers, carrying its settings-document type, its guard, and its settings admission; the family's declaration lookup and selection admission, each preceding `transport/factory`; `discovery/admit_peers`, the family-owned function admitting the addresses a source yields into discovered peers, authoring `IPeerDiscoveryAdapter`, the key and peer types, the family's member identifier and its discovery-source identifier type, the declaration, and the family's mock as its producers and creating the crate; `discovery/local`; `discovery/locator_of`, the family-owned function converting a key to the transport's locator; `discovery/dht`, `discovery/pex`, and `discovery/tracker` through the transport's engine capability, each concrete carrying its own settings admission; the family-owned `discovery/aggregate`; the family's declaration lookup, selection admission, and composition admission, each preceding `discovery/factory`, the discovery family's factory function with a branch per concrete the family holds at that ticket, carrying the family's integration test across factory, concretes, and aggregation; `storage/redb`, at its first consumer, authoring the store interface, with no settings module and its selection admission refusing every supplied setting; the family's declaration lookup and selection admission, each preceding `storage/factory`; `seed-host/owned` with the root-keyed ciphertext store, holding-kind identifiers, quota, eviction, and its index through the storage family's admitted selection and factory, settings passthrough for the controls the library has and enforcement of the ones it does not, authoring `ISeedHostAdapter`, the capacity and holding-kind identifier declaration, and the family's mock, carrying its own settings admission; `seed-host/rqbit`, driving the rqbit application through its HTTP API with root-to-identifier translation and Bao custody challenges through the hashing family's admitted selection and factory, and carrying its own settings admission; the family's declaration lookup and selection admission, each preceding `seed-host/factory`, which carries the milestone's integration test and commit.
+**Scope.** Source units across `adapters/{transport,discovery,storage,seed-host}` ([swarm-and-storage-adapters.md](./dependency-map/swarm-and-storage-adapters.md)):
+- *Transport (`adapters/transport`):* `transport/rqbit/settings`, `transport/rqbit` over the `librqbit` 9.0.1 soft-fork (`chaintorrent-overlay`: `bytes64` root-to-infohash translation, separate ciphertext/sidecar torrents, post-SHA-1 streaming Merkle piece verification under `CT-MERKLE-512-4K-V1` or declared `commitment_scheme_id` via `hashing/factory`, seeder-map peer injection, generic engine capability; `MerkleStreamNative` reserved for V2), `lookup_transport_declaration`, `admit_transport_selection`, and `transport/factory`.
+- *Discovery (`adapters/discovery`):* `discovery/admit_peers`, `discovery/locator_of`, `discovery/{local,dht,pex,tracker}` (with each source's `settings` admission; `dht`/`pex`/`tracker` reaching `librqbit` strictly via `transport/factory`'s generic engine capability), `discovery/aggregate`, `lookup_discovery_declaration`, `admit_discovery_selection`, `admit_discovery_composition`, and `discovery/factory`.
+- *Storage (`adapters/storage`):* `storage/redb` (`redb` 4.3.0 tables, transactions, checkpoints), `lookup_storage_declaration`, no-settings `admit_storage_selection`, and `storage/factory`.
+- *Seed host (`adapters/seed-host`):* `seed-host/owned/settings`, `seed-host/owned` (`bytes64`-root-keyed ciphertext store, `obligated`/`voluntary` holdings, `3.125%` Merkle outboards, `storage`-backed index, archive view), `seed-host/rqbit/settings`, `seed-host/rqbit` (external `rqbit` HTTP API verified by random streaming Merkle challenges via `hashing/factory`), `lookup_seed_host_declaration`, `admit_seed_host_selection`, and `seed-host/factory`.
 
-**Entry.** Pairing adapters and key derivation, for the hashing family and the encoding family's closure. Independent of the rest of the harness and of every contract milestone; `discovery/seeder_map`, in the chain and submission families milestone, is a further member beneath the discovery factory this milestone authors, its settings admission and the family functions' increment for it following it.
+**Entry.** Core cryptographic primitives, sponge commitments, and pairing collaborators (`hashing/factory` and `encoding/factory`). Independent of contract milestones (`discovery/seeder_map` joins later in `Chain and submission families`).
 
-**Exit.** SW-01 through SW-07 and EC-02 as amended: retrieval through the owned host and a delegated external client with identical roots; a corrupted piece passing SHA-1 rejected by Bao before storage; discovery aggregation deterministic under conflicting and malicious results; seeding continuity across host restart while another participant retrieves; delegated custody challenges detecting false reports; resumable failure handling; the archive visible.
+**Exit.** `SW-01`–`SW-07` and `EC-02`: identical `bytes64` roots across owned and delegated clients; SHA-1-passing corrupt pieces rejected by `CT-MERKLE-512-4K-V1` / `commitment_scheme_id` Merkle verification before storage; deterministic safe discovery aggregation; reboot/restart seeding continuity; random Merkle challenges catching false delegated reports (`SW-04`); separate plaintext/ciphertext quotas; visible archive.
 
-**Deliverables.** The transport, storage, and seed-host crates, each family's member identifier, its concretes' settings admission for concretes with settable values and no-settings selection admissions otherwise, and its three family-owned functions among them; the discovery crate with its peer admission, locator, local, library-backed, and aggregation modules, its member and source identifiers and admission functions, and its factory; the overlay branch; the upstream issues.
+**Deliverables.** `adapters/{transport,discovery,storage,seed-host}`, the `librqbit` overlay branch, and upstream hook PRs.
 
 **Owner.** Daemon implementer.
 
-**Unblocks.** Chain and submission families, for the discovery factory its seeder-map member is added to; First Finder engine; the resolution orchestrator; the project seed host.
+**Unblocks.** Durable jobs and configuration; Chain and submission families (`discovery/seeder_map`); First Finder engine; Resolution orchestrator; Project seed host and site.
 
-### Post-quantum signature concrete
+### Domain model
 
-**Purpose.** A lattice signature scheme at the handshake and content-signing layers, so an identity can bind a key under a scheme NIST's post-quantum transition retains.
+**Purpose.** Establish the remaining pure-Rust protocol domain types (`suite/`, `hash_card/`, `attempt/`) and their canonical field descriptions at milestone level.
 
-**Scope.** `signature/ml_dsa_65`, the FIPS 204 ML-DSA-65 concrete as one adapter implementing `ISignatureAdapter` through `fips204`, with key generation from a seed, signing with the randomness it draws through the randomness family, verification, domain separation carried in the scheme's context string, and complete-message binding, owning its public-key and signature types with their fallible constructors and declaring its member identifier in the family's declared real set and its scheme identifier in the family's scheme-identifier type, its key and signature lengths, no recovery support, and the layers it serves; its no-settings selection admission's further branch, the further nodes of the family's declaration lookup, selection admission, and composition admission — each extended over the `ml_dsa_65` member and its declaration — and the signature factory's further node, adding the branch that constructs the concrete when the admitted selection names it, the composition admission already passed, and extending the family's integration test across it, which carries the milestone's commit. The concrete covers signatures alone, the chain layer signs with secp256k1, and no contract verifies the scheme.
+**Scope.** Remaining `crates/domain` modules (holding zero asset identity and zero adapter closed-set duplicates) and `encoding/<type>` descriptions: immutable deployment **compatibility statements** (`IC-05`, `IC-09` over composed family/value/collaborator identifiers), Option C1 hash-card descriptors (decoupling universal 64-byte `CT-MERKLE-512-4K-V1` `Public` `asset_root` from publisher-selectable `commitment_scheme_id`), manifest bounds, and entitlement/claim state rules.
 
-**Entry.** Signature services. Independent of swarm transport and seed host, whose close at `seed-host/factory` its tickets follow, and of every contract milestone.
+**Entry.** Core cryptographic primitives; Credential KEM; Envelope; Delivery proof and on-chain verifier.
 
-**Exit.** CR-03 for a scheme without recovery: valid signatures verified against the FIPS 204 known-answer vectors; cross-domain, cross-layer, truncated-context, wrong-scheme, and replay substitutions rejected; the scheme resolved through the family's admission functions and factory for its layer beside the family's other members.
+**Exit.** All domain types constructed exclusively via fallible invariant-enforcing constructors and round-tripped through `encoding/factory`.
 
-**Deliverables.** The signature crate's lattice concrete, its no-settings selection admission, the family functions' increments for it, and the factory's branch.
+**Deliverables.** Completed `crates/domain` modules and `encoding/<type>` canonical descriptions.
+
+**Owner.** Owner of each domain type's first consuming milestone.
+
+**Unblocks.** Payload cipher and sidecar layer; Registry and entitlement contracts; First-party `Chain_PQ` milestone; Durable jobs and configuration.
+
+### Payload cipher and sidecar layer
+
+**Purpose.** Complete `AES-256-CTR` payload encryption, multi-parameter-set sidecar construction, fail-closed hash-card/sidecar validation ordering, and the browser sample deployment.
+
+**Scope.** Milestone-level span covering `adapters/cipher` (`cipher/aes_ctr` `AES-256-CTR` Category 5, `64`-bit IV ‖ `64`-bit block counter `(IV << 64) | block_index`, `2^68` `maxAddressableBytes`, admissions, `cipher/factory`), `workflows/sidecar/{build,validate}` (per-live-set capsules + Option H1 `KMAC256`-wrapped piece-group keys committed by `bytes64` Option C1 `sidecar.root`, compatibility-statement and manifest-bounds validation ahead of any credential exercise), and `sample_deployment` (`CT-MERKLE-512-4K-V1` + `16 KiB` classical / `4 MiB` PQ piece-group defaults for `apps/wasm-demo`).
+
+**Entry.** Domain model; Core cryptographic primitives (`hashing/factory`); Credential KEM (`sidecar/{derivation_context,wrap,unwrap}`).
+
+**Exit.** `CR-01` counter/extent vectors and overflow rejection; `CR-06` fuzzing with chain and custody spies proving compatibility-statement and bounds validation precede any credential use; multi-set sidecar decryption under both `c12_mp` and `bb1_depth_one`; deterministic `sample_deployment` bundle generated.
+
+**Deliverables.** `adapters/cipher`, `workflows/sidecar/{build,validate}`, and `sample_deployment`.
 
 **Owner.** Cryptography implementer.
 
-**Unblocks.** Identity and custody, for a handshake key bound under the lattice scheme.
+**Unblocks.** First Finder engine; Credential delivery and per-attempt authorization; Project seed host, site, and WebAssembly demonstration.
 
 ### Registry and entitlement contracts
 
-**Purpose.** The ledger the protocol's decentralized properties rest on.
+**Purpose.** Complete the public-plaintext `Base` EVM contract suite (`contracts/evm`) with Day-1 post-quantum migration anchors and explicit-nonce replay guards.
 
-**Scope.** The EVM suite under `contracts/evm`, the on-chain concrete of the chain family's Base concrete, from the technical requirements' API surface, `contracts/evm/IdentityAccount`, `contracts/evm/Binding`, `contracts/evm/ParameterSets`, and `contracts/evm/Registry`, with the signature verifier, entitlement, identity adapter, and attestation verifier interfaces they author, being mapped in the delivery proof and on-chain verifier milestone and the rest following here:
-registry with asset records keyed by the asset's root and append-only alias records under a declared namespace and an opaque key that no Registry field interprets, each entry binding the key to one root with the source's signed statement or its recorded absence and never rebound or removed, deployments carrying every hash-card field, the commitment-scheme identifier among them, and width-bearing fields length-carrying or committed, parameter sets, envelope keys, identity elements, and envelopes held as suite-tagged bytes with a digest and interpreted only by the delivery verifier the adapter registry binds, the sidecar-per-live-set rule, sidecar addition for later sets, attestation verification through the `IAttestationVerifier` adapter the adapter registry binds per ingest-source identifier, with the npm P-256 verifier over the source-key table as the first member and a recorded absence admitted, and later escrow deployments of an existing asset;
-parameter-set liveness and retirement;
-envelope-key registry with proofs of possession;
-`IEntitlement` with its ERC-721 concrete carrying interval state and envelope digests and the ownership override that disables the standard transfer and approval entry points;
-batched grant requests readable by holders and closed by grant or withdrawal;
-locks naming their payment-asset identifier beside the price, with expiry and refund, moving payment only through `IPaymentAsset` as the adapter registry binds it per payment-asset identifier, with the native-asset member the family's real declared set holds in the MVP;
-mint, deliver, grant calling the delivery verifier through its adapter registry binding;
-the identity account, a contract account under ERC-1271 on the EVM suite, with its device registry keyed by scheme-tagged key identifiers verified through the signature adapter bound per signature-scheme identifier, admission, re-scoping, revocation, and the `isDeviceAdmitted` view; identity binding storing the scheme identifier and a commitment to the handshake key; every identity-bound mutation taking the acting identity and a signed intent verified through the account against a signer whose permissions cover it, with lock expiry enforced and no volume limit; `evaluateAuthorization` and its paginated batch; escrow records per deployment with provenance, attestation or its absence, and no maintainer commitment; identity binding; claim settlement state layout and verifier-key registry, each key a scheme identifier and a commitment to the key with the key in calldata and vouchers verified through the signature adapter the registry binds for the scheme identifier; `IIdentityAdapter` with the publisher-authority and escrow-identity adapters; deployment scripts to Anvil and Base Sepolia, emitting each deployed address as a typed deployment record keyed by the suite's declared identity, a runtime output read as a configuration layer.
+**Scope.** Milestone-level completion of `contracts/evm` beyond the harness-mapped contract units ([contract-suites.md](./dependency-map/contract-suites.md)):
+- Universal 64-byte `CT-MERKLE-512-4K-V1` `asset_root` registry records (`bytes64`), Option C1 per-deployment `commitmentSchemeId`, `$0.00` public-plaintext-only enforcement on `Base` (`LC-03`, admitting only `$0.00` public packages plus the nominal public dogfood package), append-only `AliasRecord`, sidecar-per-live-set coverage and `addSidecar`, and `RIP-7212` `P-256` (`0x100`) attestation verification (`LC08`).
+- `Erc721Entitlement` (disabled direct transfers/approvals `LC-11`, verifier-gated mint/grant/deliver, `bytes64` envelope digests), `EnvelopeKeys` (Schnorr PoP + identity-element rejection `LC-08`), `Locks` (`IPaymentAsset` routing), `Escrow` (zero maintainer commitment `PC-02`), `Claims` (dual-signed `CT-CLAIM-VOUCHER-V1` + explicit `VoucherNonce` `X33`, `PC-03`), `VerifierKeys` (`(verifierKeyId, schemeId: uint16, keyCommitment: bytes64, status, validityWindow)` `PC-07`), Day-1 `bytes64` `pqKeyCommitment` (`ML-DSA-87` rotation calldata signature guard), explicit `IntentNonce` (`X33`), and `Base` Sepolia deployment scripts.
 
-**Entry.** Delivery proof and on-chain verifier; domain model.
+**Entry.** Delivery proof and on-chain verifier; Domain model.
 
-**Exit.** Every transition of LC-01 exercised through Foundry tests with asserted events and views, the Rust form of that proof belonging to the chain and submission families milestone; LC-02, LC-05 including a lock naming an unbound payment-asset identifier refused and a second bound payment-asset member admitted through its family settling a lock with no change to the lock or settlement contracts, LC-07, LC-08, LC-09 including sidecar addition, LC-10, LC-11 with owner, approved address, and operator each refused an ordinary transfer, LC-12 with batched requests opened, fulfilled, withdrawn, and shown to authorize nothing, LC-13 through the identity contract account as paymaster-sponsored, relayer-submitted, and self-funded calls, with foreign, expired, replayed, revoked-signer, and out-of-permission intents refused; AS-13's proof-set acceptance and rejection on Base Sepolia.
+**Exit.** `LC-01`–`LC-03` and `LC-05`–`LC-13` proven in Foundry (`Slither`, fuzz, invariant, and negative `R-27` `X33` replay/rotation suites), including unbound `paymentAsset` rejection, disabled direct `ERC-721` transfers, unsigned `pqKeyCommitment` rotation refusal, and `AS-13` proof-set parity on `Base` Sepolia.
 
-**Deliverables.** The contract suite deployed on Base Sepolia; its deployment record; Foundry fuzz and invariant tests; static analysis in CI.
+**Deliverables.** Complete `contracts/evm` suite deployed on `Base` Sepolia, deployment records, and Foundry/static-analysis CI coverage.
 
 **Owner.** Contract implementer.
 
-**Unblocks.** The adapter registry and factory; chain adapters; First Finder engine; credential delivery; claim.
+**Unblocks.** Adapter registry and factory, on chain; Chain and submission families; First Finder engine; Credential delivery; Claim verifier and escrow claim.
 
 ### Adapter registry and factory, on chain
 
-**Purpose.** The on-chain binding of the suite's adapters, held apart from the registry so its single project-held key can be replaced without touching entitlements.
+**Purpose.** Isolate on-chain adapter bindings behind an immutable constructor-injecting `AdapterRegistry` so governance keys can rotate without touching entitlements (`R-14`).
 
-**Scope.** The `AdapterRegistry` governed by a single project-held key and the factory that constructor-injects the identity adapters, the signature adapter per signature-scheme identifier, the attestation verifier per attestation-source identifier, the entitlement token form, the delivery verifier per delivery-statement-version and verifier-form identifiers, and the payment-asset adapter per payment-asset identifier, each binding resolved through declaration lookup and declaration-based composition admission before constructor injection and immutable once bound, the registry contracts reaching the delivery verifier and the payment-asset adapter only through those bindings; deployment scripts to Anvil and Base Sepolia, emitting each deployed address as a typed deployment record keyed by the suite's declared identity, a runtime output read as a configuration layer.
+**Scope.** Milestone-level `AdapterRegistry` and factory in `contracts/evm` immutably binding identity adapters, `uint16` signature verifiers, `IAttestationVerifier` per ingest source, `IEntitlement`, `IDeliveryVerifier` per statement version and verifier form, and `IPaymentAsset` per payment asset, plus `Anvil` and `Base` Sepolia deployment scripts.
 
 **Entry.** Registry and entitlement contracts.
 
-**Exit.** Every binding immutable once bound and a rebinding refused; the governance key replaced with every entitlement unchanged; each bound adapter reached through the registry the factory constructs, through Foundry tests.
+**Exit.** `LC-01` and `R-14`: rebinding refused once bound; governance key rotated under issuance-grade custody with zero entitlement state change; bound adapters exercised through `AdapterRegistry` in Foundry tests.
 
-**Deliverables.** The adapter registry and factory deployed on Base Sepolia.
+**Deliverables.** `AdapterRegistry` and factory deployed on `Base` Sepolia.
 
 **Owner.** Contract implementer.
 
-**Unblocks.** Acceptance.
+**Unblocks.** Acceptance and release; First-party `Chain_PQ` milestone (`B_freeze` parity).
+
+### First-party Chain_PQ substrate, QRVM contract suite, and B_freeze snapshot importer
+
+**Purpose.** Stand up first-party post-quantum **`Chain_PQ`** (`theQRL/go-qrl` `QRVM`) and `contracts/pq` to import frozen `Base` state non-deniably and unlock confidential paid catalogs under `C12-MP` + `E77`/`E84` (`S43`, `LC01`–`LC09`).
+
+**Scope.** Milestone-level post-quantum chain and contract span ([contract-suites.md](./dependency-map/contract-suites.md)):
+- Extending open-source `theQRL/go-qrl` `QRVM` (`64 B` native account addresses `LC04`, `512`-bit words, genesis `0x03` `ML-DSA-87`-only tx/precompile verification at `125k` gas `LC01`) with a 64-byte `CSHAKE256_512` opcode, `0x08` `KMAC256`, `0x09` `ctMlwePopVerify`, `0x0A` `ctMlweDeliverVerify`, `0x0B` `p256`/`p384` attestations (`LC08`), `1.5 MiB` `txMaxSize`, `65,536 B` `MaxCodeSize`, ~2 s BFT finality (`LC05`), and native transaction sponsorship (`LC07`), verified against `contracts/pq/generated/` vectors.
+- Authoring `contracts/pq` (`QRVM`/Hyperion `64 B` `0x03` `ML-DSA-87` `IdentityAccount`, Option C1 `Registry`, `0x09` `EnvelopeKeys`, 1-step unchained `0x0A` delivery-gated `Entitlement`, `Locks` admitting confidential paid catalogs, `Escrow`, `CT-CLAIM-VOUCHER-V1` `Claims` + `VoucherNonce` `X33`, `AdapterRegistry`), `importFrozenSnapshot` importing `HARD`-finalized `R_Base(B_freeze)` records (`0` `secp256k1` migration authority `X33`, offline holders preserved), and `contracts/pq/deploy` (`chain-pq-devnet.toml`).
+
+**Entry.** Delivery proof and on-chain verifier (`chain/pq`, `generate/qrvm`, `verifier/qrvm`); Post-quantum signature concretes; Domain model; Adapter registry and factory, on chain.
+
+**Exit.** `LC01`–`LC09`, `LC-01`–`LC-13`, `CD-03`, and `S43`/`X33`: bit-for-bit differential parity between Rust and `Chain_PQ` `0x08`–`0x0B` precompiles, 1-step unchained `lnp22_ve` (`E_n` + `π`) settlement inside `1.5 MiB` `txMaxSize` (~2 s BFT), native `LC07` sponsorship, and lossless `R_Base(B_freeze)` import with unsigned/`secp256k1` hijack attempts rejected.
+
+**Deliverables.** `Chain_PQ` `go-qrl` `QRVM` node/VM extensions, `contracts/pq` suite and `importFrozenSnapshot`, differential CI workflow, and `chain-pq-devnet.toml`.
+
+**Owner.** Chain and contract implementers.
+
+**Unblocks.** Chain and submission families (`Chain_PQ` parity); Relayer or paymaster; `Chain_PQ B_freeze migration rehearsal`.
 
 ### Chain and submission families
 
-**Purpose.** The daemon's only view of consensus, from a quorum of configured nodes, and the one path a signed intent takes to the contracts.
+**Purpose.** Complete 2-of-3 quorum consensus state reads (`XA-06`), self-funded signed-intent submission, and on-chain seeder-map discovery across `Base` and `Chain_PQ`.
 
-**Scope.** The chain family's remaining tickets, `chain/base/settings`, `chain/base`, and `chain/factory` with the family's declaration lookup, selection admission, and composition admission, each authored once, being in the delivery proof and on-chain verifier milestone: `chain/quorum_view`, the family-owned aggregation of single and paginated views as a quorum, two of three configured nodes agreeing at a common reference within `τ_soft`, stale nodes ignored, divergence and over-age views failing closed, shared by every chain member; `submission/self_funded`, the self-funded call path, authoring the interface for submitting a signed intent and its declaration and creating the `adapters/submission` crate, with its own settings admission and the family's declaration lookup, selection admission, and composition admission authored ahead of `submission/factory`, the family's factory following the sponsored members in the relayer or paymaster milestone and each later member updating every family location — its settings admission, the declaration lookup, the selection admission, the composition admission, and the factory's branch; `discovery/seeder_map`, the on-chain seeder map as a discovery-source member through the chain family's admitted selection and factory, a further member beneath the discovery factory, its node adding its settings admission, the family functions' increment for it, and its branch to that factory; intent signing through the signature family's admitted selection and factory.
+**Scope.** Milestone-level increments completing `chain/quorum_view` (2-of-3 RPC agreement within `τ_soft` over `XA-11` TLS 1.3 endpoints across `chain/base` and `chain/pq`), initial `adapters/submission` (`submission/self_funded` + family admissions over explicit `IntentNonce` signed intents `LC-13`, `X33`), and `discovery/seeder_map` beneath `discovery/factory`.
 
-**Entry.** Delivery proof and on-chain verifier, for `chain/base` and `chain/factory`; registry and entitlement contracts; signature services; swarm transport and seed host, for the discovery factory and the members and aggregation beneath it.
+**Entry.** Delivery proof and on-chain verifier (`chain/factory`); Registry and entitlement contracts; Signature services; Swarm transport and seed host (`discovery/factory`).
 
-**Exit.** LC-01 every transition exercised through the chain family's admitted Base member with asserted events and views; LC-04 included, pending, reorganized, stale, and insufficient-tier references driving the attempt rule for a zero-price and a priced deployment; LC-06 batch parity with individual evaluation; XA-06's decision table, one timeout, one stale provider, honest heads at different heights, divergent state at one reference, a reorganization, and a prolonged stall, each with its single defined result; CD-04 recovery from chain history; SW-02 every discovery-source member, the seeder map among them, resolved through the discovery family's admission functions and factory behind the aggregation.
+**Exit.** `LC-01`, `LC-04`, `LC-06` batch parity, `XA-06` quorum decision table (stale/offline tolerance, divergence and `> τ_soft` fail-closed), `CD-04` archive calldata envelope recovery, and `SW-02` seeder-map aggregation.
 
-**Deliverables.** The chain crate completed with its quorum view; the submission crate with its self-funded member, its settings admission, and its family-owned functions; the discovery family's seeder-map member and the family functions' increment for it.
+**Deliverables.** `chain/quorum_view`, `adapters/submission` (`self_funded` + admissions), and `discovery/seeder_map`.
 
 **Owner.** Chain adapter implementer.
 
-**Unblocks.** The relayer or paymaster milestone; identity; credential delivery; every state read.
+**Unblocks.** Relayer or paymaster; Identity and custody; Credential delivery and per-attempt authorization.
 
 ## Local daemon and package serving grouping
 
-Re-mapped to tickets when the protocol core grouping closes. The identity milestone runs early because the installation coordinator needs it, and follows the relayer or paymaster milestone, whose submission family's admitted selection and factory it consumes. The grouping closes at the daemon composition, which follows every module it composes, the installation coordinator's, the explicit publisher path's, and the claim verifier's among them. Every family this grouping names places each concrete's settings admission only where the concrete has settable values, and the family's declaration lookup, selection admission, and composition admission ahead of its factory at its eventual ticket positions, its member and value identifiers provider-owned with total spellings and declared wire codes, and every consumer reaching it through the admission surface it uses rather than the factory alone.
+Maintained at milestone-level detail here and refined into source-unit rows in [dependency-map.md](dependency-map.md) once the protocol-core span closes. `Identity and custody` runs early so `Installation coordinator and platform adapters` consumes it, and `Daemon composition` closes the grouping once every composed family and workflow exists.
 
 ### Durable jobs and configuration
 
-**Purpose.** The durable mechanisms every daemon workflow runs on: telemetry, the job engine, the configuration registry, platform paths, the IPC family, and the single-instance lock.
+**Purpose.** Provide the durable substrate every daemon workflow runs on: secret-free telemetry, checkpointed jobs, versioned configuration, platform paths, `XA-02` authenticated IPC, and the single-instance lock.
 
-**Scope.** `telemetry/local_metrics` over the storage family's admitted selection and factory with the RO-03 record, authoring the exporter interface, the declaration, and the family's mock as its producers and creating the `adapters/telemetry` crate, with its own settings admission; `telemetry/tracing`, the family-owned tracing setup carrying per-request correlation identifiers; `telemetry/opentelemetry`, the OpenTelemetry exporter concrete over the same interface, with its own settings admission; the family's declaration lookup, selection admission, and composition admission ahead of `telemetry/factory`, with a branch per member; `workflows/jobs` over the storage family's admitted selection and factory with checkpoints, idempotency keys, restart, and cancellation; `workflows/config`, the versioned configuration registry over the storage and encoding families' admitted selections and factories, every setting scope carried as the catalogue's typed identifier; `platform-paths/linux`, authoring the application-directory interface, `platform-paths/macos`, `platform-paths/windows`, each concrete's settings admission and the family's three admission functions ahead of `platform-paths/factory` for the store-root defaults, the platform identifier the family's own; the family-owned `ipc/framing` and `ipc/principals`, `ipc/unix_socket` authoring the IPC transport interface, `ipc/named_pipe`, `ipc/server` with the control-principal rule and the local-presence confirmation, each concrete's settings admission and the family's three admission functions ahead of `ipc/factory`, the principal and presence-capability identifiers the family's own, with the request-class identifier and routing owned by `apps/daemon` and the IPC server naming no request class; `lifecycle/lock`, the single-instance lock as a family-owned function creating the `adapters/lifecycle` crate, the family's members, their settings admission, the family's three admission functions, and factory following in the installation coordinator.
+**Scope.** Milestone-level span covering `adapters/telemetry` (`local_metrics`, `tracing`, `opentelemetry` over `XA-11` TLS 1.3), `workflows/jobs` and `workflows/config` over `storage/factory` and `encoding/factory`, `adapters/platform-paths` (`linux`, `macos`, `windows`), `adapters/ipc` (`unix_socket`, `named_pipe`, `ipc/server` enforcing control-principal rules, `XA-09` supply-chain controls, and interactive `XA-02` daemon-owned local-presence nonce confirmation), and `lifecycle/lock`.
 
-**Entry.** Workspace and discipline bootstrap; the domain model; the storage family from the swarm milestone. Independent of the contract milestones.
+**Entry.** Workspace and discipline bootstrap; Domain model; Swarm transport and seed host (`storage/factory`). Independent of contract milestones.
 
-**Exit.** XA-03 termination at every persisted transition with exactly-once effects; IC-04 for the configuration registry; XA-02 other local users gain nothing, a lifecycle script running as the installing user obtains resolution only, and every local-presence operation waits on the daemon-owned interactive confirmation, through the IPC server; XA-10 backoff within declared ceilings; RO-04 correlation across this milestone's modules.
+**Exit.** `XA-03` crash-consistent job recovery; `IC-04` secret-free versioned configuration; `XA-02` and `XA-09` unprivileged package-caller isolation and interactive local-presence confirmation; `XA-10` bounded backoff; `RO-04` request correlation.
 
-**Deliverables.** The telemetry, platform-paths, and IPC crates, each family's member identifier, its concretes' settings admission, and its three family-owned functions among them; the lifecycle crate with its lock; the job engine and the configuration registry.
+**Deliverables.** `adapters/{telemetry,platform-paths,ipc}`, `lifecycle/lock`, `workflows/{jobs,config}`.
 
 **Owner.** Daemon implementer.
 
-**Unblocks.** Every daemon workflow; the installation coordinator.
+**Unblocks.** Every daemon workflow; Installation coordinator and platform adapters.
 
 ### Identity and custody
 
-**Purpose.** The principal, its keys, and where they live.
+**Purpose.** Manage the account-based identity, `root`-confined `holder_seed`, Day-1 post-quantum anchors, `W3C CID`/`AKP` DID bindings, and hedged `Q17g` reader pairing.
 
-**Scope.** The family-owned `custody/holder_seed`, deriving the control branch, holding the handshake key, and the envelope branch, holding the envelope secrets, on a root only through the KDF family, creating the `adapters/custody` crate; `custody/device_key`, generation on every device through the signature and random families; `custody/local_keystore` over `keyring` with a wrapping key and version-headed encrypted blobs, the only module touching the OS credential store, authoring `IKeyCustodyAdapter`, the versioned custody-role identifier declaring root and reader as the family's real members with read-delegate and signer held outside the declared set until real members provide them, the custody-adapter-version identifier, and the family's mock as its producers, carrying its own settings admission; `custody/upgrade`, the in-place migration job between custody concretes through the interface, verified against the on-chain binding and envelope-key registration; the family's declaration lookup, selection admission, and composition admission, then `custody/factory`; `wallet/eip1193`, authoring the signing-only wallet interface and carrying its own settings admission, `wallet/walletconnect` with its own settings admission, the family's declaration lookup, selection admission, and composition admission, and `wallet/factory`, each wallet selection carried as the family's member identifier; `identity/publisher_authority`, authoring `IIdentityAdapter`, the binding schema with the DID Document types and anchor hash, and the proof-class identifier declaration, carrying its own settings admission, `identity/escrow` with its own settings admission, the family's declaration lookup, selection admission, and composition admission, and `identity/factory`; `workflows/identity` create or import, relayer-paid binding and identity contract account creation through the chain and submission families' admitted selections and factories, envelope-key registration with proofs of possession, device pairing by QR code or short authentication string, signer admission, re-scoping, and revocation on the contract account, role delegations under the handshake key, envelope secrets delivered to a reader over the paired channel, signing-only wallet connections through the wallet family's admitted selection and factory; the persistent credential store per entitlement; the secret region types.
+**Scope.** Milestone-level span covering `adapters/custody` (`root`-only Option H1 `KMAC256` `holder_seed` branches, `ML-DSA-87` device keys, `local_keystore` over `keyring` 4.2.0 holding `issuance secrets` with `R_Z` erased and persistent envelopes — never decrypted credentials, `Q17g` commit-then-reveal `ML-KEM-1024` `0x0042`/`0x0051` + `aes-gcm` `envelope_secrets` wrap with hedged coin `m` `X33` and immediate `dk_pair` erasure, and checkpointed `upgrade`), `adapters/wallet` (`eip1193`, `walletconnect` signing intents only), `adapters/identity` (`publisher_authority`, `escrow`, `W3C CID v1.0` `RFC 9964` `AKP` `SHA-512` thumbprint + `ChainTorrentModuleLweEnvelopeKey2026` JCS `bytes64` DID anchor `S42`), and `workflows/identity` (`(scheme_id: uint16, key_commitment: bytes64)` binding, Day-1 `bytes64` `pq_key_commitment` + `ML-DSA-87` rotation, `0x09`/Schnorr PoP key registration, device admission/revocation, and custody recovery UX).
 
-**Entry.** Durable jobs and configuration; signature services; the chain and submission families, for binding and registration on Base Sepolia; the relayer or paymaster milestone, for the submission family's admitted selection and factory.
+**Entry.** Durable jobs and configuration; Signature services and Post-quantum signature concretes; Envelope (`ml_kem_pairwise`); Chain and submission families; Relayer or paymaster (`submission/factory`).
 
-**Exit.** IW-01 through IW-07: distinct scheme identifiers composed and surviving restart; capability-identifier combinations failing closed; one identity, one binding, one registration across restart and reinstall; no decrypted credential or key in any custody surface; a reader device paired to a root on a second device profile reading alone with the seed never leaving the root, then revoked and purging its envelopes and envelope secrets at its next state view; recovery of the root on a fresh profile from the seed; an in-place custody upgrade preserving the principal, and a tampered rewrap rolled back; wallets signing only; envelope keys never wallet keys.
+**Exit.** `IW-01`–`IW-07`, `S42`, and `X33`: one stable identity, `(scheme_id, key_commitment: bytes64)`, Day-1 `pq_key_commitment`, valid `RFC 9964` `AKP` JCS DID anchor, and one PoP envelope-key registration across restart/reinstall; `Q17g` reader pairing (`ek` check, hedged coin `m`, `dk_pair` erased, `holder_seed` never leaving `root`); revoked-device denial and local purge (`EC-04`); checkpointed custody upgrade; signing-only external wallets.
 
-**Deliverables.** The custody, wallet, and identity crates, each family's member and role identifiers, its concretes' settings admission, and its three family-owned functions among them; the identity workflow.
-
-**Owner.** Daemon implementer with the cryptography implementer for derivation.
-
-**Unblocks.** Entitlement acquisition; the installation coordinator; the publisher engine.
-
-### Plaintext CAS and package host
-
-**Purpose.** The verified plaintext store and the local registry surface every install is served through.
-
-**Scope.** `cas/filesystem` with the content-hash layout of verified tarballs under the repointable root, atomic commit, eviction warnings, its index through the storage family's admitted selection and factory, and nothing linking into the store, authoring the store interface with commit, serve, pin, quota, eviction, and reuse metrics as its producers and carrying its own settings admission; the family's declaration lookup, selection admission, and composition admission, then `cas/factory`; `package-host/npm` serving tarballs on the loopback port with canonical tarball URLs for lockfile portability and packuments assembled from the npm member's alias records, the decrypted tarballs' own `package.json`, and each entry's signed statement, with no metadata store and no metadata capture, authoring the npm name type, `IPackageHostAdapter`, the declared namespace, and the name-to-root alias lookup as its producers and carrying its own settings admission, the lookup selecting an alias entry only on the client's own evidence, a signed statement checked against the lockfile `integrity` or the source or an unsigned entry decrypted and compared, and failing closed on an alias without evidence, then the family's declaration lookup, selection admission, and composition admission, then `package-host/factory`; store migration jobs for ST-02. Both families are adapters beneath their factories and name no workflow.
-
-**Entry.** Durable jobs and configuration; pairing adapters and key derivation, for the hashing and encoding families.
-
-**Exit.** PR-02 name-to-root resolution on the client's evidence, a competing alias resolved by the lockfile `integrity` or the source, an alias without evidence refused naming the roots; PR-04 under interruption, races, and corruption; PR-05 lifecycles separate; PR-09 packuments assembled from alias records and decrypted tarballs with no metadata store, every ingested version the client can decrypt served with upstream unavailable and dist-tags best effort; ST-02 migration with interruption.
-
-**Deliverables.** The CAS and package-host crates with their npm and filesystem members, each family's settings admission and three family-owned functions among them.
-
-**Owner.** Daemon implementer.
-
-**Unblocks.** First Finder engine; the resolution orchestrator.
-
-### First Finder engine
-
-**Purpose.** Absent packages enter the swarm without slowing the install that fetched them.
-
-**Scope.** `ingest/npm` with as-is fetch, registry-signature attestation validation against the registry's published keys or recorded absence, written as the alias entry registered with the root and carrying nothing the bytes contain, and public-availability eligibility, authoring `IIngestSourceAdapter`, the attestation-presence and ingest-source identifier declarations, with the same namespace the package host declares, as its producers, and carrying its own settings admission; the family's declaration lookup, selection admission, and composition admission, then `ingest/factory`; `workflows/first_finder` foreground serve and background durable job: deployment identity under state lock, master scalar and parameter set through the KEM family's admitted selection and factory, a piece-group key and capsule randomness per group and the IV through the randomness family's admitted selection and factory, encryption per group through the cipher family's admitted selection and factory, one sidecar per live set through `workflows/sidecar/build` and the hash-card, registration race on the root with loser destruction, escrow custody of the master scalar, seed handoff through the seed-host family's admitted selection and factory, and the finder's grant of the asset's first entitlement to itself.
-
-**Entry.** Plaintext CAS and package host; swarm transport and seed host; registry contracts; the chain and submission families; the relayer or paymaster milestone, for the submission family's admitted selection and factory; identity and custody; payload cipher and sidecar layer; the credential KEM, envelope, and delivery proof families for the self-grant.
-
-**Exit.** FF-01 through FF-07 and AS-09, AS-10, AS-12: verified bytes served with every background dependency unavailable, forged and mismatched attestations refused and a missing one recorded; single completion after termination at every checkpoint; production randomness validated; race with one winner and clean losers, and a later escrow deployment of an existing asset admitted; the master scalar retained under custody; the self-grant recorded once.
-
-**Deliverables.** The ingest crate and First Finder workflow.
-
-**Owner.** Daemon implementer.
-
-**Unblocks.** Credential delivery; the resolution orchestrator; explicit publishing.
-
-### Credential delivery and per-attempt authorization
-
-**Purpose.** Close the read path: nothing requested from anyone at read time, and nothing decrypted without a current view.
-
-**Scope.** `payment/native`, authoring `IPaymentAssetAdapter`, the payment-asset identifier, the declaration of the assets a member settles, and the family's mock as its producers and creating the `adapters/payment` crate, carrying its own settings admission; the family's declaration lookup, selection admission, and composition admission, then `payment/factory`; `workflows/request`, one batched sponsored request per install for every unheld ledger-known asset, queued until submittable, with pickup of grants from chain events on any later run, its states carried as typed request-state identifiers; `workflows/prefetch`, ciphertext and sidecar while a request is pending, under the seeding settings and quota, pinned, seeded, and matched to the granted set; `workflows/acquire` with relayer-paid mint, escrow grant, and funded purchase with a lock naming its payment-asset identifier, reaching payment only through the payment family's admitted selection and factory; `workflows/grant`, the grant service under the asset scope, following the credential engine and the request job, fulfilling open requests for held escrow assets as it seeds, requesters present or absent, its outcomes carried as typed grant-outcome identifiers; the credential engine decrypting envelopes into the secret region through the envelope family's admitted selection and factory, the validity check through the KEM family's admitted selection and factory, in-memory rerandomization, zeroization; `workflows/attempt` with `AttemptContext`, freshness clocks, the wallet-control assertion by a device key the identity's contract account admits in the same state view, the attempt's typed three-state outcome, batch form; `workflows/decrypt` with decapsulation through the KEM family's admitted selection and factory, unwrap through `workflows/sidecar/unwrap`, AES-CTR addressing through the cipher family's admitted selection and factory, Bao verification through the hashing family's admitted selection and factory, CAS commit, streaming; the interval-end watcher; the deployment gate; sale delivery from a fresh decryption with the transfer proof through the proof family's admitted selection and factory.
-
-**Entry.** Identity and custody; the chain and submission families; the KEM, envelope, and proof families; payload cipher and sidecar layer; registry contracts; First Finder engine; the relayer or paymaster milestone, for the submission family's admitted selection and factory.
-
-**Exit.** EC-01 through EC-08 and AS-07, AS-08 with the ingest source disabled, AS-19; CD-01, CD-02, CD-04, CD-08 and AS-14; CD-05's automatic grant service with the First Finder offline, a requester offline when its grant is authored and loading it on its next run, and a swarm of only non-holder seeders reporting no grant author truthfully, AS-26; PR-10 and PR-11 through AS-29, the first run ending independent with every branch exercised, held, absent, dead-deployment, explicit-publisher, and priced assets; the delivery scenario AS-13 through the daemon's workflows rather than the harness; the grant-request and grant-pickup integration points crossed; storage and crash artifacts free of decrypt-capable material; destruction at the `HARD` settlement-tier identifier and a reorganized transfer leaving the seller able to read; a reader device denied and purging at its next state view after its signer is revoked.
-
-**Deliverables.** The acquisition, credential, grant, attempt, decryption, and interval workflows.
+**Deliverables.** `adapters/{custody,wallet,identity}` and `workflows/identity`.
 
 **Owner.** Daemon implementer with the cryptography implementer.
 
-**Unblocks.** The resolution orchestrator; claim; the transaction flow proof.
+**Unblocks.** Credential delivery and per-attempt authorization; Installation coordinator; Explicit publisher path.
+
+### Plaintext CAS and package host
+
+**Purpose.** Serve verified tarballs and ledger-assembled packuments locally over npm's registry protocol with universal 64-byte `CT-MERKLE-512-4K-V1` content addressing.
+
+**Scope.** Milestone-level span covering `adapters/cas` (`cas/filesystem` keyed universally by 64-byte `CT-MERKLE-512-4K-V1` `asset_root` under Option C1, atomic temp-then-rename commit, quota/pinning/eviction, `storage`-backed index), `adapters/package-host` (`package-host/npm` loopback server with portable canonical tarball URLs, evidence-checked `name@version` alias lookup, and packument assembly from ledger aliases + decrypted `package.json` with zero metadata store), and `ST-02` store-root migration jobs.
+
+**Entry.** Durable jobs and configuration; Core cryptographic primitives (`hashing/factory` and `encoding/factory`).
+
+**Exit.** `PR-02` evidence-checked alias selection failing closed without evidence; `PR-04` atomic CAS commit under interruption/corruption; `PR-05` separate CAS/ciphertext lifecycles; `PR-09` outage range resolution and portable lockfiles; `ST-02` checkpointed root migration.
+
+**Deliverables.** `adapters/{cas,package-host}` and store-migration jobs.
+
+**Owner.** Daemon implementer.
+
+**Unblocks.** First Finder engine; Resolution orchestrator.
+
+### First Finder engine
+
+**Purpose.** Bootstrap unlisted public `$0.00` npm packages into the encrypted swarm asynchronously without delaying foreground installs.
+
+**Scope.** Milestone-level span covering `adapters/ingest` (`ingest/npm` as-is tarball fetch with `ECDSA P-256` release attestation validation `LC08` or recorded absence) and `workflows/first_finder`: immediate foreground CAS commit and serve (`FF-02`), durable background KEM setup, random **`issuance secret`** (`[MP12]` `T_0` with `R_Z` erased, or `α`), per-group `AES-256-CTR` encryption, Option C1 universal `CT-MERKLE-512-4K-V1` `asset_root` + `commitment_scheme_id` roots, state-locked registration race (loser destroys all secret/ciphertext state), escrow custody of the **`issuance secret`**, persistent seeding, and self-grant of the first entitlement.
+
+**Entry.** Plaintext CAS and package host; Swarm transport and seed host; Registry and entitlement contracts; Chain and submission families; Relayer or paymaster; Identity and custody; Payload cipher and sidecar layer; Credential KEM, Envelope, and Delivery proof.
+
+**Exit.** `FF-01`–`FF-07` and `AS-09`, `AS-10`, `AS-12`: non-blocking foreground serve while background dependencies stall; forged attestations refused and absent ones recorded; checkpointed restart completion; race winner/loser cleanup; **`issuance secret`** retained under `custody`; single self-grant recorded.
+
+**Deliverables.** `adapters/ingest` and `workflows/first_finder`.
+
+**Owner.** Daemon implementer.
+
+**Unblocks.** Credential delivery and per-attempt authorization; Resolution orchestrator; Explicit publisher path.
+
+### Credential delivery and per-attempt authorization
+
+**Purpose.** Close the zero-service read path with verified settlement delivery, 2-of-3 quorum per-attempt authorization, and `HARD`-gated memory zeroization.
+
+**Scope.** Milestone-level span covering `adapters/payment` (`payment/native` + admissions and `payment/factory`), `workflows/gate` (`IC-05`/`IC-09` compatibility-statement & bounds check), `workflows/request` (batched sponsored grant requests + archive pickup), `workflows/prefetch`, `workflows/acquire` (1-step unchained `lnp22_ve` `E_n` on `Chain_PQ`; `E_o`-chained `schnorr_fs` on `Base`), `workflows/grant` (`CD-08` asset-scope `c12_mp`/escrow holder-assisted grants vs. entitlement-scope `C11a`/`Alternative D` refusal), credential engine, `workflows/attempt` (2-of-3 `quorum_view` within `τ_soft`, admitted device assertion within `τ_wallet`, revoked-device purge), `workflows/decrypt` (`checkCapsule`, Option H1 `KMAC256` unwrap, `AES-256-CTR`, 64-byte `CT-MERKLE-512-4K-V1` `asset_root` check), and `workflows/interval_end` (`HARD` memory-secret zeroization).
+
+**Entry.** Identity and custody; Chain and submission families; Credential KEM, Envelope, and Delivery proof; Payload cipher and sidecar layer; Registry contracts; First Finder engine; Relayer or paymaster.
+
+**Exit.** `EC-01`–`EC-08`, `CD-01`, `CD-02`, `CD-04`, `CD-05`, `CD-08`, `PR-10`, `PR-11`, and `AS-07`, `AS-08`, `AS-13`, `AS-14`, `AS-19`, `AS-26`, `AS-29`: multi-hop resales (`R09`), offline-requester grant pickup, asset-scope vs. entitlement-scope enforcement (`CD-08`), zero persisted decrypt-capable secrets, `HARD` destruction, and revoked-device purge.
+
+**Deliverables.** `adapters/payment` and `workflows/{gate,request,prefetch,acquire,grant,attempt,decrypt,interval_end}`.
+
+**Owner.** Daemon implementer with the cryptography implementer.
+
+**Unblocks.** Resolution orchestrator; Claim verifier and escrow claim; Transaction flow proof.
 
 ### Resolution orchestrator
 
-**Purpose.** The benefit a developer feels: every install served from whichever source delivers within the configured source deadline, never slower than the registry alone by more than the hedge delay.
+**Purpose.** Serve every package request within the source deadline — never slower than upstream by more than the hedge delay — across default and `SI-20` cache-only modes.
 
-**Scope.** `workflows/resolve` trying sources in order and hedged under the hedge delay, source deadline, and grant wait its params carry: the CAS, ciphertext under a held credential through the attempt engine and the decryption pipeline, the seed host and the swarm, upstream through the ingest family's admitted selection and factory for any identity without a credential, and a bounded wait on a requested grant when upstream is down, with resolution-path and pending-reason metrics carried as typed identifiers; the upstream plaintext-root check against the canonical record through the hashing family's admitted selection and factory; `workflows/health` with its independence-status outcomes carried as typed identifiers per asset and per project.
+**Scope.** Milestone-level span covering `workflows/resolve` (`SI-20` zero-chain-footprint cache-only mode, or hedged 64-byte `CT-MERKLE-512-4K-V1` CAS → held-credential ciphertext → seed-host/swarm → upstream ingest → bounded grant wait, `DEPLOYMENT_DEAD` root-mismatch handling) and `workflows/health` (active probes `SI-13` and per-asset/per-project independence status).
 
-**Entry.** Plaintext CAS and package host; swarm transport and seed host; First Finder engine; credential delivery and per-attempt authorization.
+**Entry.** Plaintext CAS and package host; Swarm transport and seed host; First Finder engine; Credential delivery and per-attempt authorization.
 
-**Exit.** PR-01 parity with upstream across representative projects; PR-03 each source-identifier choice and its typed reason recorded with and without a held credential and with upstream available and unavailable, the hedge start, the bounded wait, and the pending failure asserted; PR-06 and AS-06 plaintext hit with everything else unreachable; PR-08 the foreground install's latency unchanged with every background stage stalled; PR-09 a lockfile committed on one machine installing on another with a different host port; PR-12 independence status per asset and per project; ST-02 prior projects still installing after a store migration.
+**Exit.** `PR-01`, `PR-03`, `PR-06` (`AS-06`), `PR-08`, `PR-09`, `PR-12`, `SI-13`, and `SI-20` (`AS-30` cache-only reuse with zero chain, swarm, or relayer traffic).
 
-**Deliverables.** The resolution and health workflows.
+**Deliverables.** `workflows/{resolve,health}`.
 
 **Owner.** Daemon implementer.
 
-**Unblocks.** The daemon composition.
+**Unblocks.** Daemon composition.
 
 ### Daemon composition
 
-**Purpose.** The daemon's and the installer's composition roots, authored once every module they compose exists.
+**Purpose.** Wire the fail-closed daemon and installer composition roots, unified settings catalogue, and per-platform binary packages once every composed family exists.
 
-**Scope.** `workflows/compose`, the composition resolver that works back through the declarations of every family the daemon and the installer compose, completing each family's composition admission before any construction or side effect, failing closed; `workflows/settings` with the catalogue of every module's settings, each setting's scope carried as the catalogue's typed setting-scope identifier, including its presence-required marks and the hedge delay, source deadline, and grant wait, validation, migration jobs, backup and restore, export and import as a versioned TOML document rendering canonical spellings only at that boundary; `apps/daemon`, the daemon binary and its composition root, handing every module any admitted settings it has as params and supplying no settings for chain forms; `apps/installer`, the installer binary; per-platform packages through `cargo-dist`.
+**Scope.** Milestone-level span covering `workflows/compose` (completing selection, `<Family>CollaboratorSet`, and compatibility-statement admission `IC-05`/`IC-09` before any side effect), `workflows/settings` (`ST-01`–`ST-08` catalogue across `Base` and `Chain_PQ` profiles, `SI-20` cache-only mode, `XA-02` presence-required marks, and `ST-08`/`X33`/`XA-11` forbidden settings), `apps/daemon`, `apps/installer`, and `cargo-dist` 0.32.0 platform packages.
 
-**Entry.** Resolution orchestrator; identity and custody; installation coordinator and platform adapters; explicit publisher path and issuance policy; claim verifier and escrow claim.
+**Entry.** Resolution orchestrator; Identity and custody; Installation coordinator and platform adapters; Explicit publisher path; Claim verifier and escrow claim.
 
-**Exit.** IC-05 with no side effects from invalid compositions; ST-01 through ST-04 and ST-08 through the IPC; every presence-required setting waiting on the daemon-owned interactive confirmation; AS-03, AS-04, AS-05, AS-18, and AS-30 on every supported platform through the installer binary and the packaged daemon; the daemon's footprint limits and cold start; RO-04 correlation across the daemon.
+**Exit.** `IC-05`, `IC-09`, `SI-10`, `ST-01`–`ST-04`, `ST-08`, `RO-04`, `RO-07`, `RO-08`, and `AS-03`–`AS-05`, `AS-18`, `AS-30` across Windows, macOS, and Linux.
 
-**Deliverables.** The composition resolver and the settings service; the daemon and installer binaries; per-platform packages.
+**Deliverables.** `workflows/{compose,settings}`, `apps/{daemon,installer}`, and signed `cargo-dist` packages.
 
 **Owner.** Daemon implementer with the platform implementer.
 
-**Unblocks.** The demonstrable milestone; CLI and desktop application; observability reconciliation; demonstration harness; the transaction flow proof.
+**Unblocks.** Demonstrable dogfood milestone; CLI and desktop application; Observability reconciliation; Demonstration harness; Transaction flow proof.
 
 ### Demonstrable milestone: an install resolves against the swarm
 
-**Purpose.** The earliest point the north star and install wall-clock can be observed on the dogfood population, and the first thing the project can show.
+**Purpose.** Observe the north star (`CT-MERKLE-512-4K-V1` CAS reuse), first-run independence, and install wall-clock on a real dogfood closure with upstream offline.
 
-**Scope.** No new subsystem. A second clean identity on a second machine profile installs a pinned closure the first ingested, at the registry's speed with the requests registered and the ciphertext prefetched, and then, with the registry unavailable, through the packaged daemon and package host over the swarm, on a grant from the first identity fulfilled while the second was offline.
+**Scope.** Execution-only milestone: a second clean identity on a second machine profile installs a First-Finder-ingested closure at registry speed (registering batched requests and prefetching ciphertext), goes offline while the first identity fulfils the grant, and then installs offline over the swarm with the registry unreachable (`AS-29`).
 
-**Entry.** Daemon composition; swarm transport and seed host.
+**Entry.** Daemon composition; Swarm transport and seed host.
 
-**Exit.** FF-08 and AS-11, AS-24, and AS-29 in substance; the north star, cross-project reuse, and the fraction of the closure independent after the first run measured on the dogfood population; whole-command elapsed time and authorization fraction reported against baseline, with any adjustment of the configured defaults the data supports.
+**Exit.** `FF-08` and `AS-11`, `AS-24`, `AS-29`: north-star reuse, closure independence fraction, whole-command wall-clock, and authorization fraction recorded against baseline (`RO-06`).
 
-**Deliverables.** The dogfood measurement record.
+**Deliverables.** Dogfood swarm-independence measurement record.
 
 **Owner.** Project lead.
 
-**Unblocks.** Confidence; nothing technical.
+**Unblocks.** Empirical parameter tuning ahead of acceptance.
 
 ## Onboarding shells and services grouping
 
-The relayer or paymaster milestone is re-mapped to tickets with the daemon grouping, ahead of the identity and custody milestone, which consumes its submission family's admitted selection and factory. The installation coordinator, the explicit publisher path, and the claim verifier are re-mapped ahead of the daemon composition, which follows them. The CLI and desktop application, observability reconciliation, and the demonstration harness follow the daemon composition, and the extension and npm bootstrap follow the installation coordinator.
+Maintained at milestone-level detail here ahead of post-harness source-unit refinement. `Relayer or paymaster` precedes `Identity and custody`, `First Finder engine`, and `Credential delivery`; `Installation coordinator`, `Explicit publisher path`, and `Claim verifier` precede `Daemon composition`; and `CLI and desktop`, `Visual Studio Code extension and npm bootstrap`, `Project seed host and site`, `Observability reconciliation`, and `Demonstration harness` follow.
 
 ### Installation coordinator and platform adapters
 
-**Purpose.** Either entry point produces one identical working system on a clean machine after only permitted consent.
+**Purpose.** Produce an identical, reboot-persistent working environment on clean Windows, macOS, and Linux machines from either onboarding entry point after only permitted consent.
 
-**Scope.** `workflows/install` durable checkpointed plan; `lifecycle/systemd`, authoring the service-lifecycle interface, `lifecycle/launchd`, `lifecycle/windows_service`, `lifecycle/scheduled_task`, each member carrying its own settings admission and the family's declaration lookup, selection admission, and composition admission ahead of `lifecycle/factory`, each lifecycle selection carried as a typed member identifier, in the crate the lock in durable jobs and configuration created; `artifact-verifier/sigstore`, authoring the signed-artifact verification interface, `artifact-verifier/authenticode`, `artifact-verifier/apple_notarization`, each member's settings admission and the family's declaration lookup, selection admission, and composition admission ahead of `artifact-verifier/factory`, for artifact download and verification before execution; `redirect/npm` across the user, project, workspace, proxy, and custom-registry scope identifiers, authoring the detect, redirect, back-up, and restore interface and carrying its own settings admission, then the family's declaration lookup, selection admission, and composition admission, then `redirect/factory`; backup and rollback; idempotent reinstall; repair; signed reversible update; uninstall with preservation; the initial settings and consent items its params carry offered under their typed consent-item identifiers, the path items, the request and prefetch items with the first-run cost disclosure, and the cache-only mode among them; the reserved account-link step shown as unavailable; the first-run disclosure. The installer binary follows in the daemon composition.
+**Scope.** Milestone-level span covering `workflows/install`, `adapters/lifecycle` (`systemd`, `launchd`, `windows_service`, `scheduled_task`), `adapters/artifact-verifier` (`sigstore`, `authenticode`, `apple_notarization` under `XA-08` key custody, `S30`), and `adapters/redirect` (`redirect/npm` across `user`, `project`, `workspace`, `proxy`, and `custom-registry` scopes), including `SI-20` cache-only mode, first-run public-ledger and disk/bandwidth disclosures, backup/rollback, idempotent reinstall, repair, signed reversible update, state-preserving uninstall, and the inactive reserved account-link step.
 
-**Entry.** Durable jobs and configuration; identity and custody; the signing identities enrolled at bootstrap.
+**Entry.** Durable jobs and configuration; Identity and custody; code-signing identities enrolled at bootstrap.
 
-**Exit.** SI-03 through SI-18 and SI-20, IC-01 through IC-03, IC-06, IC-07, and ST-07, each through the install workflow on every supported platform, each platform member's lifecycle and verification selections admitted through their families' admission functions and resolved through their factories before any installation effect; the consent trace clean under SI-19.
+**Exit.** `SI-03`–`SI-20`, `IC-01`–`IC-03`, `IC-06`, `IC-07`, `ST-07`, and `XA-08` across Windows, macOS, and Linux, with pre-effect family admission and clean `SI-19` consent traces.
 
-**Deliverables.** The install workflow; the lifecycle members, their settings admission, the family's functions, and factory; the artifact-verifier and redirect crates with each family's admission functions.
+**Deliverables.** `workflows/install` and `adapters/{lifecycle,artifact-verifier,redirect}`.
 
 **Owner.** Platform implementer.
 
-**Unblocks.** The daemon composition; the extension and npm bootstrap.
+**Unblocks.** Daemon composition; Visual Studio Code extension and npm bootstrap package.
 
 ### Relayer or paymaster
 
-**Purpose.** A first-run user never acquires gas to install a free package.
+**Purpose.** Sponsor `$0.00` free-path onboarding, bindings, batched grant requests, and fulfilling grants under bounded budgets over `XA-11` post-quantum TLS 1.3 without touching paid paths.
 
-**Scope.** `apps/relayer` with the chosen ERC-4337 bundler and paymaster provider's admitted member, authoring the bundler-provider interface, and `relayer/bundler/factory`, the provider evaluated here; the sponsorship mechanism for the identity contract account chosen here under LC-13's signed-intent rule, with `submission/paymaster` and `submission/relayer` authored as the chosen mechanism requires and depending on no module of `apps/relayer`, since the relayer service depends on the submission family, the relayer service's request and response types authored in `submission/relayer`'s node as their first consumer, each member carrying its own settings admission; then the family's declaration lookup, selection admission, and composition admission, then `submission/factory`, authored once with a branch per submission member; then the relayer service, with sponsorship overhead measured; sponsor endpoints for the one binding, device admission and revocation, one batched request per install, free mints, and fulfilling grants; admission policy with a global per-window budget and maximum sponsored liability first and per-identity rate limits sized to a realistic closure as one layer; explicit typed failure outcomes for exhaustion and denial; cost and budget reporting through the chain family's fee description; the grant pool sized from harness and dogfood gas.
+**Scope.** Milestone-level span completing `adapters/submission` (`paymaster`, `relayer` over `XA-11` `rustls` `RFC 10024` `0x11ED`/`0x11EC` TLS 1.3 + pinned pure `ML-DSA-87`, admissions, `submission/factory` depending on zero `apps/relayer` modules) and `apps/relayer` (`relayer/bundler` family on `Base` ERC-4337 plus native `Chain_PQ` `LC07` sponsorship), enforcing `LC-10` global per-window expenditure budgets and maximum sponsored liability ahead of per-identity closure limits, refusing nonzero purchases (`RO-02`), and holding `Chain_PQ` free-path dollar fee ceilings on live `Chain_PQ` fee parameters (`Q15`).
 
-**Entry.** The chain and submission families; registry contracts. It precedes the identity and custody milestone, the First Finder engine, and credential delivery, each of which consumes the submission family's admitted selection and factory.
+**Entry.** Chain and submission families; Registry and entitlement contracts (plus First-party `Chain_PQ` milestone for `LC07` sponsorship).
 
-**Exit.** LC-13's self-funded call path and the chosen sponsored path through the submission family's admitted selection and factory; RO-01 clean free onboarding, a device admission and a revocation sponsored, a batched request sponsored and its fulfilling grants sponsored, subsidy exhausted and denied with actionable recovery as typed outcomes, requests queued locally, and no false authorization; LC-10 and AS-27 a flood of fresh identities never spending beyond the configured budget and exhaustion reported truthfully; RO-02 paid acquisition refused without funds in the payment-asset identifier the lock names, and never sponsored.
+**Exit.** `LC-10`, `LC-13`, `RO-01`, `RO-02`, `XA-11`, and `AS-27`: sponsored binding + Day-1 `pq_key_commitment`, device ops, batched requests, and free mints; flood spending capped at configured global budget with truthful exhaustion queueing; paid locks refused; classical-only ECDHE/`KyberDraft` rejected.
 
-**Deliverables.** The relayer service with its bundler factory and the chosen provider's admitted member, the sponsored submission members with their settings admission and the family's functions, and its operating runbook.
+**Deliverables.** Completed `adapters/submission`, `apps/relayer` + `relayer/bundler`, and relayer runbook.
 
 **Owner.** Relayer operator.
 
-**Unblocks.** Identity and custody; First Finder engine; credential delivery; free onboarding end to end; the transaction flow proof.
+**Unblocks.** Identity and custody; First Finder engine; Credential delivery and per-attempt authorization; Transaction flow proof.
 
 ### CLI and desktop application
 
-**Purpose.** The two control surfaces the project owns outright, over the daemon's IPC.
+**Purpose.** Deliver the project-owned CLI and `Tauri 2` desktop control surfaces over authenticated `XA-02` IPC.
 
-**Scope.** `apps/cli` with `clap`: consent, settings, diagnostics, package-host control, identity, jobs, repair, uninstall; `apps/desktop` on Tauri 2: configuration, identity and custody workflows including device pairing, admission, and revocation, the custody upgrade, and root recovery, adapter selection through each family's member identifier, jobs, the seeding archive, the settings catalogue, diagnostics, repair, recovery.
+**Scope.** Milestone-level span covering `apps/cli` (`clap`) and `apps/desktop` (`Tauri 2` + plain TypeScript webview) exposing consent, `ST-01`–`ST-08` settings, `Q17g` pairing, device admission/revocation, custody upgrade/recovery, jobs, visible seeding archive, diagnostics, repair, and uninstall, meeting `IC-10` platform accessibility baselines.
 
-**Entry.** Installation coordinator; daemon composition, for the settings catalogue.
+**Entry.** Installation coordinator and platform adapters; Daemon composition (`workflows/settings`).
 
-**Exit.** IC-08 and RO-05 identical facts across surfaces; PR-12 independence shown identically on every surface; ST-05 surface parity for every catalogue entry; SW-07 the archive view matching the host; SI-16 repair from each surface; IC-10 accessibility baselines.
+**Exit.** `IC-08`, `IC-10`, `RO-05`, `PR-12`, `ST-05`, `SW-07`, and `SI-16` parity across surfaces and operating systems.
 
-**Deliverables.** The CLI and desktop packages.
+**Deliverables.** `apps/cli` and `apps/desktop` packages.
 
 **Owner.** Platform implementer.
 
-**Unblocks.** Acceptance scenarios that exercise every surface.
+**Unblocks.** Clean-machine acceptance scenarios.
 
 ### Visual Studio Code extension and npm bootstrap package
 
-**Purpose.** The two onboarding paths the specification names, as thin shells.
+**Purpose.** Ship the two primary developer onboarding entry points as thin host shells with zero protocol logic.
 
-**Scope.** `shells/vscode-extension` in TypeScript over the IPC client, bundling or fetching the signed installer, status and consent views, no protocol logic; `shells/npm-bootstrap` as a `postinstall`-free package whose `bin` invokes the signed installer.
+**Scope.** Milestone-level span covering `shells/vscode-extension` (TypeScript over `XA-02` IPC, meeting `IC-10` accessibility baselines) and `shells/npm-bootstrap` (`postinstall`-free `npx chaintorrent` invoking the signed Rust installer).
 
-**Entry.** Installation coordinator.
+**Entry.** Installation coordinator and platform adapters.
 
-**Exit.** SI-01 and AS-01; SI-02 and AS-02; both paths converging on one postcondition, IC-01; each running the signed installer binary the daemon composition builds, a runtime input.
+**Exit.** `SI-01` (`AS-01`), `SI-02` (`AS-02`), `IC-01`, and `IC-10`: both entry points converging on identical post-installation state.
 
-**Deliverables.** The extension and the npm package, published to their hosts' test channels.
+**Deliverables.** Published VS Code extension and npm bootstrap package on test channels.
 
 **Owner.** Platform implementer.
 
-**Unblocks.** Acceptance.
+**Unblocks.** Acceptance run.
 
 ### Explicit publisher path and issuance policy
 
-**Purpose.** The project publishes its own package, seeding the swarm with its first content and supplying the only assets that may carry a price.
+**Purpose.** Enable rights-holder-authenticated swarm-native publication and automated issuance policy, enforcing `$0.00` public-plaintext-only rules on `Base` prior to `Chain_PQ`.
 
-**Scope.** `workflows/publish` with seed-derived parameter sets and capsule randomness through the KDF family's admitted selection and factory, `publisher-proof/provenance`, authoring `IPublisherProofAdapter` and the proof-class and strength identifier declarations, `publisher-proof/maintainer_oauth`, each member carrying its own settings admission and the family's declaration lookup, selection admission, and composition admission ahead of `publisher-proof/factory`, resolving the declared members in strength order, the proof-class identifier recorded on chain, dependency-closure ingestion as First Finder, the issuance policy service serving mints automatically under configuration with per-request approval as a declared capability; the publisher seed under custody.
+**Scope.** Milestone-level span covering `adapters/publisher-proof` (`provenance` Sigstore + GitHub OAuth, `maintainer_oauth`, admissions, `publisher-proof/factory`) and `workflows/publish`: Option H1 `KMAC256` publisher secret hierarchy under `custody`, Day-1 `bytes64` `pq_key_commitment` registration and `$0.00` public-plaintext-only enforcement on `Base` (`LC-03`, admitting only `$0.00` public packages plus the nominal public dogfood package while holding confidential paid catalogs for `Chain_PQ`), dependency-closure ingestion (`FF-09`), and automated issuance policy.
 
-**Entry.** First Finder engine; identity and custody; registry contracts.
+**Entry.** First Finder engine; Identity and custody; Registry and entitlement contracts.
 
-**Exit.** PC-01, PC-03 replay and redirection rejected, FF-09 and AS-22, AS-23; a second identity consumes the published package; the issuance policy serves a mint with no person present.
+**Exit.** `PC-01`–`PC-03`, `LC-03`, `FF-09`, and `AS-22`, `AS-23`: ChainTorrent's public package and dependency closure published swarm-natively, confidential paid registration refused on `Base`, and automated issuance policy serving mints unattended.
 
-**Deliverables.** The publish workflow and the publisher-proof crate with its members' settings admission and the family's functions; ChainTorrent's own package published on Base Sepolia.
+**Deliverables.** `adapters/publisher-proof`, `workflows/publish`, and dogfood package publication.
 
 **Owner.** Daemon implementer.
 
-**Unblocks.** The daemon composition; the transaction flow proof; the project seed host's content; the claim verifier's inputs.
+**Unblocks.** Daemon composition; Transaction flow proof; Project seed host and site; Claim verifier and escrow claim.
 
 ### Claim verifier and escrow claim
 
-**Purpose.** A maintainer takes complete ownership of escrowed records without the First Finder and without any stored maintainer binding.
+**Purpose.** Transfer full protocol authority over escrowed assets to verified maintainers via `CT-CLAIM-VOUCHER-V1` without the First Finder and without on-chain maintainer commitments.
 
-**Scope.** `apps/claim-verifier` running provenance-then-OAuth verification through the publisher-proof family's admitted selection and factory, establishing the claim set from upstream metadata at verification time, signing vouchers bound to claimant, set, contract, chain, nonce, and expiry under a custody-held key of a declared signature-scheme identifier registered on chain as a scheme identifier and a key commitment with rotation and revocation; `claim-verifier/attestor` as the daemon's client of the attestor service, authoring `IClaimVerifierAdapter`, the voucher types, and the declaration of the signature-scheme identifier its vouchers carry, and carrying its own settings admission, then the family's declaration lookup, selection admission, and composition admission, then `claim-verifier/factory`; the escrow claim contract surface in the registry; `workflows/claim` in the daemon; claimant parameter-set registration, optional encrypted handover with compatibility proof, successor deployments with a sidecar per live set, sidecar addition to live escrow deployments from an escrow-era credential, voluntary migration and retirement.
+**Scope.** Milestone-level span covering `apps/claim-verifier` (`XA-11` `rustls` TLS 1.3 `0x11ED`/`0x11EC`, `fips204` `ML-DSA-87` `ctx = "chaintorrent.claim-voucher.v1"`, explicit `voucher_nonce` `X33`, dual-signed classical + `ML-DSA-87` with `claimant_pq_commitment` on `Base`), `adapters/claim-verifier` (`claim-verifier/attestor` + admissions and `factory`), and `workflows/claim` (First-Finder-absent claim-set verification against `(verifier_key_id, scheme_id, key_commitment: bytes64, status, validity_window)`, claimant parameter set, sidecar addition, optional encrypted **`issuance secret`** handover, and voluntary migration).
 
-**Entry.** Explicit publisher path; registry contracts; credential delivery.
+**Entry.** Explicit publisher path; Post-quantum signature concretes; Registry and entitlement contracts; Credential delivery and per-attempt authorization.
 
-**Exit.** PC-04 through PC-07 and CD-06; AS-16 claim with the First Finder absent, successor readable under both sets, the escrow deployment opening under the claimant's set after sidecar addition, one holder migrated; AS-27's revoked-key voucher rejected; PC-07's vouchers verified through the signature adapter the registry binds for the key's scheme identifier, a key not matching its commitment refused.
+**Exit.** `PC-03`–`PC-07`, `CD-06`, `XA-11`, `X33`, `AS-16`, and `AS-27`: First-Finder-absent multi-version claim, sidecar addition, successor deployment under both live sets, revoked-key and signature-malleated replay rejection (`X33`), and archived `ML-DSA-87` voucher + `claimant_pq_commitment` on `Base`.
 
-**Deliverables.** The verifier service; the claim-verifier crate with its member's settings admission and the family's functions; the claim workflow; the contract surface deployed.
+**Deliverables.** `apps/claim-verifier`, `adapters/claim-verifier`, and `workflows/claim`.
 
 **Owner.** Claim verifier operator with the contract implementer.
 
-**Unblocks.** The daemon composition; acceptance.
+**Unblocks.** Daemon composition; Acceptance run.
 
 ### Project seed host, site, and WebAssembly demonstration
 
-**Purpose.** A seed of the core closure from day one and an education tier a prospective developer can try with nothing to sign up for.
+**Purpose.** Provide day-one persistent seeding and credential-holding grants (`SW-08`) for the core closure plus a zero-account browser read-path demonstration.
 
-**Scope.** The packaged daemon the daemon composition builds, a runtime input, configured as a seed host for persistence, seeded by the dogfood publication, and holding an entitlement and credential for every asset it seeds; the static site; `apps/wasm-demo` built with `wasm-bindgen` from the domain, hashing, pairing, KEM, and cipher crates, running against the sample deployment generated at the payload cipher milestone; the download links; the statement that seeding and the CAS do not run in a browser.
+**Scope.** Milestone-level span configuring the packaged daemon (`XA-11` TLS 1.3) as a persistent `SW-08` seed host holding an entitlement and credential for every seeded core-closure asset, deploying the static education `site`, and building `apps/wasm-demo` (`wasm-bindgen` over shared `domain`, `hashing` `ct_merkle_512_4k` + `blake3_bao`, `kem` `c12_mp` + `bb1_depth_one`, and `cipher` `aes_ctr` crates against `sample_deployment`, with zero `pairing` crate dependency at the app boundary).
 
-**Entry.** Explicit publisher path; swarm transport and seed host, for the owned member; payload cipher and sidecar layer, for the sample deployment.
+**Entry.** Explicit publisher path; Swarm transport and seed host; Payload cipher and sidecar layer (`sample_deployment`).
 
-**Exit.** The core closure retrievable from the seed host after publication, FF-09; SW-08, a new identity obtaining a grant for a core-closure asset from the seed host with every other holder offline; the demonstration performing real resolution, verification, and decapsulation with no network access on the read path; the protocol resolving with the seed host unreachable.
+**Exit.** `FF-09`, `SW-08`, and `XA-11`: new identity obtaining core-closure grants from the seed host with all other holders offline; resolution succeeding with the seed host unreachable; `apps/wasm-demo` executing real resolution order, `CT-MERKLE-512-4K-V1` verification, and sample `c12_mp`/`bb1_depth_one` decapsulation offline in the browser.
 
-**Deliverables.** The seed host deployment; the site; the demonstration bundle.
+**Deliverables.** Project seed-host deployment, static `site`, and `apps/wasm-demo` bundle.
 
 **Owner.** Project lead with the daemon implementer.
 
-**Unblocks.** Cold start; the prospective-developer audience.
+**Unblocks.** Acceptance run and adopting-developer education.
 
 ### Observability reconciliation
 
-**Purpose.** Every metric the economics depend on, reconciled against induced activity, with no secret anywhere.
+**Purpose.** Reconcile secret-free `RO-03`–`RO-08` metrics, request-correlated traces, footprint/cold-start measurements, and automated secret scanning across every subsystem.
 
-**Scope.** Completion of the RO-03 record across every emitting subsystem, each metrics-category field a typed identifier; RO-04 correlation across concurrent installs; RO-06 attempt latency and install wall-clock measured and reported against the configured values in force, proven by injected delay reflected accurately; the telemetry scan; secret-free failure messages under XA-04.
+**Scope.** Milestone-level completion of `RO-03`–`RO-08` across all services and workflows, `RO-04` concurrent-install correlation, `RO-06` injected-delay attempt and wall-clock verification, `RO-07`/`RO-08` idle footprint and reboot cold-start capture, `XA-04` secret-free failure messages, and automated telemetry secret scanning (`AS-20`).
 
-**Entry.** The daemon composition, which follows every daemon module that emits; every service milestone, since each emits.
+**Entry.** Daemon composition and all service milestones.
 
-**Exit.** RO-03 through RO-06 and XA-04; AS-20 in rehearsal.
+**Exit.** `RO-03`–`RO-08`, `XA-04`, and `AS-20` passing with zero secret hits in logs, traces, metrics, or crash artifacts.
 
-**Deliverables.** The reconciled metrics schema and scan.
+**Deliverables.** Reconciled metrics pipeline and automated secret-scanner gate.
 
 **Owner.** Observability implementer.
 
-**Unblocks.** The acceptance run.
+**Unblocks.** Acceptance run.
 
 ### Demonstration harness
 
-**Purpose.** Reproducible participants, wallets, chain state, and failures, without which the completion boundary cannot be met.
+**Purpose.** Provide the reproducible multi-participant, multi-chain, fault-injecting environment required by the Completion Boundary (`XA-07`).
 
-**Scope.** `apps/harness-demo`: spawned daemons under distinct identities and machine profiles, Anvil and Base Sepolia chain state, wallets funded and unfunded, fault injection at process, network, disk, and chain, the race and reorganization drivers, the deliberately incompatible adapter declarations the incompatibility scenario rejects — fixtures outside every family's real declared set — refused by the families' composition admissions and by `workflows/compose`, the clean-machine runner integration for CI.
+**Scope.** Milestone-level `apps/harness-demo` spawning packaged daemons and services across `Anvil` / `Base` Sepolia and `Chain_PQ` devnet, driving process/network/disk/reorg faults, deliberate `<Family>CollaboratorSet` and compatibility-statement `Incompatible` fixtures (`IC-05`, `IC-09`, `AS-17`), and negative `R-27` (`X31`/`X33`) replay/rotation attempts on clean CI runners.
 
-**Entry.** Daemon composition, whose composition resolver the incompatibility scenario exercises.
+**Entry.** Daemon composition; Registry and `Chain_PQ` contract milestones.
 
-**Exit.** XA-07 every requirement's proof class mapped to a facility; XA-03 termination at every persisted transition driven by the harness; every scenario from AS-06 onward runnable unattended.
+**Exit.** `XA-07` and `XA-03`: every requirement proof class mapped to an automated facility and scenarios `AS-01`–`AS-30` runnable unattended on clean runners.
 
-**Deliverables.** The harness and its scenario definitions.
+**Deliverables.** `apps/harness-demo` and CI scenario definitions.
 
 **Owner.** Test infrastructure implementer.
 
-**Unblocks.** The acceptance run.
+**Unblocks.** Acceptance run.
 
 ## Acceptance and release grouping
 
+### External review and legal prerequisites closed
+
+**Purpose.** Close the independent cryptographic, licensing, regulatory, and export-compliance prerequisites started alongside the validation harness.
+
+**Scope.** External cryptographic audit findings across classical (`Base`) and post-quantum (`C12-MP` + `MlweEnvelope` + `Lnp22Ve` `E77`+`E84`) suites tracked to typed dispositions; conformance license text adopted and content-terms populated (`LI-01`); legal review of transferable entitlements and sponsorship plus `AES-256`/lattice/pairing export-compliance confirmation across Windows, macOS, and Linux (`LI-02`); Apple, Authenticode, and Sigstore signing keys active under `XA-08` custody.
+
+**Entry.** Harness measurement and report (for benchmark and verifier inputs).
+
+**Exit.** `LI-01`, `LI-02`, and `XA-08` recorded with all external audit findings dispositioned in release evidence.
+
+**Deliverables.** Signed release-evidence disposition records.
+
+**Owner.** Project lead.
+
+**Unblocks.** Transaction flow proof; `Chain_PQ B_freeze migration rehearsal`; Dogfood baseline and release.
+
 ### Transaction flow proof on the Base mainnet pilot
 
-**Purpose.** Prove a nonzero transaction settles, on the one asset class where pricing is legitimate, while the entitlement graph is two identities.
+**Purpose.** Prove nonzero primary issuance and secondary resale settlement strictly over the already-public open-source project dogfood package (`LC-03`, `S23`) without exposing confidential content on classical pairings.
 
-**Scope.** Contract suite deployed to Base mainnet; ChainTorrent's package published and priced trivially above gas under the issuance policy; a funded buyer acquires in the payment-asset identifier the lock names, Base's native-asset member through the bound payment-asset adapter; the holder resells; the settlement boundary asserted; every guardrail live.
+**Scope.** `contracts/evm` deployed to `Base` mainnet; ChainTorrent's already-public open-source package published with Day-1 `bytes64` `pqKeyCommitment` and priced trivially above gas under automated issuance policy (`LC-03`); a buyer funded in `Base`'s native payment asset acquires and resells (`RO-02`), asserting buyer decryption at the declared tier and seller `HARD` memory zeroization (`AS-15`), while confidential third-party paid catalogs remain strictly gated on `Chain_PQ`.
 
-**Entry.** Explicit publisher path; credential delivery; relayer; daemon composition; registry contracts on mainnet; external cryptographic review dispositioned, which gates any priced deployment; legal review of priced entitlements and the paymaster.
+**Entry.** Explicit publisher path; Credential delivery; Relayer or paymaster; Daemon composition; Registry and `AdapterRegistry` contracts; External review and legal prerequisites closed.
 
-**Exit.** LC-03 First Finder pricing refused; LC-05 and CD-02 the seller's proof verified and payment released in the lock's payment-asset identifier through the bound payment-asset adapter in one transaction; RO-02 real funds required; AS-15 the buyer decrypting at the declared settlement-tier identifier and the seller destroying at the `HARD` identifier.
+**Exit.** `LC-03` First Finder pricing and confidential `Base` pricing refused; `LC-05`, `CD-02`, `RO-02`, and `AS-15` verified end to end on `Base` mainnet.
 
-**Stop criterion.** No priced deployment before review and legal closure; a composition or verifier finding not dispositioned under its typed disposition value halts here.
+**Stop criterion.** No priced deployment proceeds before external cryptographic review and `LI-01`/`LI-02` legal/export closure.
 
-**Deliverables.** The mainnet deployment record; the proof's settlement records.
+**Deliverables.** `Base` mainnet deployment and settlement evidence records.
 
 **Owner.** Project lead with the contract implementer and relayer operator.
 
-**Unblocks.** The acceptance run's priced scenario.
+**Unblocks.** Acceptance run.
 
-### External review and legal prerequisites closed
+### Chain_PQ B_freeze migration rehearsal
 
-**Purpose.** The two release conditions engineering does not control, started at the harness and closed here.
+**Purpose.** Prove lossless, non-deniable `HARD` `R_Base(B_freeze)` snapshot migration onto first-party `Chain_PQ` (`theQRL/go-qrl` `QRVM`) and readiness for confidential paid catalogs (`S43`, `LC09`).
 
-**Scope.** Cryptographic review findings on the composition claims and the verifier tracked to their typed dispositions; license text adopted and the content-terms field populated for the project's packages, LI-01; the eligibility principle and residual restated in MVP Scope; regulatory review of priced entitlements and the paymaster; export constraints on the packaged binary confirmed; code-signing certificates in hand.
+**Scope.** End-to-end rehearsal freezing a populated `Base` state at `HARD` `B_freeze`, running `importFrozenSnapshot` at `Chain_PQ` genesis, proving offline holders retain entitlements with zero pre-freeze action and activate exclusively via `ML-DSA-87` preimages (`0` `secp256k1` authority `X33`), executing 1-step `0x0A` `lnp22_ve` (`E_n` + `π`) transfers and `C12-MP` swarm decryption without re-encrypting `C12-MP` objects, and verifying the `Q17a`/`R-25` emergency cutover runbook.
 
-**Entry.** Harness measurement and report, for review inputs; nothing else technical.
+**Entry.** First-party `Chain_PQ` milestone; Daemon composition; External review and legal prerequisites closed.
 
-**Exit.** Every finding dispositioned under its typed disposition value and recorded in release evidence; every legal item recorded as a release-evidence document.
+**Exit.** `LC09`, `S43`, and `X33`: imported assets, escrow records, entitlements, and `pqKeyCommitment` owners verified bit-for-bit on `Chain_PQ`; unsigned/`secp256k1` migration attempts rejected; confidential paid-catalog path verified on `Chain_PQ`.
 
-**Deliverables.** Release-evidence documents.
+**Deliverables.** `B_freeze` migration rehearsal evidence and emergency cutover runbook.
 
-**Owner.** Project lead.
+**Owner.** Project lead with the chain and contract implementers.
 
-**Unblocks.** Release.
+**Unblocks.** Acceptance run; `Chain_PQ` mainnet activation for confidential catalogs.
 
 ### Acceptance run
 
-**Purpose.** The completion boundary, met or not.
+**Purpose.** Prove the full Completion Boundary on clean Windows, macOS, and Linux machines with zero test-only bypasses.
 
-**Scope.** Every acceptance scenario through the packaged applications on clean machines on every supported platform member, driven by the demonstration harness against Base Sepolia, the priced scenario against the Base mainnet pilot, with every metric reconciled against induced activity and the telemetry scanned; no test-only bypass of onboarding, the package host, capability resolution, or the deployed verifier.
+**Scope.** Execution of all thirty acceptance scenarios (`AS-01`–`AS-30`, including `SI-20` cache-only `AS-30` and `XA-11` `0x11ED`/`0x11EC` TLS + pinned `ML-DSA-87` probes) through packaged applications on clean ephemeral Windows, macOS, and Linux machines (`XA-05`), driven by `apps/harness-demo`, with `RO-03`–`RO-08` metrics reconciled and telemetry scanned for secrets (`AS-20`).
 
 **Entry.** Every milestone above.
 
-**Exit.** Every acceptance scenario passes; every guardrail holds; the requirement-to-proof reconciliation is complete.
+**Exit.** All `AS-01`–`AS-30` scenarios pass, every guardrail holds, and full requirement-to-proof reconciliation (`SI`, `IC`, `ST`, `PR`, `EC`, `FF`, `SW`, `LC`, `IW`, `CR`, `CD`, `PC`, `LI`, `RO`, `XA`) is complete.
 
-**Stop criterion.** Any guardrail breach blocks release, and no guardrail may be waived by adjusting the metric.
+**Stop criterion.** Any guardrail breach blocks release and cannot be waived by adjusting a target.
 
-**Deliverables.** The acceptance record.
+**Deliverables.** Clean-machine acceptance and requirement-to-proof reconciliation record.
 
 **Owner.** Project lead.
 
-**Unblocks.** Release.
+**Unblocks.** Dogfood baseline and release.
 
 ### Dogfood baseline and release
 
-**Purpose.** Ship, with the numbers that make the next decision possible.
+**Purpose.** Publish signed cross-platform artifacts, record the production dogfood baseline, and open the adopting-developer release.
 
-**Scope.** The dogfood baseline for the north star, primary KPIs, and leading indicators recorded on the Base mainnet pilot alongside the harness measurements, the mainnet re-take of the L1 data fee, the chosen piece-group size, curve identifier, and attempt-rule parameters, each closed-set value carried as its provider-owned identifier and rendered canonically only in the evidence; signed packages published; the extension and npm package published; the site live with the demonstration; the reporting cadence set; the next planning cycle's re-map of deferred items begun.
+**Scope.** Recording the production dogfood baseline (north-star `CT-MERKLE-512-4K-V1` CAS reuse, install wall-clock, authorization fraction, state-read latency, `16 KiB` classical and `4 MiB` PQ piece-group defaults, `IC-09` compatibility statement, and `XA-09` threat-model statement; `Q15` `Chain_PQ` free-path dollar fee ceiling evaluated against live `Chain_PQ` fee parameters), publishing signed binaries, VS Code extension, `npx chaintorrent` package, and `site` + `apps/wasm-demo`.
 
-**Entry.** Acceptance run; external review and legal prerequisites closed; transaction flow proof.
+**Entry.** Acceptance run; External review and legal prerequisites closed; Transaction flow proof; `Chain_PQ B_freeze migration rehearsal`.
 
-**Exit.** Release evidence complete under the Application Requirements' completion boundary; both onboarding paths reaching the same postcondition from published artifacts.
+**Exit.** Complete release evidence meeting [MVP Application Requirements](../research/MVP%20Application%20Requirements.md)'s Completion Boundary across all supported platforms.
 
-**Deliverables.** The release and its evidence.
+**Deliverables.** Signed public release and complete release-evidence archive.
 
 **Owner.** Project lead.
 
-**Unblocks.** The adopting population.
+**Unblocks.** Adopting developer population and `Chain_PQ` confidential-catalog rollout.
 
 # Iteration Semantics
 
-**Resolution decays and re-maps.** The foundation and harness groupings and the hashing, signature, and swarm milestones are at ticket resolution. When the `contracts/evm/deploy` node commits, the remaining protocol core milestones are re-mapped from sprints to tickets using what the harness taught and its measured throughput, the daemon grouping from epics to sprints, and so on outward; this document and the dependency map are revised in place.
+**Resolution decays deliberately and refines in place.** Source-unit detail is specified here only through `Swarm transport and seed host` (covering `Foundation`, `Cryptographic validation harness`, `Signature services`, `Post-quantum signature concretes`, and `Swarm transport and seed host`). All later milestones stay at milestone-level detail here; once `Harness measurement and report` calibrates throughput, downstream milestones are refined into source-unit rows in [dependency-map.md](dependency-map.md) (obeying [`./dependency-map/README.md`](./dependency-map/README.md)'s `< 450`-line / `< 40`-vertex split rules) by the downstream planning pass.
 
-**Nodes are authored from tickets through the ordinary path.** A ticket names a source file's role, dependencies, and proof; the workplan author writes the node in the fixed element order, resolving every path and symbol so the implementer instantiates rather than invents; the implementer builds it under the repository's process topics. A family's first node, its first concrete or a family-owned function preceding it, authors the family's interface, its member and value identifiers, and declaration as its producers, a concrete adapter is one node whose operations are its methods and whose settings admission, where it has one, precedes it — a concrete without settable values has no settings module and its selection admission refuses supplied settings —, each family-owned admission function is a node following the members it covers, the factory node is authored once after the family's last member and admission function, and a consumer node depends on the admission surface it uses — a concrete's settings admission, a family's declaration lookup, selection admission, or composition admission — or on the factory's surface, and never on a concrete.
+**Encapsulated family authoring (`Gate A`).** When a milestone at source-unit resolution introduces or extends an adapter family, its first unit authors the capability-only generic interface, member/value identifiers, `<Family>CollaboratorSet` / `I<Family>Collaborators` visitor bundles ([composition.md](../agents/composition.md)), declaration type, and mock; concrete `settings` admissions precede settable concretes; family declaration lookup, selection admission, and composition admission (`declaration.collaborators == B::SET`) precede `<family>/factory`; and consumers depend solely on public admission/factory surfaces ([families.md](../agents/families.md)).
 
-**Only code orders nodes.** A node depends on another only when its file needs the other's file in order to be written; generated output, a deployed contract, and a measured value are runtime inputs, sequenced in the dependency map's Runtime sequence or stated where a milestone's exit runs them, and none orders a node or a milestone. Each node's file is written once, complete, at its position.
+**Compile-time dependencies alone order milestones.** Generated vector directories, deployed `Base` Sepolia or `Chain_PQ` devnet contract records, and measured piece-group defaults are runtime inputs ([dependency-map.md](dependency-map.md) `# Runtime sequence`) and never invert producer-before-consumer code order.
 
-**A milestone closes on its commit.** The last node in a milestone's chain carries the integration test across the chain and the commit; the milestone's exit rows are the requirements that test proves.
+**Boundary-crossing closure and full restatement.** Each code-authoring milestone closes on the integration proof across its completed producer-to-consumer chain; discoveries revise [dependency-map.md](dependency-map.md) and affected milestone scopes in place as complete, dispositioned restatements rather than deltas ([scope.md](../agents/scope.md)).
 
-**Discovery revises the map and the unbuilt nodes.** An implementer who finds that a node needs a second file, a missing producer, or a decision the node did not make reports and halts; the author revises the map and reorders or rewrites the unbuilt nodes it affects, so every file is still written once, complete, and the milestone's scope is restated in full, never as a delta.
+**Stop criteria and dependency-driven parallelism.** Stop criteria halt progression at `Harness measurement and report`, `External review and legal prerequisites closed` / `Transaction flow proof`, and `Acceptance run`; independent milestones execute in parallel strictly along acyclic dependency edges.
 
-**Stop criteria are evaluated where named.** At the post-harness re-map, the acceptance run, and review closure; each halts the plan at that point when met.
-
-**Parallelism is by dependency only.** Independent milestones may run together when the team allows; the map's edges, not a calendar, decide.
 # Features Context
 
-The in-scope features of the [feature spec](feature-spec.md) map onto milestones as follows. Cryptographic services and validation harness: the harness grouping and the hashing and payload cipher milestones. Adapter composition: the daemon composition. Entitlement ledger and settlement: registry contracts and the chain and submission families. Swarm, discovery, and seed hosting: swarm transport and seed host, and the project seed host. Package serving and CAS: plaintext CAS and package host, and the resolution orchestrator. Encrypted content consumption: credential delivery and per-attempt authorization. First Finder bootstrap: First Finder engine. Credential delivery: credential delivery and per-attempt authorization, and claim. Identity, wallet, and custody: identity and custody. Settings and configuration: durable jobs and configuration for the configuration registry and the daemon composition for the settings service, with surfaces in CLI and desktop. Self-installing onboarding: installation coordinator, the daemon composition for the installer binary, the extension and npm bootstrap. Relaying: relayer. Explicit publishing and escrow claim: explicit publisher path, claim verifier and escrow claim. Project seed host and site: its milestone. Observability: observability reconciliation. Test facilities and demonstration harness: demonstration harness and the acceptance run. Transaction flow proof: its milestone. The deferred features and the travelling-developer story constrain choices in identity and custody, the IPC in durable jobs and configuration, and the publisher path's issuance policy, and consume no milestone.
+Every feature in [feature-spec.md](feature-spec.md) maps cleanly onto the milestones above:
+- *Cryptographic services & validation harness (`CR-01`–`CR-11`, `CD-07`):* `Cryptographic validation harness` grouping, `Signature services`, `Post-quantum signature concretes`, and `Payload cipher and sidecar layer`.
+- *Adapter composition (`SI-10`, `IC-05`, `IC-09`, `CD-08`) & settings (`ST-01`–`ST-08`):* `Durable jobs and configuration`, `Daemon composition`, and `CLI and desktop application`.
+- *Entitlement ledger & two-stage settlement (`LC-01`–`LC-13`):* `Delivery proof and on-chain verifier`, `Registry and entitlement contracts`, `Adapter registry and factory`, `First-party Chain_PQ`, and `Chain and submission families`.
+- *Swarm, discovery, & seed hosting (`SW-01`–`SW-08`):* `Swarm transport and seed host` and `Project seed host, site, and WebAssembly demonstration`.
+- *Package serving, CAS, encrypted consumption, First Finder, credential delivery, & identity/custody:* `Plaintext CAS and package host`, `First Finder engine`, `Credential delivery and per-attempt authorization`, `Identity and custody`, and `Resolution orchestrator`.
+- *Self-installing onboarding, relaying, publishing/claims, observability, demo harness, & transaction proof:* their named milestones in `Onboarding shells and services` and `Acceptance and release` (with V2 deferred items consuming zero MVP milestones).
 
 # Feasibility Insights
 
-From the [feasibility assessment](technical-feasibility.md): technical feasibility high, delivery feasibility undetermined until the harness measurement and report calibrates throughput, which is why that milestone carries the re-map and the funding stop criterion. Platform breadth is the largest delivery risk and is concentrated in the installation coordinator milestone, whose scope is bounded by the decided platform-member matrix. The demonstration harness is load-bearing and is its own milestone. The on-chain verifier, in the MVP suite's declared source language, has its constants and vectors generated from the Rust reference in the delivery-proof milestone. Transfer is proven last, in the transaction flow proof, and its external gates start at the harness so they do not arrive at the end.
+From [technical-feasibility.md](technical-feasibility.md): classical and post-quantum (`C12-MP` + `MlweEnvelope` + `Lnp22Ve` `E77`+`E84`, Option H1 `Keccak-f[1600]`, `CT-MERKLE-512-4K-V1`) suites are proved, Core-SVP BKZ sized (`E93`), and confirmed within `< 5.1%` (`E94`), while decoupling the `$0.00` public-plaintext `Base` stage from the parallel first-party `Chain_PQ` (`theQRL/go-qrl` `QRVM`) track eliminates external chain blockers (`X27`). `Harness measurement and report` calibrates engineering velocity before expanding post-swarm milestones, Rust-generated constants/vectors enforce bit-for-bit verifier parity across Solidity and `Chain_PQ` `0x08`–`0x0B`, and external cryptographic plus `LI-01`/`LI-02` legal/export reviews start alongside the harness.
 
 # Non-Functional Alignment
 
-Each non-functional requirement of the [review](non-functional-requirements.md) is proven inside the milestone that owns its subsystem: security rows in the harness, contracts, and credential-delivery milestones; performance rows at the harness measurement and report, the demonstrable milestone, and observability reconciliation, each reported against baseline; reliability rows in durable jobs and configuration, the installation coordinator, and the swarm milestones; maintainability rows in the workspace bootstrap and the tickets that own each type; compliance rows in external review and legal prerequisites. The requirements the review added, XA-08, XA-09, XA-10, IC-09, IC-10, RO-07, RO-08, and LI-02, are carried where they land: signing-key custody in the bootstrap and installer; the package-host threat model in the IPC of durable jobs and configuration; footprint limits and cold-start in the daemon composition; backoff bounds in the chain and swarm adapters; the suite compatibility statement at release; regulatory and export review in legal prerequisites; accessibility in CLI and desktop; the first-run cost disclosure in the installer.
+Security (`NF-S01`–`NF-S21`), performance (`NF-P01`–`NF-P11`), reliability (`NF-R01`–`NF-R12`), scalability (`NF-SC01`–`NF-SC09`), maintainability (`NF-M01`–`NF-M12`), compliance (`NF-C01`–`NF-C10`), and usability (`NF-U01`–`NF-U08`) from [non-functional-requirements.md](non-functional-requirements.md) are proven inside their owning milestones.
+Added non-functional controls land as follows: `XA-08` artifact-key custody (`Workspace bootstrap` & `Installation coordinator`), `XA-09` supply-chain controls (`Durable jobs and configuration`), `XA-10` bounded backoff (`Chain`, `Swarm`, & `Durable jobs`), `XA-11` `RFC 10024` `0x11ED`/`0x11EC` TLS 1.3 + pinned `ML-DSA-87` (`Relayer`, `Claim verifier`, `Seed host`, & `Acceptance run`), `IC-09` compatibility statements (`Daemon composition` & `Release`), `IC-10` accessibility (`CLI/desktop` & `VS Code extension`), `RO-07`/`RO-08` footprint and cold-start (`Daemon composition` & `Observability`), `SI-20` disclosures and cache-only mode (`Installation coordinator` & `Resolution orchestrator`), and `LI-01`/`LI-02` (`External review and legal prerequisites`).
 
 # Architecture Summary
 
-As the [system architecture](system-architecture.md) states: one canonical ciphertext per deployment and one sidecar per live parameter set, each its own object, on the swarm, entitlements on Base, credentials delivered inside settlement and verified by proof, per-attempt local authorization, and a daemon serving npm's protocol from whichever of cache, swarm, and registry delivers within the configured source deadline, never slower than the registry alone by more than the hedge delay, leaving a first run independent, with nothing on the read path.
+One canonical ciphertext plus one sidecar per live parameter set per deployment, universal Option C1 64-byte `CT-MERKLE-512-4K-V1` `asset_root` identity, two-stage `Base` (`$0.00` public plaintext + Day-1 `bytes64` `pqKeyCommitment`) → `Chain_PQ` (`theQRL/go-qrl` `QRVM` + `B_freeze` import unlocking confidential paid catalogs) bearer entitlements, settlement-verified native credential delivery, local 2-of-3 quorum per-attempt authorization, and a hedged loopback npm package host ending in first-run independence with zero read-path services ([system-architecture.md](system-architecture.md)).
 
 # Services
 
-The daemon, relayer, claim verifier, seed host and site, validation harness, and demonstration harness, each built in the milestone named above and each bounded by what it must never become.
+Local daemon/package host, `XA-11` relayer/paymaster, `XA-11` `CT-CLAIM-VOUCHER-V1` claim verifier, `SW-08` project seed host and static site (`apps/wasm-demo`), `apps/harness-crypto`, and `apps/harness-demo`, each assigned to its milestone above and bounded off the read path ([system-architecture.md](system-architecture.md)).
 
 # Components
 
-The rings and the adapter table of the system architecture; the subsystem register of the technical requirements assigns each to its crate and, through this document, to its milestone.
+Three inward-pointing rings (`crates/domain`, `crates/workflows`, capability-only `adapters/*` with `<Family>CollaboratorSet` visitor bundles, `contracts/{evm,pq}`, `apps/*`, `shells/*`, `site`) mapped from [technical-requirements.md](technical-requirements.md) and [dependency-map.md](dependency-map.md) onto the milestones above.
 
 # Dependency Resolution
 
-Owner-admitted selections, declaration lookup, composition admission, suite binding, fail closed, and the on-chain factory, built in the daemon composition and the adapter registry and factory and proven under IC-05, SI-10, and AS-17 in the acceptance run.
+Declaration lookup without construction, settings admission only where settable values exist, `<Family>CollaboratorSet` and compatibility-statement composition admission (`declaration.collaborators == B::SET`, `IC-05`, `IC-09`, `SI-10`) failing closed before construction or side effects, active readiness probes (`SI-13`), and immutable constructor-injected `AdapterRegistry` bindings on `Base` and `Chain_PQ`, proven across the harness, `Daemon composition`, contract suites, and `AS-17`.
 
 # Component Details
 
-The daemon's subsystems, their ownership, trust boundaries, process model, and storage ownership are in the system architecture's daemon breakout; their APIs, schemas, and file tree are in the technical requirements. This document adds only their milestone assignment, which the Milestones section states per scope line.
+Subsystem ownership, trust boundaries, `tokio` concurrency, storage layouts, process/contract APIs, `bytes64` / `uint16` schemas, and the workspace file tree live in [system-architecture.md](system-architecture.md) and [technical-requirements.md](technical-requirements.md); this document adds only their milestone boundaries and entry/exit proofs.
 
 # Integration Requirements
 
-The integration points of the dependency map are each crossed by the integration test of the milestone that first joins the two sides: family admission in the harness for the cryptographic families and in the daemon composition for the whole composition; verifier parity and precompile encoding in the delivery-proof milestone; the decapsulation-to-cipher seam and sidecar commitment in payload cipher and sidecar layer; the discovery engine in the swarm milestone; the store in the swarm milestone for the ciphertext index, in durable jobs and configuration for the job engine, the configuration registry, and the local metrics, and in plaintext CAS and package host for the CAS index; envelope-in-settlement and the signed intent in the relayer or paymaster milestone; attestation verification on chain in the First Finder engine; attempt context in the chain and submission families for the quorum view and in credential delivery for the attempt; resolution order in the resolution orchestrator; the package-manager protocol in plaintext CAS and package host; the persistent credential in credential delivery; device admission in identity and custody for the identity contract account and in credential delivery for the wallet-control assertion; grant request to holder and grant pickup from events in credential delivery; installer-to-daemon, artifact authentication, and shells-to-coordinator in the installer and shells; relayer-to-contracts in the relayer; voucher-to-contract through the bound signature adapter in claim; payment settlement through the bound payment-asset adapter in the registry contracts for the lock and in credential delivery for acquisition through the payment family's admitted selection and factory; the alias lookup in plaintext CAS and package host for the name-to-root resolution and packument assembly and in the registry contracts for the alias records and the root-keyed asset record; the site demonstration in the seed host and site milestone.
+Every cross-boundary integration contract in [dependency-map.md](dependency-map.md) (`## Integration Points`) is crossed by the exit proof of the milestone that first joins producer and consumer:
+- *Cryptographic, chain, & swarm foundations:* factory and `<Family>CollaboratorSet` admission in the harness and `Daemon composition`; Rust-to-`Base` (`verifier/evm`) and Rust-to-`Chain_PQ` `0x08`–`0x0B` (`verifier/qrvm`) parity in `Delivery proof` and `First-party Chain_PQ`; Option H1 `KMAC256` sidecar wrap and Option C1 `CT-MERKLE-512-4K-V1` commitments in `Credential KEM` and `Payload cipher`; and generic transport discovery, `redb` checkpoints, and random Merkle custody challenges in `Swarm transport and seed host`.
+- *Ledger, daemon, shells, & services:* `0x09`/Schnorr PoP envelopes, `LC-13`/`X33` explicit-nonce intents, and `LC-10`/`XA-11` sponsorship in `Registry`, `First-party Chain_PQ`, and `Relayer`; Day-1 `pqKeyCommitment` and `importFrozenSnapshot` in `Chain_PQ B_freeze migration rehearsal`; `ECDSA P-256` attestations (`LC08`) in `First Finder engine`; 2-of-3 `quorum_view` (`XA-06`), `Q17g` pairing, `W3C CID`/`AKP` DID, and revoked-device purge in `Chain`, `Identity and custody`, and `Credential delivery`; hedged `SI-20` resolution and alias lookup in `Plaintext CAS` and `Resolution orchestrator`; `XA-02` IPC and `XA-08` artifact checks in `Durable jobs`, `Installation coordinator`, and shells; `CT-CLAIM-VOUCHER-V1` (`X33`) in `Claim verifier`; `IPaymentAsset` locks in `Registry` and `Transaction flow proof`; and shared-crate WASM verification in `Project seed host, site, and WebAssembly demonstration`.
 
 # Migration Context
 
-Migrations in the MVP's own lifetime, and the one beyond it. Settings and store roots migrate through checkpointed jobs under ST-02. Configuration schema migrates under IC-04 and SI-17 with reversible updates. Custody blobs migrate in place between custody members under their adapter-version identifiers by the custody family's checkpointed upgrade job, which verifies the re-derived public keys against the chain before retiring the old blob; a change of storage member migrates each store through the storage family's interface with the same checkpointing. A deployment suite changes only by a successor deployment carrying a sidecar per live parameter set, and a parameter set retires only when no live entitlement remains under it. The `librqbit` overlay migrates onto each upstream release by rebase, with the hard-fork trigger ending that track. Beyond the MVP, entitlements and contract state do not move between chain members, no mechanism exists, and one is required before any second chain, including the project's own, carries live entitlements; it is held in the workplan To-Do and is not scheduled here.
+Five governed migration paths span the MVP lifecycle and the `Base → Chain_PQ` transition:
+- **Store roots and settings (`ST-02`, `IC-04`, `SI-17`).** Repointing any store root runs as a checkpointed, reversible migration job refusing coinciding roots; configuration schemas and signed application updates migrate atomically with rollback.
+- **Custody and storage upgrades (`IW-02`).** Version-headed custody blobs migrate in place via `custody/upgrade`, retiring the prior blob only after re-derived public keys match on-chain `(scheme_id, key_commitment: bytes64)`, `pq_key_commitment`, and envelope-key registrations; `storage` member migrations preserve checkpoints across tables.
+- **Parameter sets and compatibility statements (`LC-09`, `IC-09`).** Cryptographic suites advance via sidecar addition or successor deployments covering every live parameter set, preserving universal 64-byte `CT-MERKLE-512-4K-V1` `asset_root` identity and retiring a set only when zero live entitlements remain under it.
+- **`librqbit` soft-fork overlay.** Rebased onto tagged upstream releases on `chaintorrent-overlay` until upstream hooks merge or a calendar-bounded hard-fork trigger fires ([product-requirements.md](product-requirements.md)).
+- **Non-deniable `Base → Chain_PQ` ledger migration (`Q18`, `S43`, `LC09`, `X33`).** Every public-plaintext `Base` identity, publisher, and `CT-CLAIM-VOUCHER-V1` record stores a Day-1 `bytes64` `pqKeyCommitment` (`ML-DSA-87`, requiring a self-signed `ML-DSA-87` calldata signature on any rotation). At scheduled cutover — or immediately upon any confirmed ~256-bit ECDLP break (`Q17a`, `R-25`) — `Base` freezes at `HARD`-finalized block `B_freeze` and `Chain_PQ` genesis runs `importFrozenSnapshot` over `R_Base(B_freeze)`, preserving offline holders with zero pre-freeze action, activating accounts solely via `ML-DSA-87` preimages (`0` `secp256k1` migration authority), keeping `C12-MP` swarm ciphertexts/sidecars untouched, and unlocking confidential paid catalogs on `Chain_PQ`.
