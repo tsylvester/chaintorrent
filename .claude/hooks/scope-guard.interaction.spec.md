@@ -1,6 +1,6 @@
 # Claude Code scope guard — interaction spec
 
-The branch contract of [`scope-guard.ts`](./scope-guard.ts), the Claude Code adapter of the scope guard. It translates Claude Code `PreToolUse` input into a call and a decision into a Claude Code response; every decision is made by the engine, [`engine.ts`](../../.agent/scope-guard/engine.ts), whose branches are in [its spec](../../.agent/scope-guard/interaction.spec.md). Every function except `main` is exported and pure: the environment, the platform, and the policy reader are handed in.
+The branch contract of [`scope-guard.mts`](./scope-guard.mts), the Claude Code adapter of the scope guard. It translates `PreToolUse` input into a call and a decision into a `PreToolUse` response; every decision is made by the engine, [`engine.mts`](../../.agent/scope-guard/engine.mts), whose branches are in [its spec](../../.agent/scope-guard/interaction.spec.md). Every function except `main` is exported and pure: the environment, the platform, and the policy reader are handed in.
 
 ## `targetOf(tool, input)`
 
@@ -40,4 +40,4 @@ Branches are taken in this order; the first whose condition holds decides.
 
 ## `main()`
 
-Calls `evaluate` with `readStdin()`, the process environment, `readPolicyFile`, and the process platform; writes the response as JSON when it is not `null`, and exits `0`. It runs only when the file is executed directly.
+Calls `evaluate` with `readStdin()`, the process environment, `readPolicyFile`, and the process platform; writes the response as JSON when it is not `null`, and exits `0`. It runs only when `isEntry(import.meta)` holds.

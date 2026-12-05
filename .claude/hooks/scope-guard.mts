@@ -1,18 +1,19 @@
 // Claude Code adapter of the scope guard: a `PreToolUse` hook for orchestrated runs.
-// Translates Claude Code hook input and output only; the engine is .agent/scope-guard/engine.ts.
-// Branch contract: ./scope-guard.interaction.spec.md. Portable across Deno, Bun, and Node.
+// Translates Claude Code hook input and output only; the engine is .agent/scope-guard/engine.mts.
+// Branch contract: ./scope-guard.interaction.spec.md. Runs under Node 22.18+ (native type stripping).
 
 import process from "node:process";
 import {
   decideCall,
   denialMessage,
+  isEntry,
   isPlainObject,
   parseRecord,
   readPolicyFile,
   readStdin,
   roleOf,
-} from "../../.agent/scope-guard/engine.ts";
-import type { Call, Decision, Env, PolicyReader } from "../../.agent/scope-guard/engine.ts";
+} from "../../.agent/scope-guard/engine.mts";
+import type { Call, Decision, Env, PolicyReader } from "../../.agent/scope-guard/engine.mts";
 
 export interface HookResponse {
   hookSpecificOutput: {
@@ -75,4 +76,4 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-if (import.meta.main) main();
+if (isEntry(import.meta)) main();

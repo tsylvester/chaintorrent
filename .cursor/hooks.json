@@ -2,13 +2,13 @@
   "version": 1,
   "hooks": {
     "beforeShellExecution": [
-      { "command": "deno run --allow-read .cursor/terminal-guard/guard.ts" }
+      { "command": "node .cursor/terminal-guard/guard.mts" }
     ],
     "beforeReadFile": [
-      { "command": "deno run --allow-read --allow-env .cursor/scope-guard/guard.ts" }
+      { "command": "node .cursor/scope-guard/guard.mts" }
     ],
     "preToolUse": [
-      { "command": "deno run --allow-read --allow-env .cursor/scope-guard/guard.ts", "matcher": "Write|Delete|Grep" }
+      { "command": "node .cursor/scope-guard/guard.mts", "matcher": "Write|Delete|Grep" }
     ]
   }
 }

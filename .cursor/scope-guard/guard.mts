@@ -1,19 +1,20 @@
 // Cursor adapter of the scope guard: `beforeReadFile` and `preToolUse` (Write, Delete, Grep).
-// Translates Cursor hook input and output only; the engine is .agent/scope-guard/engine.ts.
-// Branch contract: ./interaction.spec.md. Portable across Deno, Bun, and Node.
+// Translates Cursor hook input and output only; the engine is .agent/scope-guard/engine.mts.
+// Branch contract: ./interaction.spec.md. Runs under Node 22.18+ (native type stripping).
 
 import process from "node:process";
 import {
   ALLOW,
   decideCall,
   denialMessage,
+  isEntry,
   isPlainObject,
   parseRecord,
   readPolicyFile,
   readStdin,
   roleOf,
-} from "../../.agent/scope-guard/engine.ts";
-import type { Call, Decision, Env, PolicyReader } from "../../.agent/scope-guard/engine.ts";
+} from "../../.agent/scope-guard/engine.mts";
+import type { Call, Decision, Env, PolicyReader } from "../../.agent/scope-guard/engine.mts";
 
 export interface ResponseBody {
   permission: "allow" | "deny";
@@ -86,4 +87,4 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-if (import.meta.main) main();
+if (isEntry(import.meta)) main();

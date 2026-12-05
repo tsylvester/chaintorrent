@@ -1,23 +1,26 @@
 // Unit tests for the scope guard engine. Branch contract: ./interaction.spec.md
-// Run: node --test .agent/scope-guard/engine.test.ts  (Node 22.18+ or 23.6+; or `deno test`, or `bun test`)
+// Run: node --test .agent/scope-guard/engine.test.mts  (Node 22.18+)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import process from "node:process";
+import { pathToFileURL } from "node:url";
 import {
   admits,
   decide,
   decideCall,
   denialMessage,
   expand,
+  isEntry,
   isPlainObject,
   normalize,
   parsePolicy,
   parseRecord,
   parseWritePaths,
   roleOf,
-} from "./engine.ts";
-import type { Call, Policy } from "./engine.ts";
+} from "./engine.mts";
+import type { Call, Policy } from "./engine.mts";
 
 const PROJECT = path.resolve("/repo");
 const POLICY: Policy = {
@@ -582,6 +585,30 @@ test("decideCall denies an unreadable policy and unparsable write paths", () => 
   assert.deepEqual(unreadable, { allowed: false, reason: "the scope policy is unreadable" });
   assert.deepEqual(unparsable, { allowed: false, reason: "AGENT_WRITE_PATHS is not a JSON array of paths" });
 }); // decideCall denies an unreadable policy and unparsable write paths
+
+// --- isEntry -------------------------------------------------------------------
+
+/**
+ * Contract: a boolean import.meta.main decides; without it, the module is the entry when its URL is the entry script's.
+ * Arrange: metas with main true and false; a meta without main at the entry script's URL; one at another URL.
+ * Act:     isEntry on each.
+ * Assert:  true, false, true, false.
+ */
+test("isEntry uses import.meta.main and otherwise compares with the entry script", () => {
+  // Arrange
+  const elsewhere = "file:///nowhere/guard.mts";
+  const entryUrl = pathToFileURL(path.resolve(String(process.argv[1]))).href;
+  const metas = [
+    { url: elsewhere, main: true },
+    { url: entryUrl, main: false },
+    { url: entryUrl },
+    { url: elsewhere },
+  ];
+  // Act
+  const results = metas.map((meta) => isEntry(meta));
+  // Assert
+  assert.deepEqual(results, [true, false, true, false]);
+}); // isEntry uses import.meta.main and otherwise compares with the entry script
 
 // --- denialMessage -------------------------------------------------------------
 

@@ -1,10 +1,10 @@
 // Unit tests for the Cursor scope guard adapter. Branch contract: ./interaction.spec.md
-// Run: node --test .cursor/scope-guard/guard.test.ts  (Node 22.18+ or 23.6+; or `deno test`, or `bun test`)
+// Run: node --test .cursor/scope-guard/guard.test.mts  (Node 22.18+)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { classify, evaluate, pathIn, projectDirOf, responseBody, toolInputOf } from "./guard.ts";
+import { classify, evaluate, pathIn, projectDirOf, responseBody, toolInputOf } from "./guard.mts";
 
 const PROJECT = path.resolve("/repo");
 const POLICY_TEXT = JSON.stringify({
@@ -178,29 +178,30 @@ test("responseBody shapes allow and deny for each event", () => {
 
 /**
  * Contract: with no role set, every call is allowed, even unreadable input.
- * Arrange: an environment with a blank AGENT_ROLE and non-JSON input.
- * Act:     evaluate.
- * Assert:  permission allow.
+ * Arrange: an environment with a blank AGENT_ROLE; non-JSON input and empty input.
+ * Act:     evaluate each.
+ * Assert:  permission allow for both.
  */
 test("evaluate allows everything outside an orchestrated run", () => {
   // Arrange
   const env = { AGENT_ROLE: " " };
+  const raws = ["not json", ""];
   // Act
-  const result = evaluate("not json", env, READ_POLICY, "linux");
+  const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
   // Assert
-  assert.deepEqual(result, { permission: "allow" });
+  assert.deepEqual(results, [{ permission: "allow" }, { permission: "allow" }]);
 }); // evaluate allows everything outside an orchestrated run
 
 /**
  * Contract: in an orchestrated run, input that is not an object with a hook event name is denied.
- * Arrange: a role; input that is not JSON, and JSON naming no event.
+ * Arrange: a role; input that is not JSON, empty input, and JSON naming no event.
  * Act:     evaluate each.
  * Assert:  each is a deny whose message names the unreadable input.
  */
 test("evaluate denies input it cannot read", () => {
   // Arrange
   const env = { AGENT_ROLE: "generate", CURSOR_PROJECT_DIR: PROJECT };
-  const raws = ["not json", "{\"tool_name\":\"Write\"}"];
+  const raws = ["not json", "", "{\"tool_name\":\"Write\"}"];
   // Act
   const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
   // Assert

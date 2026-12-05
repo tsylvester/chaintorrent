@@ -1,6 +1,6 @@
 # Scope guard engine — interaction spec
 
-The branch contract of [`engine.ts`](./engine.ts), the engine both adapters import. The rules it implements are stated in [`README.md`](./README.md); this spec states each function's branches as condition, decision, dependency call, and outcome. Every function except `readPolicyFile` and `readStdin` is pure: the environment, the platform, and the policy reader are handed in.
+The branch contract of [`engine.mts`](./engine.mts), the engine both adapters import. The rules it implements are stated in [`README.md`](./README.md); this spec states each function's branches as condition, decision, dependency call, and outcome. Every function except `isEntry`, `readPolicyFile`, and `readStdin` is pure: the environment, the platform, and the policy reader are handed in.
 
 ## `isPlainObject(value)`
 
@@ -76,6 +76,12 @@ Branches are taken in this order; the first whose condition holds decides.
 
 Reads `.agent/scope-guard/policy.json` beneath `projectDir`; returns its text, or `null` when it cannot be read.
 
+## `isEntry(meta)`
+
+- **`meta.main` is a boolean.** Outcome: it.
+- **Otherwise.** Outcome: whether `meta.url` is the file URL of the entry script, `process.argv[1]` resolved.
+
 ## `readStdin()`
 
-Reads standard input to its end as UTF-8 and returns it.
+- **Standard input reads to its end.** Outcome: its text, as UTF-8.
+- **Reading fails.** Outcome: `""`, which every adapter's `evaluate` reads as no decision outside an orchestrated run and as unreadable input within one.

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "deno run --allow-read --allow-env \"${CLAUDE_PROJECT_DIR}/.claude/hooks/scope-guard.ts\""
+            "command": "node .claude/hooks/scope-guard.mts"
           }
         ]
       },      
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "deno run --allow-read \"$CLAUDE_PROJECT_DIR/.claude/terminal-guard/guard.ts\""
+            "command": "node .claude/terminal-guard/guard.mts"
           }
         ]
       }

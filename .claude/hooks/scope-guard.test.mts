@@ -1,10 +1,10 @@
 // Unit tests for the Claude Code scope guard adapter. Branch contract: ./scope-guard.interaction.spec.md
-// Run: node --test .claude/hooks/scope-guard.test.ts  (Node 22.18+ or 23.6+; or `deno test`, or `bun test`)
+// Run: node --test .claude/hooks/scope-guard.test.mts  (Node 22.18+)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { classify, evaluate, projectDirOf, responseBody, targetOf } from "./scope-guard.ts";
+import { classify, evaluate, projectDirOf, responseBody, targetOf } from "./scope-guard.mts";
 
 const PROJECT = path.resolve("/repo");
 const POLICY_TEXT = JSON.stringify({
@@ -173,33 +173,38 @@ test("responseBody is null for an allow and a PreToolUse deny otherwise", () => 
 // --- evaluate ------------------------------------------------------------------
 
 /**
- * Contract: with no role set, no decision is made, even for unreadable input.
- * Arrange: an environment with no AGENT_ROLE and non-JSON input.
- * Act:     evaluate.
- * Assert:  null.
+ * Contract: with no role set, no decision is made, even for unreadable or empty input.
+ * Arrange: an environment with no AGENT_ROLE; non-JSON input and empty input.
+ * Act:     evaluate each.
+ * Assert:  null for both.
  */
 test("evaluate makes no decision outside an orchestrated run", () => {
   // Arrange
   const env = {};
+  const raws = ["not json", ""];
   // Act
-  const result = evaluate("not json", env, READ_POLICY, "linux");
+  const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
   // Assert
-  assert.equal(result, null);
+  assert.deepEqual(results, [null, null]);
 }); // evaluate makes no decision outside an orchestrated run
 
 /**
  * Contract: in an orchestrated run, input that is not a JSON object is denied.
- * Arrange: a role and a JSON array.
- * Act:     evaluate.
- * Assert:  the deny naming the unreadable call.
+ * Arrange: a role; a JSON array and empty input.
+ * Act:     evaluate each.
+ * Assert:  each is the deny naming the unreadable call.
  */
 test("evaluate denies a tool call it cannot read", () => {
   // Arrange
   const env = { AGENT_ROLE: "generate", CLAUDE_PROJECT_DIR: PROJECT };
+  const raws = ["[]", ""];
   // Act
-  const result = evaluate("[]", env, READ_POLICY, "linux");
+  const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
   // Assert
-  assert.deepEqual(result, denyBody("the tool call could not be read"));
+  assert.deepEqual(results, [
+    denyBody("the tool call could not be read"),
+    denyBody("the tool call could not be read"),
+  ]);
 }); // evaluate denies a tool call it cannot read
 
 /**

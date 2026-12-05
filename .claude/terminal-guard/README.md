@@ -5,27 +5,27 @@ Enforces [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md) 
 ## What's here
 
 - `../settings.json` — wires the `PreToolUse` hook (fixed path Claude Code requires).
-- `guard.ts` — self-contained: inlined two-gate engine + Claude's deny envelope.
+- `guard.mts` — self-contained: inlined two-gate engine + Claude's deny envelope.
 - reads `../../.agent/terminal-guard/allowlist.json` — the shared allowlist (see below).
 
 ## Activate
 
 `settings.json` is already in place. If you already had `.claude/settings.json`, merge the `hooks.PreToolUse` entry into your existing file rather than overwriting (keep your `permissions` and other keys). The `matcher` is `Bash|PowerShell`; add any other shell-executing tool names your setup exposes.
 
-## Pick your runtime
+## Runtime
 
-Set the command in `../settings.json` to match your toolchain (copy/paste one):
+The guard runs under Node 22.18+, which strips TypeScript types natively. The `.mts` extension makes it an ES module whatever `package.json` lies above the repo. The command in `../settings.json` is repo-relative and uses no shell variables, so it runs alike in every agent that reads `.claude/settings.json`, whichever shell that agent hands the command to:
 
-```jsonc
-// Deno (default) — --allow-read lets it read the allowlist file
-{ "command": "deno run --allow-read \"$CLAUDE_PROJECT_DIR/.claude/terminal-guard/guard.ts\"" }
-
-// Bun
-{ "command": "bun run \"$CLAUDE_PROJECT_DIR/.claude/terminal-guard/guard.ts\"" }
-
-// Node 23.6+ (native TS) — or `npx tsx \"$CLAUDE_PROJECT_DIR/.claude/terminal-guard/guard.ts\"`
-{ "command": "node \"$CLAUDE_PROJECT_DIR/.claude/terminal-guard/guard.ts\"" }
+```json
+{ "command": "node .claude/terminal-guard/guard.mts" }
 ```
+
+### Requirements and limits
+
+- **Node version.** The `node` on the `PATH` is 22.18 or later, the first release that strips TypeScript types without a flag. An older Node cannot load the guard, and the hook errors.
+- **Working folder.** The agent runs hook commands from the repo root, where the repo-relative path resolves. A hook run from any other folder cannot find its script, and the hook errors. Copilot documents no working folder for hooks.
+- **A hook that errors.** Claude Code lets the command run unguarded. Copilot denies it, so every shell command is blocked until the error is fixed. A timeout proceeds in both.
+- **GitHub Copilot.** Copilot reads this registration from `.claude/settings.json` and reports its `bash` and `powershell` tools as `Bash`. The guard reads the command from `tool_input.command`; Copilot documents no field name for the shell tools' input, and a command found under no such field is empty, which the guard denies.
 
 ## Set the allowlist
 

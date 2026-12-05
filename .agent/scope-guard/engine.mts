@@ -1,10 +1,11 @@
-// Scope guard engine, imported by each adapter (.claude/hooks/scope-guard.ts, .cursor/scope-guard/guard.ts).
+// Scope guard engine, imported by each adapter (.claude/hooks/scope-guard.mts, .cursor/scope-guard/guard.mts).
 // Rules: ./README.md. Branch contract: ./interaction.spec.md. Policy DATA: ./policy.json.
-// Portable across Deno, Bun, and Node (via `node:` builtins).
+// Runs under Node 22.18+ (native type stripping); `.mts` makes it an ES module whatever package.json is nearby.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { pathToFileURL } from "node:url";
 
 export type PathList = "any" | string[];
 
@@ -163,9 +164,20 @@ export function readPolicyFile(projectDir: string): string | null {
   }
 }
 
+// `import.meta.main` exists from Node 24.2; earlier Node compares the module URL with the entry script.
+export function isEntry(meta: { url: string; main?: boolean }): boolean {
+  if (typeof meta.main === "boolean") return meta.main;
+  const entry = process.argv[1];
+  return entry !== undefined && pathToFileURL(path.resolve(entry)).href === meta.url;
+}
+
 export async function readStdin(): Promise<string> {
-  process.stdin.setEncoding("utf8");
-  let raw = "";
-  for await (const chunk of process.stdin) raw += chunk;
-  return raw;
+  try {
+    process.stdin.setEncoding("utf8");
+    let raw = "";
+    for await (const chunk of process.stdin) raw += chunk;
+    return raw;
+  } catch {
+    return ""; // unreadable input: the adapters read "" as no decision outside a run and a deny within one
+  }
 }

@@ -5,27 +5,26 @@ Enforces [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md) 
 ## What's here
 
 - `../hooks.json` — wires `beforeShellExecution` to the guard (fixed path Cursor requires).
-- `guard.ts` — self-contained: inlined two-gate engine + Cursor's deny envelope.
+- `guard.mts` — self-contained: inlined two-gate engine + Cursor's deny envelope.
 - reads `../../.agent/terminal-guard/allowlist.json` — the shared allowlist (see below).
 
 ## Activate
 
 `hooks.json` is already in place. If you already had a `.cursor/hooks.json`, merge the `beforeShellExecution` entry into your existing `hooks` object rather than overwriting. Requires Cursor 1.7+ (agent hooks). Reload the window after adding hooks.
 
-## Pick your runtime
+## Runtime
 
-The guard runs under Deno, Bun, or Node — set the command in `../hooks.json` to match your toolchain (copy/paste one):
+The guard runs under Node 22.18+, which strips TypeScript types natively. The `.mts` extension makes it an ES module whatever `package.json` lies above the repo. The command in `../hooks.json` is repo-relative:
 
-```jsonc
-// Deno (default) — --allow-read lets it read the allowlist file
-{ "command": "deno run --allow-read .cursor/terminal-guard/guard.ts" }
-
-// Bun
-{ "command": "bun run .cursor/terminal-guard/guard.ts" }
-
-// Node 23.6+ (native TS) — or use `npx tsx .cursor/terminal-guard/guard.ts`
-{ "command": "node .cursor/terminal-guard/guard.ts" }
+```json
+{ "command": "node .cursor/terminal-guard/guard.mts" }
 ```
+
+### Requirements and limits
+
+- **Node version.** The `node` on the `PATH` is 22.18 or later, the first release that strips TypeScript types without a flag. An older Node cannot load the guard, and the hook errors.
+- **Working folder.** Cursor runs hook commands from the repo root, where the repo-relative path resolves. A hook run from any other folder cannot find its script, and the hook errors.
+- **A hook that errors.** With `failClosed` at its default, false, Cursor lets the command run unguarded.
 
 ## Set the allowlist
 

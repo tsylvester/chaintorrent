@@ -1,11 +1,11 @@
-// Claude Code `PreToolUse` terminal guard.
+// Cursor `beforeShellExecution` terminal guard.
 // Self-contained: the two-gate engine is inlined (canonical spec:
 // docs/agents/terminal-policy.md). Reads only the shared allowlist DATA at
 // .agent/terminal-guard/allowlist.json. Setup, allowlist how-to, and limits:
-// .claude/terminal-guard/README.md
+// .cursor/terminal-guard/README.md
 //
-// Portable across Deno, Bun, and Node (via `node:` builtins). Pick the runtime in
-// .claude/settings.json; default is `deno run --allow-read`.
+// Runs under Node 22.18+ (native type stripping); `.mts` makes it an ES module
+// whatever package.json is nearby. Registered in .cursor/hooks.json.
 
 import { readFileSync } from "node:fs";
 import process from "node:process";
@@ -51,28 +51,21 @@ async function main() {
     let raw = "";
     for await (const chunk of process.stdin) raw += chunk;
     const input = JSON.parse(raw);
-    command = String(input?.tool_input?.command ?? "");
+    // Cursor sends the shell command as `command`; tolerate a nested shape too.
+    command = String(input?.command ?? input?.tool_input?.command ?? "");
   } catch {
     command = ""; // unparsable input → deny (fail closed)
   }
 
   if (isAllowed(command, loadAllow())) {
-    process.exit(0); // permit: no opinion → defer to normal permission handling
+    process.stdout.write(JSON.stringify({ permission: "allow" }));
+    process.exit(0);
   }
 
-  // Deny — belt-and-suspenders. Both are deny signals; a version honoring either (or
-  // both) blocks, and no combination can yield "allow" (see terminal-policy.md).
-  process.stderr.write(REASON + "\n"); // exit-code-2 consumers
   process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: REASON,
-      },
-    }),
-  ); // permissionDecision consumers
-  process.exit(2);
+    JSON.stringify({ continue: true, permission: "deny", agentMessage: REASON }),
+  );
+  process.exit(0);
 }
 
 main();
