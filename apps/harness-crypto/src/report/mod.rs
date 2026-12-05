@@ -17,8 +17,6 @@ use interface::{
 use serde_json::{Value, json};
 use std::io::Write;
 
-use crate::verifier::provides::L1DataFee;
-
 impl ReportText {
     pub fn try_new(params: ReportTextConstructorParams) -> ReportTextTryNewReturn {
         if params.text.trim().is_empty() {
@@ -38,21 +36,30 @@ pub fn report(_deps: &ReportDeps, params: ReportParams, payload: ReportPayload) 
     let timings = &measurement.timings;
     let sizes = &measurement.sizes;
     let costs = &measurement.costs;
-    let l1_data_fee = |fee: L1DataFee| -> Value {
-        match fee {
-            L1DataFee::Charged { wei } => json!({ "state": "charged", "wei": wei.to_string() }),
-            L1DataFee::NotApplicable => json!({ "state": "not_applicable" }),
-        }
+    let entries = |cost: &crate::verifier::provides::VerifyCost| -> Vec<Value> {
+        cost.description
+            .entries
+            .iter()
+            .map(|entry| {
+                json!({
+                    "name": entry.name,
+                    "unit": entry.unit,
+                    "quantity": entry.quantity.value.to_string()
+                })
+            })
+            .collect()
     };
     let adjustment = match &payload.adjustment {
         Some(adjustment) => json!({
             "piece_group_size_bytes": adjustment.piece_group_size.map(|size| size.get()),
-            "primary_curve": adjustment.primary_curve.as_ref().map(|curve| curve.as_str()),
+            "primary_curve": adjustment.primary_curve.map(|curve| curve.name()),
         }),
         None => Value::Null,
     };
     let document = json!({
-        "curve": payload.curve.as_str(),
+        "curve": payload.curve.name(),
+        "pairing_concrete": payload.pairing_concrete.name(),
+        "encoding": payload.encoding.name(),
         "conditions": payload.conditions.as_str(),
         "iterations": measurement.iterations.get(),
         "timings": {
@@ -85,17 +92,19 @@ pub fn report(_deps: &ReportDeps, params: ReportParams, payload: ReportPayload) 
         },
         "costs": {
             "mint": {
-                "l2_execution_gas": costs.mint.l2_execution_gas,
-                "l1_data_fee": l1_data_fee(costs.mint.l1_data_fee)
+                "description": {
+                    "entries": entries(&costs.mint)
+                }
             },
             "transfer": {
-                "l2_execution_gas": costs.transfer.l2_execution_gas,
-                "l1_data_fee": l1_data_fee(costs.transfer.l1_data_fee)
+                "description": {
+                    "entries": entries(&costs.transfer)
+                }
             }
         },
         "defaults_in_force": {
             "piece_group_size_bytes": payload.defaults.piece_group_size.get(),
-            "primary_curve": payload.defaults.primary_curve.as_str()
+            "primary_curve": payload.defaults.primary_curve.name()
         },
         "adjustment": adjustment
     });
@@ -104,12 +113,12 @@ pub fn report(_deps: &ReportDeps, params: ReportParams, payload: ReportPayload) 
         match destination {
             ReportDestination::File { path } => {
                 if let Err(error) = std::fs::write(&path, document.as_bytes()) {
-                    return Err(ReportErrorReturn::WriteFile { path, error });
+                    return Err(ReportErrorReturn::File { path, error });
                 }
             }
             ReportDestination::StandardOutput => {
                 if let Err(error) = std::io::stdout().write_all(document.as_bytes()) {
-                    return Err(ReportErrorReturn::WriteStandardOutput(error));
+                    return Err(ReportErrorReturn::StandardOutput(error));
                 }
             }
         }

@@ -1,8 +1,8 @@
-#[cfg(any(test, feature = "mocks"))]
-use chain_forms::{ChainFormsDeclaration, CreateChainFormsErrorReturn};
 use chain_forms::{
     ChainFormsConcrete, ChainFormsIdentifier, IChainForms, LookupChainFormsDeclarationFn,
 };
+#[cfg(any(test, feature = "mocks"))]
+use chain_forms::{ChainFormsDeclaration, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
 use core::num::NonZeroU32;
 #[cfg(any(test, feature = "mocks"))]
@@ -13,9 +13,7 @@ use encoding::{
     EncodingConcrete, EncodingIdentifier, IEncoderAdapter, LookupEncodingDeclarationFn,
 };
 #[cfg(any(test, feature = "mocks"))]
-use envelope::{
-    CreateKeyAgreementErrorReturn, CreateKeyAgreementParams, KeyAgreementDeclaration,
-};
+use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams, KeyAgreementDeclaration};
 use envelope::{IKeyAgreementAdapter, KeyAgreementConcrete, LookupEnvelopeDeclarationFn};
 use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(any(test, feature = "mocks"))]
@@ -27,13 +25,9 @@ use kem::{CreateKemErrorReturn, CreateKemParams, KemDeclaration};
 use kem::{ICredentialKemAdapter, KemConcrete, LookupKemDeclarationFn};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams, PairingDeclaration};
-use pairing::{
-    IPairingArithmetic, IPairingReference, LookupPairingDeclarationFn, PairingConcrete,
-};
+use pairing::{IPairingArithmetic, IPairingReference, LookupPairingDeclarationFn, PairingConcrete};
 #[cfg(any(test, feature = "mocks"))]
-use proof::{
-    CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, DeliveryProofDeclaration,
-};
+use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, DeliveryProofDeclaration};
 use proof::{
     DeliveryContext, DeliveryProofConcrete, DeliveryStatementVersionIdentifier,
     IDeliveryProofAdapter, LookupProofDeclarationFn, MintPurpose, TransferPurpose,

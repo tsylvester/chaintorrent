@@ -1,9 +1,8 @@
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic)]
 
-use chain::IChainForms;
+use chain::IChainAdapter;
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::IKeyAgreementAdapter;
-use hash_to_scalar::IHashToScalarAdapter;
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::ICredentialKemAdapter;
 use pairing::{IPairingArithmetic, IPairingReference};
@@ -30,6 +29,7 @@ use super::mock::{
     build_measure_params, build_measure_payload, run_measure_case,
 };
 use crate::delivery::provides::MintErrorReturn;
+use crate::generate::provides::build_generate_declaration;
 use crate::verifier::provides::{
     CreateVerifierParamsOverrides, IVerifierAdapter, MockIVerifierAdapterFailureMode,
     MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifyOnChainErrorReturn,
@@ -37,13 +37,14 @@ use crate::verifier::provides::{
 };
 
 /// Contract: Delivery pair → a refused draw is
-///   `Err(MeasureErrorReturn::Mint(MintErrorReturn::FillBytes(..)))` unchanged.
+///   `Err(MeasureErrorReturn::Mint(MintErrorReturn::RandomSource(..)))` unchanged.
 /// Arrange: the source `create_random_source` returns for
 ///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
 ///   FillBytesRefused)`.
 /// Act:     `measure`, once, in the case consumer's method.
-/// Assert:  the result matches `Err(MeasureErrorReturn::Mint(MintErrorReturn::
-///   FillBytes(FillBytesErrorReturn::MockIRandomSourceAdapter)))`.
+/// Assert:  the result destructures to `Err(MeasureErrorReturn::Mint(
+///   MintErrorReturn::RandomSource(inner)))`, `inner` compared whole by
+///   `assert_eq!` to `FillBytesErrorReturn::MockIRandomSourceAdapter`.
 /// Collaborators: every family's mock concrete, reached through its factory
 ///   at the defaults of its params builder, except the source, the
 ///   randomness family's mock concrete under `FillBytesRefused`, selected
@@ -55,19 +56,18 @@ fn measure_returns_a_refused_draw_inside_the_mint_variant() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -78,9 +78,11 @@ fn measure_returns_a_refused_draw_inside_the_mint_variant() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -124,28 +126,28 @@ fn measure_returns_a_refused_draw_inside_the_mint_variant() {
             &build_root(RootConstructorParamsOverrides {
                 bytes: Some([0x44; 32]),
             }),
+            &build_generate_declaration(Default::default()),
             Default::default(),
         ),
     )
     .expect("the case runs");
     // Assert
-    assert!(matches!(
-        case.output,
-        Err(MeasureErrorReturn::Mint(MintErrorReturn::FillBytes(
-            FillBytesErrorReturn::MockIRandomSourceAdapter
-        )))
-    ));
+    let Err(MeasureErrorReturn::Mint(MintErrorReturn::RandomSource(inner))) = case.output else {
+        panic!("the refused draw reaches the caller inside the mint variant")
+    };
+    assert_eq!(inner, FillBytesErrorReturn::MockIRandomSourceAdapter);
     // measure_returns_a_refused_draw_inside_the_mint_variant
 }
 
 /// Contract: Delivery pair → a refused proof nonce is
-///   `Err(MeasureErrorReturn::Mint(MintErrorReturn::ProveMint(..)))` unchanged.
+///   `Err(MeasureErrorReturn::Mint(MintErrorReturn::DeliveryProof(..)))` unchanged.
 /// Arrange: the delivery proof `MockIDeliveryProofAdapterFailureMode::
 ///   NonceDrawRefused`, selected through `build_create_delivery_proof_params`.
 /// Act:     `measure`, once, in the case consumer's method.
-/// Assert:  the result matches `Err(MeasureErrorReturn::Mint(MintErrorReturn::
-///   ProveMint(ProveMintErrorReturn::Mock(
-///   MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused))))`.
+/// Assert:  the result destructures to `Err(MeasureErrorReturn::Mint(
+///   MintErrorReturn::DeliveryProof(inner)))`, `inner` compared whole by
+///   `assert_eq!` to `ProveMintErrorReturn::Mock(
+///   MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused)`.
 /// Collaborators: every family's mock concrete, reached through its factory
 ///   at the defaults of its params builder, except the delivery proof, the
 ///   delivery-proof family's mock concrete under `NonceDrawRefused`,
@@ -157,19 +159,18 @@ fn measure_returns_a_refused_nonce_draw_inside_the_mint_variant() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -180,9 +181,11 @@ fn measure_returns_a_refused_nonce_draw_inside_the_mint_variant() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -227,30 +230,31 @@ fn measure_returns_a_refused_nonce_draw_inside_the_mint_variant() {
             &build_root(RootConstructorParamsOverrides {
                 bytes: Some([0x44; 32]),
             }),
+            &build_generate_declaration(Default::default()),
             Default::default(),
         ),
     )
     .expect("the case runs");
     // Assert
-    assert!(matches!(
-        case.output,
-        Err(MeasureErrorReturn::Mint(MintErrorReturn::ProveMint(
-            ProveMintErrorReturn::Mock(
-                MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused
-            )
-        )))
-    ));
+    let Err(MeasureErrorReturn::Mint(MintErrorReturn::DeliveryProof(inner))) = case.output else {
+        panic!("the refused nonce draw reaches the caller inside the mint variant")
+    };
+    assert_eq!(
+        inner,
+        ProveMintErrorReturn::Mock(MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused)
+    );
     // measure_returns_a_refused_nonce_draw_inside_the_mint_variant
 }
 
 /// Contract: Costed pair → the verifier's own refusal is
-///   `Err(MeasureErrorReturn::OnChain { relation, error })` unchanged.
+///   `Err(MeasureErrorReturn::Verifier { relation, error })` unchanged.
 /// Arrange: the verifier `VerifierConcrete::Mock(MockIVerifierAdapterFailure
 ///   Mode::RpcRefused)`, selected through `build_create_verifier_params`.
 /// Act:     `measure`, once, in the case consumer's method.
-/// Assert:  the result matches `Err(MeasureErrorReturn::OnChain { relation:
-///   DeliveryRelation::Mint, error: VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) })`.
+/// Assert:  the result destructures to `Err(MeasureErrorReturn::Verifier {
+///   relation, error })`, `relation` asserted `DeliveryRelation::Mint` and
+///   `error` matched as `VerifyOnChainErrorReturn::Mock(
+///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused)`.
 /// Collaborators: every family's mock concrete, reached through its factory
 ///   at the defaults of its params builder, except the verifier, the
 ///   verifier family's mock concrete under `RpcRefused`, selected through
@@ -262,19 +266,18 @@ fn measure_returns_a_refused_chain_read_with_the_relation_it_submitted() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -285,9 +288,11 @@ fn measure_returns_a_refused_chain_read_with_the_relation_it_submitted() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -332,19 +337,19 @@ fn measure_returns_a_refused_chain_read_with_the_relation_it_submitted() {
             &build_root(RootConstructorParamsOverrides {
                 bytes: Some([0x44; 32]),
             }),
+            &build_generate_declaration(Default::default()),
             Default::default(),
         ),
     )
     .expect("the case runs");
     // Assert
+    let Err(MeasureErrorReturn::Verifier { relation, error }) = case.output else {
+        panic!("the verifier refusal reaches the caller inside the verifier variant")
+    };
+    assert_eq!(relation, DeliveryRelation::Mint);
     assert!(matches!(
-        case.output,
-        Err(MeasureErrorReturn::OnChain {
-            relation: DeliveryRelation::Mint,
-            error: VerifyOnChainErrorReturn::Mock(
-                MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
-            )
-        })
+        error,
+        VerifyOnChainErrorReturn::Mock(MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused)
     ));
     // measure_returns_a_refused_chain_read_with_the_relation_it_submitted
 }

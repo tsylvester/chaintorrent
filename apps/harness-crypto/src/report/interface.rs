@@ -1,6 +1,9 @@
 use core::num::NonZeroU32;
 use std::path::PathBuf;
 
+use encoding::EncodingConcrete;
+use pairing::{PairingConcrete, PairingCurve};
+
 use crate::measure::provides::DeliveryMeasurement;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,13 +31,13 @@ pub enum ReportDestination {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReportDefaults {
     pub piece_group_size: NonZeroU32,
-    pub primary_curve: ReportText,
+    pub primary_curve: PairingCurve,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReportAdjustment {
     pub piece_group_size: Option<NonZeroU32>,
-    pub primary_curve: Option<ReportText>,
+    pub primary_curve: Option<PairingCurve>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -48,7 +51,9 @@ pub struct ReportParams {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReportPayload {
     pub measurement: DeliveryMeasurement,
-    pub curve: ReportText,
+    pub curve: PairingCurve,
+    pub pairing_concrete: PairingConcrete,
+    pub encoding: EncodingConcrete,
     pub conditions: ReportText,
     pub defaults: ReportDefaults,
     pub adjustment: Option<ReportAdjustment>,
@@ -61,11 +66,11 @@ pub struct ReportSuccessReturn {
 
 #[derive(Debug)]
 pub enum ReportErrorReturn {
-    WriteFile {
+    File {
         path: PathBuf,
         error: std::io::Error,
     },
-    WriteStandardOutput(std::io::Error),
+    StandardOutput(std::io::Error),
 }
 
 pub type ReportReturn = Result<ReportSuccessReturn, ReportErrorReturn>;

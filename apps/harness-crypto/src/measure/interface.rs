@@ -1,6 +1,8 @@
-use chain::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
-use chain::{CreateChainFormsErrorReturn, CreateChainFormsParams};
+use chain::{CreateChainErrorReturn, CreateChainParams, IChainAdapter};
+use chain_forms::IChainForms;
+#[cfg(any(test, feature = "mocks"))]
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::num::NonZeroU32;
 use core::time::Duration;
 #[cfg(any(test, feature = "mocks"))]
@@ -21,6 +23,7 @@ use pairing::IPairingAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
+    PairingDeclaration,
 };
 #[cfg(any(test, feature = "mocks"))]
 use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
@@ -33,6 +36,8 @@ use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use random::{FillBytesErrorReturn, IRandomSourceAdapter};
 
 use crate::delivery::provides::{AdmittedKemIdentity, MintErrorReturn, TransferErrorReturn};
+#[cfg(any(test, feature = "mocks"))]
+use crate::generate::provides::GenerateDeclaration;
 #[cfg(any(test, feature = "mocks"))]
 use crate::verifier::provides::{CreateVerifierErrorReturn, CreateVerifierParams};
 use crate::verifier::provides::{IVerifierAdapter, VerifyCost, VerifyOnChainErrorReturn};
@@ -54,13 +59,13 @@ pub struct DeliverySizes {
     pub transfer_proof: usize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeliveryCosts {
     pub mint: VerifyCost,
     pub transfer: VerifyCost,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeliveryMeasurement {
     pub iterations: NonZeroU32,
     pub timings: DeliveryOperationTimings,
@@ -71,7 +76,6 @@ pub struct DeliveryMeasurement {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RejectedDelivery {
     Rejected,
-    Reverted { data: Vec<u8> },
 }
 
 pub struct MeasureDeps<
@@ -101,24 +105,24 @@ pub struct MeasurePayload<'a, F: IChainForms> {
     pub identity: AdmittedKemIdentity<'a>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MeasureSuccessReturn {
     pub measurement: DeliveryMeasurement,
 }
 
 #[derive(Debug)]
 pub enum MeasureErrorReturn {
-    FillBytes(FillBytesErrorReturn),
+    RandomSource(FillBytesErrorReturn),
     Mint(MintErrorReturn),
     Transfer(TransferErrorReturn),
-    Encapsulate(EncapsulateErrorReturn),
-    ProveMint(ProveMintErrorReturn),
-    ProveTransfer(ProveTransferErrorReturn),
-    Verify {
+    Kem(EncapsulateErrorReturn),
+    MintProof(ProveMintErrorReturn),
+    TransferProof(ProveTransferErrorReturn),
+    Verification {
         relation: DeliveryRelation,
         error: VerifyErrorReturn,
     },
-    OnChain {
+    Verifier {
         relation: DeliveryRelation,
         error: VerifyOnChainErrorReturn,
     },
@@ -140,19 +144,18 @@ pub type MeasureFn<'a, P, K, A, D, V> = fn(
 pub trait IMeasureCaseConsumer {
     type Output;
 
-    fn consume_measure_case<P, H, E, F, K, A, D, V>(
+    fn consume_measure_case<P, E, C, K, A, D, V>(
         &self,
         params: ConsumeMeasureCaseParams,
-        payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+        payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
-        H: ?Sized + IHashToScalarAdapter<P::Scalar>,
         E: IEncoderAdapter + IDecoderAdapter,
-        F: IChainForms,
+        C: IChainAdapter,
         K: ICredentialKemAdapter<Pairing = P>,
         A: IKeyAgreementAdapter<Pairing = P>,
-        D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+        D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
         V: IVerifierAdapter<DeliveryProof = D>;
 }
 
@@ -163,18 +166,17 @@ pub struct ConsumeMeasureCaseParams;
 pub struct ConsumeMeasureCasePayload<
     'a,
     P: IPairingArithmetic + IPairingReference,
-    H: ?Sized + IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
-    F: IChainForms,
+    C: IChainAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
-    D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+    D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
     V: IVerifierAdapter<DeliveryProof = D>,
 > {
     pub pairing: &'a P,
-    pub hash_to_scalar: &'a H,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
     pub encoder: &'a E,
-    pub forms: &'a F,
+    pub chain: &'a C,
     pub kem: &'a K,
     pub key_agreement: &'a A,
     pub delivery_proof: &'a D,
@@ -182,6 +184,7 @@ pub struct ConsumeMeasureCasePayload<
     pub random: &'a dyn IRandomSourceAdapter,
     pub independent: &'a dyn IRandomSourceAdapter,
     pub identity: AdmittedKemIdentity<'a>,
+    pub pairing_declaration: PairingDeclaration,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -194,7 +197,8 @@ pub struct MeasureCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
     pub encoding: CreateEncodingParams,
-    pub chain_forms: CreateChainFormsParams,
+    pub chain_forms: MeasureChainFormsCaseParams,
+    pub chain: CreateChainParams,
     pub kem: CreateKemParams,
     pub key_agreement: CreateKeyAgreementParams,
     pub delivery_proof: CreateDeliveryProofParams,
@@ -203,9 +207,16 @@ pub struct MeasureCaseParams {
 }
 
 #[cfg(any(test, feature = "mocks"))]
+pub struct MeasureChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
+}
+
+#[cfg(any(test, feature = "mocks"))]
 pub struct MeasureCasePayload<'a> {
     pub canonical: &'a [u8],
     pub root: &'a Root,
+    pub generate: &'a GenerateDeclaration,
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -216,15 +227,16 @@ pub struct MeasureCaseSuccessReturn<O> {
 #[cfg(any(test, feature = "mocks"))]
 #[derive(Debug)]
 pub enum MeasureCaseErrorReturn {
-    CreatePairing(CreatePairingErrorReturn),
-    CreateHashToScalar(CreateHashToScalarErrorReturn),
-    CreateEncoding(CreateEncodingErrorReturn),
-    CreateChainForms(CreateChainFormsErrorReturn),
-    CreateKem(CreateKemErrorReturn),
-    CreateKeyAgreement(CreateKeyAgreementErrorReturn),
-    CreateDeliveryProof(CreateDeliveryProofErrorReturn),
-    CreateVerifier(CreateVerifierErrorReturn),
-    CreateRandomSource(CreateRandomSourceErrorReturn),
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    Chain(CreateChainErrorReturn),
+    Kem(CreateKemErrorReturn),
+    KeyAgreement(CreateKeyAgreementErrorReturn),
+    DeliveryProof(CreateDeliveryProofErrorReturn),
+    Verifier(CreateVerifierErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
 }
 
 #[cfg(any(test, feature = "mocks"))]

@@ -1,25 +1,33 @@
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic)]
 
 use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+    ChainMemberIdentifier, CreateChainParams, CreateChainParamsOverrides, FeeDescriptionOverrides,
+    FeeEntryOverrides, FeeQuantityOverrides, IChainAdapter, build_chain_selection,
+    build_create_chain_params, build_fee_description, build_fee_entry, build_fee_quantity,
 };
+use chain_forms::{CHAIN_FORMS_CONCRETES, ChainFormsIdentifier};
 use core::num::NonZeroU32;
 use core::time::Duration;
 use domain::{Secret, SecretConstructorParams};
 use encoding::{
-    CreateEncodingParams, DECLARED_ENCODING_SELECTIONS, IDecoderAdapter, IEncoderAdapter,
+    CreateEncodingParamsOverrides, ENCODING_CONCRETES, EncodingConcrete, EncodingIdentifier,
+    IDecoderAdapter, IEncoderAdapter, LookupEncodingDeclarationDeps,
+    LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload,
+    build_create_encoding_params, lookup_encoding_declaration,
 };
-use envelope::{DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter};
+use envelope::{CreateKeyAgreementParams, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES};
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete,
-    HashToScalarErrorReturn, IHashToScalarAdapter, MockIHashToScalarAdapterFailureMode,
-    build_create_hash_to_scalar_params,
+    CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarErrorReturn, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_params,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    DECLARED_KEM_SELECTIONS, DeriveIdentityErrorReturn, ICredentialKemAdapter, SetupErrorReturn,
-    SetupScope,
+    CreateKemParams, DeriveIdentityErrorReturn, ICredentialKemAdapter, KEM_CONCRETES,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
+    SetupErrorReturn, SetupScope, lookup_kem_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, EncodeG1Params, EncodeG1Payload, EncodeG2Params, EncodeG2Payload,
@@ -46,16 +54,93 @@ use super::interface::{
 };
 use super::measure;
 use super::mock::{
-    MeasureCaseParamsOverrides, MeasureParamsOverrides, MeasurePayloadOverrides,
-    build_measure_case_deps, build_measure_case_params, build_measure_case_payload,
-    build_measure_deps, build_measure_params, build_measure_payload, run_measure_case,
+    MeasureCaseParamsOverrides, MeasureChainFormsCaseParamsOverrides, MeasureParamsOverrides,
+    MeasurePayloadOverrides, build_measure_case_deps, build_measure_case_params,
+    build_measure_case_payload, build_measure_chain_forms_case_params, build_measure_deps,
+    build_measure_params, build_measure_payload, run_measure_case,
 };
 use crate::delivery::provides::MintErrorReturn;
+use crate::generate::provides::build_generate_declaration;
 use crate::verifier::provides::{
-    CreateVerifierParamsOverrides, IVerifierAdapter, MockIVerifierAdapterFailureMode,
-    MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifyOnChainErrorReturn,
-    build_create_verifier_params, build_verify_cost,
+    CreateVerifierParamsOverrides, IVerifierAdapter, LookupVerifierDeclarationDeps,
+    LookupVerifierDeclarationParams, LookupVerifierDeclarationPayload,
+    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
+    VerifierConcrete, VerifierConcreteKind, VerifyCost, VerifyCostOverrides,
+    VerifyOnChainErrorReturn, build_create_verifier_params, build_verify_cost,
+    lookup_verifier_declaration,
 };
+
+fn verifier_chain_member(kind: VerifierConcreteKind) -> ChainMemberIdentifier {
+    let Ok(looked_up) = lookup_verifier_declaration(
+        &LookupVerifierDeclarationDeps,
+        LookupVerifierDeclarationParams { identifier: kind },
+        LookupVerifierDeclarationPayload,
+    );
+    looked_up.declaration.chain_member
+}
+
+fn chain_params_for(chain_member: ChainMemberIdentifier) -> CreateChainParams {
+    build_create_chain_params(CreateChainParamsOverrides {
+        selection: Some(build_chain_selection(chain_member, Default::default())),
+    })
+}
+
+fn hash_to_scalar_declares_keccak(concrete: HashToScalarConcrete) -> bool {
+    let Ok(looked_up) = lookup_hash_to_scalar_declaration(
+        &LookupHashToScalarDeclarationDeps,
+        LookupHashToScalarDeclarationParams { concrete },
+        LookupHashToScalarDeclarationPayload,
+    );
+    looked_up.declaration.identifier == HashToScalarIdentifier::Keccak256V1
+}
+
+fn encoding_declares_ethereum_abi(concrete: EncodingConcrete) -> bool {
+    let Ok(looked_up) = lookup_encoding_declaration(
+        &LookupEncodingDeclarationDeps,
+        LookupEncodingDeclarationParams { concrete },
+        LookupEncodingDeclarationPayload,
+    );
+    looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+}
+
+fn declared_kem_selections() -> Vec<CreateKemParams> {
+    let mut selections = Vec::new();
+    for concrete in KEM_CONCRETES {
+        let Ok(looked_up) = lookup_kem_declaration(
+            &LookupKemDeclarationDeps,
+            LookupKemDeclarationParams {
+                concrete: *concrete,
+            },
+            LookupKemDeclarationPayload,
+        );
+        for scope in looked_up.declaration.identity_scopes {
+            selections.push(CreateKemParams {
+                concrete: *concrete,
+                scope: *scope,
+            });
+        }
+    }
+    selections
+}
+
+fn expected_mock_verify_cost() -> VerifyCost {
+    build_verify_cost(VerifyCostOverrides {
+        description: Some(build_fee_description(FeeDescriptionOverrides {
+            entries: Some(vec![
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("execution_gas"),
+                    unit: Some("gas"),
+                    quantity: Some(build_fee_quantity(FeeQuantityOverrides { value: Some(1) })),
+                }),
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("l1_data_fee"),
+                    unit: Some("wei"),
+                    quantity: Some(build_fee_quantity(FeeQuantityOverrides { value: Some(2) })),
+                }),
+            ]),
+        })),
+    })
+}
 
 /// Contract: own entry `every_operation_is_timed_on_every_concrete` — `measure`
 ///   over a case with an iteration count of one, every adapter real, the
@@ -70,12 +155,15 @@ use crate::verifier::provides::{
 ///   both curves and both verifier forms run.
 /// Act:     `measure`, once per case, in the case consumer's method.
 /// Assert:  every timing of `measurement.timings` exceeds `Duration::ZERO`.
-/// Boundary: `measure`, `mint`, `transfer`, and the chain of real functions
-///   the private surface names — `create_random_source` for the
-///   operating-system kind, `create_pairing`, `create_hash_to_scalar`,
-///   `create_encoding`, `create_chain_forms`, `create_kem`,
-///   `create_key_agreement`, `create_delivery_proof`, `create_verifier`, and
-///   every adapter method the block calls, all running for real.
+/// Boundary: `run_measure_case` over `create_chain` and the real declaration
+///   routes — `CreateChainPayload { forms }` carrying
+///   `ConsumeChainFormsPayload.declaration`, `lookup_envelope_declaration` and
+///   `ConsumePairingPayload.declaration` into `CreateDeliveryProofPayload`,
+///   `lookup_verifier_declaration` and `admit_verifier_composition` with
+///   `&ADMIT_VERIFIER_COMPOSITION_DEPS`, `admit_chain_forms_composition` with
+///   `&ADMIT_CHAIN_FORMS_COMPOSITION_DEPS`, `admit_proof_composition` with
+///   `&ADMIT_PROOF_COMPOSITION_DEPS`, and every other family's real lookup and
+///   composition handles, all running for real.
 /// Mocked:  the verifier family's mock concrete under `NoFailure`, since the
 ///   deployed contract is a runtime input and no case reaches a chain; the
 ///   operating system's generator and monotonic clock run real.
@@ -86,19 +174,18 @@ fn every_operation_is_timed_on_every_concrete() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -109,9 +196,11 @@ fn every_operation_is_timed_on_every_concrete() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -141,12 +230,20 @@ fn every_operation_is_timed_on_every_concrete() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let generate = build_generate_declaration(Default::default());
+    let chain_member = verifier_chain_member(VerifierConcreteKind::Mock);
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+            .iter()
+            .filter(|concrete| hash_to_scalar_declares_keccak(**concrete))
+        {
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(|concrete| encoding_declares_ethereum_abi(**concrete))
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS {
-                        for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                    for kem_selection in declared_kem_selections() {
+                        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                             for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                 // Act
                                 let returned = run_measure_case(
@@ -158,19 +255,34 @@ fn every_operation_is_timed_on_every_concrete() {
                                                 ..Default::default()
                                             },
                                         )),
-                                        hash_to_scalar: Some(*h2s_selection),
-                                        encoding: Some(CreateEncodingParams {
-                                            concrete: encoding_selection.concrete,
-                                            identifier: encoding_selection.identifier,
-                                        }),
-                                        chain_forms: Some(build_create_chain_forms_params(
-                                            CreateChainFormsParamsOverrides {
-                                                concrete: Some(*forms_concrete),
-                                                ..Default::default()
+                                        hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                            CreateHashToScalarParamsOverrides {
+                                                concrete: Some(*h2s_concrete),
                                             },
                                         )),
-                                        kem: Some(*kem_selection),
-                                        key_agreement: Some(*key_agreement_selection),
+                                        encoding: Some(build_create_encoding_params(
+                                            CreateEncodingParamsOverrides {
+                                                selection: Some(*encoding_concrete),
+                                            },
+                                        )),
+                                        chain_forms: Some(build_measure_chain_forms_case_params(
+                                            MeasureChainFormsCaseParamsOverrides {
+                                                concrete: Some(*forms_concrete),
+                                                identifier: Some(ChainFormsIdentifier::EvmV1),
+                                            },
+                                        )),
+                                        chain: Some(build_create_chain_params(
+                                            CreateChainParamsOverrides {
+                                                selection: Some(build_chain_selection(
+                                                    chain_member,
+                                                    Default::default(),
+                                                )),
+                                            },
+                                        )),
+                                        kem: Some(kem_selection),
+                                        key_agreement: Some(CreateKeyAgreementParams {
+                                            concrete: *key_agreement_concrete,
+                                        }),
                                         delivery_proof: Some(build_create_delivery_proof_params(
                                             CreateDeliveryProofParamsOverrides {
                                                 concrete: Some(*proof_concrete),
@@ -187,6 +299,7 @@ fn every_operation_is_timed_on_every_concrete() {
                                     build_measure_case_payload(
                                         b"pkg@1.0.0#1",
                                         &root,
+                                        &generate,
                                         Default::default(),
                                     ),
                                 )
@@ -218,8 +331,15 @@ fn every_operation_is_timed_on_every_concrete() {
 ///   count of three and once with an iteration count of one.
 /// Act:     `measure`, once per case and count, in the case consumer's method.
 /// Assert:  `measurement.iterations` equals the count given.
-/// Boundary: the chain of real functions the private surface names, all
-///   running for real.
+/// Boundary: `run_measure_case` over `create_chain` and the real declaration
+///   routes — `CreateChainPayload { forms }` carrying
+///   `ConsumeChainFormsPayload.declaration`, `lookup_envelope_declaration` and
+///   `ConsumePairingPayload.declaration` into `CreateDeliveryProofPayload`,
+///   `lookup_verifier_declaration` and `admit_verifier_composition` with
+///   `&ADMIT_VERIFIER_COMPOSITION_DEPS`, `admit_chain_forms_composition` with
+///   `&ADMIT_CHAIN_FORMS_COMPOSITION_DEPS`, `admit_proof_composition` with
+///   `&ADMIT_PROOF_COMPOSITION_DEPS`, and every other family's real lookup and
+///   composition handles, all running for real.
 /// Mocked:  the verifier family's mock concrete under `NoFailure`; the
 ///   operating system's generator and monotonic clock run real.
 #[test]
@@ -231,19 +351,18 @@ fn the_measurement_carries_the_iteration_count_its_means_were_computed_from() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -254,9 +373,11 @@ fn the_measurement_carries_the_iteration_count_its_means_were_computed_from() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -288,12 +409,20 @@ fn the_measurement_carries_the_iteration_count_its_means_were_computed_from() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let generate = build_generate_declaration(Default::default());
+    let chain_member = verifier_chain_member(VerifierConcreteKind::Mock);
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+            .iter()
+            .filter(|concrete| hash_to_scalar_declares_keccak(**concrete))
+        {
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(|concrete| encoding_declares_ethereum_abi(**concrete))
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS {
-                        for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                    for kem_selection in declared_kem_selections() {
+                        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                             for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                 for count in [3u32, 1] {
                                     let iterations =
@@ -311,19 +440,40 @@ fn the_measurement_carries_the_iteration_count_its_means_were_computed_from() {
                                                     ..Default::default()
                                                 },
                                             )),
-                                            hash_to_scalar: Some(*h2s_selection),
-                                            encoding: Some(CreateEncodingParams {
-                                                concrete: encoding_selection.concrete,
-                                                identifier: encoding_selection.identifier,
-                                            }),
-                                            chain_forms: Some(build_create_chain_forms_params(
-                                                CreateChainFormsParamsOverrides {
-                                                    concrete: Some(*forms_concrete),
-                                                    ..Default::default()
+                                            hash_to_scalar: Some(
+                                                build_create_hash_to_scalar_params(
+                                                    CreateHashToScalarParamsOverrides {
+                                                        concrete: Some(*h2s_concrete),
+                                                    },
+                                                ),
+                                            ),
+                                            encoding: Some(build_create_encoding_params(
+                                                CreateEncodingParamsOverrides {
+                                                    selection: Some(*encoding_concrete),
                                                 },
                                             )),
-                                            kem: Some(*kem_selection),
-                                            key_agreement: Some(*key_agreement_selection),
+                                            chain_forms: Some(
+                                                build_measure_chain_forms_case_params(
+                                                    MeasureChainFormsCaseParamsOverrides {
+                                                        concrete: Some(*forms_concrete),
+                                                        identifier: Some(
+                                                            ChainFormsIdentifier::EvmV1,
+                                                        ),
+                                                    },
+                                                ),
+                                            ),
+                                            chain: Some(build_create_chain_params(
+                                                CreateChainParamsOverrides {
+                                                    selection: Some(build_chain_selection(
+                                                        chain_member,
+                                                        Default::default(),
+                                                    )),
+                                                },
+                                            )),
+                                            kem: Some(kem_selection),
+                                            key_agreement: Some(CreateKeyAgreementParams {
+                                                concrete: *key_agreement_concrete,
+                                            }),
                                             delivery_proof: Some(
                                                 build_create_delivery_proof_params(
                                                     CreateDeliveryProofParamsOverrides {
@@ -342,6 +492,7 @@ fn the_measurement_carries_the_iteration_count_its_means_were_computed_from() {
                                         build_measure_case_payload(
                                             b"pkg@1.0.0#1",
                                             &root,
+                                            &generate,
                                             Default::default(),
                                         ),
                                     )
@@ -375,8 +526,15 @@ fn the_measurement_carries_the_iteration_count_its_means_were_computed_from() {
 ///   form each pairing declares.
 /// Act:     `measure`, once per case, in the case consumer's method.
 /// Assert:  every field of `measurement.sizes` equals its expected length.
-/// Boundary: the chain of real functions the private surface names, all
-///   running for real.
+/// Boundary: `run_measure_case` over `create_chain` and the real declaration
+///   routes — `CreateChainPayload { forms }` carrying
+///   `ConsumeChainFormsPayload.declaration`, `lookup_envelope_declaration` and
+///   `ConsumePairingPayload.declaration` into `CreateDeliveryProofPayload`,
+///   `lookup_verifier_declaration` and `admit_verifier_composition` with
+///   `&ADMIT_VERIFIER_COMPOSITION_DEPS`, `admit_chain_forms_composition` with
+///   `&ADMIT_CHAIN_FORMS_COMPOSITION_DEPS`, `admit_proof_composition` with
+///   `&ADMIT_PROOF_COMPOSITION_DEPS`, and every other family's real lookup and
+///   composition handles, all running for real.
 /// Mocked:  the verifier family's mock concrete under `NoFailure`; the
 ///   operating system's generator and monotonic clock run real.
 #[test]
@@ -386,19 +544,18 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -409,9 +566,11 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -451,7 +610,7 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
                 SetupScope::Asset { .. } => g2_length + g1_length,
             };
             let expected_envelope = 2 * g1_length + 2 * g2_length;
-            let first_messages = match P::DECLARATION.verifier_group_arithmetic {
+            let first_messages = match payload.pairing_declaration.verifier_group_arithmetic {
                 VerifierGroupArithmetic::FirstGroupOnly => 3 * g2_length,
                 VerifierGroupArithmetic::BothGroups => 0,
             };
@@ -490,12 +649,20 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let generate = build_generate_declaration(Default::default());
+    let chain_member = verifier_chain_member(VerifierConcreteKind::Mock);
     for pairing_concrete in PAIRING_CONCRETES {
-        for h2s_selection in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-            for encoding_selection in DECLARED_ENCODING_SELECTIONS {
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+            .iter()
+            .filter(|concrete| hash_to_scalar_declares_keccak(**concrete))
+        {
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(|concrete| encoding_declares_ethereum_abi(**concrete))
+            {
                 for forms_concrete in CHAIN_FORMS_CONCRETES {
-                    for kem_selection in DECLARED_KEM_SELECTIONS {
-                        for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
+                    for kem_selection in declared_kem_selections() {
+                        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
                             for proof_concrete in DELIVERY_PROOF_CONCRETES {
                                 // Act
                                 let returned = run_measure_case(
@@ -507,19 +674,34 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
                                                 ..Default::default()
                                             },
                                         )),
-                                        hash_to_scalar: Some(*h2s_selection),
-                                        encoding: Some(CreateEncodingParams {
-                                            concrete: encoding_selection.concrete,
-                                            identifier: encoding_selection.identifier,
-                                        }),
-                                        chain_forms: Some(build_create_chain_forms_params(
-                                            CreateChainFormsParamsOverrides {
-                                                concrete: Some(*forms_concrete),
-                                                ..Default::default()
+                                        hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                            CreateHashToScalarParamsOverrides {
+                                                concrete: Some(*h2s_concrete),
                                             },
                                         )),
-                                        kem: Some(*kem_selection),
-                                        key_agreement: Some(*key_agreement_selection),
+                                        encoding: Some(build_create_encoding_params(
+                                            CreateEncodingParamsOverrides {
+                                                selection: Some(*encoding_concrete),
+                                            },
+                                        )),
+                                        chain_forms: Some(build_measure_chain_forms_case_params(
+                                            MeasureChainFormsCaseParamsOverrides {
+                                                concrete: Some(*forms_concrete),
+                                                identifier: Some(ChainFormsIdentifier::EvmV1),
+                                            },
+                                        )),
+                                        chain: Some(build_create_chain_params(
+                                            CreateChainParamsOverrides {
+                                                selection: Some(build_chain_selection(
+                                                    chain_member,
+                                                    Default::default(),
+                                                )),
+                                            },
+                                        )),
+                                        kem: Some(kem_selection),
+                                        key_agreement: Some(CreateKeyAgreementParams {
+                                            concrete: *key_agreement_concrete,
+                                        }),
                                         delivery_proof: Some(build_create_delivery_proof_params(
                                             CreateDeliveryProofParamsOverrides {
                                                 concrete: Some(*proof_concrete),
@@ -536,6 +718,7 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
                                     build_measure_case_payload(
                                         b"pkg@1.0.0#1",
                                         &root,
+                                        &generate,
                                         Default::default(),
                                     ),
                                 )
@@ -555,14 +738,23 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
 /// Contract: own entry `every_accepted_delivery_reports_the_cost_the_verifier
 ///   _returned` — `measure` over a case with an iteration count of one and
 ///   the verifier family's mock concrete under `NoFailure` returns
-///   `costs.mint` and `costs.transfer` each equal
-///   `build_verify_cost(Default::default())`.
+///   `costs.mint` and `costs.transfer` each equal an independently built
+///   `VerifyCost` whose `FeeDescription` declares `execution_gas` measured in
+///   `gas` with quantity `1` and `l1_data_fee` measured in `wei` with
+///   quantity `2`.
 /// Arrange: every member of `PAIRING_CONCRETES`.
 /// Act:     `measure`, once per case, in the case consumer's method.
 /// Assert:  `measurement.costs.mint` and `measurement.costs.transfer` each
-///   equal `build_verify_cost(Default::default())`.
-/// Boundary: the chain of real functions the private surface names, all
-///   running for real.
+///   equal the independently built cost.
+/// Boundary: `run_measure_case` over `create_chain` and the real declaration
+///   routes — `CreateChainPayload { forms }` carrying
+///   `ConsumeChainFormsPayload.declaration`, `lookup_envelope_declaration` and
+///   `ConsumePairingPayload.declaration` into `CreateDeliveryProofPayload`,
+///   `lookup_verifier_declaration` and `admit_verifier_composition` with
+///   `&ADMIT_VERIFIER_COMPOSITION_DEPS`, `admit_chain_forms_composition` with
+///   `&ADMIT_CHAIN_FORMS_COMPOSITION_DEPS`, `admit_proof_composition` with
+///   `&ADMIT_PROOF_COMPOSITION_DEPS`, and every other family's real lookup and
+///   composition handles, all running for real.
 /// Mocked:  the verifier family's mock concrete under `NoFailure`; the
 ///   operating system's generator and monotonic clock run real.
 #[test]
@@ -572,19 +764,18 @@ fn every_accepted_delivery_reports_the_cost_the_verifier_returned() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -595,9 +786,11 @@ fn every_accepted_delivery_reports_the_cost_the_verifier_returned() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -627,30 +820,84 @@ fn every_accepted_delivery_reports_the_cost_the_verifier_returned() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let generate = build_generate_declaration(Default::default());
+    let chain_member = verifier_chain_member(VerifierConcreteKind::Mock);
     for pairing_concrete in PAIRING_CONCRETES {
-        // Act
-        let returned = run_measure_case(
-            &build_measure_case_deps(Consumer, Default::default()),
-            build_measure_case_params(MeasureCaseParamsOverrides {
-                pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                    concrete: Some(*pairing_concrete),
-                    ..Default::default()
-                })),
-                random_source: Some(build_create_random_source_params(
-                    CreateRandomSourceParamsOverrides {
-                        kind: Some(RandomSourceKind::OperatingSystem),
-                    },
-                )),
-                ..Default::default()
-            }),
-            build_measure_case_payload(b"pkg@1.0.0#1", &root, Default::default()),
-        )
-        .expect("the case runs");
-        // Assert
-        let success = returned.output.expect("the subject's calls succeed");
-        let expected = build_verify_cost(Default::default());
-        assert_eq!(success.measurement.costs.mint, expected);
-        assert_eq!(success.measurement.costs.transfer, expected);
+        for h2s_concrete in HASH_TO_SCALAR_CONCRETES
+            .iter()
+            .filter(|concrete| hash_to_scalar_declares_keccak(**concrete))
+        {
+            for encoding_concrete in ENCODING_CONCRETES
+                .iter()
+                .filter(|concrete| encoding_declares_ethereum_abi(**concrete))
+            {
+                for forms_concrete in CHAIN_FORMS_CONCRETES {
+                    for kem_selection in declared_kem_selections() {
+                        for key_agreement_concrete in KEY_AGREEMENT_CONCRETES {
+                            for proof_concrete in DELIVERY_PROOF_CONCRETES {
+                                // Act
+                                let returned = run_measure_case(
+                                    &build_measure_case_deps(Consumer, Default::default()),
+                                    build_measure_case_params(MeasureCaseParamsOverrides {
+                                        pairing: Some(build_create_pairing_params(
+                                            CreatePairingParamsOverrides {
+                                                concrete: Some(*pairing_concrete),
+                                                ..Default::default()
+                                            },
+                                        )),
+                                        hash_to_scalar: Some(build_create_hash_to_scalar_params(
+                                            CreateHashToScalarParamsOverrides {
+                                                concrete: Some(*h2s_concrete),
+                                            },
+                                        )),
+                                        encoding: Some(build_create_encoding_params(
+                                            CreateEncodingParamsOverrides {
+                                                selection: Some(*encoding_concrete),
+                                            },
+                                        )),
+                                        chain_forms: Some(build_measure_chain_forms_case_params(
+                                            MeasureChainFormsCaseParamsOverrides {
+                                                concrete: Some(*forms_concrete),
+                                                identifier: Some(ChainFormsIdentifier::EvmV1),
+                                            },
+                                        )),
+                                        chain: Some(chain_params_for(chain_member)),
+                                        kem: Some(kem_selection),
+                                        key_agreement: Some(CreateKeyAgreementParams {
+                                            concrete: *key_agreement_concrete,
+                                        }),
+                                        delivery_proof: Some(build_create_delivery_proof_params(
+                                            CreateDeliveryProofParamsOverrides {
+                                                concrete: Some(*proof_concrete),
+                                                ..Default::default()
+                                            },
+                                        )),
+                                        random_source: Some(build_create_random_source_params(
+                                            CreateRandomSourceParamsOverrides {
+                                                kind: Some(RandomSourceKind::OperatingSystem),
+                                            },
+                                        )),
+                                        ..Default::default()
+                                    }),
+                                    build_measure_case_payload(
+                                        b"pkg@1.0.0#1",
+                                        &root,
+                                        &generate,
+                                        Default::default(),
+                                    ),
+                                )
+                                .expect("the case runs");
+                                // Assert
+                                let success = returned.output.expect("the subject's calls succeed");
+                                let expected = expected_mock_verify_cost();
+                                assert_eq!(success.measurement.costs.mint, expected);
+                                assert_eq!(success.measurement.costs.transfer, expected);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
     // every_accepted_delivery_reports_the_cost_the_verifier_returned
 }
@@ -659,23 +906,32 @@ fn every_accepted_delivery_reports_the_cost_the_verifier_returned() {
 ///   `a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_sub
 ///   mitted` — `measure` over a case whose verifier is `VerifierConcrete::
 ///   Mock(MockIVerifierAdapterFailureMode::RpcRefused)`, selected by
-///   configuration, returns `Err(MeasureErrorReturn::OnChain { relation:
+///   configuration, returns `Err(MeasureErrorReturn::Verifier { relation:
 ///   DeliveryRelation::Mint, error: VerifyOnChainErrorReturn::Mock(
 ///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) })`; proves
 ///   the `harness-crypto/verifier/factory` disposition `a_refused_read_
 ///   returns_the_mock_concretes_own_error`, the mock concrete's own error
-///   carried unchanged inside `MeasureErrorReturn::OnChain` with the relation
+///   carried unchanged inside `MeasureErrorReturn::Verifier` with the relation
 ///   it concerned.
-/// Arrange: every member of `PAIRING_CONCRETES`, the verifier selected by
-///   configuration through the verifier params.
-/// Act:     `measure`, once per case, in the case consumer's method.
-/// Assert:  the `MeasureReturn` matches `Err(MeasureErrorReturn::OnChain {
-///   relation: DeliveryRelation::Mint, error: VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) })`, asserted
-///   by a pattern naming every field because `MeasureErrorReturn` omits
-///   `PartialEq`.
-/// Boundary: the chain of real functions the private surface names, all
-///   running for real; the transfer is not submitted.
+/// Arrange: every member of `PAIRING_CONCRETES`, the verifier `RpcRefused`
+///   and, as the counterfactual, `NoFailure`, each selected by configuration
+///   through the verifier params.
+/// Act:     `measure`, once per mode, in the case consumer's method.
+/// Assert:  the result under the refusing mode destructures to
+///   `Err(MeasureErrorReturn::Verifier { relation, error })`, `relation`
+///   asserted `DeliveryRelation::Mint` and `error` matched as
+///   `VerifyOnChainErrorReturn::Mock(
+///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused)`, no field
+///   elided; the result under `NoFailure` is `Ok`.
+/// Boundary: `run_measure_case` over `create_chain` and the real declaration
+///   routes — `CreateChainPayload { forms }` carrying
+///   `ConsumeChainFormsPayload.declaration`, `lookup_envelope_declaration` and
+///   `ConsumePairingPayload.declaration` into `CreateDeliveryProofPayload`,
+///   `lookup_verifier_declaration` and `admit_verifier_composition` with
+///   `&ADMIT_VERIFIER_COMPOSITION_DEPS`, `admit_chain_forms_composition` with
+///   `&ADMIT_CHAIN_FORMS_COMPOSITION_DEPS`, `admit_proof_composition` with
+///   `&ADMIT_PROOF_COMPOSITION_DEPS`, and every other family's real lookup and
+///   composition handles, all running for real; the transfer is not submitted.
 /// Mocked:  the verifier family's mock concrete under `RpcRefused`, selected
 ///   by configuration; the operating system's generator and monotonic clock
 ///   run real.
@@ -686,19 +942,18 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -709,9 +964,11 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -741,43 +998,58 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let generate = build_generate_declaration(Default::default());
+    let chain_member = verifier_chain_member(VerifierConcreteKind::Mock);
     for pairing_concrete in PAIRING_CONCRETES {
-        // Act
-        let returned = run_measure_case(
-            &build_measure_case_deps(Consumer, Default::default()),
-            build_measure_case_params(MeasureCaseParamsOverrides {
-                pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                    concrete: Some(*pairing_concrete),
-                    ..Default::default()
-                })),
-                verifier: Some(build_create_verifier_params(
-                    CreateVerifierParamsOverrides {
-                        concrete: Some(VerifierConcrete::Mock(
-                            MockIVerifierAdapterFailureMode::RpcRefused,
-                        )),
+        for mode in [
+            MockIVerifierAdapterFailureMode::RpcRefused,
+            MockIVerifierAdapterFailureMode::NoFailure,
+        ] {
+            // Act
+            let returned = run_measure_case(
+                &build_measure_case_deps(Consumer, Default::default()),
+                build_measure_case_params(MeasureCaseParamsOverrides {
+                    pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
+                        concrete: Some(*pairing_concrete),
                         ..Default::default()
-                    },
-                )),
-                random_source: Some(build_create_random_source_params(
-                    CreateRandomSourceParamsOverrides {
-                        kind: Some(RandomSourceKind::OperatingSystem),
-                    },
-                )),
-                ..Default::default()
-            }),
-            build_measure_case_payload(b"pkg@1.0.0#1", &root, Default::default()),
-        )
-        .expect("the case runs");
-        // Assert
-        assert!(matches!(
-            returned.output,
-            Err(MeasureErrorReturn::OnChain {
-                relation: DeliveryRelation::Mint,
-                error: VerifyOnChainErrorReturn::Mock(
-                    MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
-                )
-            })
-        ));
+                    })),
+                    chain: Some(chain_params_for(chain_member)),
+                    verifier: Some(build_create_verifier_params(
+                        CreateVerifierParamsOverrides {
+                            concrete: Some(VerifierConcrete::Mock(mode)),
+                            ..Default::default()
+                        },
+                    )),
+                    random_source: Some(build_create_random_source_params(
+                        CreateRandomSourceParamsOverrides {
+                            kind: Some(RandomSourceKind::OperatingSystem),
+                        },
+                    )),
+                    ..Default::default()
+                }),
+                build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
+            )
+            .expect("the case runs");
+            // Assert
+            match mode {
+                MockIVerifierAdapterFailureMode::RpcRefused => {
+                    let Err(MeasureErrorReturn::Verifier { relation, error }) = returned.output
+                    else {
+                        panic!("the verifier refusal reaches the caller")
+                    };
+                    assert_eq!(relation, DeliveryRelation::Mint);
+                    assert!(matches!(
+                        error,
+                        VerifyOnChainErrorReturn::Mock(
+                            MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
+                        )
+                    ));
+                }
+                MockIVerifierAdapterFailureMode::NoFailure => {
+                    assert!(returned.output.is_ok());
+                }
+            }
+        }
     }
     // a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted
 }
@@ -786,9 +1058,9 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
 ///   `measure` over a case whose hash-to-scalar adapter is the family's mock
 ///   concrete under `MockIHashToScalarAdapterFailureMode::SamplingRefused`,
 ///   selected by configuration, returns `Err(MeasureErrorReturn::Mint(
-///   MintErrorReturn::DeriveIdentity(DeriveIdentityErrorReturn::HashToScalar(
+///   MintErrorReturn::KemDerivation(DeriveIdentityErrorReturn::HashToScalar(
 ///   error))))` under the entitlement scope and `Err(MeasureErrorReturn::
-///   Mint(MintErrorReturn::Setup(SetupErrorReturn::HashToScalar(error))))`
+///   Mint(MintErrorReturn::KemSetup(SetupErrorReturn::HashToScalar(error))))`
 ///   under the asset scope, `error` `HashToScalarErrorReturn::Sampling(
 ///   SampleUniformScalarErrorReturn::WrongLength { expected:
 ///   UNIFORM_BYTES_LENGTH, actual: 0 })`, unconverted.
@@ -799,8 +1071,15 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
 /// Assert:  the `MeasureReturn` matches the scope's error with `expected`
 ///   `UNIFORM_BYTES_LENGTH` and `actual` `0`; the refusal reaches the caller
 ///   inside the mint delivery's own variant, before any timing.
-/// Boundary: the chain of real functions the private surface names, all
-///   running for real.
+/// Boundary: `run_measure_case` over `create_chain` and the real declaration
+///   routes — `CreateChainPayload { forms }` carrying
+///   `ConsumeChainFormsPayload.declaration`, `lookup_envelope_declaration` and
+///   `ConsumePairingPayload.declaration` into `CreateDeliveryProofPayload`,
+///   `lookup_verifier_declaration` and `admit_verifier_composition` with
+///   `&ADMIT_VERIFIER_COMPOSITION_DEPS`, `admit_chain_forms_composition` with
+///   `&ADMIT_CHAIN_FORMS_COMPOSITION_DEPS`, `admit_proof_composition` with
+///   `&ADMIT_PROOF_COMPOSITION_DEPS`, and every other family's real lookup and
+///   composition handles, all running for real.
 /// Mocked:  the hash-to-scalar family's mock concrete under
 ///   `SamplingRefused` and the verifier family's mock concrete under
 ///   `NoFailure`, each a selection by configuration; the operating system's
@@ -812,19 +1091,18 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -835,9 +1113,11 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -862,36 +1142,29 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                 ),
             );
             // Assert
+            let expected_error =
+                HashToScalarErrorReturn::Sampling(SampleUniformScalarErrorReturn::WrongLength {
+                    expected: <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH,
+                    actual: 0,
+                });
             match identity.setup_scope {
                 SetupScope::Entitlement => {
-                    assert!(matches!(
-                        &returned,
-                        Err(MeasureErrorReturn::Mint(MintErrorReturn::DeriveIdentity(
-                            DeriveIdentityErrorReturn::HashToScalar(
-                                HashToScalarErrorReturn::Sampling(
-                                    SampleUniformScalarErrorReturn::WrongLength {
-                                        expected,
-                                        actual: 0,
-                                    }
-                                )
-                            )
-                        ))) if *expected
-                            == <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH
-                    ));
+                    let Err(MeasureErrorReturn::Mint(MintErrorReturn::KemDerivation(
+                        DeriveIdentityErrorReturn::HashToScalar(inner),
+                    ))) = &returned
+                    else {
+                        panic!("the refusal reaches the caller through derivation")
+                    };
+                    assert_eq!(inner, &expected_error);
                 }
                 SetupScope::Asset { .. } => {
-                    assert!(matches!(
-                        &returned,
-                        Err(MeasureErrorReturn::Mint(MintErrorReturn::Setup(
-                            SetupErrorReturn::HashToScalar(HashToScalarErrorReturn::Sampling(
-                                SampleUniformScalarErrorReturn::WrongLength {
-                                    expected,
-                                    actual: 0,
-                                }
-                            ))
-                        ))) if *expected
-                            == <P::Scalar as ISampleUniformScalar>::UNIFORM_BYTES_LENGTH
-                    ));
+                    let Err(MeasureErrorReturn::Mint(MintErrorReturn::KemSetup(
+                        SetupErrorReturn::HashToScalar(inner),
+                    ))) = &returned
+                    else {
+                        panic!("the refusal reaches the caller through setup")
+                    };
+                    assert_eq!(inner, &expected_error);
                 }
             }
             returned
@@ -901,8 +1174,10 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let generate = build_generate_declaration(Default::default());
+    let chain_member = verifier_chain_member(VerifierConcreteKind::Mock);
     for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
+        for kem_selection in declared_kem_selections() {
             // Act
             let returned = run_measure_case(
                 &build_measure_case_deps(Consumer, Default::default()),
@@ -919,7 +1194,8 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                             ..Default::default()
                         },
                     )),
-                    kem: Some(*kem_selection),
+                    chain: Some(chain_params_for(chain_member)),
+                    kem: Some(kem_selection),
                     random_source: Some(build_create_random_source_params(
                         CreateRandomSourceParamsOverrides {
                             kind: Some(RandomSourceKind::OperatingSystem),
@@ -927,7 +1203,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                     )),
                     ..Default::default()
                 }),
-                build_measure_case_payload(b"pkg@1.0.0#1", &root, Default::default()),
+                build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
             .expect("the case runs");
             // Assert
@@ -941,7 +1217,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
 ///   `measure` over a case whose delivery proof is the family's mock concrete
 ///   under `MockIDeliveryProofAdapterFailureMode::NonceDrawRefused`,
 ///   selected by configuration, returns `Err(MeasureErrorReturn::Mint(
-///   MintErrorReturn::ProveMint(ProveMintErrorReturn::Mock(
+///   MintErrorReturn::DeliveryProof(ProveMintErrorReturn::Mock(
 ///   MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused))))`,
 ///   the refusal arriving whole from the mint delivery's prover, before any
 ///   timed call.
@@ -951,10 +1227,17 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
 ///   `DELIVERY_PROOF_CONCRETES`, under which the call returns `Ok`.
 /// Act:     `measure`, once per case, in the case consumer's method.
 /// Assert:  the `MeasureReturn` matches `Err(MeasureErrorReturn::Mint(
-///   MintErrorReturn::ProveMint(ProveMintErrorReturn::Mock(
+///   MintErrorReturn::DeliveryProof(ProveMintErrorReturn::Mock(
 ///   MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused))))`.
-/// Boundary: the chain of real functions the private surface names, all
-///   running for real.
+/// Boundary: `run_measure_case` over `create_chain` and the real declaration
+///   routes — `CreateChainPayload { forms }` carrying
+///   `ConsumeChainFormsPayload.declaration`, `lookup_envelope_declaration` and
+///   `ConsumePairingPayload.declaration` into `CreateDeliveryProofPayload`,
+///   `lookup_verifier_declaration` and `admit_verifier_composition` with
+///   `&ADMIT_VERIFIER_COMPOSITION_DEPS`, `admit_chain_forms_composition` with
+///   `&ADMIT_CHAIN_FORMS_COMPOSITION_DEPS`, `admit_proof_composition` with
+///   `&ADMIT_PROOF_COMPOSITION_DEPS`, and every other family's real lookup and
+///   composition handles, all running for real.
 /// Mocked:  the delivery-proof family's mock concrete under
 ///   `NonceDrawRefused` and the verifier family's mock concrete under
 ///   `NoFailure`, each a selection by configuration; the operating system's
@@ -966,19 +1249,18 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, H, E, F, K, A, D, V>(
+        fn consume_measure_case<P, E, C, K, A, D, V>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, H, E, F, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            H: ?Sized + IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
+            C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
         {
             let pairing = payload.pairing;
@@ -989,9 +1271,11 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
-            let mint_context =
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default());
-            let transfer_context = build_delivery_context::<F, TransferPurpose>(
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
@@ -1021,44 +1305,73 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let generate = build_generate_declaration(Default::default());
+    let chain_member = verifier_chain_member(VerifierConcreteKind::Mock);
     for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            // Act
-            let returned = run_measure_case(
-                &build_measure_case_deps(Consumer, Default::default()),
-                build_measure_case_params(MeasureCaseParamsOverrides {
-                    pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                        concrete: Some(*pairing_concrete),
-                        ..Default::default()
-                    })),
-                    kem: Some(*kem_selection),
-                    delivery_proof: Some(build_create_delivery_proof_params(
-                        CreateDeliveryProofParamsOverrides {
-                            concrete: Some(DeliveryProofConcrete::Mock(
-                                MockIDeliveryProofAdapterFailureMode::NonceDrawRefused,
-                            )),
+        for kem_selection in declared_kem_selections() {
+            for proof_concrete in
+                DELIVERY_PROOF_CONCRETES
+                    .iter()
+                    .copied()
+                    .chain([DeliveryProofConcrete::Mock(
+                        MockIDeliveryProofAdapterFailureMode::NonceDrawRefused,
+                    )])
+            {
+                // Act
+                let returned = run_measure_case(
+                    &build_measure_case_deps(Consumer, Default::default()),
+                    build_measure_case_params(MeasureCaseParamsOverrides {
+                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
+                            concrete: Some(*pairing_concrete),
                             ..Default::default()
-                        },
-                    )),
-                    random_source: Some(build_create_random_source_params(
-                        CreateRandomSourceParamsOverrides {
-                            kind: Some(RandomSourceKind::OperatingSystem),
-                        },
-                    )),
-                    ..Default::default()
-                }),
-                build_measure_case_payload(b"pkg@1.0.0#1", &root, Default::default()),
-            )
-            .expect("the case runs");
-            // Assert
-            assert!(matches!(
-                returned.output,
-                Err(MeasureErrorReturn::Mint(MintErrorReturn::ProveMint(
-                    ProveMintErrorReturn::Mock(
-                        MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused
+                        })),
+                        chain: Some(chain_params_for(chain_member)),
+                        kem: Some(kem_selection),
+                        delivery_proof: Some(build_create_delivery_proof_params(
+                            CreateDeliveryProofParamsOverrides {
+                                concrete: Some(proof_concrete),
+                                ..Default::default()
+                            },
+                        )),
+                        random_source: Some(build_create_random_source_params(
+                            CreateRandomSourceParamsOverrides {
+                                kind: Some(RandomSourceKind::OperatingSystem),
+                            },
+                        )),
+                        ..Default::default()
+                    }),
+                    build_measure_case_payload(
+                        b"pkg@1.0.0#1",
+                        &root,
+                        &generate,
+                        Default::default(),
+                    ),
+                )
+                .expect("the case runs");
+                // Assert
+                if proof_concrete
+                    == DeliveryProofConcrete::Mock(
+                        MockIDeliveryProofAdapterFailureMode::NonceDrawRefused,
                     )
-                )))
-            ));
+                {
+                    let Err(MeasureErrorReturn::Mint(MintErrorReturn::DeliveryProof(inner))) =
+                        returned.output
+                    else {
+                        panic!("the nonce refusal reaches the caller")
+                    };
+                    assert_eq!(
+                        inner,
+                        ProveMintErrorReturn::Mock(
+                            MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused
+                        )
+                    );
+                } else {
+                    assert!(
+                        returned.output.is_ok(),
+                        "the declared proof concrete draws real nonces"
+                    );
+                }
+            }
         }
     }
     // a_nonce_draw_refusal_reaches_the_caller_whole

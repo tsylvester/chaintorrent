@@ -6,6 +6,13 @@ use std::env::temp_dir;
 use std::fs;
 use std::path::Path;
 
+use chain::{
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides, build_fee_description,
+    build_fee_entry, build_fee_quantity,
+};
+use encoding::EncodingConcrete;
+use pairing::{PairingConcrete, PairingCurve};
+
 use super::interface::{
     ReportDestination, ReportErrorReturn, ReportText, ReportTextTryNewErrorReturn,
 };
@@ -21,17 +28,18 @@ use crate::measure::provides::{
     DeliverySizesOverrides, build_delivery_costs, build_delivery_measurement,
     build_delivery_operation_timings, build_delivery_sizes,
 };
-use crate::verifier::provides::{L1DataFee, VerifyCostOverrides, build_verify_cost};
+use crate::verifier::provides::{VerifyCostOverrides, build_verify_cost};
 
 /// Contract: Destination file → a refused write is
-///   `Err(ReportErrorReturn::WriteFile { path, error })`, the error
+///   `Err(ReportErrorReturn::File { path, error })`, the path and the error
 ///   unchanged.
-/// Arrange: the block's directory created, and its own path as the
-///   destination, a path `std::fs::write` refuses because it names a
-///   directory.
+/// Arrange: the block's directory created, its own path as the destination, a
+///   path `std::fs::write` refuses because it names a directory, and the error
+///   `std::fs::write` independently returns for that destination retained.
 /// Act:     `report`, once.
-/// Assert:  the result matches `Err(ReportErrorReturn::WriteFile {
-///   path, .. })` with `path` equal to the directory's path.
+/// Assert:  the result matches `Err(ReportErrorReturn::File { path, error })`
+///   with `path` equal to the directory's path and `error.kind()` and
+///   `error.to_string()` equal to those of the independently retained error.
 #[test]
 fn report_returns_a_refused_file_write_with_its_path() {
     // Arrange
@@ -42,6 +50,8 @@ fn report_returns_a_refused_file_write_with_its_path() {
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
+    let expected_error =
+        fs::write(&directory, "refused").expect_err("writing a file over a directory is refused");
     let payload = build_report_payload(ReportPayloadOverrides {
         measurement: Some(build_delivery_measurement(DeliveryMeasurementOverrides {
             iterations: Some(NonZeroU32::MIN.saturating_add(2)),
@@ -62,26 +72,38 @@ fn report_returns_a_refused_file_write_with_its_path() {
             })),
             costs: Some(build_delivery_costs(DeliveryCostsOverrides {
                 mint: Some(build_verify_cost(VerifyCostOverrides {
-                    l2_execution_gas: Some(100),
-                    l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                    description: Some(build_fee_description(FeeDescriptionOverrides {
+                        entries: Some(vec![build_fee_entry(FeeEntryOverrides {
+                            name: Some("execution_gas"),
+                            unit: Some("gas"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        })]),
+                    })),
                 })),
                 transfer: Some(build_verify_cost(VerifyCostOverrides {
-                    l2_execution_gas: Some(200),
-                    l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                    description: Some(build_fee_description(FeeDescriptionOverrides {
+                        entries: Some(vec![build_fee_entry(FeeEntryOverrides {
+                            name: Some("execution_gas"),
+                            unit: Some("gas"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        })]),
+                    })),
                 })),
             })),
         })),
-        curve: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+        curve: Some(PairingCurve::Bn254),
+        pairing_concrete: Some(PairingConcrete::Bn254Arkworks),
+        encoding: Some(EncodingConcrete::Abi),
         conditions: Some(build_report_text(ReportTextConstructorParamsOverrides {
             text: Some("conditions-a".to_string()),
         })),
         defaults: Some(build_report_defaults(ReportDefaultsOverrides {
             piece_group_size: Some(NonZeroU32::MIN.saturating_add(16_383)),
-            primary_curve: Some(build_report_text(ReportTextConstructorParamsOverrides {
-                text: Some("curve-b".to_string()),
-            })),
+            primary_curve: Some(PairingCurve::Bls12381),
         })),
         ..Default::default()
     });
@@ -98,7 +120,10 @@ fn report_returns_a_refused_file_write_with_its_path() {
     // Assert
     assert!(matches!(
         &result,
-        Err(ReportErrorReturn::WriteFile { path, .. }) if *path == directory
+        Err(ReportErrorReturn::File { path, error })
+            if *path == directory
+                && error.kind() == expected_error.kind()
+                && error.to_string() == expected_error.to_string()
     ));
     // report_returns_a_refused_file_write_with_its_path
 }
@@ -106,11 +131,13 @@ fn report_returns_a_refused_file_write_with_its_path() {
 /// Contract: Ordering → a refused destination returns before any later
 ///   destination is written.
 /// Arrange: the destinations the directory's own path, then a file beneath
-///   the directory.
+///   the directory, and the error `std::fs::write` independently returns for
+///   the first destination retained.
 /// Act:     `report`, once.
-/// Assert:  the result matches `Err(ReportErrorReturn::WriteFile {
-///   path, .. })` with `path` equal to the directory's path, and the later
-///   file does not exist.
+/// Assert:  the result matches `Err(ReportErrorReturn::File { path, error })`
+///   with `path` equal to the directory's path and `error.kind()` and
+///   `error.to_string()` equal to those of the independently retained error,
+///   and the later file does not exist.
 #[test]
 fn report_stops_at_the_first_refused_destination() {
     // Arrange
@@ -121,6 +148,8 @@ fn report_stops_at_the_first_refused_destination() {
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
+    let expected_error =
+        fs::write(&directory, "refused").expect_err("writing a file over a directory is refused");
     let later_file = directory.join("later.json");
     let later: &Path = later_file.as_path();
     let payload = build_report_payload(ReportPayloadOverrides {
@@ -143,26 +172,38 @@ fn report_stops_at_the_first_refused_destination() {
             })),
             costs: Some(build_delivery_costs(DeliveryCostsOverrides {
                 mint: Some(build_verify_cost(VerifyCostOverrides {
-                    l2_execution_gas: Some(100),
-                    l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                    description: Some(build_fee_description(FeeDescriptionOverrides {
+                        entries: Some(vec![build_fee_entry(FeeEntryOverrides {
+                            name: Some("execution_gas"),
+                            unit: Some("gas"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        })]),
+                    })),
                 })),
                 transfer: Some(build_verify_cost(VerifyCostOverrides {
-                    l2_execution_gas: Some(200),
-                    l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                    description: Some(build_fee_description(FeeDescriptionOverrides {
+                        entries: Some(vec![build_fee_entry(FeeEntryOverrides {
+                            name: Some("execution_gas"),
+                            unit: Some("gas"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        })]),
+                    })),
                 })),
             })),
         })),
-        curve: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+        curve: Some(PairingCurve::Bn254),
+        pairing_concrete: Some(PairingConcrete::Bn254Arkworks),
+        encoding: Some(EncodingConcrete::Abi),
         conditions: Some(build_report_text(ReportTextConstructorParamsOverrides {
             text: Some("conditions-a".to_string()),
         })),
         defaults: Some(build_report_defaults(ReportDefaultsOverrides {
             piece_group_size: Some(NonZeroU32::MIN.saturating_add(16_383)),
-            primary_curve: Some(build_report_text(ReportTextConstructorParamsOverrides {
-                text: Some("curve-b".to_string()),
-            })),
+            primary_curve: Some(PairingCurve::Bls12381),
         })),
         ..Default::default()
     });
@@ -184,7 +225,10 @@ fn report_stops_at_the_first_refused_destination() {
     // Assert
     assert!(matches!(
         &result,
-        Err(ReportErrorReturn::WriteFile { path, .. }) if *path == directory
+        Err(ReportErrorReturn::File { path, error })
+            if *path == directory
+                && error.kind() == expected_error.kind()
+                && error.to_string() == expected_error.to_string()
     ));
     assert!(!later.exists());
     // report_stops_at_the_first_refused_destination

@@ -1,6 +1,9 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
 use core::num::NonZeroU32;
+
+use encoding::EncodingConcrete;
+use pairing::{PairingConcrete, PairingCurve};
 use serde_json::{Map, Value};
 
 use super::interface::{
@@ -42,29 +45,29 @@ pub fn invalidate_report_text_constructor_params(
 pub fn build_report_text(overrides: ReportTextConstructorParamsOverrides) -> ReportText {
     match ReportText::try_new(build_report_text_constructor_params(overrides)) {
         Ok(text) => text,
-        Err(_) => build_report_text(Default::default()),
+        Err(_) => build_report_text(ReportTextConstructorParamsOverrides {
+            text: Some("curve".to_string()),
+        }),
     }
 }
 
 #[derive(Default)]
 pub struct ReportDefaultsOverrides {
     pub piece_group_size: Option<NonZeroU32>,
-    pub primary_curve: Option<ReportText>,
+    pub primary_curve: Option<PairingCurve>,
 }
 
 pub fn build_report_defaults(overrides: ReportDefaultsOverrides) -> ReportDefaults {
     ReportDefaults {
         piece_group_size: overrides.piece_group_size.unwrap_or(NonZeroU32::MIN),
-        primary_curve: overrides
-            .primary_curve
-            .unwrap_or_else(|| build_report_text(Default::default())),
+        primary_curve: overrides.primary_curve.unwrap_or(PairingCurve::Bls12381),
     }
 }
 
 #[derive(Default)]
 pub struct ReportAdjustmentOverrides {
     pub piece_group_size: Option<Option<NonZeroU32>>,
-    pub primary_curve: Option<Option<ReportText>>,
+    pub primary_curve: Option<Option<PairingCurve>>,
 }
 
 pub fn build_report_adjustment(overrides: ReportAdjustmentOverrides) -> ReportAdjustment {
@@ -95,7 +98,9 @@ pub fn build_report_params(overrides: ReportParamsOverrides) -> ReportParams {
 #[derive(Default)]
 pub struct ReportPayloadOverrides {
     pub measurement: Option<DeliveryMeasurement>,
-    pub curve: Option<ReportText>,
+    pub curve: Option<PairingCurve>,
+    pub pairing_concrete: Option<PairingConcrete>,
+    pub encoding: Option<EncodingConcrete>,
     pub conditions: Option<ReportText>,
     pub defaults: Option<ReportDefaults>,
     pub adjustment: Option<Option<ReportAdjustment>>,
@@ -106,12 +111,16 @@ pub fn build_report_payload(overrides: ReportPayloadOverrides) -> ReportPayload 
         measurement: overrides
             .measurement
             .unwrap_or_else(|| build_delivery_measurement(Default::default())),
-        curve: overrides
-            .curve
-            .unwrap_or_else(|| build_report_text(Default::default())),
-        conditions: overrides
-            .conditions
-            .unwrap_or_else(|| build_report_text(Default::default())),
+        curve: overrides.curve.unwrap_or(PairingCurve::Bn254),
+        pairing_concrete: overrides
+            .pairing_concrete
+            .unwrap_or(PairingConcrete::Bn254Arkworks),
+        encoding: overrides.encoding.unwrap_or(EncodingConcrete::Abi),
+        conditions: overrides.conditions.unwrap_or_else(|| {
+            build_report_text(ReportTextConstructorParamsOverrides {
+                text: Some("conditions-a".to_string()),
+            })
+        }),
         defaults: overrides
             .defaults
             .unwrap_or_else(|| build_report_defaults(Default::default())),
