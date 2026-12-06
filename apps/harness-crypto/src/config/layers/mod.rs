@@ -49,7 +49,7 @@ pub fn layers(_deps: &LayersDeps, params: LayersParams, payload: LayersPayload) 
 
     let mut merged = match toml::from_str::<toml::Table>(&payload.defaults) {
         Ok(table) => table,
-        Err(error) => return Err(LayersErrorReturn::ParseDefaults(error)),
+        Err(error) => return Err(LayersErrorReturn::Defaults(error)),
     };
 
     for (_, layer) in ordered {
@@ -57,11 +57,11 @@ pub fn layers(_deps: &LayersDeps, params: LayersParams, payload: LayersPayload) 
             Layer::File(path) => {
                 let text = match std::fs::read_to_string(&path) {
                     Ok(text) => text,
-                    Err(error) => return Err(LayersErrorReturn::ReadFile { path, error }),
+                    Err(error) => return Err(LayersErrorReturn::File { path, error }),
                 };
                 match toml::from_str::<toml::Table>(&text) {
                     Ok(table) => merge_into(&mut merged, table),
-                    Err(error) => return Err(LayersErrorReturn::ParseFile { path, error }),
+                    Err(error) => return Err(LayersErrorReturn::FileDocument { path, error }),
                 }
             }
             Layer::Assignment(assignment) => {
@@ -75,7 +75,7 @@ pub fn layers(_deps: &LayersDeps, params: LayersParams, payload: LayersPayload) 
                 match toml::from_str::<toml::Table>(&assignment) {
                     Ok(table) => merge_into(&mut merged, table),
                     Err(error) => {
-                        return Err(LayersErrorReturn::ParseAssignment { assignment, error });
+                        return Err(LayersErrorReturn::Assignment { assignment, error });
                     }
                 }
             }

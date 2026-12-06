@@ -2,17 +2,16 @@ use chain_forms::IChainForms;
 #[cfg(any(test, feature = "mocks"))]
 use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
-use domain::{ParameterSetIdentifier, SuiteIdentifier};
 use encoding::{
-    CanonicalFieldKind, CanonicalFieldReaderErrorReturn, CanonicalFieldValue, EncodeErrorReturn,
-    IEncoderAdapter,
+    CanonicalFieldKind, CanonicalFieldReaderErrorReturn, EncodeErrorReturn, IEncoderAdapter,
 };
 #[cfg(any(test, feature = "mocks"))]
-use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
+use encoding::{
+    CanonicalFieldValue, CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter,
+};
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 use hash_to_scalar::{DomainTagTryNewErrorReturn, HashToScalarErrorReturn, IHashToScalarAdapter};
-use hashing::Root;
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
@@ -25,22 +24,10 @@ use proof::{DeliveryContext, DeliveryProofDeclaration, MintPurpose, TransferPurp
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use random::{FillBytesErrorReturn, IRandomSourceAdapter};
 
+#[cfg(any(test, feature = "mocks"))]
+pub(crate) use crate::config::provides::CanonicalDeliveryContext;
 use super::super::super::factory::provides::VectorCount;
 use super::super::render::provides::{SolidityMemberName, SolidityMemberNameTryNewErrorReturn};
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CanonicalDeliveryContext {
-    pub suite_identifier: SuiteIdentifier,
-    pub asset_root: Root,
-    pub parameter_set_identifier: ParameterSetIdentifier,
-    pub source_entitlement: CanonicalFieldValue,
-    pub target_entitlement: CanonicalFieldValue,
-    pub old_interval: CanonicalFieldValue,
-    pub new_interval: CanonicalFieldValue,
-    pub seller: CanonicalFieldValue,
-    pub buyer: CanonicalFieldValue,
-    pub expiry: u64,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeliveryContextField {

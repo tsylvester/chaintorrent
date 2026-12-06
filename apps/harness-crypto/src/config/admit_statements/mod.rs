@@ -1,48 +1,43 @@
-pub mod canonical_delivery_context;
-#[cfg(test)]
-mod integration_test;
 mod interface;
+pub mod canonical_delivery_context;
 #[cfg(any(test, feature = "mocks"))]
 mod mock;
-pub mod provides;
 #[cfg(test)]
 mod test_basic;
 #[cfg(test)]
 mod test_error;
+#[cfg(test)]
+mod integration_test;
+pub mod provides;
+
+use std::collections::BTreeMap;
 
 use domain::{
     PARAMETER_SET_IDENTIFIER_LENGTH, ParameterSetIdentifier,
     ParameterSetIdentifierConstructorParams, SUITE_IDENTIFIER_LENGTH, SuiteIdentifier,
     SuiteIdentifierConstructorParams,
 };
-use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, DECLARED_FIXED_WIDTH_FIELD_KINDS,
-    DECLARED_UNSIGNED_FIELD_KINDS,
-};
+use encoding::{CANONICAL_FIELD_KINDS, CanonicalFieldKind, CanonicalFieldValue};
 use hashing::{Root, RootConstructorParams};
 use kem::IdentityScope;
+use pairing::PAIRING_CURVES;
 use proof::{MintPurpose, TransferPurpose};
 
+use crate::generate::provides::CONTRACT_SUITE_IDENTIFIERS;
 use super::layers::provides::{CanonicalValueTable, ContextTable};
 use canonical_delivery_context::provides::CanonicalDeliveryContext;
 use interface::{
     AdmitStatementsDeps, AdmitStatementsErrorReturn, AdmitStatementsParams, AdmitStatementsPayload,
-    AdmitStatementsReturn, AdmitStatementsSuccessReturn, AdmittedIdentities, AdmittedIdentity,
-    AdmittedNetworkProfile, AdmittedStatements, CanonicalValueRefusal, ContextField,
+    AdmitStatementsReturn, AdmitStatementsSuccessReturn, AdmittedDeploymentRecords,
+    AdmittedIdentities, AdmittedIdentity, AdmittedStatements, CanonicalValueRefusal, ContextField,
     ContextRefusal, ContextRelation, HexRefusal, IdentityField, IdentityRefusal,
-    NetworkProfileField,
 };
 
 fn kind_named(text: &str) -> Option<CanonicalFieldKind> {
-    for kind in DECLARED_FIXED_WIDTH_FIELD_KINDS
+    CANONICAL_FIELD_KINDS
         .iter()
-        .chain(DECLARED_UNSIGNED_FIELD_KINDS)
-    {
-        if format!("{:?}", kind) == text {
-            return Some(*kind);
-        }
-    }
-    None
+        .copied()
+        .find(|kind| kind.name() == text)
 }
 
 fn hex_digit(character: char) -> Option<u8> {
@@ -104,19 +99,22 @@ fn unsigned256_from_decimal(text: &str) -> Result<[u8; 32], CanonicalValueRefusa
 fn canonical_value(
     value: &CanonicalValueTable,
 ) -> Result<CanonicalFieldValue, CanonicalValueRefusal> {
-    match kind_named(&value.kind) {
-        Some(CanonicalFieldKind::FixedBytes32) => fixed_from_hex::<32>(&value.value)
+    let Some(kind) = kind_named(&value.kind) else {
+        return Err(CanonicalValueRefusal::UnknownKind {
+            text: value.kind.clone(),
+        });
+    };
+    match kind {
+        CanonicalFieldKind::FixedBytes32 => fixed_from_hex::<32>(&value.value)
             .map(CanonicalFieldValue::FixedBytes32)
             .map_err(CanonicalValueRefusal::Hex),
-        Some(CanonicalFieldKind::FixedBytes20) => fixed_from_hex::<20>(&value.value)
+        CanonicalFieldKind::FixedBytes20 => fixed_from_hex::<20>(&value.value)
             .map(CanonicalFieldValue::FixedBytes20)
             .map_err(CanonicalValueRefusal::Hex),
-        Some(
-            kind @ (CanonicalFieldKind::Unsigned16
-            | CanonicalFieldKind::Unsigned32
-            | CanonicalFieldKind::Unsigned64
-            | CanonicalFieldKind::Unsigned256),
-        ) => {
+        CanonicalFieldKind::Unsigned16
+        | CanonicalFieldKind::Unsigned32
+        | CanonicalFieldKind::Unsigned64
+        | CanonicalFieldKind::Unsigned256 => {
             if value.value.is_empty() || !value.value.bytes().all(|byte| byte.is_ascii_digit()) {
                 return Err(CanonicalValueRefusal::MalformedDecimal {
                     text: value.value.clone(),
@@ -147,16 +145,16 @@ fn canonical_value(
                 _ => unsigned256_from_decimal(&value.value).map(CanonicalFieldValue::Unsigned256),
             }
         }
-        _ => Err(CanonicalValueRefusal::UnknownKind {
-            text: value.kind.clone(),
-        }),
+        CanonicalFieldKind::Text => Ok(CanonicalFieldValue::Text(value.value.clone())),
+        CanonicalFieldKind::Bytes => bytes_from_hex(&value.value)
+            .map(CanonicalFieldValue::Bytes)
+            .map_err(CanonicalValueRefusal::Hex),
     }
 }
 
 fn admit_context(
     relation: ContextRelation,
     table: &ContextTable,
-    network_profile: &AdmittedNetworkProfile,
 ) -> Result<CanonicalDeliveryContext, AdmitStatementsErrorReturn> {
     let suite_identifier = fixed_from_hex::<SUITE_IDENTIFIER_LENGTH>(&table.suite_identifier)
         .map_err(|refusal| AdmitStatementsErrorReturn::Context {
@@ -258,8 +256,6 @@ fn admit_context(
         })?;
     Ok(CanonicalDeliveryContext {
         suite_identifier,
-        chain: network_profile.chain_identifier.clone(),
-        entitlement_contract: network_profile.entitlement_contract.clone(),
         asset_root,
         parameter_set_identifier,
         source_entitlement,
@@ -306,60 +302,37 @@ pub fn admit_statements(
     _params: AdmitStatementsParams,
     payload: AdmitStatementsPayload,
 ) -> AdmitStatementsReturn {
-    let chain_identifier =
-        canonical_value(&payload.network_profile.chain_identifier).map_err(|refusal| {
-            AdmitStatementsErrorReturn::NetworkProfile {
-                field: NetworkProfileField::ChainIdentifier,
-                refusal,
-            }
-        })?;
-    let entitlement_contract = canonical_value(&payload.network_profile.entitlement_contract)
-        .map_err(|refusal| AdmitStatementsErrorReturn::NetworkProfile {
-            field: NetworkProfileField::EntitlementContract,
-            refusal,
-        })?;
-    let gas_price_oracle =
-        canonical_value(&payload.network_profile.gas_price_oracle).map_err(|refusal| {
-            AdmitStatementsErrorReturn::NetworkProfile {
-                field: NetworkProfileField::GasPriceOracle,
-                refusal,
-            }
-        })?;
-    let mut deployment_records = Vec::with_capacity(payload.curve_labels.len());
-    for label in &payload.curve_labels {
-        let record = match payload.network_profile.deployment_records.get(label) {
-            Some(record) => record,
-            None => {
-                return Err(AdmitStatementsErrorReturn::MissingDeploymentRecord {
-                    label: label.clone(),
-                });
-            }
-        };
-        deployment_records.push(canonical_value(record).map_err(|refusal| {
-            AdmitStatementsErrorReturn::DeploymentRecord {
-                label: label.clone(),
-                refusal,
-            }
-        })?);
-    }
-    for key in payload.network_profile.deployment_records.keys() {
-        if !payload.curve_labels.contains(key) {
-            return Err(AdmitStatementsErrorReturn::UndeclaredDeploymentRecord {
-                label: key.clone(),
-            });
+    let mut deployment_records = AdmittedDeploymentRecords::new();
+    for (suite_text, records) in &payload.deployment_records {
+        let suite = CONTRACT_SUITE_IDENTIFIERS
+            .iter()
+            .copied()
+            .find(|candidate| candidate.name() == suite_text.as_str())
+            .ok_or_else(|| AdmitStatementsErrorReturn::DeploymentSuite {
+                text: suite_text.clone(),
+            })?;
+        let mut admitted_records = BTreeMap::new();
+        for (curve_text, record) in records {
+            let curve = PAIRING_CURVES
+                .iter()
+                .copied()
+                .find(|candidate| candidate.name() == curve_text.as_str())
+                .ok_or_else(|| AdmitStatementsErrorReturn::DeploymentCurve {
+                    suite,
+                    text: curve_text.clone(),
+                })?;
+            let admitted = canonical_value(record).map_err(|refusal| {
+                AdmitStatementsErrorReturn::DeploymentRecord {
+                    suite,
+                    curve,
+                    refusal,
+                }
+            })?;
+            admitted_records.insert(curve, admitted);
         }
+        deployment_records.insert(suite, admitted_records);
     }
-    let network_profile = AdmittedNetworkProfile {
-        chain_identifier,
-        entitlement_contract,
-        deployment_records,
-        gas_price_oracle,
-    };
-    let mint = admit_context(
-        ContextRelation::Mint,
-        &payload.statements.mint,
-        &network_profile,
-    )?;
+    let mint = admit_context(ContextRelation::Mint, &payload.statements.mint)?;
     let mint_purpose = MintPurpose::try_from(payload.statements.mint.purpose).map_err(|error| {
         AdmitStatementsErrorReturn::Context {
             relation: ContextRelation::Mint,
@@ -367,11 +340,7 @@ pub fn admit_statements(
             refusal: ContextRefusal::Purpose(error),
         }
     })?;
-    let transfer = admit_context(
-        ContextRelation::Transfer,
-        &payload.statements.transfer,
-        &network_profile,
-    )?;
+    let transfer = admit_context(ContextRelation::Transfer, &payload.statements.transfer)?;
     let transfer_purpose =
         TransferPurpose::try_from(payload.statements.transfer.purpose).map_err(|error| {
             AdmitStatementsErrorReturn::Context {
@@ -394,7 +363,7 @@ pub fn admit_statements(
         )?);
     }
     Ok(AdmitStatementsSuccessReturn {
-        network_profile,
+        deployment_records,
         statements: AdmittedStatements {
             mint,
             mint_purpose,

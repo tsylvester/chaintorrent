@@ -1,31 +1,35 @@
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeMap;
+
 use domain::{
     ParameterSetIdentifierConstructorParamsOverrides, SuiteIdentifierConstructorParamsOverrides,
     build_parameter_set_identifier, build_suite_identifier,
 };
-use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, DECLARED_FIXED_WIDTH_FIELD_KINDS,
-    DECLARED_UNSIGNED_FIELD_KINDS,
-};
+use encoding::{CANONICAL_FIELD_KINDS, CanonicalFieldKind, CanonicalFieldValue};
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::IdentityScope;
+use pairing::PairingCurve;
+
+use crate::generate::provides::ContractSuiteIdentifier;
 
 use super::admit_statements;
 use super::interface::AdmittedIdentity;
 use super::mock::{
     AdmittedIdentitiesOverrides, build_admit_statements_deps, build_admit_statements_params,
-    build_admit_statements_payload, build_admitted_identities, build_admitted_network_profile,
-    build_admitted_statements, declared_name, representative_canonical_value,
+    build_admit_statements_payload, build_admitted_identities, build_admitted_statements,
+    representative_canonical_value,
 };
 
 /// Contract: Success → the default payload admits to the default admitted
-///   network profile, statements, and identities.
+///   deployment records, statements, and identities.
 /// Arrange: `build_admit_statements_payload(Default::default())`.
 /// Act:     `admit_statements`, once.
-/// Assert:  the result is `Ok`; its `network_profile` equals
-///   `build_admitted_network_profile(Default::default())`; its
-///   `statements.mint` and `transfer` equal the contexts
+/// Assert:  the result is `Ok`; its `deployment_records` equals
+///   `BTreeMap::from` the default `ContractSuiteIdentifier::Evm` outer key
+///   and `PairingCurve::Bn254` and `PairingCurve::Bls12381` inner keys to
+///   their independently expected fixed-byte values; its `statements.mint`
+///   and `transfer` equal the contexts
 ///   `build_admitted_statements(Default::default())` holds, and their
 ///   purposes' codes equal `1` and `2`; its `identities` equals
 ///   `build_admitted_identities(Default::default())`.
@@ -33,7 +37,19 @@ use super::mock::{
 fn admit_statements_admits_the_default_payload() {
     // Arrange
     let payload = build_admit_statements_payload(Default::default());
-    let expected_profile = build_admitted_network_profile(Default::default());
+    let expected_deployment_records = BTreeMap::from([(
+        ContractSuiteIdentifier::Evm,
+        BTreeMap::from([
+            (
+                PairingCurve::Bn254,
+                CanonicalFieldValue::FixedBytes20([0x22; 20]),
+            ),
+            (
+                PairingCurve::Bls12381,
+                CanonicalFieldValue::FixedBytes20([0x24; 20]),
+            ),
+        ]),
+    )]);
     let expected_statements = build_admitted_statements(Default::default());
     let expected_identities = build_admitted_identities(Default::default());
     // Act
@@ -44,7 +60,7 @@ fn admit_statements_admits_the_default_payload() {
     )
     .expect("the admission succeeds");
     // Assert
-    assert_eq!(success.network_profile, expected_profile);
+    assert_eq!(success.deployment_records, expected_deployment_records);
     assert_eq!(success.statements.mint, expected_statements.mint);
     assert_eq!(success.statements.mint_purpose.code(), 1);
     assert_eq!(success.statements.transfer, expected_statements.transfer);
@@ -53,44 +69,103 @@ fn admit_statements_admits_the_default_payload() {
     // admit_statements_admits_the_default_payload
 }
 
-/// Contract: Network profile → a `0x` text of exactly the kind's width
-///   admits to the kind's variant.
-/// Arrange: for each member of `DECLARED_FIXED_WIDTH_FIELD_KINDS`, the
-///   default payload with `chain_identifier` of that kind and the text and
-///   variant `representative_canonical_value` returns.
+/// Contract: Deployment records and Context → a `0x` text of exactly the
+///   kind's width admits to the kind's variant.
+/// Arrange: for each fixed-width member of `CANONICAL_FIELD_KINDS`, the
+///   default payload with the record under `PairingCurve::Bn254` of that kind
+///   and the text and variant `representative_canonical_value` returns.
 /// Act:     `admit_statements`, once per kind.
-/// Assert:  `network_profile.chain_identifier` equals the variant.
+/// Assert:  the admitted value under typed `ContractSuiteIdentifier::Evm` and
+///   `PairingCurve::Bn254` equals the variant.
 #[test]
 fn admit_statements_admits_a_fixed_width_value_of_each_declared_kind() {
     // Arrange — the deps and params are invariant across every kind.
     let deps = build_admit_statements_deps(Default::default());
     let params = build_admit_statements_params(Default::default());
-    // Act / Assert — every member of `DECLARED_FIXED_WIDTH_FIELD_KINDS` in turn.
-    for kind in DECLARED_FIXED_WIDTH_FIELD_KINDS {
-        let (text, variant) =
-            representative_canonical_value(*kind).expect("the declared kind admits a value");
+    // Act / Assert — every fixed-width member of `CANONICAL_FIELD_KINDS` in turn.
+    for kind in CANONICAL_FIELD_KINDS {
+        if !matches!(
+            kind,
+            CanonicalFieldKind::FixedBytes32 | CanonicalFieldKind::FixedBytes20
+        ) {
+            continue;
+        }
+        let (text, variant) = representative_canonical_value(*kind);
         let mut payload = build_admit_statements_payload(Default::default());
-        payload.network_profile.chain_identifier.kind = declared_name(kind);
-        payload.network_profile.chain_identifier.value = text;
+        let record = payload
+            .deployment_records
+            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+            .expect("the default deployment record exists");
+        record.kind = (*kind).name().to_string();
+        record.value = text;
         let admitted = admit_statements(&deps, params, payload).expect("the admission succeeds");
-        assert_eq!(admitted.network_profile.chain_identifier, variant);
+        let admitted_value = admitted
+            .deployment_records
+            .get(&ContractSuiteIdentifier::Evm)
+            .and_then(|records| records.get(&PairingCurve::Bn254))
+            .expect("the admitted deployment record exists");
+        assert_eq!(admitted_value, &variant);
     }
     // admit_statements_admits_a_fixed_width_value_of_each_declared_kind
 }
 
+/// Contract: Deployment records and Context → `Text` preserves the raw string
+///   and `Bytes` decodes the supplied hex through `bytes_from_hex`.
+/// Arrange: `Text` and `Bytes` cases from `representative_canonical_value`,
+///   each in a deployment record under `PairingCurve::Bn254` and in
+///   `source_entitlement`.
+/// Act:     `admit_statements`, once per case.
+/// Assert:  the record and `source_entitlement` hold the independently
+///   expected `CanonicalFieldValue::Text` or `CanonicalFieldValue::Bytes`
+///   value.
+#[test]
+fn admit_statements_admits_text_and_bytes_canonical_values() {
+    // Arrange — the deps and params are invariant across the two cases.
+    let deps = build_admit_statements_deps(Default::default());
+    let params = build_admit_statements_params(Default::default());
+    // Act / Assert — `Text`, then `Bytes`.
+    for kind in [CanonicalFieldKind::Text, CanonicalFieldKind::Bytes] {
+        let (text, variant) = representative_canonical_value(kind);
+        let mut payload = build_admit_statements_payload(Default::default());
+        let record = payload
+            .deployment_records
+            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+            .expect("the default deployment record exists");
+        record.kind = kind.name().to_string();
+        record.value = text.clone();
+        payload.statements.mint.source_entitlement.kind = kind.name().to_string();
+        payload.statements.mint.source_entitlement.value = text;
+        let admitted = admit_statements(&deps, params, payload).expect("the admission succeeds");
+        let admitted_value = admitted
+            .deployment_records
+            .get(&ContractSuiteIdentifier::Evm)
+            .and_then(|records| records.get(&PairingCurve::Bn254))
+            .expect("the admitted deployment record exists");
+        assert_eq!(admitted_value, &variant);
+        assert_eq!(admitted.statements.mint.source_entitlement, variant);
+    }
+    // admit_statements_admits_text_and_bytes_canonical_values
+}
+
 /// Contract: Hex digits → uppercase and lowercase digits name the same byte.
-/// Arrange: the default payload with `entitlement_contract` of kind
-///   `FixedBytes20` and the text `0x` followed by 20 bytes of `AB`.
+/// Arrange: the default payload with the record under `PairingCurve::Bn254`
+///   of kind `FixedBytes20` and the text `0x` followed by 20 bytes of `AB`.
 /// Act:     `admit_statements`, once.
-/// Assert:  `network_profile.entitlement_contract` equals
+/// Assert:  the admitted record's value equals
 ///   `CanonicalFieldValue::FixedBytes20([0xab; 20])`.
 #[test]
 fn admit_statements_admits_a_fixed_width_value_whatever_the_case_of_its_digits() {
     // Arrange
     let mut payload = build_admit_statements_payload(Default::default());
-    payload.network_profile.entitlement_contract.kind =
-        declared_name(&CanonicalFieldKind::FixedBytes20);
-    payload.network_profile.entitlement_contract.value = format!("0x{}", "AB".repeat(20));
+    let record = payload
+        .deployment_records
+        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+        .expect("the default deployment record exists");
+    record.kind = CanonicalFieldKind::FixedBytes20.name().to_string();
+    record.value = format!("0x{}", "AB".repeat(20));
     // Act
     let admitted = admit_statements(
         &build_admit_statements_deps(Default::default()),
@@ -99,47 +174,72 @@ fn admit_statements_admits_a_fixed_width_value_whatever_the_case_of_its_digits()
     )
     .expect("the admission succeeds");
     // Assert
+    let admitted_value = admitted
+        .deployment_records
+        .get(&ContractSuiteIdentifier::Evm)
+        .and_then(|records| records.get(&PairingCurve::Bn254))
+        .expect("the admitted deployment record exists");
     assert_eq!(
-        admitted.network_profile.entitlement_contract,
-        CanonicalFieldValue::FixedBytes20([0xab; 20])
+        admitted_value,
+        &CanonicalFieldValue::FixedBytes20([0xab; 20])
     );
     // admit_statements_admits_a_fixed_width_value_whatever_the_case_of_its_digits
 }
 
-/// Contract: Network profile → a decimal text admits to the kind's variant
-///   over the integer.
-/// Arrange: for each member of `DECLARED_UNSIGNED_FIELD_KINDS`, the default
-///   payload with `chain_identifier` of that kind and the text and variant
-///   `representative_canonical_value` returns.
+/// Contract: Deployment records and Context → a decimal text admits to the
+///   kind's variant over the integer.
+/// Arrange: for each unsigned member of `CANONICAL_FIELD_KINDS`, the default
+///   payload with the record under `PairingCurve::Bn254` of that kind and the
+///   text and variant `representative_canonical_value` returns.
 /// Act:     `admit_statements`, once per kind.
-/// Assert:  `network_profile.chain_identifier` equals the variant.
+/// Assert:  the admitted value under typed `ContractSuiteIdentifier::Evm` and
+///   `PairingCurve::Bn254` equals the variant.
 #[test]
 fn admit_statements_admits_an_unsigned_value_of_each_declared_kind() {
     // Arrange — the deps and params are invariant across every kind.
     let deps = build_admit_statements_deps(Default::default());
     let params = build_admit_statements_params(Default::default());
-    // Act / Assert — every member of `DECLARED_UNSIGNED_FIELD_KINDS` in turn.
-    for kind in DECLARED_UNSIGNED_FIELD_KINDS {
-        let (text, variant) =
-            representative_canonical_value(*kind).expect("the declared kind admits a value");
+    // Act / Assert — every unsigned member of `CANONICAL_FIELD_KINDS` in turn.
+    for kind in CANONICAL_FIELD_KINDS {
+        if !matches!(
+            kind,
+            CanonicalFieldKind::Unsigned16
+                | CanonicalFieldKind::Unsigned32
+                | CanonicalFieldKind::Unsigned64
+                | CanonicalFieldKind::Unsigned256
+        ) {
+            continue;
+        }
+        let (text, variant) = representative_canonical_value(*kind);
         let mut payload = build_admit_statements_payload(Default::default());
-        payload.network_profile.chain_identifier.kind = declared_name(kind);
-        payload.network_profile.chain_identifier.value = text;
+        let record = payload
+            .deployment_records
+            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+            .expect("the default deployment record exists");
+        record.kind = (*kind).name().to_string();
+        record.value = text;
         let admitted = admit_statements(&deps, params, payload).expect("the admission succeeds");
-        assert_eq!(admitted.network_profile.chain_identifier, variant);
+        let admitted_value = admitted
+            .deployment_records
+            .get(&ContractSuiteIdentifier::Evm)
+            .and_then(|records| records.get(&PairingCurve::Bn254))
+            .expect("the admitted deployment record exists");
+        assert_eq!(admitted_value, &variant);
     }
     // admit_statements_admits_an_unsigned_value_of_each_declared_kind
 }
 
 /// Contract: Range → zero and the kind's largest integer are admitted.
-/// Arrange: the default payload with `chain_identifier` of kind `Unsigned16`
-///   and text `"65535"`, then `Unsigned32` and `"4294967295"`, then
-///   `Unsigned64` and `"18446744073709551615"`, then `Unsigned256` and the
-///   256-bit maximum's decimal text, then `Unsigned256` and `"0"`.
+/// Arrange: the default payload with the record under `PairingCurve::Bn254`
+///   of kind `Unsigned16` and text `"65535"`, then `Unsigned32` and
+///   `"4294967295"`, then `Unsigned64` and `"18446744073709551615"`, then
+///   `Unsigned256` and the 256-bit maximum's decimal text, then `Unsigned256`
+///   and `"0"`.
 /// Act:     `admit_statements`, once per payload.
 /// Assert:  the admitted values equal `Unsigned16(u16::MAX)`,
-///   `Unsigned32(u32::MAX)`, `Unsigned64(u64::MAX)`, `Unsigned256([0xff; 32])`,
-///   and `Unsigned256([0x00; 32])`.
+///   `Unsigned32(u32::MAX)`, `Unsigned64(u64::MAX)`,
+///   `Unsigned256([0xff; 32])`, and `Unsigned256([0x00; 32])`.
 #[test]
 fn admit_statements_admits_zero_and_the_maximum_of_each_unsigned_kind() {
     // Arrange — each case is the kind, its text, and the admitted variant.
@@ -174,28 +274,43 @@ fn admit_statements_admits_zero_and_the_maximum_of_each_unsigned_kind() {
     let params = build_admit_statements_params(Default::default());
     for (kind, text, variant) in cases {
         let mut payload = build_admit_statements_payload(Default::default());
-        payload.network_profile.chain_identifier.kind = declared_name(&kind);
-        payload.network_profile.chain_identifier.value = text.to_string();
+        let record = payload
+            .deployment_records
+            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+            .expect("the default deployment record exists");
+        record.kind = kind.name().to_string();
+        record.value = text.to_string();
         // Act
         let admitted = admit_statements(&deps, params, payload).expect("the admission succeeds");
         // Assert
-        assert_eq!(admitted.network_profile.chain_identifier, variant);
+        let admitted_value = admitted
+            .deployment_records
+            .get(&ContractSuiteIdentifier::Evm)
+            .and_then(|records| records.get(&PairingCurve::Bn254))
+            .expect("the admitted deployment record exists");
+        assert_eq!(admitted_value, &variant);
     }
     // admit_statements_admits_zero_and_the_maximum_of_each_unsigned_kind
 }
 
 /// Contract: Decimal → leading zeros do not change the integer.
-/// Arrange: the default payload with `chain_identifier` of kind `Unsigned256`
-///   and text `"0007"`.
+/// Arrange: the default payload with the record under `PairingCurve::Bn254`
+///   of kind `Unsigned256` and text `"0007"`.
 /// Act:     `admit_statements`, once.
-/// Assert:  the admitted value equals `Unsigned256` of 31 zero bytes then
-///   `0x07`.
+/// Assert:  the admitted record's value equals `Unsigned256` of 31 zero bytes
+///   then `0x07`.
 #[test]
 fn admit_statements_admits_a_decimal_text_with_leading_zeros_as_its_integer() {
     // Arrange
     let mut payload = build_admit_statements_payload(Default::default());
-    payload.network_profile.chain_identifier.kind = declared_name(&CanonicalFieldKind::Unsigned256);
-    payload.network_profile.chain_identifier.value = "0007".to_string();
+    let record = payload
+        .deployment_records
+        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+        .expect("the default deployment record exists");
+    record.kind = CanonicalFieldKind::Unsigned256.name().to_string();
+    record.value = "0007".to_string();
     let mut expected = [0u8; 32];
     expected[31] = 0x07;
     // Act
@@ -206,25 +321,60 @@ fn admit_statements_admits_a_decimal_text_with_leading_zeros_as_its_integer() {
     )
     .expect("the admission succeeds");
     // Assert
+    let admitted_value = admitted
+        .deployment_records
+        .get(&ContractSuiteIdentifier::Evm)
+        .and_then(|records| records.get(&PairingCurve::Bn254))
+        .expect("the admitted deployment record exists");
     assert_eq!(
-        admitted.network_profile.chain_identifier,
-        CanonicalFieldValue::Unsigned256(expected)
+        admitted_value,
+        &CanonicalFieldValue::Unsigned256(expected)
     );
     // admit_statements_admits_a_decimal_text_with_leading_zeros_as_its_integer
 }
 
-/// Contract: Context assembly → `chain` and `entitlement_contract` of each
-///   context are the network profile's admitted values.
-/// Arrange: the default payload.
+/// Contract: Deployment records → outer text is admitted through
+///   `CONTRACT_SUITE_IDENTIFIERS` and inner text through `PAIRING_CURVES`, and
+///   each value is inserted beneath those typed keys.
+/// Arrange: the default payload with distinct `FixedBytes20` records under
+///   real `PairingCurve::Bn254.name()` and `PairingCurve::Bls12381.name()`
+///   keys of `ContractSuiteIdentifier::Evm.name()`.
 /// Act:     `admit_statements`, once.
-/// Assert:  for `mint` and `transfer`, `chain` equals
-///   `network_profile.chain_identifier` and `entitlement_contract` equals
-///   `network_profile.entitlement_contract`.
+/// Assert:  `deployment_records` equals `BTreeMap::from` with typed
+///   `ContractSuiteIdentifier::Evm` as outer key and `PairingCurve::Bn254`
+///   and `PairingCurve::Bls12381` as inner keys, holding each independently
+///   expected `CanonicalFieldValue::FixedBytes20`.
 #[test]
-fn admit_statements_places_the_network_profile_in_every_context() {
+fn admit_statements_admits_each_deployment_record_beneath_its_own_admitted_keys() {
     // Arrange
-    let payload = build_admit_statements_payload(Default::default());
-    let expected = build_admitted_network_profile(Default::default());
+    let mut payload = build_admit_statements_payload(Default::default());
+    let bn254_record = payload
+        .deployment_records
+        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+        .expect("the default bn254 deployment record exists");
+    bn254_record.kind = CanonicalFieldKind::FixedBytes20.name().to_string();
+    bn254_record.value = format!("0x{}", "aa".repeat(20));
+    let bls12381_record = payload
+        .deployment_records
+        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .and_then(|records| records.get_mut(&PairingCurve::Bls12381.name().to_string()))
+        .expect("the default bls12381 deployment record exists");
+    bls12381_record.kind = CanonicalFieldKind::FixedBytes20.name().to_string();
+    bls12381_record.value = format!("0x{}", "bb".repeat(20));
+    let expected = BTreeMap::from([(
+        ContractSuiteIdentifier::Evm,
+        BTreeMap::from([
+            (
+                PairingCurve::Bn254,
+                CanonicalFieldValue::FixedBytes20([0xaa; 20]),
+            ),
+            (
+                PairingCurve::Bls12381,
+                CanonicalFieldValue::FixedBytes20([0xbb; 20]),
+            ),
+        ]),
+    )]);
     // Act
     let admitted = admit_statements(
         &build_admit_statements_deps(Default::default()),
@@ -233,11 +383,8 @@ fn admit_statements_places_the_network_profile_in_every_context() {
     )
     .expect("the admission succeeds");
     // Assert
-    for context in [&admitted.statements.mint, &admitted.statements.transfer] {
-        assert_eq!(context.chain, expected.chain_identifier);
-        assert_eq!(context.entitlement_contract, expected.entitlement_contract);
-    }
-    // admit_statements_places_the_network_profile_in_every_context
+    assert_eq!(admitted.deployment_records, expected);
+    // admit_statements_admits_each_deployment_record_beneath_its_own_admitted_keys
 }
 
 /// Contract: Context → the suite identifier with its narrowed version, the

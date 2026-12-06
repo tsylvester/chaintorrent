@@ -1,25 +1,23 @@
 #![allow(clippy::expect_used)]
 
-use pairing::{PAIRING_CONCRETES, PRECOMPILE_ENCODINGS, TARGET_GROUP_ENCODING_IDENTIFIERS};
-use random::RANDOM_SOURCE_KINDS;
-
-use super::super::layers::provides::{
-    BenchmarkConcreteTableOverrides, CurveTableOverrides, build_benchmark_concrete_table,
-    build_curve_table,
+use chain::{
+    ADMIT_CHAIN_SELECTION_DEPS, AdmitChainSelectionParams, DECLARED_CHAIN_MEMBERS,
+    admit_chain_selection,
 };
+use encoding::ENCODING_CONCRETES;
+use pairing::{PAIRING_CONCRETES, TARGET_GROUP_ENCODING_IDENTIFIERS};
+use serde_json::json;
+
 use super::admit_selections;
-use super::interface::{AdmitSelectionsErrorReturn, PairingField};
+use super::interface::AdmitSelectionsErrorReturn;
 use super::mock::{
     build_admit_selections_deps, build_admit_selections_params, build_admit_selections_payload,
-    declared_name,
 };
 
-/// Contract: Random source → `Err(AdmitSelectionsErrorReturn::RandomSource {
-///   text })`.
+/// Contract: Random source → `Err(AdmitSelectionsErrorReturn::RandomSource { text })`.
 /// Arrange: the default payload with `random_source` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::RandomSource {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_random_source() {
     // Arrange
@@ -41,38 +39,10 @@ fn admit_selections_refuses_an_unknown_random_source() {
     // admit_selections_refuses_an_unknown_random_source
 }
 
-/// Contract: Encoding → `Err(AdmitSelectionsErrorReturn::Encoding { text })`.
-/// Arrange: the default payload with `encoding` `"unknown"`.
-/// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::Encoding {
-///   text: "unknown".to_string() })`.
-#[test]
-fn admit_selections_refuses_an_unknown_encoding() {
-    // Arrange
-    let mut payload = build_admit_selections_payload(Default::default());
-    payload.selections.encoding = "unknown".to_string();
-    // Act
-    let result = admit_selections(
-        &build_admit_selections_deps(Default::default()),
-        build_admit_selections_params(Default::default()),
-        payload,
-    );
-    // Assert
-    assert_eq!(
-        result,
-        Err(AdmitSelectionsErrorReturn::Encoding {
-            text: "unknown".to_string()
-        })
-    );
-    // admit_selections_refuses_an_unknown_encoding
-}
-
-/// Contract: Hash-to-scalar → `Err(AdmitSelectionsErrorReturn::HashToScalar {
-///   text })`.
+/// Contract: Hash-to-scalar → `Err(AdmitSelectionsErrorReturn::HashToScalar { text })`.
 /// Arrange: the default payload with `hash_to_scalar` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::HashToScalar {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_hash_to_scalar() {
     // Arrange
@@ -94,12 +64,35 @@ fn admit_selections_refuses_an_unknown_hash_to_scalar() {
     // admit_selections_refuses_an_unknown_hash_to_scalar
 }
 
-/// Contract: Chain forms → `Err(AdmitSelectionsErrorReturn::ChainForms {
-///   text })`.
+/// Contract: Chain → `Err(AdmitSelectionsErrorReturn::Chain { text })`.
+/// Arrange: the default payload with `chain` `"unknown"`.
+/// Act:     `admit_selections`, once.
+/// Assert:  the result equals the complete refusal.
+#[test]
+fn admit_selections_refuses_an_unknown_chain() {
+    // Arrange
+    let mut payload = build_admit_selections_payload(Default::default());
+    payload.selections.chain = "unknown".to_string();
+    // Act
+    let result = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    );
+    // Assert
+    assert_eq!(
+        result,
+        Err(AdmitSelectionsErrorReturn::Chain {
+            text: "unknown".to_string()
+        })
+    );
+    // admit_selections_refuses_an_unknown_chain
+}
+
+/// Contract: Chain forms → `Err(AdmitSelectionsErrorReturn::ChainForms { text })`.
 /// Arrange: the default payload with `chain_forms` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::ChainForms {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_chain_forms() {
     // Arrange
@@ -121,11 +114,35 @@ fn admit_selections_refuses_an_unknown_chain_forms() {
     // admit_selections_refuses_an_unknown_chain_forms
 }
 
+/// Contract: Chain-forms identifier → `Err(AdmitSelectionsErrorReturn::ChainFormsIdentifier { text })`.
+/// Arrange: the default payload with `chain_forms_identifier` `"unknown"`.
+/// Act:     `admit_selections`, once.
+/// Assert:  the result equals the complete refusal.
+#[test]
+fn admit_selections_refuses_an_unknown_chain_forms_identifier() {
+    // Arrange
+    let mut payload = build_admit_selections_payload(Default::default());
+    payload.selections.chain_forms_identifier = "unknown".to_string();
+    // Act
+    let result = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    );
+    // Assert
+    assert_eq!(
+        result,
+        Err(AdmitSelectionsErrorReturn::ChainFormsIdentifier {
+            text: "unknown".to_string()
+        })
+    );
+    // admit_selections_refuses_an_unknown_chain_forms_identifier
+}
+
 /// Contract: Verifier → `Err(AdmitSelectionsErrorReturn::Verifier { text })`.
 /// Arrange: the default payload with `verifier` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::Verifier {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_verifier() {
     // Arrange
@@ -147,12 +164,10 @@ fn admit_selections_refuses_an_unknown_verifier() {
     // admit_selections_refuses_an_unknown_verifier
 }
 
-/// Contract: Identity scope → `Err(AdmitSelectionsErrorReturn::IdentityScope {
-///   text })`.
+/// Contract: Identity scope → `Err(AdmitSelectionsErrorReturn::IdentityScope { text })`.
 /// Arrange: the default payload with `identity_scope` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::IdentityScope {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_identity_scope() {
     // Arrange
@@ -174,12 +189,10 @@ fn admit_selections_refuses_an_unknown_identity_scope() {
     // admit_selections_refuses_an_unknown_identity_scope
 }
 
-/// Contract: Envelope algebra →
-///   `Err(AdmitSelectionsErrorReturn::EnvelopeAlgebra { text })`.
+/// Contract: Envelope algebra → `Err(AdmitSelectionsErrorReturn::EnvelopeAlgebra { text })`.
 /// Arrange: the default payload with `envelope_algebra` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::EnvelopeAlgebra
-///   { text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_envelope_algebra() {
     // Arrange
@@ -204,8 +217,7 @@ fn admit_selections_refuses_an_unknown_envelope_algebra() {
 /// Contract: KEM → `Err(AdmitSelectionsErrorReturn::Kem { text })`.
 /// Arrange: the default payload with `kem` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::Kem {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_kem() {
     // Arrange
@@ -227,12 +239,10 @@ fn admit_selections_refuses_an_unknown_kem() {
     // admit_selections_refuses_an_unknown_kem
 }
 
-/// Contract: Key agreement → `Err(AdmitSelectionsErrorReturn::KeyAgreement {
-///   text })`.
+/// Contract: Key agreement → `Err(AdmitSelectionsErrorReturn::KeyAgreement { text })`.
 /// Arrange: the default payload with `key_agreement` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::KeyAgreement {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_key_agreement() {
     // Arrange
@@ -254,12 +264,10 @@ fn admit_selections_refuses_an_unknown_key_agreement() {
     // admit_selections_refuses_an_unknown_key_agreement
 }
 
-/// Contract: Delivery proof → `Err(AdmitSelectionsErrorReturn::DeliveryProof {
-///   text })`.
+/// Contract: Delivery proof → `Err(AdmitSelectionsErrorReturn::DeliveryProof { text })`.
 /// Arrange: the default payload with `delivery_proof` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::DeliveryProof {
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_an_unknown_delivery_proof() {
     // Arrange
@@ -281,30 +289,15 @@ fn admit_selections_refuses_an_unknown_delivery_proof() {
     // admit_selections_refuses_an_unknown_delivery_proof
 }
 
-/// Contract: Curves → `Err(AdmitSelectionsErrorReturn::Curve { index, field,
-///   text })`, the index of the entry and `PairingField::PairingConcrete`.
-/// Arrange: two curves, the first admitted and the second with
-///   `pairing_concrete` `"unknown"`.
+/// Contract: Delivery statement version → `Err(AdmitSelectionsErrorReturn::DeliveryStatementVersion { text })`.
+/// Arrange: the default payload with `delivery_statement_version` `"unknown"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::Curve {
-///   index: 1, field: PairingField::PairingConcrete,
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete refusal.
 #[test]
-fn admit_selections_refuses_an_unknown_curve_pairing_concrete_with_its_index_and_field() {
+fn admit_selections_refuses_an_unknown_delivery_statement_version() {
     // Arrange
     let mut payload = build_admit_selections_payload(Default::default());
-    payload.selections.curves = vec![
-        build_curve_table(CurveTableOverrides {
-            pairing_concrete: Some(declared_name(&PAIRING_CONCRETES[0])),
-            target_group_encoding: Some(declared_name(&TARGET_GROUP_ENCODING_IDENTIFIERS[0])),
-            ..Default::default()
-        }),
-        build_curve_table(CurveTableOverrides {
-            pairing_concrete: Some("unknown".to_string()),
-            target_group_encoding: Some(declared_name(&TARGET_GROUP_ENCODING_IDENTIFIERS[0])),
-            ..Default::default()
-        }),
-    ];
+    payload.selections.delivery_statement_version = "unknown".to_string();
     // Act
     let result = admit_selections(
         &build_admit_selections_deps(Default::default()),
@@ -314,98 +307,37 @@ fn admit_selections_refuses_an_unknown_curve_pairing_concrete_with_its_index_and
     // Assert
     assert_eq!(
         result,
-        Err(AdmitSelectionsErrorReturn::Curve {
-            index: 1,
-            field: PairingField::PairingConcrete,
+        Err(AdmitSelectionsErrorReturn::DeliveryStatementVersion {
             text: "unknown".to_string()
         })
     );
-    // admit_selections_refuses_an_unknown_curve_pairing_concrete_with_its_index_and_field
+    // admit_selections_refuses_an_unknown_delivery_statement_version
 }
 
-/// Contract: Curves → the refusal names `PairingField::TargetGroupEncoding`
-///   when the concrete is named and the encoding is not.
-/// Arrange: one curve with `target_group_encoding` `"unknown"`.
+/// Contract: Chain → Base's own document refusal returns `Err(ChainSelection(error))` unchanged.
+/// Arrange: the default payload with Base's document holding unknown key `network` beside non-text `endpoint = 7`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::Curve {
-///   index: 0, field: PairingField::TargetGroupEncoding,
-///   text: "unknown".to_string() })`.
+/// Assert:  the result equals the complete carried refusal.
 #[test]
-fn admit_selections_refuses_an_unknown_curve_target_group_encoding_with_its_index_and_field() {
+fn admit_selections_carries_the_members_selection_refusal_whole() {
     // Arrange
-    let mut payload = build_admit_selections_payload(Default::default());
-    payload.selections.curves = vec![build_curve_table(CurveTableOverrides {
-        pairing_concrete: Some(declared_name(&PAIRING_CONCRETES[0])),
-        target_group_encoding: Some("unknown".to_string()),
-        ..Default::default()
-    })];
-    // Act
-    let result = admit_selections(
-        &build_admit_selections_deps(Default::default()),
-        build_admit_selections_params(Default::default()),
-        payload,
-    );
-    // Assert
-    assert_eq!(
-        result,
-        Err(AdmitSelectionsErrorReturn::Curve {
-            index: 0,
-            field: PairingField::TargetGroupEncoding,
-            text: "unknown".to_string()
-        })
-    );
-    // admit_selections_refuses_an_unknown_curve_target_group_encoding_with_its_index_and_field
-}
-
-/// Contract: Benchmark concretes → `Err(AdmitSelectionsErrorReturn::
-///   BenchmarkConcrete { index, field, text })`.
-/// Arrange: one benchmark concrete with `pairing_concrete` `"unknown"`.
-/// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::
-///   BenchmarkConcrete { index: 0, field: PairingField::PairingConcrete,
-///   text: "unknown".to_string() })`.
-#[test]
-fn admit_selections_refuses_an_unknown_benchmark_concrete_with_its_index_and_field() {
-    // Arrange
-    let mut payload = build_admit_selections_payload(Default::default());
-    payload.selections.benchmark_concretes = vec![build_benchmark_concrete_table(
-        BenchmarkConcreteTableOverrides {
-            pairing_concrete: Some("unknown".to_string()),
-            target_group_encoding: Some(declared_name(&TARGET_GROUP_ENCODING_IDENTIFIERS[0])),
+    let document = json!({
+        "network": "value",
+        "endpoint": 7
+    });
+    let expected_error = admit_chain_selection(
+        &ADMIT_CHAIN_SELECTION_DEPS,
+        AdmitChainSelectionParams {
+            identifier: DECLARED_CHAIN_MEMBERS[0],
         },
-    )];
-    // Act
-    let result = admit_selections(
-        &build_admit_selections_deps(Default::default()),
-        build_admit_selections_params(Default::default()),
-        payload,
-    );
-    // Assert
-    assert_eq!(
-        result,
-        Err(AdmitSelectionsErrorReturn::BenchmarkConcrete {
-            index: 0,
-            field: PairingField::PairingConcrete,
-            text: "unknown".to_string()
-        })
-    );
-    // admit_selections_refuses_an_unknown_benchmark_concrete_with_its_index_and_field
-}
-
-/// Contract: Precompile encodings → `Err(AdmitSelectionsErrorReturn::
-///   PrecompileEncoding { index, text })`.
-/// Arrange: a list of an admitted text then `"unknown"`.
-/// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::
-///   PrecompileEncoding { index: 1, text: "unknown".to_string() })`.
-#[test]
-fn admit_selections_refuses_an_unknown_precompile_encoding_with_its_index() {
-    // Arrange
+        document.clone(),
+    )
+    .expect_err("the document is refused");
     let mut payload = build_admit_selections_payload(Default::default());
-    payload.precompile_encodings = vec![
-        declared_name(&PRECOMPILE_ENCODINGS[0]),
-        "unknown".to_string(),
-    ];
+    payload
+        .chain
+        .members
+        .insert(DECLARED_CHAIN_MEMBERS[0].name().to_string(), document);
     // Act
     let result = admit_selections(
         &build_admit_selections_deps(Default::default()),
@@ -415,27 +347,20 @@ fn admit_selections_refuses_an_unknown_precompile_encoding_with_its_index() {
     // Assert
     assert_eq!(
         result,
-        Err(AdmitSelectionsErrorReturn::PrecompileEncoding {
-            index: 1,
-            text: "unknown".to_string()
-        })
+        Err(AdmitSelectionsErrorReturn::ChainSelection(expected_error))
     );
-    // admit_selections_refuses_an_unknown_precompile_encoding_with_its_index
+    // admit_selections_carries_the_members_selection_refusal_whole
 }
 
-/// Contract: the naming rule → a text equals a member's `Debug` text whole
-///   and case-sensitively.
-/// Arrange: the default payload with `random_source` the lowercase of
-///   `declared_name(&RANDOM_SOURCE_KINDS[0])`.
+/// Contract: the naming rule → spelling equality is whole and case-sensitive.
+/// Arrange: the default payload with `random_source` `"OPERATING_SYSTEM"`.
 /// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::RandomSource {
-///   text })` with `text` the lowercase text.
+/// Assert:  the result equals the complete refusal.
 #[test]
 fn admit_selections_refuses_a_name_that_differs_only_in_case() {
     // Arrange
-    let text = declared_name(&RANDOM_SOURCE_KINDS[0]).to_lowercase();
     let mut payload = build_admit_selections_payload(Default::default());
-    payload.selections.random_source = text.clone();
+    payload.selections.random_source = "OPERATING_SYSTEM".to_string();
     // Act
     let result = admit_selections(
         &build_admit_selections_deps(Default::default()),
@@ -445,26 +370,66 @@ fn admit_selections_refuses_a_name_that_differs_only_in_case() {
     // Assert
     assert_eq!(
         result,
-        Err(AdmitSelectionsErrorReturn::RandomSource { text })
+        Err(AdmitSelectionsErrorReturn::RandomSource {
+            text: "OPERATING_SYSTEM".to_string()
+        })
     );
     // admit_selections_refuses_a_name_that_differs_only_in_case
 }
 
-/// Contract: Ordering → the first unknown text in the stated order returns
-///   and later texts are unread.
-/// Arrange: the default payload with `verifier` `"unknown"` and
-///   `delivery_proof` `"unknown"` and an unknown `precompile_encodings`
-///   entry.
-/// Act:     `admit_selections`, once.
-/// Assert:  the result equals `Err(AdmitSelectionsErrorReturn::Verifier {
-///   text: "unknown".to_string() })`.
+/// Contract: Ordering → the first unknown text in the stated order returns.
+/// Arrange: one payload with `chain`, `verifier`, and `delivery_proof` unknown, and another with `chain_forms` and `chain_forms_identifier` unknown.
+/// Act:     `admit_selections`, once per payload.
+/// Assert:  the first refusals are Chain and ChainForms.
 #[test]
 fn admit_selections_returns_the_first_refusal_in_the_stated_order() {
     // Arrange
+    let mut first = build_admit_selections_payload(Default::default());
+    first.selections.chain = "unknown".to_string();
+    first.selections.verifier = "unknown".to_string();
+    first.selections.delivery_proof = "unknown".to_string();
+    let mut second = build_admit_selections_payload(Default::default());
+    second.selections.chain_forms = "unknown".to_string();
+    second.selections.chain_forms_identifier = "unknown".to_string();
+    // Act
+    let first_result = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        first,
+    );
+    let second_result = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        second,
+    );
+    // Assert
+    assert_eq!(
+        first_result,
+        Err(AdmitSelectionsErrorReturn::Chain {
+            text: "unknown".to_string()
+        })
+    );
+    assert_eq!(
+        second_result,
+        Err(AdmitSelectionsErrorReturn::ChainForms {
+            text: "unknown".to_string()
+        })
+    );
+    // admit_selections_returns_the_first_refusal_in_the_stated_order
+}
+
+/// Contract: Pairing concretes → `Err(PairingConcretes { index, text })`.
+/// Arrange: a list of an admitted text then `"unknown"`.
+/// Act:     `admit_selections`, once.
+/// Assert:  the result equals the complete indexed refusal.
+#[test]
+fn admit_selections_refuses_an_unknown_pairing_concretes_text_with_its_index() {
+    // Arrange
     let mut payload = build_admit_selections_payload(Default::default());
-    payload.selections.verifier = "unknown".to_string();
-    payload.selections.delivery_proof = "unknown".to_string();
-    payload.precompile_encodings = vec!["unknown".to_string()];
+    payload.selections.pairing_concretes = Some(vec![
+        PAIRING_CONCRETES[0].name().to_string(),
+        "unknown".to_string(),
+    ]);
     // Act
     let result = admit_selections(
         &build_admit_selections_deps(Default::default()),
@@ -474,9 +439,68 @@ fn admit_selections_returns_the_first_refusal_in_the_stated_order() {
     // Assert
     assert_eq!(
         result,
-        Err(AdmitSelectionsErrorReturn::Verifier {
+        Err(AdmitSelectionsErrorReturn::PairingConcretes {
+            index: 1,
             text: "unknown".to_string()
         })
     );
-    // admit_selections_returns_the_first_refusal_in_the_stated_order
+    // admit_selections_refuses_an_unknown_pairing_concretes_text_with_its_index
+}
+
+/// Contract: Target-group encodings → `Err(TargetGroupEncodings { index, text })`.
+/// Arrange: a list of an admitted text then `"unknown"`.
+/// Act:     `admit_selections`, once.
+/// Assert:  the result equals the complete indexed refusal.
+#[test]
+fn admit_selections_refuses_an_unknown_target_group_encodings_text_with_its_index() {
+    // Arrange
+    let mut payload = build_admit_selections_payload(Default::default());
+    payload.selections.target_group_encodings = Some(vec![
+        TARGET_GROUP_ENCODING_IDENTIFIERS[0].name().to_string(),
+        "unknown".to_string(),
+    ]);
+    // Act
+    let result = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    );
+    // Assert
+    assert_eq!(
+        result,
+        Err(AdmitSelectionsErrorReturn::TargetGroupEncodings {
+            index: 1,
+            text: "unknown".to_string()
+        })
+    );
+    // admit_selections_refuses_an_unknown_target_group_encodings_text_with_its_index
+}
+
+/// Contract: Encodings → `Err(Encodings { index, text })`.
+/// Arrange: a list of an admitted text then `"unknown"`.
+/// Act:     `admit_selections`, once.
+/// Assert:  the result equals the complete indexed refusal.
+#[test]
+fn admit_selections_refuses_an_unknown_encodings_text_with_its_index() {
+    // Arrange
+    let mut payload = build_admit_selections_payload(Default::default());
+    payload.selections.encodings = Some(vec![
+        ENCODING_CONCRETES[0].name().to_string(),
+        "unknown".to_string(),
+    ]);
+    // Act
+    let result = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    );
+    // Assert
+    assert_eq!(
+        result,
+        Err(AdmitSelectionsErrorReturn::Encodings {
+            index: 1,
+            text: "unknown".to_string()
+        })
+    );
+    // admit_selections_refuses_an_unknown_encodings_text_with_its_index
 }

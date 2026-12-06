@@ -4,9 +4,9 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use super::interface::{
-    AdjustmentTable, BenchmarkConcreteTable, BenchmarkTable, CanonicalValueTable, ConfigArguments,
-    ConfigDocument, ContextTable, CurveLibrariesTable, CurveTable, DestinationTable,
-    GenerateKindTable, GenerateTable, IdentitiesTable, LayersDeps, LayersFn, LayersParams,
+    AdjustmentTable, BenchmarkConcreteTable, BenchmarkTable, CanonicalValueTable, ChainTable,
+    ConfigArguments, ConfigDocument, ContextTable, CurveLibrariesTable, CurveTable, DeploymentRecordsTable,
+    DestinationTable, GenerateKindTable, GenerateTable, IdentitiesTable, LayersDeps, LayersFn, LayersParams,
     LayersPayload, LayersReturn, LayersSuccessReturn, LibraryTable, MeasurementTable,
     NetworkProfileTable, OutputTable, ReportTable, SelectionsTable, StatementsTable,
 };
@@ -14,26 +14,29 @@ use super::interface::{
 const LAYERS_DEFAULTS_TEXT: &str = r#"
 [selections]
 random_source = "operating_system"
-encoding = "abi"
 hash_to_scalar = "keccak256"
 chain_forms = "evm"
+chain_forms_identifier = "evm_v1"
+chain = "base"
 kem = "bb1_depth_one"
 key_agreement = "pairing_elgamal"
 delivery_proof = "schnorr_fs"
+generate = "solidity"
 verifier = "evm"
 identity_scope = "entitlement"
 envelope_algebra = "pairing_elgamal"
-delivery_statement_version = 1
-curves = [{ label = "curve-a", pairing_concrete = "concrete-a", target_group_encoding = "encoding-a" }]
-benchmark_concretes = [{ pairing_concrete = "concrete-a", target_group_encoding = "encoding-a" }]
+delivery_statement_version = "v1"
 
-[network_profile]
-chain_identifier = { kind = "uint256", value = "1" }
-entitlement_contract = { kind = "bytes20", value = "0x1111111111111111111111111111111111111111" }
-deployment_records = { "curve-a" = { kind = "bytes20", value = "0x2222222222222222222222222222222222222222" } }
-gas_price_oracle = { kind = "bytes20", value = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
-verifier_endpoint = "http://endpoint-a.test"
-precompile_encodings = ["encoding-a"]
+[chain.members.base]
+endpoint = "https://mainnet.base.org"
+settlement_endpoint = "https://ethereum-rpc.publicnode.com"
+chain_identifier = "8453"
+registry = "0xdddddddddddddddddddddddddddddddddddddddd"
+entitlement_contract = "0x0000000000000000000000000000000000000000"
+anchor_state_registry = "0x909f6cf47ed12f010a796527f562bfc26c7f4e72"
+batch_page_limit = "64"
+
+[deployment_records]
 
 [statements.mint]
 suite_identifier = "0x3333333333333333333333333333333333333333333333333333333333333333"
@@ -67,15 +70,22 @@ purpose = 2
 proof = "0x6666666666666666666666666666666666666666666666666666666666666666"
 mapping = ["0x7777777777777777777777777777777777777777777777777777777777777777"]
 
-[generate]
-concrete = "Solidity"
-kinds = { "G1Addition" = { count = 2, file = "g1_add.vectors", struct_name = "G1AddVector", decode_function = "decodeG1Add", path_constant = "G1_ADD_PATH" } }
-curve_libraries = { "Bn254" = { constants_library = { file = "Constants.sol", library = "Bn254Constants" }, records_library = { file = "VectorRecords.sol", library = "Bn254VectorRecords" } }, "Bls12381" = { constants_library = { file = "Constants.sol", library = "Bls12381Constants" }, records_library = { file = "VectorRecords.sol", library = "Bls12381VectorRecords" } } }
-foundry_root = "root"
+[generate.kinds.G1Addition]
+count = 2
+
+[generate.members.solidity]
+foundry_root = "contracts/evm"
 generated_directory = ["generated"]
-curve_directories = { "Bn254" = "bn254", "Bls12381" = "bls12_381" }
-compiler_version = "0.8.24"
-license = "MIT"
+compiler_version = "0.8.38"
+license = "UNLICENSED"
+
+[generate.members.solidity.kinds.G1Addition]
+file = "g1_addition.txt"
+struct_name = "G1AdditionVector"
+decode_function = "decodeG1Addition"
+path_constant = "G1_ADDITION_PATH"
+constants_library = { file = "constants-a.sol", library = "ConstantsA" }
+records_library = { file = "records-a.sol", library = "RecordsA" }
 
 [benchmark]
 iterations = 1
@@ -87,7 +97,7 @@ conditions = "conditions-a"
 [report]
 destinations = [{ kind = "standard_output" }]
 piece_group_size = 16384
-primary_curve = "curve-a"
+primary_curve = "bls12381"
 
 [output]
 destinations = [{ kind = "standard_output" }]
@@ -147,18 +157,21 @@ pub fn build_benchmark_concrete_table(
 #[derive(Default)]
 pub struct SelectionsTableOverrides {
     pub random_source: Option<String>,
-    pub encoding: Option<String>,
     pub hash_to_scalar: Option<String>,
     pub chain_forms: Option<String>,
+    pub chain_forms_identifier: Option<String>,
+    pub chain: Option<String>,
     pub kem: Option<String>,
     pub key_agreement: Option<String>,
     pub delivery_proof: Option<String>,
+    pub generate: Option<String>,
     pub verifier: Option<String>,
     pub identity_scope: Option<String>,
     pub envelope_algebra: Option<String>,
-    pub delivery_statement_version: Option<u16>,
-    pub curves: Option<Vec<CurveTable>>,
-    pub benchmark_concretes: Option<Vec<BenchmarkConcreteTable>>,
+    pub delivery_statement_version: Option<String>,
+    pub pairing_concretes: Option<Option<Vec<String>>>,
+    pub target_group_encodings: Option<Option<Vec<String>>>,
+    pub encodings: Option<Option<Vec<String>>>,
 }
 
 pub fn build_selections_table(overrides: SelectionsTableOverrides) -> SelectionsTable {
@@ -166,11 +179,14 @@ pub fn build_selections_table(overrides: SelectionsTableOverrides) -> Selections
         random_source: overrides
             .random_source
             .unwrap_or_else(|| "operating_system".to_string()),
-        encoding: overrides.encoding.unwrap_or_else(|| "abi".to_string()),
         hash_to_scalar: overrides
             .hash_to_scalar
             .unwrap_or_else(|| "keccak256".to_string()),
         chain_forms: overrides.chain_forms.unwrap_or_else(|| "evm".to_string()),
+        chain_forms_identifier: overrides
+            .chain_forms_identifier
+            .unwrap_or_else(|| "evm_v1".to_string()),
+        chain: overrides.chain.unwrap_or_else(|| "base".to_string()),
         kem: overrides.kem.unwrap_or_else(|| "bb1_depth_one".to_string()),
         key_agreement: overrides
             .key_agreement
@@ -178,6 +194,9 @@ pub fn build_selections_table(overrides: SelectionsTableOverrides) -> Selections
         delivery_proof: overrides
             .delivery_proof
             .unwrap_or_else(|| "schnorr_fs".to_string()),
+        generate: overrides
+            .generate
+            .unwrap_or_else(|| "solidity".to_string()),
         verifier: overrides.verifier.unwrap_or_else(|| "evm".to_string()),
         identity_scope: overrides
             .identity_scope
@@ -185,13 +204,36 @@ pub fn build_selections_table(overrides: SelectionsTableOverrides) -> Selections
         envelope_algebra: overrides
             .envelope_algebra
             .unwrap_or_else(|| "pairing_elgamal".to_string()),
-        delivery_statement_version: overrides.delivery_statement_version.unwrap_or(1),
-        curves: overrides
-            .curves
-            .unwrap_or_else(|| vec![build_curve_table(Default::default())]),
-        benchmark_concretes: overrides
-            .benchmark_concretes
-            .unwrap_or_else(|| vec![build_benchmark_concrete_table(Default::default())]),
+        delivery_statement_version: overrides
+            .delivery_statement_version
+            .unwrap_or_else(|| "v1".to_string()),
+        pairing_concretes: overrides.pairing_concretes.unwrap_or(None),
+        target_group_encodings: overrides.target_group_encodings.unwrap_or(None),
+        encodings: overrides.encodings.unwrap_or(None),
+    }
+}
+
+#[derive(Default)]
+pub struct ChainTableOverrides {
+    pub members: Option<std::collections::BTreeMap<String, serde_json::Value>>,
+}
+
+pub fn build_chain_table(overrides: ChainTableOverrides) -> ChainTable {
+    ChainTable {
+        members: overrides.members.unwrap_or_else(|| {
+            std::collections::BTreeMap::from([(
+                "base".to_string(),
+                serde_json::json!({
+                    "endpoint": "https://mainnet.base.org",
+                    "settlement_endpoint": "https://ethereum-rpc.publicnode.com",
+                    "chain_identifier": "8453",
+                    "registry": "0xdddddddddddddddddddddddddddddddddddddddd",
+                    "entitlement_contract": "0x0000000000000000000000000000000000000000",
+                    "anchor_state_registry": "0x909f6cf47ed12f010a796527f562bfc26c7f4e72",
+                    "batch_page_limit": "64"
+                }),
+            )])
+        }),
     }
 }
 
@@ -351,10 +393,6 @@ pub struct GenerateKindTableOverrides {
     pub count: Option<Option<u32>>,
     pub terms: Option<Option<u32>>,
     pub message_length: Option<Option<usize>>,
-    pub file: Option<String>,
-    pub struct_name: Option<String>,
-    pub decode_function: Option<String>,
-    pub path_constant: Option<String>,
 }
 
 pub fn build_generate_kind_table(overrides: GenerateKindTableOverrides) -> GenerateKindTable {
@@ -362,18 +400,6 @@ pub fn build_generate_kind_table(overrides: GenerateKindTableOverrides) -> Gener
         count: overrides.count.unwrap_or(Some(2)),
         terms: overrides.terms.unwrap_or(None),
         message_length: overrides.message_length.unwrap_or(None),
-        file: overrides
-            .file
-            .unwrap_or_else(|| "g1_add.vectors".to_string()),
-        struct_name: overrides
-            .struct_name
-            .unwrap_or_else(|| "G1AddVector".to_string()),
-        decode_function: overrides
-            .decode_function
-            .unwrap_or_else(|| "decodeG1Add".to_string()),
-        path_constant: overrides
-            .path_constant
-            .unwrap_or_else(|| "G1_ADD_PATH".to_string()),
     }
 }
 
@@ -416,62 +442,45 @@ pub fn build_curve_libraries_table(overrides: CurveLibrariesTableOverrides) -> C
 
 #[derive(Default)]
 pub struct GenerateTableOverrides {
-    pub concrete: Option<String>,
     pub kinds: Option<std::collections::BTreeMap<String, GenerateKindTable>>,
-    pub curve_libraries: Option<std::collections::BTreeMap<String, CurveLibrariesTable>>,
-    pub foundry_root: Option<PathBuf>,
-    pub generated_directory: Option<Vec<String>>,
-    pub curve_directories: Option<std::collections::BTreeMap<String, String>>,
-    pub compiler_version: Option<String>,
-    pub license: Option<String>,
+    pub members: Option<std::collections::BTreeMap<String, serde_json::Value>>,
 }
 
 pub fn build_generate_table(overrides: GenerateTableOverrides) -> GenerateTable {
     GenerateTable {
-        concrete: overrides.concrete.unwrap_or_else(|| "Solidity".to_string()),
         kinds: overrides.kinds.unwrap_or_else(|| {
             std::collections::BTreeMap::from([(
                 "G1Addition".to_string(),
                 build_generate_kind_table(Default::default()),
             )])
         }),
-        curve_libraries: overrides.curve_libraries.unwrap_or_else(|| {
-            std::collections::BTreeMap::from([
-                (
-                    "Bn254".to_string(),
-                    build_curve_libraries_table(Default::default()),
-                ),
-                (
-                    "Bls12381".to_string(),
-                    build_curve_libraries_table(CurveLibrariesTableOverrides {
-                        constants_library: Some(build_library_table(LibraryTableOverrides {
-                            file: Some("Constants.sol".to_string()),
-                            library: Some("Bls12381Constants".to_string()),
-                        })),
-                        records_library: Some(build_library_table(LibraryTableOverrides {
-                            file: Some("VectorRecords.sol".to_string()),
-                            library: Some("Bls12381VectorRecords".to_string()),
-                        })),
-                    }),
-                ),
-            ])
+        members: overrides.members.unwrap_or_else(|| {
+            std::collections::BTreeMap::from([(
+                "solidity".to_string(),
+                serde_json::json!({
+                    "foundry_root": "contracts/evm",
+                    "generated_directory": ["generated"],
+                    "compiler_version": "0.8.38",
+                    "license": "UNLICENSED",
+                    "kinds": {
+                        "G1Addition": {
+                            "file": "g1_addition.txt",
+                            "struct_name": "G1AdditionVector",
+                            "decode_function": "decodeG1Addition",
+                            "path_constant": "G1_ADDITION_PATH",
+                            "constants_library": {
+                                "file": "constants-a.sol",
+                                "library": "ConstantsA"
+                            },
+                            "records_library": {
+                                "file": "records-a.sol",
+                                "library": "RecordsA"
+                            }
+                        }
+                    }
+                }),
+            )])
         }),
-        foundry_root: overrides
-            .foundry_root
-            .unwrap_or_else(|| PathBuf::from("root")),
-        generated_directory: overrides
-            .generated_directory
-            .unwrap_or_else(|| vec!["generated".to_string()]),
-        curve_directories: overrides.curve_directories.unwrap_or_else(|| {
-            std::collections::BTreeMap::from([
-                ("Bn254".to_string(), "bn254".to_string()),
-                ("Bls12381".to_string(), "bls12_381".to_string()),
-            ])
-        }),
-        compiler_version: overrides
-            .compiler_version
-            .unwrap_or_else(|| "0.8.24".to_string()),
-        license: overrides.license.unwrap_or_else(|| "MIT".to_string()),
     }
 }
 
@@ -545,7 +554,7 @@ pub fn build_report_table(overrides: ReportTableOverrides) -> ReportTable {
         piece_group_size: overrides.piece_group_size.unwrap_or(16384),
         primary_curve: overrides
             .primary_curve
-            .unwrap_or_else(|| "curve-a".to_string()),
+            .unwrap_or_else(|| "bls12381".to_string()),
         adjustment: overrides.adjustment.unwrap_or(None),
     }
 }
@@ -566,10 +575,11 @@ pub fn build_output_table(overrides: OutputTableOverrides) -> OutputTable {
 #[derive(Default)]
 pub struct ConfigDocumentOverrides {
     pub selections: Option<SelectionsTable>,
-    pub network_profile: Option<NetworkProfileTable>,
+    pub chain: Option<ChainTable>,
+    pub generate: Option<GenerateTable>,
+    pub deployment_records: Option<DeploymentRecordsTable>,
     pub statements: Option<StatementsTable>,
     pub identities: Option<IdentitiesTable>,
-    pub generate: Option<GenerateTable>,
     pub benchmark: Option<BenchmarkTable>,
     pub measurement: Option<MeasurementTable>,
     pub report: Option<ReportTable>,
@@ -581,18 +591,21 @@ pub fn build_config_document(overrides: ConfigDocumentOverrides) -> ConfigDocume
         selections: overrides
             .selections
             .unwrap_or_else(|| build_selections_table(Default::default())),
-        network_profile: overrides
-            .network_profile
-            .unwrap_or_else(|| build_network_profile_table(Default::default())),
+        chain: overrides
+            .chain
+            .unwrap_or_else(|| build_chain_table(Default::default())),
+        generate: overrides
+            .generate
+            .unwrap_or_else(|| build_generate_table(Default::default())),
+        deployment_records: overrides
+            .deployment_records
+            .unwrap_or_else(std::collections::BTreeMap::new),
         statements: overrides
             .statements
             .unwrap_or_else(|| build_statements_table(Default::default())),
         identities: overrides
             .identities
             .unwrap_or_else(|| build_identities_table(Default::default())),
-        generate: overrides
-            .generate
-            .unwrap_or_else(|| build_generate_table(Default::default())),
         benchmark: overrides
             .benchmark
             .unwrap_or_else(|| build_benchmark_table(Default::default())),
@@ -619,17 +632,6 @@ pub fn build_config_arguments(overrides: ConfigArgumentsOverrides) -> ConfigArgu
         config: overrides.config.unwrap_or_default(),
         set: overrides.set.unwrap_or_default(),
     }
-}
-
-#[derive(Default)]
-pub struct LayersDefaultsOverrides {
-    pub text: Option<String>,
-}
-
-pub fn build_layers_defaults(overrides: LayersDefaultsOverrides) -> String {
-    overrides
-        .text
-        .unwrap_or_else(|| LAYERS_DEFAULTS_TEXT.to_string())
 }
 
 #[derive(Default)]
@@ -661,7 +663,7 @@ pub fn build_layers_payload(overrides: LayersPayloadOverrides) -> LayersPayload 
     LayersPayload {
         defaults: overrides
             .defaults
-            .unwrap_or_else(|| build_layers_defaults(Default::default())),
+            .unwrap_or_else(|| LAYERS_DEFAULTS_TEXT.to_string()),
     }
 }
 

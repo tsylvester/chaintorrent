@@ -1,158 +1,312 @@
 #![allow(clippy::expect_used)]
 
-use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, DECLARED_FIXED_WIDTH_FIELD_KINDS,
-    DECLARED_UNSIGNED_FIELD_KINDS,
-};
+use std::collections::BTreeMap;
+
+use encoding::{CANONICAL_FIELD_KINDS, CanonicalFieldKind, CanonicalFieldValue};
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::IdentityScope;
+use pairing::{PAIRING_CURVES, PairingCurve};
 
+use crate::generate::provides::{CONTRACT_SUITE_IDENTIFIERS, ContractSuiteIdentifier};
+
+use super::super::layers::provides::{
+    CanonicalValueTable, CanonicalValueTableOverrides, DeploymentRecordsTable,
+    build_canonical_value_table,
+};
 use super::admit_statements;
 use super::interface::{
-    AdmitStatementsErrorReturn, AdmittedIdentity, CanonicalValueRefusal, NetworkProfileField,
+    AdmitStatementsErrorReturn, AdmittedDeploymentRecords, AdmittedIdentity, CanonicalValueRefusal,
 };
 use super::mock::{
-    AdmittedIdentitiesOverrides, build_admit_statements_deps, build_admit_statements_params,
-    build_admit_statements_payload, build_admitted_identities, declared_name,
+    AdmitStatementsPayloadOverrides, AdmittedIdentitiesOverrides, build_admit_statements_deps,
+    build_admit_statements_params, build_admit_statements_payload, build_admitted_identities,
     representative_canonical_value,
 };
 
-/// Contract: `every_declared_kind_admits_its_value_text_to_its_own_variant` →
-///   `admit_statements` over a payload whose canonical values name, in turn,
-///   a member of `DECLARED_FIXED_WIDTH_FIELD_KINDS` or of
-///   `DECLARED_UNSIGNED_FIELD_KINDS` by its `Debug` text with a value text
-///   the kind admits returns `Ok` whose admitted value equals the variant of
-///   that kind over the bytes or the integer the text names.
-/// Arrange: for each member of both declared sets a payload from
-///   `build_admit_statements_payload` whose `chain_identifier` kind text is
-///   `declared_name` of the member and whose value text and expected variant
-///   are those `representative_canonical_value` returns, then the same in a
-///   context's `source_entitlement`.
+fn canonical_record(kind: String, value: String) -> CanonicalValueTable {
+    build_canonical_value_table(CanonicalValueTableOverrides {
+        kind: Some(kind),
+        value: Some(value),
+    })
+}
+
+fn fixed_bytes20_record(byte: u8) -> CanonicalValueTable {
+    let digits = format!("{byte:02x}");
+    canonical_record(
+        CanonicalFieldKind::FixedBytes20.name().to_string(),
+        format!("0x{}", digits.repeat(20)),
+    )
+}
+
+fn canonical_deployment_records() -> (DeploymentRecordsTable, AdmittedDeploymentRecords) {
+    let mut records = DeploymentRecordsTable::new();
+    let mut expected = AdmittedDeploymentRecords::new();
+    for (suite_index, suite) in CONTRACT_SUITE_IDENTIFIERS.iter().enumerate() {
+        let mut suite_records = BTreeMap::new();
+        let mut expected_suite_records = BTreeMap::new();
+        for (curve_index, curve) in PAIRING_CURVES.iter().enumerate() {
+            let case_index = suite_index * PAIRING_CURVES.len() + curve_index;
+            let byte = u8::try_from(case_index % 200 + 1)
+                .expect("the generated deployment-record byte fits in a byte");
+            suite_records.insert((*curve).name().to_string(), fixed_bytes20_record(byte));
+            expected_suite_records.insert(*curve, CanonicalFieldValue::FixedBytes20([byte; 20]));
+        }
+        records.insert((*suite).name().to_string(), suite_records);
+        expected.insert(*suite, expected_suite_records);
+    }
+    (records, expected)
+}
+
+/// Contract: `each_deployment_record_is_admitted_beneath_its_own_admitted_keys`
+///   → deployment records hold canonical values beneath
+///   `ContractSuiteIdentifier::Evm.name()` and real `PairingCurve` spellings;
+///   `Ok` holds each value beneath the corresponding typed suite and curve,
+///   with the empty map preserved; every real key varies; unknown outer text
+///   is refused `DeploymentSuite { text }` and unknown inner text
+///   `DeploymentCurve { suite: Evm, text }`; an unchecked key, string-keyed
+///   output, dropped entry, or substituted key fails.
+/// Arrange: payloads using canonical `name()` inputs over every real member of
+///   `CONTRACT_SUITE_IDENTIFIERS` and `PAIRING_CURVES`, an empty map, an
+///   unknown outer key, and an unknown inner key beneath
+///   `ContractSuiteIdentifier::Evm.name()`.
 /// Act:     `admit_statements`, once per payload.
-/// Assert:  the result is `Ok` and the admitted value equals the expected
-///   variant.
+/// Assert:  `Ok` maps each independently expected value under its typed
+///   `ContractSuiteIdentifier` and `PairingCurve` keys, preserves the empty
+///   map, and refuses unknown outer and inner keys with `DeploymentSuite` and
+///   `DeploymentCurve` by whole `assert_eq!`.
 /// Boundary: the real `admit_statements`, `kind_named`, `canonical_value`,
-///   and the hex and decimal functions over the encoding family's real
-///   declared sets.
+///   typed key admission through `CONTRACT_SUITE_IDENTIFIERS` and
+///   `PAIRING_CURVES`, and the real hex, decimal, and constructor routes.
+/// Mocked:  none.
+#[test]
+fn each_deployment_record_is_admitted_beneath_its_own_admitted_keys() {
+    // Arrange — the deps and params are invariant across every payload.
+    let deps = build_admit_statements_deps(Default::default());
+    let params = build_admit_statements_params(Default::default());
+
+    // Arrange — canonical `name()` inputs over every real suite and curve.
+    let (deployment_records, expected) = canonical_deployment_records();
+    let payload = build_admit_statements_payload(AdmitStatementsPayloadOverrides {
+        deployment_records: Some(deployment_records),
+        ..Default::default()
+    });
+    // Act
+    let admitted = admit_statements(&deps, params, payload).expect("the admission succeeds");
+    // Assert
+    assert_eq!(admitted.deployment_records, expected);
+
+    // Arrange — the empty map.
+    let payload = build_admit_statements_payload(AdmitStatementsPayloadOverrides {
+        deployment_records: Some(DeploymentRecordsTable::new()),
+        ..Default::default()
+    });
+    // Act
+    let admitted = admit_statements(&deps, params, payload).expect("the admission succeeds");
+    // Assert
+    assert_eq!(
+        admitted.deployment_records,
+        AdmittedDeploymentRecords::new()
+    );
+
+    // Arrange — an unknown outer key.
+    let mut records = DeploymentRecordsTable::new();
+    records.insert(
+        "other_suite".to_string(),
+        BTreeMap::from([(
+            PairingCurve::Bn254.name().to_string(),
+            fixed_bytes20_record(0xe1),
+        )]),
+    );
+    let payload = build_admit_statements_payload(AdmitStatementsPayloadOverrides {
+        deployment_records: Some(records),
+        ..Default::default()
+    });
+    // Act
+    let result = admit_statements(&deps, params, payload);
+    // Assert
+    assert_eq!(
+        result.err(),
+        Some(AdmitStatementsErrorReturn::DeploymentSuite {
+            text: "other_suite".to_string()
+        })
+    );
+
+    // Arrange — an unknown inner key beneath `ContractSuiteIdentifier::Evm.name()`.
+    let mut records = DeploymentRecordsTable::new();
+    records.insert(
+        ContractSuiteIdentifier::Evm.name().to_string(),
+        BTreeMap::from([("curve_z".to_string(), fixed_bytes20_record(0xe2))]),
+    );
+    let payload = build_admit_statements_payload(AdmitStatementsPayloadOverrides {
+        deployment_records: Some(records),
+        ..Default::default()
+    });
+    // Act
+    let result = admit_statements(&deps, params, payload);
+    // Assert
+    assert_eq!(
+        result.err(),
+        Some(AdmitStatementsErrorReturn::DeploymentCurve {
+            suite: ContractSuiteIdentifier::Evm,
+            text: "curve_z".to_string()
+        })
+    );
+    // each_deployment_record_is_admitted_beneath_its_own_admitted_keys
+}
+
+/// Contract: `a_malformed_deployment_record_is_refused_with_its_admitted_keys`
+///   → a known `Evm`/real-curve entry whose `kind` text names no member of
+///   `CANONICAL_FIELD_KINDS` returns `Err(AdmitStatementsErrorReturn::
+///   DeploymentRecord { suite: ContractSuiteIdentifier::Evm, curve: the
+///   entry's PairingCurve, refusal: CanonicalValueRefusal::UnknownKind
+///   { text } })`; a refusal carrying another pair of keys or no typed key
+///   differs.
+/// Arrange: a payload per real `PairingCurve` with a known
+///   `ContractSuiteIdentifier::Evm.name()` key whose `kind` names no member of
+///   `CANONICAL_FIELD_KINDS`.
+/// Act:     `admit_statements`, once per payload.
+/// Assert:  the result equals the `DeploymentRecord` refusal carrying the
+///   entry's typed curve by whole `assert_eq!`.
+/// Boundary: the real `admit_statements`, `kind_named`, `canonical_value`,
+///   typed key admission through `CONTRACT_SUITE_IDENTIFIERS` and
+///   `PAIRING_CURVES`, and the real hex, decimal, and constructor routes.
+/// Mocked:  none.
+#[test]
+fn a_malformed_deployment_record_is_refused_with_its_admitted_keys() {
+    // Arrange — the deps, params, and unknown kind are invariant.
+    let deps = build_admit_statements_deps(Default::default());
+    let params = build_admit_statements_params(Default::default());
+    let text = "unknown".to_string();
+    // Act / Assert — every real pairing curve in turn.
+    for curve in PAIRING_CURVES {
+        let mut records = DeploymentRecordsTable::new();
+        records.insert(
+            ContractSuiteIdentifier::Evm.name().to_string(),
+            BTreeMap::from([(
+                (*curve).name().to_string(),
+                canonical_record(text.clone(), "0x".to_string()),
+            )]),
+        );
+        let payload = build_admit_statements_payload(AdmitStatementsPayloadOverrides {
+            deployment_records: Some(records),
+            ..Default::default()
+        });
+        let result = admit_statements(&deps, params, payload);
+        assert_eq!(
+            result.err(),
+            Some(AdmitStatementsErrorReturn::DeploymentRecord {
+                suite: ContractSuiteIdentifier::Evm,
+                curve: *curve,
+                refusal: CanonicalValueRefusal::UnknownKind {
+                    text: text.clone()
+                }
+            })
+        );
+    }
+    // a_malformed_deployment_record_is_refused_with_its_admitted_keys
+}
+
+/// Contract: `every_declared_kind_admits_its_value_text_to_its_own_variant` →
+///   canonical values name every member of all eight `CANONICAL_FIELD_KINDS`
+///   by its `name()` with an admitted value text; `Ok` holds that kind's
+///   variant over the bytes, integer, raw string, or decoded bytes; every kind
+///   varies in a deployment record and `source_entitlement`, with fixed-width
+///   text in either case, decimals at zero and maximum, `Text` preserved, and
+///   `Bytes` decoded by `bytes_from_hex`; a wrong width, decimal read as hex,
+///   truncation, excluded `Text` or `Bytes`, or a variant chosen by position
+///   differs.
+/// Arrange: for each member of `CANONICAL_FIELD_KINDS`, including `Text` and
+///   `Bytes`, a payload whose deployment record under
+///   `ContractSuiteIdentifier::Evm.name()` and `PairingCurve::Bn254.name()` has
+///   kind text `member.name()` and whose value text and independently expected
+///   variant are those `representative_canonical_value` returns, then the same
+///   in a context's `source_entitlement`.
+/// Act:     `admit_statements`, once per payload.
+/// Assert:  the result is `Ok` and the admitted value under typed
+///   `ContractSuiteIdentifier::Evm` and `PairingCurve::Bn254` and in
+///   `source_entitlement` equals the expected variant.
+/// Boundary: the real `admit_statements`, `kind_named`, `canonical_value`,
+///   typed key admission through `CONTRACT_SUITE_IDENTIFIERS` and
+///   `PAIRING_CURVES`, and the hex, decimal, and constructor functions over
+///   the real declared sets.
 /// Mocked:  none.
 #[test]
 fn every_declared_kind_admits_its_value_text_to_its_own_variant() {
     // Arrange — the deps and params are invariant across every member.
     let deps = build_admit_statements_deps(Default::default());
     let params = build_admit_statements_params(Default::default());
-
-    // Act / Assert — every member of both declared sets in `chain_identifier`.
-    for kind in DECLARED_FIXED_WIDTH_FIELD_KINDS
-        .iter()
-        .chain(DECLARED_UNSIGNED_FIELD_KINDS)
-    {
-        let (text, variant) =
-            representative_canonical_value(*kind).expect("the declared kind admits a value");
+    // Act / Assert — every member of `CANONICAL_FIELD_KINDS` in turn.
+    for kind in CANONICAL_FIELD_KINDS {
+        let (text, variant) = representative_canonical_value(*kind);
         let mut payload = build_admit_statements_payload(Default::default());
-        payload.network_profile.chain_identifier.kind = declared_name(kind);
-        payload.network_profile.chain_identifier.value = text;
-        let admitted = admit_statements(&deps, params, payload).expect("the member is admitted");
-        assert_eq!(admitted.network_profile.chain_identifier, variant);
-    }
-
-    // Act / Assert — every member of both declared sets in a context's
-    // `source_entitlement`.
-    for kind in DECLARED_FIXED_WIDTH_FIELD_KINDS
-        .iter()
-        .chain(DECLARED_UNSIGNED_FIELD_KINDS)
-    {
-        let (text, variant) =
-            representative_canonical_value(*kind).expect("the declared kind admits a value");
-        let mut payload = build_admit_statements_payload(Default::default());
-        payload.statements.mint.source_entitlement.kind = declared_name(kind);
+        let record = payload
+            .deployment_records
+            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+            .expect("the default deployment record exists");
+        record.kind = (*kind).name().to_string();
+        record.value = text.clone();
+        payload.statements.mint.source_entitlement.kind = (*kind).name().to_string();
         payload.statements.mint.source_entitlement.value = text;
         let admitted = admit_statements(&deps, params, payload).expect("the member is admitted");
+        let admitted_value = admitted
+            .deployment_records
+            .get(&ContractSuiteIdentifier::Evm)
+            .and_then(|records| records.get(&PairingCurve::Bn254))
+            .expect("the admitted deployment record exists");
+        assert_eq!(admitted_value, &variant);
         assert_eq!(admitted.statements.mint.source_entitlement, variant);
     }
     // every_declared_kind_admits_its_value_text_to_its_own_variant
 }
 
-/// Contract: `a_kind_outside_the_declared_sets_is_never_admitted` →
-///   `admit_statements` over a payload whose `chain_identifier` kind text is
-///   the `Debug` text of `CanonicalFieldKind::Text` and then of
-///   `CanonicalFieldKind::Bytes`, and a text no variant is named by, returns
-///   `Err(AdmitStatementsErrorReturn::NetworkProfile { field:
-///   NetworkProfileField::ChainIdentifier, refusal:
-///   CanonicalValueRefusal::UnknownKind { text } })`.
-/// Arrange: a payload per text — the `Debug` text of `Text`, of `Bytes`, and
-///   `"unknown"`.
+/// Contract: `a_kind_outside_the_declared_sets_is_never_admitted` → a
+///   deployment record whose `kind` text names no member of
+///   `CANONICAL_FIELD_KINDS` returns `Err(AdmitStatementsErrorReturn::
+///   DeploymentRecord { suite: ContractSuiteIdentifier::Evm, curve: the
+///   entry's PairingCurve, refusal: CanonicalValueRefusal::UnknownKind
+///   { text } })` carrying the admitted keys; each unknown text varies, with
+///   `Text` and `Bytes` already proven as admitted kinds; only text outside
+///   the canonical set reaches this refusal.
+/// Arrange: payloads whose deployment record under
+///   `ContractSuiteIdentifier::Evm.name()` and `PairingCurve::Bn254.name()` has
+///   kind text outside `CANONICAL_FIELD_KINDS`, including `"unknown"` and
+///   `"FIXED_BYTES20"`.
 /// Act:     `admit_statements`, once per payload.
-/// Assert:  the result's error equals the `NetworkProfile` refusal at
-///   `ChainIdentifier` with `UnknownKind` carrying the text.
+/// Assert:  the result equals the `DeploymentRecord` refusal at typed `Evm`
+///   and `Bn254` with `UnknownKind` carrying the text by whole `assert_eq!`.
 /// Boundary: the real `admit_statements`, `kind_named`, `canonical_value`,
-///   and the hex and decimal functions over the encoding family's real
-///   declared sets.
+///   typed key admission through `CONTRACT_SUITE_IDENTIFIERS` and
+///   `PAIRING_CURVES`, and the hex, decimal, and constructor functions over
+///   the real declared sets.
 /// Mocked:  none.
 #[test]
 fn a_kind_outside_the_declared_sets_is_never_admitted() {
-    // Arrange — one payload per kind text outside the declared sets.
-    let texts = [
-        declared_name(&CanonicalFieldKind::Text),
-        declared_name(&CanonicalFieldKind::Bytes),
-        "unknown".to_string(),
-    ];
+    // Arrange — the deps and params are invariant across the texts.
     let deps = build_admit_statements_deps(Default::default());
     let params = build_admit_statements_params(Default::default());
-    for text in texts {
+    // Act / Assert — each text outside the canonical `name()` spellings.
+    for text in ["unknown", "FIXED_BYTES20"] {
         let mut payload = build_admit_statements_payload(Default::default());
-        payload.network_profile.chain_identifier.kind = text.clone();
-        // Act
+        let record = payload
+            .deployment_records
+            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
+            .expect("the default deployment record exists");
+        record.kind = text.to_string();
         let result = admit_statements(&deps, params, payload);
-        // Assert
         assert_eq!(
             result.err(),
-            Some(AdmitStatementsErrorReturn::NetworkProfile {
-                field: NetworkProfileField::ChainIdentifier,
-                refusal: CanonicalValueRefusal::UnknownKind { text }
+            Some(AdmitStatementsErrorReturn::DeploymentRecord {
+                suite: ContractSuiteIdentifier::Evm,
+                curve: PairingCurve::Bn254,
+                refusal: CanonicalValueRefusal::UnknownKind {
+                    text: text.to_string()
+                }
             })
         );
     }
     // a_kind_outside_the_declared_sets_is_never_admitted
-}
-
-/// Contract: `every_context_carries_the_network_profiles_chain_identifier_and_entitlement_contract`
-///   → `admit_statements` over a payload whose network profile holds a chain
-///   identifier and an entitlement contract that differ from every context
-///   value returns `Ok` whose mint and transfer contexts each hold the
-///   admitted `chain_identifier` as `chain` and the admitted
-///   `entitlement_contract`.
-/// Arrange: the default payload with `chain_identifier` `"7"` and
-///   `entitlement_contract` `0x` followed by 20 bytes each `0x99`.
-/// Act:     `admit_statements`, once.
-/// Assert:  `chain` and `entitlement_contract` of `mint` and `transfer` equal
-///   the admitted network profile's.
-/// Boundary: the real `admit_statements`, `kind_named`, `canonical_value`,
-///   and the hex and decimal functions over the encoding family's real
-///   declared sets.
-/// Mocked:  none.
-#[test]
-fn every_context_carries_the_network_profiles_chain_identifier_and_entitlement_contract() {
-    // Arrange — values that differ from every context value.
-    let mut payload = build_admit_statements_payload(Default::default());
-    payload.network_profile.chain_identifier.value = "7".to_string();
-    payload.network_profile.entitlement_contract.value = format!("0x{}", "99".repeat(20));
-    let mut chain = [0u8; 32];
-    chain[31] = 0x07;
-    let expected_chain = CanonicalFieldValue::Unsigned256(chain);
-    let expected_contract = CanonicalFieldValue::FixedBytes20([0x99; 20]);
-    // Act
-    let admitted = admit_statements(
-        &build_admit_statements_deps(Default::default()),
-        build_admit_statements_params(Default::default()),
-        payload,
-    )
-    .expect("the admission succeeds");
-    // Assert
-    for context in [&admitted.statements.mint, &admitted.statements.transfer] {
-        assert_eq!(context.chain, expected_chain);
-        assert_eq!(context.entitlement_contract, expected_contract);
-    }
-    // every_context_carries_the_network_profiles_chain_identifier_and_entitlement_contract
 }
 
 /// Contract: `identities_are_admitted_under_the_scope_the_payload_names` →
@@ -170,8 +324,8 @@ fn every_context_carries_the_network_profiles_chain_identifier_and_entitlement_c
 /// Assert:  the result is `Ok` and each admitted identity equals the shape
 ///   its scope names over the bytes the text holds, the mapping in order.
 /// Boundary: the real `admit_statements`, `kind_named`, `canonical_value`,
-///   `fixed_from_hex`, `bytes_from_hex`, and `Root::try_new` over the real
-///   declared sets.
+///   typed key admission through `CONTRACT_SUITE_IDENTIFIERS` and
+///   `PAIRING_CURVES`, and the real hex, decimal, and constructor routes.
 /// Mocked:  none.
 #[test]
 fn identities_are_admitted_under_the_scope_the_payload_names() {
@@ -248,94 +402,15 @@ fn identities_are_admitted_under_the_scope_the_payload_names() {
     // identities_are_admitted_under_the_scope_the_payload_names
 }
 
-/// Contract: `every_curve_has_its_own_deployment_record_in_curve_order` →
-///   `admit_statements` over a payload whose `curve_labels` are two labels and
-///   whose `deployment_records` holds one distinct `FixedBytes20` record under
-///   each returns `Ok` whose `network_profile.deployment_records` equals the
-///   two values in curve order.
-/// Arrange: the default payload, its `curve_labels` given in the reverse of
-///   the records' key order, so a key-order reading differs from the curve
-///   order the entry states.
-/// Act:     `admit_statements`, once.
-/// Assert:  the result is `Ok` and `deployment_records` equals the two
-///   `FixedBytes20` values in curve order.
-/// Boundary: the real `admit_statements`, `kind_named`, `canonical_value`,
-///   and `fixed_from_hex` over the encoding family's real declared sets.
-/// Mocked:  none.
-#[test]
-fn every_curve_has_its_own_deployment_record_in_curve_order() {
-    // Arrange
-    let mut payload = build_admit_statements_payload(Default::default());
-    payload.curve_labels = vec!["curve-b".to_string(), "curve-a".to_string()];
-    // Act
-    let admitted = admit_statements(
-        &build_admit_statements_deps(Default::default()),
-        build_admit_statements_params(Default::default()),
-        payload,
-    )
-    .expect("the admission succeeds");
-    // Assert
-    assert_eq!(
-        admitted.network_profile.deployment_records,
-        vec![
-            CanonicalFieldValue::FixedBytes20([0x24; 20]),
-            CanonicalFieldValue::FixedBytes20([0x22; 20]),
-        ]
-    );
-    // every_curve_has_its_own_deployment_record_in_curve_order
-}
-
-/// Contract: `a_curve_without_a_record_and_a_record_without_a_curve_are_each_refused_with_the_label`
-///   → `admit_statements` over a payload with a curve label whose record is
-///   absent returns `Err(MissingDeploymentRecord { label })`, and over a
-///   payload whose `deployment_records` holds a key no curve label names
-///   returns `Err(UndeclaredDeploymentRecord { label })`, each carrying that
-///   label.
-/// Arrange: the default payload with `curve-c` appended to `curve_labels`,
-///   then the default payload with a `curve-c` record inserted and no such
-///   label.
-/// Act:     `admit_statements`, once per payload.
-/// Assert:  each result's error equals the refusal carrying `curve-c`.
-/// Boundary: the real `admit_statements`, `kind_named`, and `canonical_value`
-///   over the encoding family's real declared sets.
-/// Mocked:  none.
-#[test]
-fn a_curve_without_a_record_and_a_record_without_a_curve_are_each_refused_with_the_label() {
-    // Arrange — a curve label whose record is absent.
-    let mut missing = build_admit_statements_payload(Default::default());
-    missing.curve_labels = vec!["curve-a".to_string(), "curve-c".to_string()];
-    // Act
-    let result = admit_statements(
-        &build_admit_statements_deps(Default::default()),
-        build_admit_statements_params(Default::default()),
-        missing,
-    );
-    // Assert
-    assert_eq!(
-        result.err(),
-        Some(AdmitStatementsErrorReturn::MissingDeploymentRecord {
-            label: "curve-c".to_string()
-        })
-    );
-
-    // Arrange — a record key no curve label names.
-    let mut undeclared = build_admit_statements_payload(Default::default());
-    undeclared.network_profile.deployment_records.insert(
-        "curve-c".to_string(),
-        undeclared.network_profile.entitlement_contract.clone(),
-    );
-    // Act
-    let result = admit_statements(
-        &build_admit_statements_deps(Default::default()),
-        build_admit_statements_params(Default::default()),
-        undeclared,
-    );
-    // Assert
-    assert_eq!(
-        result.err(),
-        Some(AdmitStatementsErrorReturn::UndeclaredDeploymentRecord {
-            label: "curve-c".to_string()
-        })
-    );
-    // a_curve_without_a_record_and_a_record_without_a_curve_are_each_refused_with_the_label
-}
+// Private surface enumeration — every own entry of the spec's private surface
+// and the block that proves it:
+//   every_declared_kind_admits_its_value_text_to_its_own_variant
+//     → every_declared_kind_admits_its_value_text_to_its_own_variant
+//   a_kind_outside_the_declared_sets_is_never_admitted
+//     → a_kind_outside_the_declared_sets_is_never_admitted
+//   identities_are_admitted_under_the_scope_the_payload_names
+//     → identities_are_admitted_under_the_scope_the_payload_names
+//   each_deployment_record_is_admitted_beneath_its_own_admitted_keys
+//     → each_deployment_record_is_admitted_beneath_its_own_admitted_keys
+//   a_malformed_deployment_record_is_refused_with_its_admitted_keys
+//     → a_malformed_deployment_record_is_refused_with_its_admitted_keys

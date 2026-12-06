@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use harness_crypto::{
     BenchmarkTableOverrides, ConfigDocumentOverrides, IdentitiesTableOverrides,
     LayersParamsOverrides, LayersPayloadOverrides, MeasurementTableOverrides,
-    build_benchmark_table, build_config_document, build_identities_table, build_layers_defaults,
-    build_layers_deps, build_layers_params, build_layers_payload, build_measurement_table, layers,
+    build_benchmark_table, build_config_document, build_identities_table, build_layers_deps,
+    build_layers_params, build_layers_payload, build_measurement_table, layers,
 };
 
 /// Contract: own entry `layered_sources_merge_in_command_line_order` —
@@ -24,7 +24,7 @@ use harness_crypto::{
 ///   `benchmark.iterations`, the table key `measurement.conditions`, and
 ///   the array `identities.mapping`, named in the three interleavings file
 ///   then assignment, assignment then file, and two files; the defaults
-///   text from `build_layers_defaults` carried by the payload's override,
+///   text supplied by `build_layers_payload` over `LayersPayloadOverrides`,
 ///   declaring the keys the layers name; an expected document per
 ///   interleaving built by `build_config_document` over the value each
 ///   key's last layer names.
@@ -99,9 +99,7 @@ fn layered_sources_merge_in_command_line_order() {
             array_assignment,
         ]),
     });
-    let payload = build_layers_payload(LayersPayloadOverrides {
-        defaults: Some(build_layers_defaults(Default::default())),
-    });
+    let payload = build_layers_payload(LayersPayloadOverrides::default());
     let expected_assignment_last = build_config_document(ConfigDocumentOverrides {
         benchmark: Some(build_benchmark_table(BenchmarkTableOverrides {
             iterations: Some(4),

@@ -39,19 +39,30 @@ pub struct BenchmarkConcreteTable {
 #[serde(deny_unknown_fields)]
 pub struct SelectionsTable {
     pub random_source: String,
-    pub encoding: String,
     pub hash_to_scalar: String,
     pub chain_forms: String,
+    pub chain_forms_identifier: String,
+    pub chain: String,
     pub kem: String,
     pub key_agreement: String,
     pub delivery_proof: String,
+    pub generate: String,
     pub verifier: String,
     pub identity_scope: String,
     pub envelope_algebra: String,
-    pub delivery_statement_version: u16,
-    pub curves: Vec<CurveTable>,
-    pub benchmark_concretes: Vec<BenchmarkConcreteTable>,
+    pub delivery_statement_version: String,
+    pub pairing_concretes: Option<Vec<String>>,
+    pub target_group_encodings: Option<Vec<String>>,
+    pub encodings: Option<Vec<String>>,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChainTable {
+    pub members: BTreeMap<String, serde_json::Value>,
+}
+
+pub type DeploymentRecordsTable = BTreeMap<String, BTreeMap<String, CanonicalValueTable>>;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -101,10 +112,6 @@ pub struct GenerateKindTable {
     pub count: Option<u32>,
     pub terms: Option<u32>,
     pub message_length: Option<usize>,
-    pub file: String,
-    pub struct_name: String,
-    pub decode_function: String,
-    pub path_constant: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -124,14 +131,8 @@ pub struct CurveLibrariesTable {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GenerateTable {
-    pub concrete: String,
     pub kinds: BTreeMap<String, GenerateKindTable>,
-    pub curve_libraries: BTreeMap<String, CurveLibrariesTable>,
-    pub foundry_root: PathBuf,
-    pub generated_directory: Vec<String>,
-    pub curve_directories: BTreeMap<String, String>,
-    pub compiler_version: String,
-    pub license: String,
+    pub members: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -180,10 +181,11 @@ pub struct OutputTable {
 #[serde(deny_unknown_fields)]
 pub struct ConfigDocument {
     pub selections: SelectionsTable,
-    pub network_profile: NetworkProfileTable,
+    pub chain: ChainTable,
+    pub generate: GenerateTable,
+    pub deployment_records: DeploymentRecordsTable,
     pub statements: StatementsTable,
     pub identities: IdentitiesTable,
-    pub generate: GenerateTable,
     pub benchmark: BenchmarkTable,
     pub measurement: MeasurementTable,
     pub report: ReportTable,
@@ -211,19 +213,19 @@ pub struct LayersSuccessReturn {
 #[derive(Debug)]
 pub enum LayersErrorReturn {
     Arguments(clap::Error),
-    ParseDefaults(toml::de::Error),
-    ReadFile {
+    Defaults(toml::de::Error),
+    File {
         path: PathBuf,
         error: std::io::Error,
     },
-    ParseFile {
+    FileDocument {
         path: PathBuf,
         error: toml::de::Error,
     },
     MalformedAssignment {
         assignment: String,
     },
-    ParseAssignment {
+    Assignment {
         assignment: String,
         error: toml::de::Error,
     },

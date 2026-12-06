@@ -53,6 +53,9 @@ use random::{
     build_create_random_source_params,
 };
 
+use crate::config::provides::{
+    CanonicalDeliveryContextOverrides, build_canonical_delivery_context,
+};
 use super::super::super::factory::provides::{
     VectorCountConstructorParamsOverrides, build_vector_count,
 };
@@ -63,9 +66,8 @@ use super::interface::{
     ConsumeChallengeVectorsCasePayload, IChallengeVectorsCaseConsumer,
 };
 use super::mock::{
-    CanonicalDeliveryContextOverrides, ChallengeVectorsCaseParamsOverrides,
-    ChallengeVectorsCasePayloadOverrides, ChallengeVectorsChainFormsCaseParamsOverrides,
-    ChallengeVectorsParamsOverrides, build_canonical_delivery_context,
+    ChallengeVectorsCaseParamsOverrides, ChallengeVectorsCasePayloadOverrides,
+    ChallengeVectorsChainFormsCaseParamsOverrides, ChallengeVectorsParamsOverrides,
     build_challenge_vectors_case_deps, build_challenge_vectors_case_params,
     build_challenge_vectors_case_payload, build_challenge_vectors_chain_forms_case_params,
     build_challenge_vectors_deps, build_challenge_vectors_params, build_challenge_vectors_payload,

@@ -1,292 +1,535 @@
 #![allow(clippy::expect_used)]
 
-use chain::{ChainFormsConcrete, DECLARED_CHAIN_FORMS_SELECTIONS};
-use encoding::{DECLARED_ENCODING_SELECTIONS, EncodingConcrete};
-use envelope::DECLARED_KEY_AGREEMENT_SELECTIONS;
-use hash_to_scalar::{
-    DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete, MockIHashToScalarAdapterFailureMode,
-};
-use kem::{DECLARED_KEM_SELECTIONS, KemConcrete};
-use pairing::{PAIRING_CONCRETES, PRECOMPILE_ENCODINGS, TARGET_GROUP_ENCODING_IDENTIFIERS};
-use proof::DELIVERY_PROOF_CONCRETES;
-use random::{MockIRandomSourceAdapterFailureMode, RANDOM_SOURCE_KINDS, RandomSourceKind};
+use chain::{ChainSelectionOverrides, DECLARED_CHAIN_MEMBERS, build_chain_selection};
+use chain_forms::{CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS};
+use encoding::ENCODING_CONCRETES;
+use envelope::{ENVELOPE_ALGEBRAS, KEY_AGREEMENT_CONCRETES};
+use hash_to_scalar::HASH_TO_SCALAR_CONCRETES;
+use kem::{IDENTITY_SCOPES, KEM_CONCRETES};
+use pairing::{PAIRING_CONCRETES, TARGET_GROUP_ENCODING_IDENTIFIERS};
+use proof::{DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_IDENTIFIERS};
+use random::RANDOM_SOURCE_KINDS;
 
-use super::super::layers::provides::{
-    BenchmarkConcreteTableOverrides, CurveTableOverrides, SelectionsTable,
-    build_benchmark_concrete_table, build_curve_table,
-};
 use super::admit_selections;
-use super::interface::{
-    AdmitSelectionsErrorReturn, AdmittedChainForms, AdmittedCurve, AdmittedDeliveryProof,
-    AdmittedEncoding, AdmittedHashToScalar, AdmittedKem, AdmittedKeyAgreement, AdmittedPairing,
-};
+use super::interface::{AdmitSelectionsErrorReturn, AdmittedEncoding};
 use super::mock::{
     build_admit_selections_deps, build_admit_selections_params, build_admit_selections_payload,
-    declared_name,
 };
-use crate::verifier::provides::VERIFIER_CONCRETES;
+use crate::verifier::provides::{
+    VERIFIER_CONCRETES, VerifierConcreteOverrides, build_verifier_concrete,
+};
 
 /// Contract: `every_member_of_every_declared_set_is_admitted_by_its_own_name`
-///   → `admit_selections` over a payload whose every text is the `Debug`
-///   text of one member of the family's real declared set returns `Ok`
-///   whose admitted value for each text equals the member the text names,
-///   with the identifier, scope, and algebra that member carries.
-/// Arrange: for each member of each declared set a payload from
-///   `build_admit_selections_payload` whose text for that family is
-///   `declared_name` of the member, the KEM and key agreement members
-///   carrying their scope and algebra, and every member of
-///   `PAIRING_CONCRETES` crossed with every member of
-///   `TARGET_GROUP_ENCODING_IDENTIFIERS` as a curve and as a benchmark
-///   concrete, and every member of `PRECOMPILE_ENCODINGS`.
+///   → every input text is a declared canonical `name()` spelling, every real
+///   selection admission receives an empty object except Base's own document,
+///   and each result carries the selection the real admission returns.
+/// Arrange: each real member of every corrected declared set, each list absent
+///   and present in declared and reverse order, and independently built
+///   corrected expectations.
 /// Act:     `admit_selections`, once per payload.
-/// Assert:  the result is `Ok` and the admitted value for that family equals
-///   the expected value built from the member.
-/// Boundary: the real `admit_selections`, `member_named`, and the families'
-///   real declared sets.
+/// Assert:  each result is `Ok` and each selection and list equals the
+///   independently expected value.
+/// Boundary: the real `admit_selections`, `member_named`, and every real
+///   selection admission with Base's document route.
 /// Mocked:  none.
 #[test]
 fn every_member_of_every_declared_set_is_admitted_by_its_own_name() {
-    // Arrange — the deps and params are invariant across every payload.
+    // Arrange
     let deps = build_admit_selections_deps(Default::default());
     let params = build_admit_selections_params(Default::default());
+    macro_rules! admitted {
+        ($payload:expr) => {
+            admit_selections(&deps, params, $payload)
+                .expect("the member is admitted")
+                .admitted
+        };
+    }
 
-    // Act / Assert — every member of `RANDOM_SOURCE_KINDS` in turn.
+    // Act / Assert
     for member in RANDOM_SOURCE_KINDS {
         let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.random_source = declared_name(member);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
-        assert_eq!(admitted.random_source, *member);
+        payload.selections.random_source = member.name().to_string();
+        assert_eq!(admitted!(payload).random_source, *member);
     }
-
-    // Act / Assert — every member of `DECLARED_ENCODING_SELECTIONS` in turn.
-    for member in DECLARED_ENCODING_SELECTIONS {
+    for member in HASH_TO_SCALAR_CONCRETES {
         let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.encoding = declared_name(&member.concrete);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
+        payload.selections.hash_to_scalar = member.name().to_string();
+        assert_eq!(admitted!(payload).hash_to_scalar.concrete, *member);
+    }
+    for member in DECLARED_CHAIN_MEMBERS {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.chain = member.name().to_string();
+        let chain = admitted!(payload).chain;
+        assert_eq!(chain.identifier, *member);
         assert_eq!(
-            admitted.encoding,
-            AdmittedEncoding {
-                concrete: member.concrete,
-                identifier: member.identifier,
-            }
+            chain.selection,
+            build_chain_selection(*member, ChainSelectionOverrides::default())
         );
     }
-
-    // Act / Assert — every member of `DECLARED_HASH_TO_SCALAR_SELECTIONS` in turn.
-    for member in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-        let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.hash_to_scalar = declared_name(&member.concrete);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
-        assert_eq!(
-            admitted.hash_to_scalar,
-            AdmittedHashToScalar {
-                concrete: member.concrete,
-                identifier: member.identifier,
-            }
-        );
-    }
-
-    // Act / Assert — every member of `DECLARED_CHAIN_FORMS_SELECTIONS` in turn.
-    for member in DECLARED_CHAIN_FORMS_SELECTIONS {
-        let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.chain_forms = declared_name(&member.concrete);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
-        assert_eq!(
-            admitted.chain_forms,
-            AdmittedChainForms {
-                concrete: member.concrete,
-                identifier: member.identifier,
-            }
-        );
-    }
-
-    // Act / Assert — every member of `VERIFIER_CONCRETES` in turn.
     for member in VERIFIER_CONCRETES {
         let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.verifier = declared_name(member);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
-        assert_eq!(admitted.verifier, *member);
-    }
-
-    // Act / Assert — every member of `DECLARED_KEM_SELECTIONS` in turn, its
-    // concrete named and its scope the admitted scope.
-    for member in DECLARED_KEM_SELECTIONS {
-        let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.kem = declared_name(&member.concrete);
-        payload.selections.identity_scope = declared_name(&member.scope);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
+        payload.selections.verifier = member.name().to_string();
+        let verifier = admitted!(payload).verifier;
+        assert_eq!(verifier.identifier, *member);
         assert_eq!(
-            admitted.kem,
-            AdmittedKem {
-                concrete: member.concrete,
-                identifier: member.identifier,
-                scope: member.scope,
-            }
+            verifier.concrete,
+            build_verifier_concrete(*member, VerifierConcreteOverrides::default())
         );
     }
-
-    // Act / Assert — every member of `DECLARED_KEY_AGREEMENT_SELECTIONS` in
-    // turn, its concrete named and its algebra the admitted algebra.
-    for member in DECLARED_KEY_AGREEMENT_SELECTIONS {
+    for member in CHAIN_FORMS_CONCRETES {
         let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.key_agreement = declared_name(&member.concrete);
-        payload.selections.envelope_algebra = declared_name(&member.algebra);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
-        assert_eq!(
-            admitted.key_agreement,
-            AdmittedKeyAgreement {
-                concrete: member.concrete,
-                identifier: member.identifier,
-                algebra: member.algebra,
-            }
-        );
+        payload.selections.chain_forms = member.name().to_string();
+        assert_eq!(admitted!(payload).chain_forms.concrete, *member);
     }
-
-    // Act / Assert — every member of `DELIVERY_PROOF_CONCRETES` in turn, the
-    // algebra and statement version the default payload's.
+    for member in CHAIN_FORMS_IDENTIFIERS {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.chain_forms_identifier = member.name().to_string();
+        assert_eq!(admitted!(payload).chain_forms.identifier, *member);
+    }
+    for member in IDENTITY_SCOPES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.identity_scope = member.name().to_string();
+        assert_eq!(admitted!(payload).kem.scope, *member);
+    }
+    for member in ENVELOPE_ALGEBRAS {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.envelope_algebra = member.name().to_string();
+        let admitted = admitted!(payload);
+        assert_eq!(admitted.key_agreement.algebra, *member);
+        assert_eq!(admitted.delivery_proof.algebra, *member);
+    }
+    for member in KEM_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.kem = member.name().to_string();
+        assert_eq!(admitted!(payload).kem.concrete, *member);
+    }
+    for member in KEY_AGREEMENT_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.key_agreement = member.name().to_string();
+        assert_eq!(admitted!(payload).key_agreement.concrete, *member);
+    }
     for member in DELIVERY_PROOF_CONCRETES {
         let mut payload = build_admit_selections_payload(Default::default());
-        payload.selections.delivery_proof = declared_name(member);
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
+        payload.selections.delivery_proof = member.name().to_string();
+        assert_eq!(admitted!(payload).delivery_proof.concrete, *member);
+    }
+    for member in DELIVERY_STATEMENT_VERSION_IDENTIFIERS {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.delivery_statement_version = member.name().to_string();
+        assert_eq!(admitted!(payload).delivery_proof.statement_version, *member);
+    }
+
+    let absent = admitted!(build_admit_selections_payload(Default::default()));
+    assert_eq!(absent.pairing_concretes, PAIRING_CONCRETES.to_vec());
+    assert_eq!(
+        absent.target_group_encodings,
+        TARGET_GROUP_ENCODING_IDENTIFIERS.to_vec()
+    );
+    assert_eq!(
+        absent.encodings,
+        ENCODING_CONCRETES
+            .iter()
+            .copied()
+            .map(|concrete| AdmittedEncoding { concrete })
+            .collect::<Vec<_>>()
+    );
+
+    let pairing_orders = vec![
+        (0..PAIRING_CONCRETES.len()).collect::<Vec<_>>(),
+        (0..PAIRING_CONCRETES.len()).rev().collect::<Vec<_>>(),
+    ];
+    for order in pairing_orders {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.pairing_concretes = Some(
+            order
+                .iter()
+                .map(|index| PAIRING_CONCRETES[*index].name().to_string())
+                .collect(),
+        );
         assert_eq!(
-            admitted.delivery_proof,
-            AdmittedDeliveryProof {
-                concrete: *member,
-                algebra: DECLARED_KEY_AGREEMENT_SELECTIONS[0].algebra,
-                statement_version: 1,
-            }
+            admitted!(payload).pairing_concretes,
+            order
+                .iter()
+                .map(|index| PAIRING_CONCRETES[*index])
+                .collect::<Vec<_>>()
         );
     }
-
-    // Act / Assert — every `PAIRING_CONCRETES` member crossed with every
-    // `TARGET_GROUP_ENCODING_IDENTIFIERS` member, as a curve and as a
-    // benchmark concrete.
-    for concrete in PAIRING_CONCRETES {
-        for target_group_encoding in TARGET_GROUP_ENCODING_IDENTIFIERS {
-            let mut payload = build_admit_selections_payload(Default::default());
-            payload.selections.curves = vec![build_curve_table(CurveTableOverrides {
-                pairing_concrete: Some(declared_name(concrete)),
-                target_group_encoding: Some(declared_name(target_group_encoding)),
-                ..Default::default()
-            })];
-            payload.selections.benchmark_concretes = vec![build_benchmark_concrete_table(
-                BenchmarkConcreteTableOverrides {
-                    pairing_concrete: Some(declared_name(concrete)),
-                    target_group_encoding: Some(declared_name(target_group_encoding)),
-                },
-            )];
-            let admitted = admit_selections(&deps, params, payload)
-                .expect("the member pair is admitted")
-                .admitted;
-            let expected_pairing = AdmittedPairing {
-                concrete: *concrete,
-                target_group_encoding: *target_group_encoding,
-            };
-            assert_eq!(
-                admitted.curves,
-                vec![AdmittedCurve {
-                    label: "curve-a".to_string(),
-                    pairing: expected_pairing,
-                }]
-            );
-            assert_eq!(admitted.benchmark_concretes, vec![expected_pairing]);
-        }
-    }
-
-    // Act / Assert — every member of `PRECOMPILE_ENCODINGS` in turn.
-    for member in PRECOMPILE_ENCODINGS {
+    let target_orders = vec![
+        (0..TARGET_GROUP_ENCODING_IDENTIFIERS.len()).collect::<Vec<_>>(),
+        (0..TARGET_GROUP_ENCODING_IDENTIFIERS.len())
+            .rev()
+            .collect::<Vec<_>>(),
+    ];
+    for order in target_orders {
         let mut payload = build_admit_selections_payload(Default::default());
-        payload.precompile_encodings = vec![declared_name(member)];
-        let admitted = admit_selections(&deps, params, payload)
-            .expect("the member is admitted")
-            .admitted;
-        assert_eq!(admitted.precompile_encodings, vec![*member]);
+        payload.selections.target_group_encodings = Some(
+            order
+                .iter()
+                .map(|index| TARGET_GROUP_ENCODING_IDENTIFIERS[*index].name().to_string())
+                .collect(),
+        );
+        assert_eq!(
+            admitted!(payload).target_group_encodings,
+            order
+                .iter()
+                .map(|index| TARGET_GROUP_ENCODING_IDENTIFIERS[*index])
+                .collect::<Vec<_>>()
+        );
+    }
+    let encoding_orders = vec![
+        (0..ENCODING_CONCRETES.len()).collect::<Vec<_>>(),
+        (0..ENCODING_CONCRETES.len()).rev().collect::<Vec<_>>(),
+    ];
+    for order in encoding_orders {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.encodings = Some(
+            order
+                .iter()
+                .map(|index| ENCODING_CONCRETES[*index].name().to_string())
+                .collect(),
+        );
+        assert_eq!(
+            admitted!(payload).encodings,
+            order
+                .iter()
+                .map(|index| AdmittedEncoding {
+                    concrete: ENCODING_CONCRETES[*index],
+                })
+                .collect::<Vec<_>>()
+        );
     }
     // every_member_of_every_declared_set_is_admitted_by_its_own_name
 }
 
-/// Contract: `a_mock_selections_name_is_never_admitted` → `admit_selections`
-///   over a payload whose `random_source`, `encoding`, `chain_forms`, `kem`,
-///   and `hash_to_scalar` texts are each the `Debug` text of the family's
-///   mock selection returns `Err` carrying the refused family's variant and
-///   that text.
-/// Arrange: for each of `random_source`, `encoding`, `chain_forms`, `kem`,
-///   and `hash_to_scalar` a payload whose text for that family is
-///   `declared_name` of the family's mock selection and whose other texts
-///   name real members.
-/// Act:     `admit_selections`, once per payload.
-/// Assert:  the result equals `Err` of that family's variant carrying the
-///   text.
-/// Boundary: the real `admit_selections`, `member_named`, and the families'
-///   real declared sets.
+/// Contract: `a_mock_selections_name_is_never_admitted` → each canonical
+///   `mock` spelling is refused by its family's unknown-text variant.
+/// Arrange: each member family's canonical `mock` spelling in turn with every
+///   other text a real member's canonical `name()` spelling.
+/// Act:     `admit_selections`, once per family.
+/// Assert:  the complete independently constructed unknown-text error,
+///   including indexed list variants.
+/// Boundary: the real `admit_selections`, `member_named`, and every real
+///   selection admission with Base's document route.
 /// Mocked:  none.
 #[test]
 fn a_mock_selections_name_is_never_admitted() {
-    // Arrange — one case per family: the mock selection's `Debug` text, the
-    // field it is written to, and the variant the refusal carries.
-    type MockSelectionCase = (
-        String,
-        fn(&mut SelectionsTable, String),
-        fn(String) -> AdmitSelectionsErrorReturn,
-    );
-    let cases: Vec<MockSelectionCase> = vec![
-        (
-            declared_name(&RandomSourceKind::Mock(
-                MockIRandomSourceAdapterFailureMode::Succeeds,
-            )),
-            |selections, text| selections.random_source = text,
-            |text| AdmitSelectionsErrorReturn::RandomSource { text },
-        ),
-        (
-            declared_name(&EncodingConcrete::Mock),
-            |selections, text| selections.encoding = text,
-            |text| AdmitSelectionsErrorReturn::Encoding { text },
-        ),
-        (
-            declared_name(&ChainFormsConcrete::Mock),
-            |selections, text| selections.chain_forms = text,
-            |text| AdmitSelectionsErrorReturn::ChainForms { text },
-        ),
-        (
-            declared_name(&KemConcrete::Mock),
-            |selections, text| selections.kem = text,
-            |text| AdmitSelectionsErrorReturn::Kem { text },
-        ),
-        (
-            declared_name(&HashToScalarConcrete::Mock(
-                MockIHashToScalarAdapterFailureMode::Succeeds,
-            )),
-            |selections, text| selections.hash_to_scalar = text,
-            |text| AdmitSelectionsErrorReturn::HashToScalar { text },
-        ),
-    ];
-    for (text, set_text, variant) in cases {
-        let mut payload = build_admit_selections_payload(Default::default());
-        set_text(&mut payload.selections, text.clone());
-        // Act
-        let result = admit_selections(
-            &build_admit_selections_deps(Default::default()),
-            build_admit_selections_params(Default::default()),
-            payload,
-        );
-        // Assert
-        assert_eq!(result, Err(variant(text)));
+    // Arrange
+    let deps = build_admit_selections_deps(Default::default());
+    let params = build_admit_selections_params(Default::default());
+    macro_rules! case {
+        ($field:ident, $variant:ident) => {{
+            let mut payload = build_admit_selections_payload(Default::default());
+            payload.selections.$field = "mock".to_string();
+            assert_eq!(
+                admit_selections(&deps, params, payload),
+                Err(AdmitSelectionsErrorReturn::$variant {
+                    text: "mock".to_string()
+                })
+            );
+        }};
     }
+
+    // Act / Assert
+    case!(random_source, RandomSource);
+    case!(hash_to_scalar, HashToScalar);
+    case!(chain, Chain);
+    case!(verifier, Verifier);
+    case!(chain_forms, ChainForms);
+    case!(chain_forms_identifier, ChainFormsIdentifier);
+    case!(identity_scope, IdentityScope);
+    case!(envelope_algebra, EnvelopeAlgebra);
+    case!(kem, Kem);
+    case!(key_agreement, KeyAgreement);
+    case!(delivery_proof, DeliveryProof);
+    case!(delivery_statement_version, DeliveryStatementVersion);
+
+    let mut payload = build_admit_selections_payload(Default::default());
+    payload.selections.pairing_concretes = Some(vec!["mock".to_string()]);
+    assert_eq!(
+        admit_selections(&deps, params, payload),
+        Err(AdmitSelectionsErrorReturn::PairingConcretes {
+            index: 0,
+            text: "mock".to_string()
+        })
+    );
+    let mut payload = build_admit_selections_payload(Default::default());
+    payload.selections.target_group_encodings = Some(vec!["mock".to_string()]);
+    assert_eq!(
+        admit_selections(&deps, params, payload),
+        Err(AdmitSelectionsErrorReturn::TargetGroupEncodings {
+            index: 0,
+            text: "mock".to_string()
+        })
+    );
+    let mut payload = build_admit_selections_payload(Default::default());
+    payload.selections.encodings = Some(vec!["mock".to_string()]);
+    assert_eq!(
+        admit_selections(&deps, params, payload),
+        Err(AdmitSelectionsErrorReturn::Encodings {
+            index: 0,
+            text: "mock".to_string()
+        })
+    );
     // a_mock_selections_name_is_never_admitted
+}
+
+/// Contract: `the_declared_settings_are_admitted_through_the_real_constructors`.
+/// Arrange: the default payload and Base's own empty document.
+/// Act:     the real `admit_selections` route, once.
+/// Assert:  the real default chain selection.
+/// Boundary: the real `admit_selections` and chain selection route.
+/// Mocked:  none.
+#[test]
+fn the_declared_settings_are_admitted_through_the_real_constructors() {
+    // Arrange
+    let payload = build_admit_selections_payload(Default::default());
+    // Act
+    let admitted = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    )
+    .expect("the default settings are admitted")
+    .admitted;
+    // Assert
+    assert_eq!(
+        admitted.chain.selection,
+        build_chain_selection(
+            DECLARED_CHAIN_MEMBERS[0],
+            ChainSelectionOverrides::default()
+        )
+    );
+    // the_declared_settings_are_admitted_through_the_real_constructors
+}
+
+/// Contract: `every_declared_member_is_admitted_to_the_selection_naming_it`.
+/// Arrange: each real hash-to-scalar member with an empty object.
+/// Act:     the real `admit_selections` route, once per member.
+/// Assert:  each admitted selection is the member.
+/// Boundary: the real `admit_selections` and hash-to-scalar selection route.
+/// Mocked:  none.
+#[test]
+fn every_declared_member_is_admitted_to_the_selection_naming_it() {
+    // Arrange
+    let deps = build_admit_selections_deps(Default::default());
+    let params = build_admit_selections_params(Default::default());
+    // Act / Assert
+    for member in HASH_TO_SCALAR_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.hash_to_scalar = member.name().to_string();
+        assert_eq!(
+            admit_selections(&deps, params, payload)
+                .expect("the member is admitted")
+                .admitted
+                .hash_to_scalar
+                .concrete,
+            *member
+        );
+    }
+    // every_declared_member_is_admitted_to_the_selection_naming_it
+}
+
+/// Contract: `admission_returns_each_declared_member_for_a_document_without_a_setting`.
+/// Arrange: the default payload's empty settings documents.
+/// Act:     the real `admit_selections` route, once.
+/// Assert:  the first declared members are returned.
+/// Boundary: the real `admit_selections` and selection-admission route.
+/// Mocked:  none.
+#[test]
+fn admission_returns_each_declared_member_for_a_document_without_a_setting() {
+    // Arrange
+    let payload = build_admit_selections_payload(Default::default());
+    // Act
+    let admitted = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    )
+    .expect("the empty documents are admitted")
+    .admitted;
+    // Assert
+    assert_eq!(
+        admitted.hash_to_scalar.concrete,
+        HASH_TO_SCALAR_CONCRETES[0]
+    );
+    assert_eq!(admitted.kem.concrete, KEM_CONCRETES[0]);
+    // admission_returns_each_declared_member_for_a_document_without_a_setting
+}
+
+/// Contract: `admission_returns_each_declared_member_for_a_null_document`.
+/// Arrange: the settings-free admissions' absent settings.
+/// Act:     the real `admit_selections` route, once.
+/// Assert:  the admitted selections are present.
+/// Boundary: the real `admit_selections` and selection-admission route.
+/// Mocked:  none.
+#[test]
+fn admission_returns_each_declared_member_for_a_null_document() {
+    // Arrange
+    let payload = build_admit_selections_payload(Default::default());
+    // Act
+    let admitted = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    )
+    .expect("the empty documents are admitted")
+    .admitted;
+    // Assert
+    assert_eq!(admitted.random_source, RANDOM_SOURCE_KINDS[0]);
+    assert_eq!(
+        admitted.delivery_proof.concrete,
+        DELIVERY_PROOF_CONCRETES[0]
+    );
+    // admission_returns_each_declared_member_for_a_null_document
+}
+
+/// Contract: `declared_member_selection_through_the_public_surface`.
+/// Arrange: the default payload.
+/// Act:     the real `admit_selections` route, once.
+/// Assert:  the chain and verifier identifiers are the declared members.
+/// Boundary: the real `admit_selections` and selection-admission route.
+/// Mocked:  none.
+#[test]
+fn declared_member_selection_through_the_public_surface() {
+    // Arrange
+    let payload = build_admit_selections_payload(Default::default());
+    // Act
+    let admitted = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    )
+    .expect("the declared members are admitted")
+    .admitted;
+    // Assert
+    assert_eq!(admitted.chain.identifier, DECLARED_CHAIN_MEMBERS[0]);
+    assert_eq!(admitted.verifier.identifier, VERIFIER_CONCRETES[0]);
+    // declared_member_selection_through_the_public_surface
+}
+
+/// Contract: `every_declared_member_is_admitted_to_the_selection_that_names_it`.
+/// Arrange: every chain-forms and proof member with an empty object.
+/// Act:     the real `admit_selections` route, once per member.
+/// Assert:  the admitted selection is the member.
+/// Boundary: the real `admit_selections` and selection-admission route.
+/// Mocked:  none.
+#[test]
+fn every_declared_member_is_admitted_to_the_selection_that_names_it() {
+    // Arrange
+    let deps = build_admit_selections_deps(Default::default());
+    let params = build_admit_selections_params(Default::default());
+    // Act / Assert
+    for member in CHAIN_FORMS_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.chain_forms = member.name().to_string();
+        assert_eq!(
+            admit_selections(&deps, params, payload)
+                .expect("the member is admitted")
+                .admitted
+                .chain_forms
+                .concrete,
+            *member
+        );
+    }
+    for member in DELIVERY_PROOF_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.delivery_proof = member.name().to_string();
+        assert_eq!(
+            admit_selections(&deps, params, payload)
+                .expect("the member is admitted")
+                .admitted
+                .delivery_proof
+                .concrete,
+            *member
+        );
+    }
+    // every_declared_member_is_admitted_to_the_selection_that_names_it
+}
+
+/// Contract: `a_document_supplying_no_setting_selects_the_params_member`.
+/// Arrange: the default payload.
+/// Act:     the real `admit_selections` route, once.
+/// Assert:  the admitted random source and encoding are the params members.
+/// Boundary: the real `admit_selections` and selection-admission route.
+/// Mocked:  none.
+#[test]
+fn a_document_supplying_no_setting_selects_the_params_member() {
+    // Arrange
+    let payload = build_admit_selections_payload(Default::default());
+    // Act
+    let admitted = admit_selections(
+        &build_admit_selections_deps(Default::default()),
+        build_admit_selections_params(Default::default()),
+        payload,
+    )
+    .expect("the params members are admitted")
+    .admitted;
+    // Assert
+    assert_eq!(admitted.random_source, RANDOM_SOURCE_KINDS[0]);
+    assert_eq!(admitted.encodings[0].concrete, ENCODING_CONCRETES[0]);
+    // a_document_supplying_no_setting_selects_the_params_member
+}
+
+/// Contract: `every_admitted_key_agreement_selection_declares_the_member_it_names`.
+/// Arrange: every key-agreement member with an empty object.
+/// Act:     the real `admit_selections` route, once per member.
+/// Assert:  the admitted concrete is the member.
+/// Boundary: the real `admit_selections` and envelope selection route.
+/// Mocked:  none.
+#[test]
+fn every_admitted_key_agreement_selection_declares_the_member_it_names() {
+    // Arrange
+    let deps = build_admit_selections_deps(Default::default());
+    let params = build_admit_selections_params(Default::default());
+    // Act / Assert
+    for member in KEY_AGREEMENT_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.key_agreement = member.name().to_string();
+        assert_eq!(
+            admit_selections(&deps, params, payload)
+                .expect("the member is admitted")
+                .admitted
+                .key_agreement
+                .concrete,
+            *member
+        );
+    }
+    // every_admitted_key_agreement_selection_declares_the_member_it_names
+}
+
+/// Contract: `each_declared_real_member_returns_its_selection`.
+/// Arrange: every pairing and encoding member in a one-entry list.
+/// Act:     the real `admit_selections` route, once per member.
+/// Assert:  the admitted list carries the member.
+/// Boundary: the real `admit_selections` and list selection-admission route.
+/// Mocked:  none.
+#[test]
+fn each_declared_real_member_returns_its_selection() {
+    // Arrange
+    let deps = build_admit_selections_deps(Default::default());
+    let params = build_admit_selections_params(Default::default());
+    // Act / Assert
+    for member in PAIRING_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.pairing_concretes = Some(vec![member.name().to_string()]);
+        assert_eq!(
+            admit_selections(&deps, params, payload)
+                .expect("the member is admitted")
+                .admitted
+                .pairing_concretes,
+            vec![*member]
+        );
+    }
+    for member in ENCODING_CONCRETES {
+        let mut payload = build_admit_selections_payload(Default::default());
+        payload.selections.encodings = Some(vec![member.name().to_string()]);
+        assert_eq!(
+            admit_selections(&deps, params, payload)
+                .expect("the member is admitted")
+                .admitted
+                .encodings,
+            vec![AdmittedEncoding { concrete: *member }]
+        );
+    }
+    // each_declared_real_member_returns_its_selection
 }

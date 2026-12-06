@@ -20,7 +20,7 @@ The layer list pairs each value of `config` with the position `matches.indices_o
 
 ### Defaults refused
 
-Condition `toml::from_str::<toml::Table>(&payload.defaults)` returns `Err(error)`; outcome `Err(LayersErrorReturn::ParseDefaults(error))`, the error unchanged, before any file is read.
+Condition `toml::from_str::<toml::Table>(&payload.defaults)` returns `Err(error)`; outcome `Err(LayersErrorReturn::Defaults(error))`, the error unchanged, before any file is read.
 
 ### Defaults admitted
 
@@ -28,11 +28,11 @@ Condition the text parses; outcome the table the merge starts from.
 
 ### File layer
 
-Per layer in order: condition the layer is a `--config` path; dependency call `std::fs::read_to_string(&path)`; outcome a failure returns `Err(LayersErrorReturn::ReadFile { path, error })`, the error unchanged, before any later layer is read.
+Per layer in order: condition the layer is a `--config` path; dependency call `std::fs::read_to_string(&path)`; outcome a failure returns `Err(LayersErrorReturn::File { path, error })`, the error unchanged, before any later layer is read.
 
 ### File text refused
 
-Condition the file's text does not parse as a TOML table; dependency call `toml::from_str::<toml::Table>`; outcome `Err(LayersErrorReturn::ParseFile { path, error })`, the error unchanged.
+Condition the file's text does not parse as a TOML table; dependency call `toml::from_str::<toml::Table>`; outcome `Err(LayersErrorReturn::FileDocument { path, error })`, the error unchanged.
 
 ### Assignment malformed
 
@@ -40,7 +40,7 @@ Condition the assignment has no `=` or its text before the first `=` is empty on
 
 ### Assignment text refused
 
-Condition the assignment is a key and a value and the whole assignment text does not parse as a TOML table of one assignment; dependency call `toml::from_str::<toml::Table>(&assignment)`; outcome `Err(LayersErrorReturn::ParseAssignment { assignment, error })`, the error unchanged.
+Condition the assignment is a key and a value and the whole assignment text does not parse as a TOML table of one assignment; dependency call `toml::from_str::<toml::Table>(&assignment)`; outcome `Err(LayersErrorReturn::Assignment { assignment, error })`, the error unchanged.
 
 ### Merge
 
@@ -52,7 +52,7 @@ Condition `toml::Value::Table(merged).try_into::<ConfigDocument>()` returns `Err
 
 ### Document admitted
 
-Outcome `Ok(LayersSuccessReturn { document })`.
+Outcome `Ok(LayersSuccessReturn { document })`, the document using the corrected `SelectionsTable` with `chain_forms_identifier` and textual `delivery_statement_version`, the corrected `ConfigDocument` with settings documents only beneath chain and generate member tables, and no verifier table.
 
 ### Unreached branches
 
@@ -68,8 +68,8 @@ Arguments, then defaults, then each layer in command-line order, then the docume
 
 ## Integration: private surface
 
-The chain of real functions `layers`, `clap`'s command and matches, `std::fs::read_to_string`, `toml::from_str`, the merge, and `toml::Value::try_into`, all running for real; the outer-edge collaborator is the filesystem, a directory beneath the operating system's temporary directory removed before each act; the observable result is the `LayersReturn`; the entry proven is `layered_sources_merge_in_command_line_order`.
+The chain of real functions `layers`, `clap`'s command and matches, `std::fs::read_to_string`, `toml::from_str`, the merge, and `toml::Value::try_into`, all running for real; the outer-edge collaborator is the filesystem, a directory beneath the operating system's temporary directory removed before each act; the observable result is the `LayersReturn` carrying the corrected `ConfigDocument` with `chain_forms_identifier`, textual statement version, only chain and generate settings documents, and no verifier table; the entry proven is `layered_sources_merge_in_command_line_order`.
 
 ## Integration: public surface
 
-An outside caller invokes `layers` through the crate root with a `LayersDeps`, a `LayersParams` holding a command line, and a `LayersPayload` holding a defaults text, and observes the `LayersReturn` and the `ConfigDocument` in its success; the entry proven is `layered_sources_merge_in_command_line_order`; the outer-edge collaborator is the filesystem.
+An outside caller invokes `layers` through the crate root with a `LayersDeps`, a `LayersParams` holding a command line, and a `LayersPayload` holding a defaults text, and observes the `LayersReturn` and the corrected `ConfigDocument` in its success, including `chain_forms_identifier`, textual statement version, only chain and generate settings documents, and no verifier table; the entry proven is `layered_sources_merge_in_command_line_order`; the outer-edge collaborator is the filesystem.

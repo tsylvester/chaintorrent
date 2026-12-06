@@ -1,5 +1,7 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
+use std::collections::BTreeMap;
+
 use domain::{
     ParameterSetIdentifierConstructorParamsOverrides, SuiteIdentifierConstructorParamsOverrides,
     build_parameter_set_identifier, build_suite_identifier,
@@ -7,24 +9,25 @@ use domain::{
 use encoding::{CanonicalFieldKind, CanonicalFieldValue};
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::IdentityScope;
+use pairing::PairingCurve;
 use proof::{MintPurpose, TransferPurpose};
+
+use crate::generate::provides::ContractSuiteIdentifier;
 
 use super::super::layers::provides::{
     CanonicalValueTable, CanonicalValueTableOverrides, ContextTable, ContextTableOverrides,
-    IdentitiesTable, IdentitiesTableOverrides, NetworkProfileTable, NetworkProfileTableOverrides,
-    StatementsTable, StatementsTableOverrides, build_canonical_value_table, build_context_table,
-    build_identities_table, build_network_profile_table, build_statements_table,
+    DeploymentRecordsTable, IdentitiesTable, IdentitiesTableOverrides, StatementsTable,
+    StatementsTableOverrides, build_canonical_value_table, build_context_table,
+    build_identities_table, build_statements_table,
 };
 use super::canonical_delivery_context::provides::{
     CanonicalDeliveryContext, CanonicalDeliveryContextOverrides, build_canonical_delivery_context,
 };
 use super::interface::{
     AdmitStatementsDeps, AdmitStatementsFn, AdmitStatementsParams, AdmitStatementsPayload,
-    AdmitStatementsReturn, AdmitStatementsSuccessReturn, AdmittedIdentities, AdmittedIdentity,
-    AdmittedNetworkProfile, AdmittedStatements,
+    AdmitStatementsReturn, AdmitStatementsSuccessReturn, AdmittedDeploymentRecords,
+    AdmittedIdentities, AdmittedIdentity, AdmittedNetworkProfile, AdmittedStatements,
 };
-
-pub use super::super::admit_selections::provides::declared_name;
 
 fn hex_text(digits: &str, width: usize) -> String {
     format!("0x{}", digits.repeat(width))
@@ -38,23 +41,55 @@ fn unsigned256(value: u8) -> CanonicalFieldValue {
 
 fn unsigned256_table(value: &str) -> CanonicalValueTable {
     build_canonical_value_table(CanonicalValueTableOverrides {
-        kind: Some(declared_name(&CanonicalFieldKind::Unsigned256)),
+        kind: Some(CanonicalFieldKind::Unsigned256.name().to_string()),
         value: Some(value.to_string()),
     })
 }
 
 fn unsigned64_table(value: &str) -> CanonicalValueTable {
     build_canonical_value_table(CanonicalValueTableOverrides {
-        kind: Some(declared_name(&CanonicalFieldKind::Unsigned64)),
+        kind: Some(CanonicalFieldKind::Unsigned64.name().to_string()),
         value: Some(value.to_string()),
     })
 }
 
 fn fixed_bytes20_table(value: &str) -> CanonicalValueTable {
     build_canonical_value_table(CanonicalValueTableOverrides {
-        kind: Some(declared_name(&CanonicalFieldKind::FixedBytes20)),
+        kind: Some(CanonicalFieldKind::FixedBytes20.name().to_string()),
         value: Some(value.to_string()),
     })
+}
+
+fn deployment_records_table() -> DeploymentRecordsTable {
+    BTreeMap::from([(
+        ContractSuiteIdentifier::Evm.name().to_string(),
+        BTreeMap::from([
+            (
+                PairingCurve::Bn254.name().to_string(),
+                fixed_bytes20_table(&hex_text("22", 20)),
+            ),
+            (
+                PairingCurve::Bls12381.name().to_string(),
+                fixed_bytes20_table(&hex_text("24", 20)),
+            ),
+        ]),
+    )])
+}
+
+fn admitted_deployment_records() -> AdmittedDeploymentRecords {
+    BTreeMap::from([(
+        ContractSuiteIdentifier::Evm,
+        BTreeMap::from([
+            (
+                PairingCurve::Bn254,
+                CanonicalFieldValue::FixedBytes20([0x22; 20]),
+            ),
+            (
+                PairingCurve::Bls12381,
+                CanonicalFieldValue::FixedBytes20([0x24; 20]),
+            ),
+        ]),
+    )])
 }
 
 fn context_table(purpose: u16) -> ContextTable {
@@ -82,8 +117,6 @@ fn admitted_context() -> CanonicalDeliveryContext {
                 version: Some(1),
             },
         )),
-        chain: Some(unsigned256(1)),
-        entitlement_contract: Some(CanonicalFieldValue::FixedBytes20([0x11; 20])),
         asset_root: Some(build_root(RootConstructorParamsOverrides {
             bytes: Some([0x44; 32]),
         })),
@@ -104,34 +137,41 @@ fn admitted_context() -> CanonicalDeliveryContext {
 
 pub fn representative_canonical_value(
     kind: CanonicalFieldKind,
-) -> Option<(String, CanonicalFieldValue)> {
+) -> (String, CanonicalFieldValue) {
     match kind {
-        CanonicalFieldKind::FixedBytes32 => Some((
+        CanonicalFieldKind::FixedBytes32 => (
             hex_text("a1", 32),
             CanonicalFieldValue::FixedBytes32([0xa1; 32]),
-        )),
-        CanonicalFieldKind::FixedBytes20 => Some((
+        ),
+        CanonicalFieldKind::FixedBytes20 => (
             hex_text("a2", 20),
             CanonicalFieldValue::FixedBytes20([0xa2; 20]),
-        )),
+        ),
         CanonicalFieldKind::Unsigned16 => {
-            Some(("513".to_string(), CanonicalFieldValue::Unsigned16(513)))
+            ("513".to_string(), CanonicalFieldValue::Unsigned16(513))
         }
-        CanonicalFieldKind::Unsigned32 => Some((
+        CanonicalFieldKind::Unsigned32 => (
             "16909060".to_string(),
             CanonicalFieldValue::Unsigned32(16909060),
-        )),
-        CanonicalFieldKind::Unsigned64 => Some((
+        ),
+        CanonicalFieldKind::Unsigned64 => (
             "72623859790382856".to_string(),
             CanonicalFieldValue::Unsigned64(72623859790382856),
-        )),
+        ),
         CanonicalFieldKind::Unsigned256 => {
             let mut bytes = [0u8; 32];
             bytes[30] = 0x01;
             bytes[31] = 0x02;
-            Some(("258".to_string(), CanonicalFieldValue::Unsigned256(bytes)))
+            ("258".to_string(), CanonicalFieldValue::Unsigned256(bytes))
         }
-        CanonicalFieldKind::Text | CanonicalFieldKind::Bytes => None,
+        CanonicalFieldKind::Text => (
+            "representative text".to_string(),
+            CanonicalFieldValue::Text("representative text".to_string()),
+        ),
+        CanonicalFieldKind::Bytes => (
+            "0xa5b6".to_string(),
+            CanonicalFieldValue::Bytes(vec![0xa5, 0xb6]),
+        ),
     }
 }
 
@@ -221,10 +261,9 @@ pub fn build_admit_statements_params(
 
 #[derive(Default)]
 pub struct AdmitStatementsPayloadOverrides {
-    pub network_profile: Option<NetworkProfileTable>,
+    pub deployment_records: Option<DeploymentRecordsTable>,
     pub statements: Option<StatementsTable>,
     pub identities: Option<IdentitiesTable>,
-    pub curve_labels: Option<Vec<String>>,
     pub scope: Option<IdentityScope>,
 }
 
@@ -232,24 +271,9 @@ pub fn build_admit_statements_payload(
     overrides: AdmitStatementsPayloadOverrides,
 ) -> AdmitStatementsPayload {
     AdmitStatementsPayload {
-        network_profile: overrides.network_profile.unwrap_or_else(|| {
-            build_network_profile_table(NetworkProfileTableOverrides {
-                chain_identifier: Some(unsigned256_table("1")),
-                entitlement_contract: Some(fixed_bytes20_table(&hex_text("11", 20))),
-                deployment_records: Some(std::collections::BTreeMap::from([
-                    (
-                        "curve-a".to_string(),
-                        fixed_bytes20_table(&hex_text("22", 20)),
-                    ),
-                    (
-                        "curve-b".to_string(),
-                        fixed_bytes20_table(&hex_text("24", 20)),
-                    ),
-                ])),
-                gas_price_oracle: Some(fixed_bytes20_table(&hex_text("23", 20))),
-                ..Default::default()
-            })
-        }),
+        deployment_records: overrides
+            .deployment_records
+            .unwrap_or_else(deployment_records_table),
         statements: overrides.statements.unwrap_or_else(|| {
             build_statements_table(StatementsTableOverrides {
                 mint: Some(context_table(1)),
@@ -262,16 +286,13 @@ pub fn build_admit_statements_payload(
                 mapping: Some(vec!["0xbb02".to_string()]),
             })
         }),
-        curve_labels: overrides
-            .curve_labels
-            .unwrap_or_else(|| vec!["curve-a".to_string(), "curve-b".to_string()]),
         scope: overrides.scope.unwrap_or(IdentityScope::Entitlement),
     }
 }
 
 #[derive(Default)]
 pub struct AdmitStatementsSuccessReturnOverrides {
-    pub network_profile: Option<AdmittedNetworkProfile>,
+    pub deployment_records: Option<AdmittedDeploymentRecords>,
     pub statements: Option<AdmittedStatements>,
     pub identities: Option<AdmittedIdentities>,
 }
@@ -280,9 +301,9 @@ pub fn build_admit_statements_success_return(
     overrides: AdmitStatementsSuccessReturnOverrides,
 ) -> AdmitStatementsSuccessReturn {
     AdmitStatementsSuccessReturn {
-        network_profile: overrides
-            .network_profile
-            .unwrap_or_else(|| build_admitted_network_profile(Default::default())),
+        deployment_records: overrides
+            .deployment_records
+            .unwrap_or_else(admitted_deployment_records),
         statements: overrides
             .statements
             .unwrap_or_else(|| build_admitted_statements(Default::default())),

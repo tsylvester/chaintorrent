@@ -7,9 +7,12 @@ use std::path::PathBuf;
 
 use super::layers;
 use super::mock::{
-    BenchmarkTableOverrides, ConfigDocumentOverrides, LayersParamsOverrides,
-    SelectionsTableOverrides, build_benchmark_table, build_config_document, build_layers_deps,
-    build_layers_params, build_layers_payload, build_selections_table,
+    BenchmarkTableOverrides, ConfigDocumentOverrides, GenerateKindTableOverrides,
+    GenerateTableOverrides, IdentitiesTableOverrides, LayersParamsOverrides,
+    MeasurementTableOverrides, SelectionsTableOverrides, build_benchmark_table,
+    build_config_document, build_generate_kind_table, build_generate_table, build_identities_table,
+    build_layers_deps, build_layers_params, build_layers_payload, build_measurement_table,
+    build_selections_table,
 };
 
 /// Contract: Defaults admitted and Document admitted → the document is the
@@ -167,13 +170,19 @@ fn layers_merges_a_table_key_by_key() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
+    let expected = build_config_document(ConfigDocumentOverrides {
+        measurement: Some(build_measurement_table(MeasurementTableOverrides {
+            conditions: Some("conditions-b".to_string()),
+            ..Default::default()
+        })),
+        ..Default::default()
+    });
     // Act
     let document = layers(&build_layers_deps(Default::default()), params, payload)
         .expect("the layering succeeds")
         .document;
     // Assert
-    assert_eq!(document.measurement.conditions, "conditions-b");
-    assert_eq!(document.measurement.iterations, 1);
+    assert_eq!(document, expected);
     // layers_merges_a_table_key_by_key
 }
 
@@ -208,18 +217,22 @@ fn layers_replaces_an_array_whole() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
+    let expected = build_config_document(ConfigDocumentOverrides {
+        identities: Some(build_identities_table(IdentitiesTableOverrides {
+            mapping: Some(vec![
+                "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc".to_string(),
+                "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd".to_string(),
+            ]),
+            ..Default::default()
+        })),
+        ..Default::default()
+    });
     // Act
     let document = layers(&build_layers_deps(Default::default()), params, payload)
         .expect("the layering succeeds")
         .document;
     // Assert
-    assert_eq!(
-        document.identities.mapping,
-        vec![
-            "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc".to_string(),
-            "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd".to_string()
-        ]
-    );
+    assert_eq!(document, expected);
     // layers_replaces_an_array_whole
 }
 
@@ -263,6 +276,18 @@ fn layers_applies_layers_in_command_line_order_across_both_flags() {
             file_argument,
         ]),
     });
+    let expected_file_then_set = build_config_document(ConfigDocumentOverrides {
+        benchmark: Some(build_benchmark_table(BenchmarkTableOverrides {
+            iterations: Some(4),
+        })),
+        ..Default::default()
+    });
+    let expected_set_then_file = build_config_document(ConfigDocumentOverrides {
+        benchmark: Some(build_benchmark_table(BenchmarkTableOverrides {
+            iterations: Some(3),
+        })),
+        ..Default::default()
+    });
     // Act
     let file_then_set = layers(&deps, file_first, build_layers_payload(Default::default()))
         .expect("the layering succeeds")
@@ -271,8 +296,8 @@ fn layers_applies_layers_in_command_line_order_across_both_flags() {
         .expect("the layering succeeds")
         .document;
     // Assert
-    assert_eq!(file_then_set.benchmark.iterations, 4);
-    assert_eq!(set_then_file.benchmark.iterations, 3);
+    assert_eq!(file_then_set, expected_file_then_set);
+    assert_eq!(set_then_file, expected_set_then_file);
     // layers_applies_layers_in_command_line_order_across_both_flags
 }
 
@@ -306,12 +331,18 @@ fn layers_applies_repeated_files_in_the_order_named() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
+    let expected = build_config_document(ConfigDocumentOverrides {
+        benchmark: Some(build_benchmark_table(BenchmarkTableOverrides {
+            iterations: Some(6),
+        })),
+        ..Default::default()
+    });
     // Act
     let document = layers(&build_layers_deps(Default::default()), params, payload)
         .expect("the layering succeeds")
         .document;
     // Assert
-    assert_eq!(document.benchmark.iterations, 6);
+    assert_eq!(document, expected);
     // layers_applies_repeated_files_in_the_order_named
 }
 
@@ -319,7 +350,7 @@ fn layers_applies_repeated_files_in_the_order_named() {
 /// Arrange: `--set` with `generate.kinds.G1Addition.count=5`.
 /// Act:     `layers`, once.
 /// Assert:  the document's `generate.kinds["G1Addition"].count` equals `Some(5)`
-///   and its `file` equals the defaults' value.
+///   and every other key keeps the defaults' value.
 #[test]
 fn layers_applies_a_dotted_assignment_key_to_its_nested_table() {
     // Arrange
@@ -331,13 +362,25 @@ fn layers_applies_a_dotted_assignment_key_to_its_nested_table() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
+    let expected = build_config_document(ConfigDocumentOverrides {
+        generate: Some(build_generate_table(GenerateTableOverrides {
+            kinds: Some(std::collections::BTreeMap::from([(
+                "G1Addition".to_string(),
+                build_generate_kind_table(GenerateKindTableOverrides {
+                    count: Some(Some(5)),
+                    ..Default::default()
+                }),
+            )])),
+            ..Default::default()
+        })),
+        ..Default::default()
+    });
     // Act
     let document = layers(&build_layers_deps(Default::default()), params, payload)
         .expect("the layering succeeds")
         .document;
     // Assert
-    assert_eq!(document.generate.kinds["G1Addition"].count, Some(5));
-    assert_eq!(document.generate.kinds["G1Addition"].file, "g1_add.vectors");
+    assert_eq!(document, expected);
     // layers_applies_a_dotted_assignment_key_to_its_nested_table
 }
 

@@ -5,8 +5,6 @@ use hashing::Root;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CanonicalDeliveryContext {
     pub suite_identifier: SuiteIdentifier,
-    pub chain: CanonicalFieldValue,
-    pub entitlement_contract: CanonicalFieldValue,
     pub asset_root: Root,
     pub parameter_set_identifier: ParameterSetIdentifier,
     pub source_entitlement: CanonicalFieldValue,

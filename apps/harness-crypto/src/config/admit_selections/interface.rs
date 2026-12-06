@@ -1,25 +1,24 @@
-use chain::{ChainFormsConcrete, ChainFormsIdentifier};
-use encoding::{EncodingConcrete, EncodingIdentifier};
-use envelope::{EnvelopeAlgebra, KeyAgreementConcrete, KeyAgreementIdentifier};
-use hash_to_scalar::{HashToScalarConcrete, HashToScalarIdentifier};
-use kem::{IdentityScope, KemConcrete, KemIdentifier};
-use pairing::{PairingConcrete, PrecompileEncoding, TargetGroupEncodingIdentifier};
-use proof::DeliveryProofConcrete;
+use chain::{AdmitChainSelectionErrorReturn, ChainMemberIdentifier, ChainSelection};
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier};
+use encoding::EncodingConcrete;
+use envelope::{EnvelopeAlgebra, KeyAgreementConcrete};
+use hash_to_scalar::HashToScalarConcrete;
+use kem::{IdentityScope, KemConcrete};
+use pairing::{PairingConcrete, TargetGroupEncodingIdentifier};
+use proof::{DeliveryProofConcrete, DeliveryStatementVersionIdentifier};
 use random::RandomSourceKind;
 
-use super::super::layers::provides::SelectionsTable;
-use crate::verifier::provides::VerifierConcreteKind;
+use super::super::layers::provides::{ChainTable, SelectionsTable};
+use crate::verifier::provides::{VerifierConcrete, VerifierConcreteKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmittedEncoding {
     pub concrete: EncodingConcrete,
-    pub identifier: EncodingIdentifier,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmittedHashToScalar {
     pub concrete: HashToScalarConcrete,
-    pub identifier: HashToScalarIdentifier,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,14 +30,12 @@ pub struct AdmittedChainForms {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmittedKem {
     pub concrete: KemConcrete,
-    pub identifier: KemIdentifier,
     pub scope: IdentityScope,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmittedKeyAgreement {
     pub concrete: KeyAgreementConcrete,
-    pub identifier: KeyAgreementIdentifier,
     pub algebra: EnvelopeAlgebra,
 }
 
@@ -46,7 +43,7 @@ pub struct AdmittedKeyAgreement {
 pub struct AdmittedDeliveryProof {
     pub concrete: DeliveryProofConcrete,
     pub algebra: EnvelopeAlgebra,
-    pub statement_version: u16,
+    pub statement_version: DeliveryStatementVersionIdentifier,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,18 +59,30 @@ pub struct AdmittedCurve {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdmittedChain {
+    pub selection: ChainSelection,
+    pub identifier: ChainMemberIdentifier,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdmittedVerifier {
+    pub concrete: VerifierConcrete,
+    pub identifier: VerifierConcreteKind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmittedSelections {
     pub random_source: RandomSourceKind,
-    pub encoding: AdmittedEncoding,
     pub hash_to_scalar: AdmittedHashToScalar,
+    pub chain: AdmittedChain,
     pub chain_forms: AdmittedChainForms,
     pub kem: AdmittedKem,
     pub key_agreement: AdmittedKeyAgreement,
     pub delivery_proof: AdmittedDeliveryProof,
-    pub verifier: VerifierConcreteKind,
-    pub curves: Vec<AdmittedCurve>,
-    pub benchmark_concretes: Vec<AdmittedPairing>,
-    pub precompile_encodings: Vec<PrecompileEncoding>,
+    pub verifier: AdmittedVerifier,
+    pub pairing_concretes: Vec<PairingConcrete>,
+    pub target_group_encodings: Vec<TargetGroupEncodingIdentifier>,
+    pub encodings: Vec<AdmittedEncoding>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,7 +100,7 @@ pub struct AdmitSelectionsParams;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmitSelectionsPayload {
     pub selections: SelectionsTable,
-    pub precompile_encodings: Vec<String>,
+    pub chain: ChainTable,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,50 +110,22 @@ pub struct AdmitSelectionsSuccessReturn {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AdmitSelectionsErrorReturn {
-    RandomSource {
-        text: String,
-    },
-    Encoding {
-        text: String,
-    },
-    HashToScalar {
-        text: String,
-    },
-    ChainForms {
-        text: String,
-    },
-    Verifier {
-        text: String,
-    },
-    IdentityScope {
-        text: String,
-    },
-    EnvelopeAlgebra {
-        text: String,
-    },
-    Kem {
-        text: String,
-    },
-    KeyAgreement {
-        text: String,
-    },
-    DeliveryProof {
-        text: String,
-    },
-    Curve {
-        index: usize,
-        field: PairingField,
-        text: String,
-    },
-    BenchmarkConcrete {
-        index: usize,
-        field: PairingField,
-        text: String,
-    },
-    PrecompileEncoding {
-        index: usize,
-        text: String,
-    },
+    RandomSource { text: String },
+    HashToScalar { text: String },
+    Chain { text: String },
+    Verifier { text: String },
+    ChainForms { text: String },
+    ChainFormsIdentifier { text: String },
+    IdentityScope { text: String },
+    EnvelopeAlgebra { text: String },
+    Kem { text: String },
+    KeyAgreement { text: String },
+    DeliveryProof { text: String },
+    DeliveryStatementVersion { text: String },
+    PairingConcretes { index: usize, text: String },
+    TargetGroupEncodings { index: usize, text: String },
+    Encodings { index: usize, text: String },
+    ChainSelection(AdmitChainSelectionErrorReturn),
 }
 
 pub type AdmitSelectionsReturn = Result<AdmitSelectionsSuccessReturn, AdmitSelectionsErrorReturn>;

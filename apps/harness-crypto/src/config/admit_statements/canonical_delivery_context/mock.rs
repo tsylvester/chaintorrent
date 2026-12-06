@@ -12,8 +12,6 @@ use super::interface::CanonicalDeliveryContext;
 #[derive(Default)]
 pub struct CanonicalDeliveryContextOverrides {
     pub suite_identifier: Option<SuiteIdentifier>,
-    pub chain: Option<CanonicalFieldValue>,
-    pub entitlement_contract: Option<CanonicalFieldValue>,
     pub asset_root: Option<Root>,
     pub parameter_set_identifier: Option<ParameterSetIdentifier>,
     pub source_entitlement: Option<CanonicalFieldValue>,
@@ -32,12 +30,6 @@ pub fn build_canonical_delivery_context(
         suite_identifier: overrides
             .suite_identifier
             .unwrap_or_else(|| build_suite_identifier(Default::default())),
-        chain: overrides
-            .chain
-            .unwrap_or(CanonicalFieldValue::Unsigned256([0x21; 32])),
-        entitlement_contract: overrides
-            .entitlement_contract
-            .unwrap_or(CanonicalFieldValue::FixedBytes20([0x31; 20])),
         asset_root: overrides
             .asset_root
             .unwrap_or_else(|| build_root(Default::default())),
@@ -116,11 +108,6 @@ fn canonical_delivery_context_fields(context: &CanonicalDeliveryContext) -> Map<
         "suite_identifier".to_string(),
         Value::Object(suite_identifier),
     );
-    fields.insert("chain".to_string(), canonical_field_value(&context.chain));
-    fields.insert(
-        "entitlement_contract".to_string(),
-        canonical_field_value(&context.entitlement_contract),
-    );
     fields.insert(
         "asset_root".to_string(),
         byte_array(context.asset_root.as_bytes()),
@@ -154,8 +141,6 @@ fn canonical_delivery_context_fields(context: &CanonicalDeliveryContext) -> Map<
 #[derive(Default)]
 pub struct CanonicalDeliveryContextCorruptions {
     pub suite_identifier: Option<Value>,
-    pub chain: Option<Value>,
-    pub entitlement_contract: Option<Value>,
     pub asset_root: Option<Value>,
     pub parameter_set_identifier: Option<Value>,
     pub source_entitlement: Option<Value>,
@@ -174,12 +159,6 @@ pub fn invalidate_canonical_delivery_context(
         canonical_delivery_context_fields(&build_canonical_delivery_context(Default::default()));
     if let Some(suite_identifier) = corruptions.suite_identifier {
         fields.insert("suite_identifier".to_string(), suite_identifier);
-    }
-    if let Some(chain) = corruptions.chain {
-        fields.insert("chain".to_string(), chain);
-    }
-    if let Some(entitlement_contract) = corruptions.entitlement_contract {
-        fields.insert("entitlement_contract".to_string(), entitlement_contract);
     }
     if let Some(asset_root) = corruptions.asset_root {
         fields.insert("asset_root".to_string(), asset_root);

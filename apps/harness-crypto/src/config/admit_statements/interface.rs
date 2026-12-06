@@ -1,11 +1,18 @@
+use std::collections::BTreeMap;
+
 use domain::{ParameterSetIdentifierTryNewErrorReturn, SuiteIdentifierTryNewErrorReturn};
 use encoding::CanonicalFieldValue;
 use hashing::{Root, RootTryNewErrorReturn};
 use kem::IdentityScope;
+use pairing::PairingCurve;
 use proof::{MintPurpose, TransferPurpose, UndeclaredDeliveryPurposeCode};
 
-use super::super::layers::provides::{IdentitiesTable, NetworkProfileTable, StatementsTable};
+use crate::generate::provides::ContractSuiteIdentifier;
+use super::super::layers::provides::{DeploymentRecordsTable, IdentitiesTable, StatementsTable};
 use super::canonical_delivery_context::provides::CanonicalDeliveryContext;
+
+pub type AdmittedDeploymentRecords =
+    BTreeMap<ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmittedNetworkProfile {
@@ -108,35 +115,32 @@ pub struct AdmitStatementsParams;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmitStatementsPayload {
-    pub network_profile: NetworkProfileTable,
+    pub deployment_records: DeploymentRecordsTable,
     pub statements: StatementsTable,
     pub identities: IdentitiesTable,
-    pub curve_labels: Vec<String>,
     pub scope: IdentityScope,
 }
 
 #[derive(Clone)]
 pub struct AdmitStatementsSuccessReturn {
-    pub network_profile: AdmittedNetworkProfile,
+    pub deployment_records: AdmittedDeploymentRecords,
     pub statements: AdmittedStatements,
     pub identities: AdmittedIdentities,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum AdmitStatementsErrorReturn {
-    NetworkProfile {
-        field: NetworkProfileField,
-        refusal: CanonicalValueRefusal,
+    DeploymentSuite {
+        text: String,
+    },
+    DeploymentCurve {
+        suite: ContractSuiteIdentifier,
+        text: String,
     },
     DeploymentRecord {
-        label: String,
+        suite: ContractSuiteIdentifier,
+        curve: PairingCurve,
         refusal: CanonicalValueRefusal,
-    },
-    MissingDeploymentRecord {
-        label: String,
-    },
-    UndeclaredDeploymentRecord {
-        label: String,
     },
     Context {
         relation: ContextRelation,

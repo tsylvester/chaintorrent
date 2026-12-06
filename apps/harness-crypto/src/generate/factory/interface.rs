@@ -78,7 +78,7 @@ pub type MsmTermCountTryNewReturn = Result<MsmTermCount, MsmTermCountTryNewError
 
 pub const GENERATE_INTERFACE_VERSION: u32 = 1;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ContractSuiteIdentifier {
     Evm,
 }

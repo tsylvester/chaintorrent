@@ -1,132 +1,112 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
-use chain::DECLARED_CHAIN_FORMS_SELECTIONS;
-use core::fmt::Debug;
-use encoding::DECLARED_ENCODING_SELECTIONS;
-use envelope::DECLARED_KEY_AGREEMENT_SELECTIONS;
-use hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS;
-use kem::DECLARED_KEM_SELECTIONS;
-use pairing::{PAIRING_CONCRETES, PRECOMPILE_ENCODINGS, TARGET_GROUP_ENCODING_IDENTIFIERS};
-use proof::DELIVERY_PROOF_CONCRETES;
-use random::RANDOM_SOURCE_KINDS;
+use chain::{
+    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, DECLARED_CHAIN_MEMBERS,
+    build_chain_selection,
+};
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete, ChainFormsIdentifier,
+};
+use encoding::{ENCODING_CONCRETES, EncodingConcrete};
+use envelope::{ENVELOPE_ALGEBRAS, EnvelopeAlgebra, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete};
+use hash_to_scalar::{HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete};
+use kem::{IDENTITY_SCOPES, IdentityScope, KEM_CONCRETES, KemConcrete};
+use pairing::{
+    PAIRING_CONCRETES, PairingConcrete, TARGET_GROUP_ENCODING_IDENTIFIERS,
+    TargetGroupEncodingIdentifier,
+};
+use proof::{
+    DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_IDENTIFIERS, DeliveryProofConcrete,
+    DeliveryStatementVersionIdentifier,
+};
+use random::{RANDOM_SOURCE_KINDS, RandomSourceKind};
+use serde_json::Value;
 
 use super::super::layers::provides::{
-    BenchmarkConcreteTableOverrides, CurveTableOverrides, SelectionsTable,
-    SelectionsTableOverrides, build_benchmark_concrete_table, build_curve_table,
+    ChainTable, ChainTableOverrides, SelectionsTable, SelectionsTableOverrides, build_chain_table,
     build_selections_table,
 };
 use super::interface::{
     AdmitSelectionsDeps, AdmitSelectionsFn, AdmitSelectionsParams, AdmitSelectionsPayload,
-    AdmitSelectionsReturn, AdmitSelectionsSuccessReturn, AdmittedChainForms, AdmittedCurve,
-    AdmittedDeliveryProof, AdmittedEncoding, AdmittedHashToScalar, AdmittedKem,
-    AdmittedKeyAgreement, AdmittedPairing, AdmittedSelections,
+    AdmitSelectionsReturn, AdmitSelectionsSuccessReturn, AdmittedChain, AdmittedChainForms,
+    AdmittedCurve, AdmittedDeliveryProof, AdmittedEncoding, AdmittedHashToScalar, AdmittedKem,
+    AdmittedKeyAgreement, AdmittedPairing, AdmittedSelections, AdmittedVerifier,
 };
-use crate::verifier::provides::VERIFIER_CONCRETES;
-
-pub fn declared_name<T: Debug>(value: &T) -> String {
-    format!("{:?}", value)
-}
+use crate::verifier::provides::{
+    VERIFIER_CONCRETES, VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides,
+    build_verifier_concrete,
+};
 
 #[derive(Default)]
 pub struct AdmittedEncodingOverrides {
-    pub concrete: Option<encoding::EncodingConcrete>,
-    pub identifier: Option<encoding::EncodingIdentifier>,
+    pub concrete: Option<EncodingConcrete>,
 }
 
 pub fn build_admitted_encoding(overrides: AdmittedEncodingOverrides) -> AdmittedEncoding {
     AdmittedEncoding {
-        concrete: overrides
-            .concrete
-            .unwrap_or(DECLARED_ENCODING_SELECTIONS[0].concrete),
-        identifier: overrides
-            .identifier
-            .unwrap_or(DECLARED_ENCODING_SELECTIONS[0].identifier),
+        concrete: overrides.concrete.unwrap_or(ENCODING_CONCRETES[0]),
     }
 }
 
 #[derive(Default)]
 pub struct AdmittedHashToScalarOverrides {
-    pub concrete: Option<hash_to_scalar::HashToScalarConcrete>,
-    pub identifier: Option<hash_to_scalar::HashToScalarIdentifier>,
+    pub concrete: Option<HashToScalarConcrete>,
 }
 
 pub fn build_admitted_hash_to_scalar(
     overrides: AdmittedHashToScalarOverrides,
 ) -> AdmittedHashToScalar {
     AdmittedHashToScalar {
-        concrete: overrides
-            .concrete
-            .unwrap_or(DECLARED_HASH_TO_SCALAR_SELECTIONS[0].concrete),
-        identifier: overrides
-            .identifier
-            .unwrap_or(DECLARED_HASH_TO_SCALAR_SELECTIONS[0].identifier),
+        concrete: overrides.concrete.unwrap_or(HASH_TO_SCALAR_CONCRETES[0]),
     }
 }
 
 #[derive(Default)]
 pub struct AdmittedChainFormsOverrides {
-    pub concrete: Option<chain::ChainFormsConcrete>,
-    pub identifier: Option<chain::ChainFormsIdentifier>,
+    pub concrete: Option<ChainFormsConcrete>,
+    pub identifier: Option<ChainFormsIdentifier>,
 }
 
 pub fn build_admitted_chain_forms(overrides: AdmittedChainFormsOverrides) -> AdmittedChainForms {
     AdmittedChainForms {
-        concrete: overrides
-            .concrete
-            .unwrap_or(DECLARED_CHAIN_FORMS_SELECTIONS[0].concrete),
-        identifier: overrides
-            .identifier
-            .unwrap_or(DECLARED_CHAIN_FORMS_SELECTIONS[0].identifier),
+        concrete: overrides.concrete.unwrap_or(CHAIN_FORMS_CONCRETES[0]),
+        identifier: overrides.identifier.unwrap_or(CHAIN_FORMS_IDENTIFIERS[0]),
     }
 }
 
 #[derive(Default)]
 pub struct AdmittedKemOverrides {
-    pub concrete: Option<kem::KemConcrete>,
-    pub identifier: Option<kem::KemIdentifier>,
-    pub scope: Option<kem::IdentityScope>,
+    pub concrete: Option<KemConcrete>,
+    pub scope: Option<IdentityScope>,
 }
 
 pub fn build_admitted_kem(overrides: AdmittedKemOverrides) -> AdmittedKem {
     AdmittedKem {
-        concrete: overrides
-            .concrete
-            .unwrap_or(DECLARED_KEM_SELECTIONS[0].concrete),
-        identifier: overrides
-            .identifier
-            .unwrap_or(DECLARED_KEM_SELECTIONS[0].identifier),
-        scope: overrides.scope.unwrap_or(DECLARED_KEM_SELECTIONS[0].scope),
+        concrete: overrides.concrete.unwrap_or(KEM_CONCRETES[0]),
+        scope: overrides.scope.unwrap_or(IDENTITY_SCOPES[0]),
     }
 }
 
 #[derive(Default)]
 pub struct AdmittedKeyAgreementOverrides {
-    pub concrete: Option<envelope::KeyAgreementConcrete>,
-    pub identifier: Option<envelope::KeyAgreementIdentifier>,
-    pub algebra: Option<envelope::EnvelopeAlgebra>,
+    pub concrete: Option<KeyAgreementConcrete>,
+    pub algebra: Option<EnvelopeAlgebra>,
 }
 
 pub fn build_admitted_key_agreement(
     overrides: AdmittedKeyAgreementOverrides,
 ) -> AdmittedKeyAgreement {
     AdmittedKeyAgreement {
-        concrete: overrides
-            .concrete
-            .unwrap_or(DECLARED_KEY_AGREEMENT_SELECTIONS[0].concrete),
-        identifier: overrides
-            .identifier
-            .unwrap_or(DECLARED_KEY_AGREEMENT_SELECTIONS[0].identifier),
-        algebra: overrides
-            .algebra
-            .unwrap_or(DECLARED_KEY_AGREEMENT_SELECTIONS[0].algebra),
+        concrete: overrides.concrete.unwrap_or(KEY_AGREEMENT_CONCRETES[0]),
+        algebra: overrides.algebra.unwrap_or(ENVELOPE_ALGEBRAS[0]),
     }
 }
 
 #[derive(Default)]
 pub struct AdmittedDeliveryProofOverrides {
-    pub concrete: Option<proof::DeliveryProofConcrete>,
-    pub algebra: Option<envelope::EnvelopeAlgebra>,
-    pub statement_version: Option<u16>,
+    pub concrete: Option<DeliveryProofConcrete>,
+    pub algebra: Option<EnvelopeAlgebra>,
+    pub statement_version: Option<DeliveryStatementVersionIdentifier>,
 }
 
 pub fn build_admitted_delivery_proof(
@@ -134,17 +114,17 @@ pub fn build_admitted_delivery_proof(
 ) -> AdmittedDeliveryProof {
     AdmittedDeliveryProof {
         concrete: overrides.concrete.unwrap_or(DELIVERY_PROOF_CONCRETES[0]),
-        algebra: overrides
-            .algebra
-            .unwrap_or(DECLARED_KEY_AGREEMENT_SELECTIONS[0].algebra),
-        statement_version: overrides.statement_version.unwrap_or(1),
+        algebra: overrides.algebra.unwrap_or(ENVELOPE_ALGEBRAS[0]),
+        statement_version: overrides
+            .statement_version
+            .unwrap_or(DELIVERY_STATEMENT_VERSION_IDENTIFIERS[0]),
     }
 }
 
 #[derive(Default)]
 pub struct AdmittedPairingOverrides {
-    pub concrete: Option<pairing::PairingConcrete>,
-    pub target_group_encoding: Option<pairing::TargetGroupEncodingIdentifier>,
+    pub concrete: Option<PairingConcrete>,
+    pub target_group_encoding: Option<TargetGroupEncodingIdentifier>,
 }
 
 pub fn build_admitted_pairing(overrides: AdmittedPairingOverrides) -> AdmittedPairing {
@@ -172,29 +152,60 @@ pub fn build_admitted_curve(overrides: AdmittedCurveOverrides) -> AdmittedCurve 
 }
 
 #[derive(Default)]
+pub struct AdmittedChainOverrides {
+    pub selection: Option<ChainSelection>,
+    pub identifier: Option<ChainMemberIdentifier>,
+}
+
+pub fn build_admitted_chain(overrides: AdmittedChainOverrides) -> AdmittedChain {
+    let identifier = overrides.identifier.unwrap_or(DECLARED_CHAIN_MEMBERS[0]);
+    AdmittedChain {
+        selection: overrides.selection.unwrap_or_else(|| {
+            build_chain_selection(identifier, ChainSelectionOverrides::default())
+        }),
+        identifier,
+    }
+}
+
+#[derive(Default)]
+pub struct AdmittedVerifierOverrides {
+    pub concrete: Option<VerifierConcrete>,
+    pub identifier: Option<VerifierConcreteKind>,
+}
+
+pub fn build_admitted_verifier(overrides: AdmittedVerifierOverrides) -> AdmittedVerifier {
+    AdmittedVerifier {
+        concrete: overrides.concrete.unwrap_or_else(|| {
+            build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides::default())
+        }),
+        identifier: overrides.identifier.unwrap_or(VERIFIER_CONCRETES[0]),
+    }
+}
+
+#[derive(Default)]
 pub struct AdmittedSelectionsOverrides {
-    pub random_source: Option<random::RandomSourceKind>,
-    pub encoding: Option<AdmittedEncoding>,
+    pub random_source: Option<RandomSourceKind>,
     pub hash_to_scalar: Option<AdmittedHashToScalar>,
+    pub chain: Option<AdmittedChain>,
     pub chain_forms: Option<AdmittedChainForms>,
     pub kem: Option<AdmittedKem>,
     pub key_agreement: Option<AdmittedKeyAgreement>,
     pub delivery_proof: Option<AdmittedDeliveryProof>,
-    pub verifier: Option<crate::verifier::provides::VerifierConcreteKind>,
-    pub curves: Option<Vec<AdmittedCurve>>,
-    pub benchmark_concretes: Option<Vec<AdmittedPairing>>,
-    pub precompile_encodings: Option<Vec<pairing::PrecompileEncoding>>,
+    pub verifier: Option<AdmittedVerifier>,
+    pub pairing_concretes: Option<Vec<PairingConcrete>>,
+    pub target_group_encodings: Option<Vec<TargetGroupEncodingIdentifier>>,
+    pub encodings: Option<Vec<AdmittedEncoding>>,
 }
 
 pub fn build_admitted_selections(overrides: AdmittedSelectionsOverrides) -> AdmittedSelections {
     AdmittedSelections {
         random_source: overrides.random_source.unwrap_or(RANDOM_SOURCE_KINDS[0]),
-        encoding: overrides
-            .encoding
-            .unwrap_or_else(|| build_admitted_encoding(Default::default())),
         hash_to_scalar: overrides
             .hash_to_scalar
             .unwrap_or_else(|| build_admitted_hash_to_scalar(Default::default())),
+        chain: overrides
+            .chain
+            .unwrap_or_else(|| build_admitted_chain(Default::default())),
         chain_forms: overrides
             .chain_forms
             .unwrap_or_else(|| build_admitted_chain_forms(Default::default())),
@@ -207,22 +218,25 @@ pub fn build_admitted_selections(overrides: AdmittedSelectionsOverrides) -> Admi
         delivery_proof: overrides
             .delivery_proof
             .unwrap_or_else(|| build_admitted_delivery_proof(Default::default())),
-        verifier: overrides.verifier.unwrap_or(VERIFIER_CONCRETES[0]),
-        curves: overrides.curves.unwrap_or_else(|| {
-            vec![
-                build_admitted_curve(Default::default()),
-                build_admitted_curve(AdmittedCurveOverrides {
-                    label: Some("curve-b".to_string()),
-                    ..Default::default()
-                }),
-            ]
+        verifier: overrides
+            .verifier
+            .unwrap_or_else(|| build_admitted_verifier(Default::default())),
+        pairing_concretes: overrides
+            .pairing_concretes
+            .unwrap_or_else(|| PAIRING_CONCRETES.to_vec()),
+        target_group_encodings: overrides
+            .target_group_encodings
+            .unwrap_or_else(|| TARGET_GROUP_ENCODING_IDENTIFIERS.to_vec()),
+        encodings: overrides.encodings.unwrap_or_else(|| {
+            ENCODING_CONCRETES
+                .iter()
+                .map(|concrete| {
+                    build_admitted_encoding(AdmittedEncodingOverrides {
+                        concrete: Some(*concrete),
+                    })
+                })
+                .collect()
         }),
-        benchmark_concretes: overrides
-            .benchmark_concretes
-            .unwrap_or_else(|| vec![build_admitted_pairing(Default::default())]),
-        precompile_encodings: overrides
-            .precompile_encodings
-            .unwrap_or_else(|| vec![PRECOMPILE_ENCODINGS[0]]),
     }
 }
 
@@ -247,7 +261,7 @@ pub fn build_admit_selections_params(
 #[derive(Default)]
 pub struct AdmitSelectionsPayloadOverrides {
     pub selections: Option<SelectionsTable>,
-    pub precompile_encodings: Option<Vec<String>>,
+    pub chain: Option<ChainTable>,
 }
 
 pub fn build_admit_selections_payload(
@@ -256,52 +270,34 @@ pub fn build_admit_selections_payload(
     AdmitSelectionsPayload {
         selections: overrides.selections.unwrap_or_else(|| {
             build_selections_table(SelectionsTableOverrides {
-                random_source: Some(declared_name(&RANDOM_SOURCE_KINDS[0])),
-                encoding: Some(declared_name(&DECLARED_ENCODING_SELECTIONS[0].concrete)),
-                hash_to_scalar: Some(declared_name(
-                    &DECLARED_HASH_TO_SCALAR_SELECTIONS[0].concrete,
-                )),
-                chain_forms: Some(declared_name(&DECLARED_CHAIN_FORMS_SELECTIONS[0].concrete)),
-                kem: Some(declared_name(&DECLARED_KEM_SELECTIONS[0].concrete)),
-                key_agreement: Some(declared_name(
-                    &DECLARED_KEY_AGREEMENT_SELECTIONS[0].concrete,
-                )),
-                delivery_proof: Some(declared_name(&DELIVERY_PROOF_CONCRETES[0])),
-                verifier: Some(declared_name(&VERIFIER_CONCRETES[0])),
-                identity_scope: Some(declared_name(&DECLARED_KEM_SELECTIONS[0].scope)),
-                envelope_algebra: Some(declared_name(
-                    &DECLARED_KEY_AGREEMENT_SELECTIONS[0].algebra,
-                )),
-                delivery_statement_version: Some(1),
-                curves: Some(vec![
-                    build_curve_table(CurveTableOverrides {
-                        label: Some("curve-a".to_string()),
-                        pairing_concrete: Some(declared_name(&PAIRING_CONCRETES[0])),
-                        target_group_encoding: Some(declared_name(
-                            &TARGET_GROUP_ENCODING_IDENTIFIERS[0],
-                        )),
-                    }),
-                    build_curve_table(CurveTableOverrides {
-                        label: Some("curve-b".to_string()),
-                        pairing_concrete: Some(declared_name(&PAIRING_CONCRETES[0])),
-                        target_group_encoding: Some(declared_name(
-                            &TARGET_GROUP_ENCODING_IDENTIFIERS[0],
-                        )),
-                    }),
-                ]),
-                benchmark_concretes: Some(vec![build_benchmark_concrete_table(
-                    BenchmarkConcreteTableOverrides {
-                        pairing_concrete: Some(declared_name(&PAIRING_CONCRETES[0])),
-                        target_group_encoding: Some(declared_name(
-                            &TARGET_GROUP_ENCODING_IDENTIFIERS[0],
-                        )),
-                    },
-                )]),
+                random_source: Some(RANDOM_SOURCE_KINDS[0].name().to_string()),
+                hash_to_scalar: Some(HASH_TO_SCALAR_CONCRETES[0].name().to_string()),
+                chain_forms: Some(CHAIN_FORMS_CONCRETES[0].name().to_string()),
+                chain_forms_identifier: Some(CHAIN_FORMS_IDENTIFIERS[0].name().to_string()),
+                chain: Some(DECLARED_CHAIN_MEMBERS[0].name().to_string()),
+                verifier: Some(VERIFIER_CONCRETES[0].name().to_string()),
+                identity_scope: Some(IDENTITY_SCOPES[0].name().to_string()),
+                envelope_algebra: Some(ENVELOPE_ALGEBRAS[0].name().to_string()),
+                kem: Some(KEM_CONCRETES[0].name().to_string()),
+                key_agreement: Some(KEY_AGREEMENT_CONCRETES[0].name().to_string()),
+                delivery_proof: Some(DELIVERY_PROOF_CONCRETES[0].name().to_string()),
+                delivery_statement_version: Some(
+                    DELIVERY_STATEMENT_VERSION_IDENTIFIERS[0].name().to_string(),
+                ),
+                pairing_concretes: Some(None),
+                target_group_encodings: Some(None),
+                encodings: Some(None),
+                ..Default::default()
             })
         }),
-        precompile_encodings: overrides
-            .precompile_encodings
-            .unwrap_or_else(|| vec![declared_name(&PRECOMPILE_ENCODINGS[0])]),
+        chain: overrides.chain.unwrap_or_else(|| {
+            build_chain_table(ChainTableOverrides {
+                members: Some(std::collections::BTreeMap::from([(
+                    DECLARED_CHAIN_MEMBERS[0].name().to_string(),
+                    Value::Object(Default::default()),
+                )])),
+            })
+        }),
     }
 }
 
