@@ -8,7 +8,7 @@ use super::admit_output;
 use super::interface::{AdmitOutputErrorReturn, DestinationKind};
 use super::mock::{
     AdmitOutputPayloadOverrides, build_admit_output_deps, build_admit_output_params,
-    build_admit_output_payload, declared_name,
+    build_admit_output_payload,
 };
 
 /// Contract: Output list empty → `Err(AdmitOutputErrorReturn::OutputDestinationsEmpty)`.
@@ -49,7 +49,7 @@ fn admit_output_refuses_an_unknown_output_destination_kind_with_its_index() {
         output: Some(build_output_table(OutputTableOverrides {
             destinations: Some(vec![
                 build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                    kind: Some(DestinationKind::StandardOutput.name().to_string()),
                     path: Some(None),
                 }),
                 build_destination_table(DestinationTableOverrides {
@@ -77,21 +77,20 @@ fn admit_output_refuses_an_unknown_output_destination_kind_with_its_index() {
     // admit_output_refuses_an_unknown_output_destination_kind_with_its_index
 }
 
-/// Contract: the naming rule → a text equals a member's `Debug` text whole and
-///   case-sensitively.
-/// Arrange: `output.destinations` holding one entry whose kind is the
-///   lowercase of `declared_name(&DestinationKind::StandardOutput)`.
+/// Contract: the naming rule → a text equals a member's canonical
+///   `DestinationKind::name()` spelling whole and case-sensitively.
+/// Arrange: `output.destinations` holding one entry whose kind is
+///   `"STANDARD_OUTPUT"`.
 /// Act:     `admit_output`, once.
 /// Assert:  the result equals `Err(AdmitOutputErrorReturn::OutputDestinationKind
-///   { index: 0, text })` with `text` the lowercase text.
+///   { index: 0, text: "STANDARD_OUTPUT".to_string() })`.
 #[test]
 fn admit_output_refuses_an_output_destination_kind_that_differs_only_in_case() {
     // Arrange
-    let text = declared_name(&DestinationKind::StandardOutput).to_lowercase();
     let payload = build_admit_output_payload(AdmitOutputPayloadOverrides {
         output: Some(build_output_table(OutputTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(text.clone()),
+                kind: Some("STANDARD_OUTPUT".to_string()),
                 path: Some(None),
             })]),
         })),
@@ -106,7 +105,10 @@ fn admit_output_refuses_an_output_destination_kind_that_differs_only_in_case() {
     // Assert
     assert_eq!(
         result,
-        Err(AdmitOutputErrorReturn::OutputDestinationKind { index: 0, text })
+        Err(AdmitOutputErrorReturn::OutputDestinationKind {
+            index: 0,
+            text: "STANDARD_OUTPUT".to_string()
+        })
     );
     // admit_output_refuses_an_output_destination_kind_that_differs_only_in_case
 }
@@ -114,7 +116,7 @@ fn admit_output_refuses_an_output_destination_kind_that_differs_only_in_case() {
 /// Contract: Output destination →
 ///   `Err(AdmitOutputErrorReturn::OutputDestinationPath { index })`.
 /// Arrange: `output.destinations` holding a standard output entry and then an
-///   entry of the kind `declared_name(&DestinationKind::File)` with no path.
+///   entry of the kind `DestinationKind::File.name().to_string()` with no path.
 /// Act:     `admit_output`, once.
 /// Assert:  the result equals `Err(AdmitOutputErrorReturn::OutputDestinationPath
 ///   { index: 1 })`.
@@ -125,11 +127,11 @@ fn admit_output_refuses_an_output_file_destination_with_no_path() {
         output: Some(build_output_table(OutputTableOverrides {
             destinations: Some(vec![
                 build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                    kind: Some(DestinationKind::StandardOutput.name().to_string()),
                     path: Some(None),
                 }),
                 build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(&DestinationKind::File)),
+                    kind: Some(DestinationKind::File.name().to_string()),
                     path: Some(None),
                 }),
             ]),
@@ -189,7 +191,7 @@ fn admit_output_refuses_an_unknown_report_destination_kind_with_its_index() {
         report: Some(build_report_table(ReportTableOverrides {
             destinations: Some(vec![
                 build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                    kind: Some(DestinationKind::StandardOutput.name().to_string()),
                     path: Some(None),
                 }),
                 build_destination_table(DestinationTableOverrides {
@@ -221,7 +223,7 @@ fn admit_output_refuses_an_unknown_report_destination_kind_with_its_index() {
 /// Contract: Report destination →
 ///   `Err(AdmitOutputErrorReturn::ReportDestinationPath { index })`.
 /// Arrange: `report.destinations` holding an entry of the kind
-///   `declared_name(&DestinationKind::File)` with no path.
+///   `DestinationKind::File.name().to_string()` with no path.
 /// Act:     `admit_output`, once.
 /// Assert:  the result equals `Err(AdmitOutputErrorReturn::ReportDestinationPath
 ///   { index: 0 })`.
@@ -231,7 +233,7 @@ fn admit_output_refuses_a_report_file_destination_with_no_path() {
     let payload = build_admit_output_payload(AdmitOutputPayloadOverrides {
         report: Some(build_report_table(ReportTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::File)),
+                kind: Some(DestinationKind::File.name().to_string()),
                 path: Some(None),
             })]),
             ..Default::default()

@@ -982,7 +982,8 @@ fn admit_statements_returns_the_first_refusal_in_the_stated_order() {
 /// Assert:  the result equals the `Context` refusal at
 ///   `ContextRelation::Transfer`, `ContextField::AssetRoot`.
 #[test]
-fn admit_statements_admits_the_deployment_records_before_the_statements_and_the_statements_before_the_identities() {
+fn admit_statements_admits_the_deployment_records_before_the_statements_and_the_statements_before_the_identities()
+ {
     // Arrange
     let mut payload = build_admit_statements_payload(Default::default());
     payload.statements.transfer.asset_root = format!("0x{}", "00".repeat(32));

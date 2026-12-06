@@ -6,26 +6,28 @@ use std::path::PathBuf;
 use harness_crypto::{
     AdmitOutputErrorReturn, DESTINATION_KINDS, DestinationKind, DestinationTableOverrides,
     OutputDestination, ReportDestination, admit_output, build_admit_output_deps,
-    build_admit_output_params, build_admit_output_payload, build_destination_table, declared_name,
+    build_admit_output_params, build_admit_output_payload, build_destination_table,
 };
 
 /// Contract: own entry `every_declared_destination_kind_is_admitted_to_its_own_variant`
 ///   — `admit_output` over a document whose `output.destinations` and
-///   `report.destinations` each hold one entry whose `kind` is the `Debug`
-///   text of the member under test returns `Ok` whose `destinations` holds
+///   `report.destinations` each hold one entry whose `kind` is
+///   `member.name()` of the member under test returns `Ok` whose
+///   `destinations` holds
 ///   the `OutputDestination` the member names and whose `report_destinations`
 ///   holds the `ReportDestination` the member names, a file holding the path
 ///   its own list's entry carried, as an outside caller observes it.
 /// Arrange: for each member of `DESTINATION_KINDS` a payload from
-///   `build_admit_output_payload` whose two lists each hold one entry keyed
-///   `declared_name` of the member, its path chosen by an exhaustive `match`
+///   `build_admit_output_payload` whose two lists each hold one entry with
+///   `kind` `member.name().to_string()`, its path chosen by an exhaustive `match`
 ///   on the member (absent for `StandardOutput`, a distinct path in each
 ///   list for `File`), and the expected `OutputDestination` and
 ///   `ReportDestination` built by the same `match`.
 /// Act:     `admit_output` through the crate root, once per member.
 /// Assert:  the result is `Ok` and each admitted list equals the one expected
 ///   destination.
-/// Boundary: the public call `admit_output` and the real declared set.
+/// Boundary: the public call `admit_output`, `kind_named`, and
+///   `DestinationKind::name()` over the real declared set.
 /// Mocked:  none.
 #[test]
 fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
@@ -55,11 +57,11 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
         };
         let mut payload = build_admit_output_payload(Default::default());
         payload.output.destinations = vec![build_destination_table(DestinationTableOverrides {
-            kind: Some(declared_name(member)),
+            kind: Some(member.name().to_string()),
             path: Some(output_path),
         })];
         payload.report.destinations = vec![build_destination_table(DestinationTableOverrides {
-            kind: Some(declared_name(member)),
+            kind: Some(member.name().to_string()),
             path: Some(report_path),
         })];
 
@@ -87,7 +89,8 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
 /// Act:     `admit_output` through the crate root, once per payload.
 /// Assert:  the result is `Ok` and each admitted list equals the expected
 ///   destinations in order.
-/// Boundary: the public call `admit_output` and the real declared set.
+/// Boundary: the public call `admit_output`, `kind_named`, and
+///   `DestinationKind::name()` over the real declared set.
 /// Mocked:  none.
 #[test]
 fn a_destination_list_keeps_the_order_the_document_holds() {
@@ -105,7 +108,7 @@ fn a_destination_list_keeps_the_order_the_document_holds() {
             .enumerate()
             .map(|(index, member)| {
                 build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(member)),
+                    kind: Some(member.name().to_string()),
                     path: Some(match member {
                         DestinationKind::StandardOutput => None,
                         DestinationKind::File => Some(PathBuf::from(format!("output-{index}"))),
@@ -118,7 +121,7 @@ fn a_destination_list_keeps_the_order_the_document_holds() {
             .enumerate()
             .map(|(index, member)| {
                 build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(member)),
+                    kind: Some(member.name().to_string()),
                     path: Some(match member {
                         DestinationKind::StandardOutput => None,
                         DestinationKind::File => Some(PathBuf::from(format!("report-{index}"))),
@@ -160,17 +163,18 @@ fn a_destination_list_keeps_the_order_the_document_holds() {
 /// Contract: own entry `an_unadmissible_destination_list_is_never_admitted` —
 ///   `admit_output` over a document whose `output.destinations` and then
 ///   whose `report.destinations`, the other list admissible, is empty, holds
-///   an entry whose `kind` is no member's `Debug` text, or holds a `File`
-///   entry with no path returns `Err` carrying the list's variant with the
+///   an entry whose `kind` equals no member's `member.name()`, or holds a
+///   `File` entry with no path returns `Err` carrying the list's variant with the
 ///   entry's index and, for a kind, its text, as an outside caller observes
 ///   it.
 /// Arrange: for each list the default payload with that list empty, holding
 ///   one entry of the kind `"unknown"`, or holding an entry of the kind
-///   `declared_name` of each member that takes a path with none.
+///   `member.name().to_string()` of each member that takes a path with none.
 /// Act:     `admit_output` through the crate root, once per payload.
 /// Assert:  the result equals `Err` of the list's variant carrying the index
 ///   and, for a kind, the text.
-/// Boundary: the public call `admit_output` and the real declared set.
+/// Boundary: the public call `admit_output`, `kind_named`, and
+///   `DestinationKind::name()` over the real declared set.
 /// Mocked:  none.
 #[test]
 fn an_unadmissible_destination_list_is_never_admitted() {
@@ -205,7 +209,7 @@ fn an_unadmissible_destination_list_is_never_admitted() {
                 let mut payload = build_admit_output_payload(Default::default());
                 payload.output.destinations =
                     vec![build_destination_table(DestinationTableOverrides {
-                        kind: Some(declared_name(member)),
+                        kind: Some(member.name().to_string()),
                         path: Some(None),
                     })];
                 let result = admit_output(&deps, params, payload);
@@ -244,7 +248,7 @@ fn an_unadmissible_destination_list_is_never_admitted() {
                 let mut payload = build_admit_output_payload(Default::default());
                 payload.report.destinations =
                     vec![build_destination_table(DestinationTableOverrides {
-                        kind: Some(declared_name(member)),
+                        kind: Some(member.name().to_string()),
                         path: Some(None),
                     })];
                 let result = admit_output(&deps, params, payload);

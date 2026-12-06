@@ -8,7 +8,7 @@ Branch contract for the `admit_output` module of `apps/harness-crypto`: `admit_o
 
 ### Naming
 
-Private `kind_named`: given a text; decision the first member of `DESTINATION_KINDS` in declared order for which `format!("{:?}", &member)` equals the text, compared whole and case-sensitively; outcome that `DestinationKind`, or none; dependency call none.
+Private `kind_named(text: &str) -> Option<DestinationKind>`: returns the first member of `DESTINATION_KINDS`, in declared order, for which `member.name() == text`, compared whole and case-sensitively, or `None`; dependency call none.
 
 ### Output list empty
 
@@ -48,9 +48,9 @@ The output list's emptiness, then each output entry's kind and path in order, th
 
 ## Integration: own entries
 
-- `every_declared_destination_kind_is_admitted_to_its_own_variant`: condition `admit_output` over a document whose `output.destinations` and `report.destinations` each hold one entry whose `kind` is the `Debug` text of the member under test, its `path` chosen by an exhaustive `match` on the member (absent for `StandardOutput`, a distinct path in each list for `File`), every collaborator real, the declared set and the report's destination type; outcome `Ok` whose `destinations` holds the `OutputDestination` the member names and whose `report_destinations` holds the `ReportDestination` the member names, a file holding the path its own list's entry carried; variation every member of `DESTINATION_KINDS` in turn; edge a text matched to a neighbouring member, a path dropped or placed on the other variant, or the two lists' paths exchanged differs from the destinations built in Arrange.
+- `every_declared_destination_kind_is_admitted_to_its_own_variant`: condition `admit_output` over a document whose `output.destinations` and `report.destinations` each hold one entry whose `kind` is `member.name()` of the member under test, its `path` chosen by an exhaustive `match` on the member (absent for `StandardOutput`, a distinct path in each list for `File`), every collaborator real, the declared set and the report's destination type; outcome `Ok` whose `destinations` holds the `OutputDestination` the member names and whose `report_destinations` holds the `ReportDestination` the member names, a file holding the path its own list's entry carried; variation every member of `DESTINATION_KINDS` in turn; edge a text matched to a neighbouring member, a path dropped or placed on the other variant, or the two lists' paths exchanged differs from the destinations built in Arrange.
 - `a_destination_list_keeps_the_order_the_document_holds`: condition `admit_output` over a document whose two lists each hold every member of `DESTINATION_KINDS`, once in declared order and once in reverse, every collaborator real; outcome `Ok` whose lists hold the admitted destinations in the order the entries were held, each file with its own path; variation the two orders; edge a list sorted by kind, deduplicated, or reversed differs from the destinations built in Arrange.
-- `an_unadmissible_destination_list_is_never_admitted`: condition `admit_output` over a document whose `output.destinations` and then whose `report.destinations`, the other list admissible, is empty, holds an entry whose `kind` is no member's `Debug` text, or holds a `File` entry with no path, every collaborator real; outcome `Err` carrying the list's variant with the entry's index and, for a kind, its text; variation the three refusals in turn for each list; edge a list that admitted an empty list, a kind matched case-insensitively, or a file without a path would differ from the refusal built in Arrange.
+- `an_unadmissible_destination_list_is_never_admitted`: condition `admit_output` over a document whose `output.destinations` and then whose `report.destinations`, the other list admissible, is empty, holds an entry whose `kind` equals no member's `member.name()`, or holds a `File` entry with no path, every collaborator real; outcome `Err` carrying the list's variant with the entry's index and, for a kind, its text; variation the three refusals in turn for each list; edge a list that admitted an empty list, a kind matched case-insensitively, or a file without a path would differ from the refusal built in Arrange.
 
 ## Integration: callee dispositions
 
@@ -58,7 +58,7 @@ No entry of a direct dependency passes through `admit_output` or ends at its tes
 
 ## Integration: private surface
 
-The chain of real functions `admit_output`, `kind_named`, and the `Debug` text of each declared member, all running for real over the real declared set; no outer-edge collaborator; the observable result is the `AdmitOutputReturn`; the entries proven are `every_declared_destination_kind_is_admitted_to_its_own_variant`, `a_destination_list_keeps_the_order_the_document_holds`, and `an_unadmissible_destination_list_is_never_admitted`.
+The chain of real functions `admit_output`, `kind_named`, and `DestinationKind::name()`, all running for real over the real declared set; no outer-edge collaborator; the observable result is the `AdmitOutputReturn`; the entries proven are `every_declared_destination_kind_is_admitted_to_its_own_variant`, `a_destination_list_keeps_the_order_the_document_holds`, and `an_unadmissible_destination_list_is_never_admitted`.
 
 ## Integration: public surface
 

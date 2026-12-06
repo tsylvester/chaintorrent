@@ -10,7 +10,7 @@ use super::admit_output;
 use super::interface::{DestinationKind, OutputDestination};
 use super::mock::{
     AdmitOutputPayloadOverrides, build_admit_output_deps, build_admit_output_params,
-    build_admit_output_payload, build_admitted_output, declared_name,
+    build_admit_output_payload, build_admitted_output,
 };
 use crate::report::provides::ReportDestination;
 
@@ -36,10 +36,11 @@ fn admit_output_admits_the_default_payload() {
     // admit_output_admits_the_default_payload
 }
 
-/// Contract: Output destination and Report destination → the kind
-///   `StandardOutput` admits to the variant of that name in each list.
+/// Contract: Output destination and Report destination →
+///   `DestinationKind::StandardOutput.name()` admits to the `StandardOutput`
+///   variant in each list.
 /// Arrange: one entry of the kind
-///   `declared_name(&DestinationKind::StandardOutput)` and no path in each
+///   `DestinationKind::StandardOutput.name().to_string()` and no path in each
 ///   list.
 /// Act:     `admit_output`, once.
 /// Assert:  `admitted.destinations` equals
@@ -52,13 +53,13 @@ fn admit_output_admits_a_standard_output_destination_in_each_list() {
     let payload = build_admit_output_payload(AdmitOutputPayloadOverrides {
         output: Some(build_output_table(OutputTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                kind: Some(DestinationKind::StandardOutput.name().to_string()),
                 path: Some(None),
             })]),
         })),
         report: Some(build_report_table(ReportTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                kind: Some(DestinationKind::StandardOutput.name().to_string()),
                 path: Some(None),
             })]),
             ..Default::default()
@@ -84,9 +85,10 @@ fn admit_output_admits_a_standard_output_destination_in_each_list() {
     // admit_output_admits_a_standard_output_destination_in_each_list
 }
 
-/// Contract: Output destination and Report destination → the kind `File`
-///   admits to a file holding its own entry's path.
-/// Arrange: one entry of the kind `declared_name(&DestinationKind::File)` in
+/// Contract: Output destination and Report destination →
+///   `DestinationKind::File.name()` admits to a file holding its own entry's
+///   path.
+/// Arrange: one entry of the kind `DestinationKind::File.name().to_string()` in
 ///   each list, the output entry with the path `"outcome.txt"` and the report
 ///   entry with the path `"report.json"`.
 /// Act:     `admit_output`, once.
@@ -100,13 +102,13 @@ fn admit_output_admits_a_file_destination_with_the_path_the_document_holds() {
     let payload = build_admit_output_payload(AdmitOutputPayloadOverrides {
         output: Some(build_output_table(OutputTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::File)),
+                kind: Some(DestinationKind::File.name().to_string()),
                 path: Some(Some(PathBuf::from("outcome.txt"))),
             })]),
         })),
         report: Some(build_report_table(ReportTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::File)),
+                kind: Some(DestinationKind::File.name().to_string()),
                 path: Some(Some(PathBuf::from("report.json"))),
             })]),
             ..Default::default()
@@ -146,15 +148,15 @@ fn admit_output_keeps_the_destinations_in_the_order_the_document_holds_them() {
     // Arrange
     let entries = vec![
         build_destination_table(DestinationTableOverrides {
-            kind: Some(declared_name(&DestinationKind::File)),
+            kind: Some(DestinationKind::File.name().to_string()),
             path: Some(Some(PathBuf::from("first"))),
         }),
         build_destination_table(DestinationTableOverrides {
-            kind: Some(declared_name(&DestinationKind::StandardOutput)),
+            kind: Some(DestinationKind::StandardOutput.name().to_string()),
             path: Some(None),
         }),
         build_destination_table(DestinationTableOverrides {
-            kind: Some(declared_name(&DestinationKind::File)),
+            kind: Some(DestinationKind::File.name().to_string()),
             path: Some(Some(PathBuf::from("second"))),
         }),
     ];
@@ -213,13 +215,13 @@ fn admit_output_admits_the_two_lists_independently() {
     let payload = build_admit_output_payload(AdmitOutputPayloadOverrides {
         output: Some(build_output_table(OutputTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::File)),
+                kind: Some(DestinationKind::File.name().to_string()),
                 path: Some(Some(PathBuf::from("outcome.txt"))),
             })]),
         })),
         report: Some(build_report_table(ReportTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                kind: Some(DestinationKind::StandardOutput.name().to_string()),
                 path: Some(None),
             })]),
             ..Default::default()
@@ -260,13 +262,13 @@ fn admit_output_does_not_read_the_path_of_a_standard_output_destination() {
     let payload = build_admit_output_payload(AdmitOutputPayloadOverrides {
         output: Some(build_output_table(OutputTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                kind: Some(DestinationKind::StandardOutput.name().to_string()),
                 path: Some(Some(PathBuf::from("ignored"))),
             })]),
         })),
         report: Some(build_report_table(ReportTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                kind: Some(DestinationKind::StandardOutput.name().to_string()),
                 path: Some(Some(PathBuf::from("ignored"))),
             })]),
             ..Default::default()
@@ -305,7 +307,7 @@ fn admit_output_reads_only_the_destinations_of_the_report_table() {
     let payload = build_admit_output_payload(AdmitOutputPayloadOverrides {
         report: Some(build_report_table(ReportTableOverrides {
             destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                kind: Some(declared_name(&DestinationKind::StandardOutput)),
+                kind: Some(DestinationKind::StandardOutput.name().to_string()),
                 path: Some(None),
             })]),
             piece_group_size: Some(4096),

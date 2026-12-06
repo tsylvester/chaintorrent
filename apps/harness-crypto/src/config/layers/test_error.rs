@@ -43,7 +43,7 @@ fn layers_returns_a_refused_flag_unchanged() {
             assert_eq!(error.kind(), clap::error::ErrorKind::UnknownArgument);
             assert_eq!(error.to_string(), expected.to_string());
         }
-        unexpected => panic!( "expected refused arguments, got {unexpected:?}"),
+        unexpected => panic!("expected refused arguments, got {unexpected:?}"),
     }
     // layers_returns_a_refused_flag_unchanged
 }
@@ -58,8 +58,8 @@ fn layers_returns_a_malformed_defaults_text_unchanged() {
     // Arrange
     let params = build_layers_params(Default::default());
     let malformed = "= =";
-    let expected = toml::from_str::<toml::Table>(malformed)
-        .expect_err("the defaults text is malformed");
+    let expected =
+        toml::from_str::<toml::Table>(malformed).expect_err("the defaults text is malformed");
     let payload = build_layers_payload(LayersPayloadOverrides {
         defaults: Some(malformed.to_string()),
     });
@@ -68,7 +68,7 @@ fn layers_returns_a_malformed_defaults_text_unchanged() {
     // Assert
     match result {
         Err(LayersErrorReturn::Defaults(error)) => assert_eq!(error, expected),
-        unexpected => panic!( "expected refused defaults, got {unexpected:?}"),
+        unexpected => panic!("expected refused defaults, got {unexpected:?}"),
     }
     // layers_returns_a_malformed_defaults_text_unchanged
 }
@@ -109,7 +109,7 @@ fn layers_returns_an_unreadable_file_with_its_path() {
             assert_eq!(error.kind(), expected.kind());
             assert_eq!(error.to_string(), expected.to_string());
         }
-        unexpected => panic!( "expected a refused file read, got {unexpected:?}"),
+        unexpected => panic!("expected a refused file read, got {unexpected:?}"),
     }
     // layers_returns_an_unreadable_file_with_its_path
 }
@@ -150,7 +150,7 @@ fn layers_returns_a_malformed_file_with_its_path() {
             assert_eq!(path, file);
             assert_eq!(error, expected);
         }
-        unexpected => panic!( "expected a malformed file, got {unexpected:?}"),
+        unexpected => panic!("expected a malformed file, got {unexpected:?}"),
     }
     // layers_returns_a_malformed_file_with_its_path
 }
@@ -179,7 +179,7 @@ fn layers_returns_an_assignment_without_an_equals_sign() {
         Err(LayersErrorReturn::MalformedAssignment { assignment }) => {
             assert_eq!(assignment, "benchmark.iterations");
         }
-        unexpected => panic!( "expected a malformed assignment, got {unexpected:?}"),
+        unexpected => panic!("expected a malformed assignment, got {unexpected:?}"),
     }
     // layers_returns_an_assignment_without_an_equals_sign
 }
@@ -208,7 +208,7 @@ fn layers_returns_an_assignment_with_an_empty_key() {
         Err(LayersErrorReturn::MalformedAssignment { assignment }) => {
             assert_eq!(assignment, "  =3");
         }
-        unexpected => panic!( "expected a malformed assignment, got {unexpected:?}"),
+        unexpected => panic!("expected a malformed assignment, got {unexpected:?}"),
     }
     // layers_returns_an_assignment_with_an_empty_key
 }
@@ -223,8 +223,8 @@ fn layers_returns_an_assignment_with_an_empty_key() {
 fn layers_returns_an_assignment_whose_value_is_not_toml() {
     // Arrange
     let malformed = "selections.kem=kem-b";
-    let expected = toml::from_str::<toml::Table>(malformed)
-        .expect_err("the assignment value is not TOML");
+    let expected =
+        toml::from_str::<toml::Table>(malformed).expect_err("the assignment value is not TOML");
     let params = build_layers_params(LayersParamsOverrides {
         arguments: Some(vec![
             OsString::from("harness-crypto"),
@@ -241,7 +241,7 @@ fn layers_returns_an_assignment_whose_value_is_not_toml() {
             assert_eq!(assignment, malformed);
             assert_eq!(error, expected);
         }
-        unexpected => panic!( "expected a refused assignment, got {unexpected:?}"),
+        unexpected => panic!("expected a refused assignment, got {unexpected:?}"),
     }
     // layers_returns_an_assignment_whose_value_is_not_toml
 }
@@ -263,8 +263,8 @@ fn layers_refuses_a_key_the_document_does_not_declare_at_its_top_level() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
-    let mut merged = toml::from_str::<toml::Table>(&payload.defaults)
-        .expect("the defaults text parses");
+    let mut merged =
+        toml::from_str::<toml::Table>(&payload.defaults).expect("the defaults text parses");
     merged.insert("undeclared".to_string(), toml::Value::Integer(1));
     let expected = toml::Value::Table(merged)
         .try_into::<ConfigDocument>()
@@ -274,7 +274,7 @@ fn layers_refuses_a_key_the_document_does_not_declare_at_its_top_level() {
     // Assert
     match result {
         Err(LayersErrorReturn::Document(error)) => assert_eq!(error, expected),
-        unexpected => panic!( "expected a refused document, got {unexpected:?}"),
+        unexpected => panic!("expected a refused document, got {unexpected:?}"),
     }
     // layers_refuses_a_key_the_document_does_not_declare_at_its_top_level
 }
@@ -295,8 +295,8 @@ fn layers_refuses_a_key_a_table_does_not_declare() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
-    let mut merged = toml::from_str::<toml::Table>(&payload.defaults)
-        .expect("the defaults text parses");
+    let mut merged =
+        toml::from_str::<toml::Table>(&payload.defaults).expect("the defaults text parses");
     merged
         .get_mut("benchmark")
         .and_then(toml::Value::as_table_mut)
@@ -310,7 +310,7 @@ fn layers_refuses_a_key_a_table_does_not_declare() {
     // Assert
     match result {
         Err(LayersErrorReturn::Document(error)) => assert_eq!(error, expected),
-        unexpected => panic!( "expected a refused document, got {unexpected:?}"),
+        unexpected => panic!("expected a refused document, got {unexpected:?}"),
     }
     // layers_refuses_a_key_a_table_does_not_declare
 }
@@ -332,15 +332,18 @@ fn layers_refuses_a_key_in_a_nested_table_it_does_not_declare() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
-    let mut merged = toml::from_str::<toml::Table>(&payload.defaults)
-        .expect("the defaults text parses");
+    let mut merged =
+        toml::from_str::<toml::Table>(&payload.defaults).expect("the defaults text parses");
     merged
         .get_mut("statements")
         .and_then(toml::Value::as_table_mut)
         .and_then(|statements| statements.get_mut("mint"))
         .and_then(toml::Value::as_table_mut)
         .expect("the mint table exists")
-        .insert("undeclared".to_string(), toml::Value::String("x".to_string()));
+        .insert(
+            "undeclared".to_string(),
+            toml::Value::String("x".to_string()),
+        );
     let expected = toml::Value::Table(merged)
         .try_into::<ConfigDocument>()
         .expect_err("the document refuses the undeclared key");
@@ -349,7 +352,7 @@ fn layers_refuses_a_key_in_a_nested_table_it_does_not_declare() {
     // Assert
     match result {
         Err(LayersErrorReturn::Document(error)) => assert_eq!(error, expected),
-        unexpected => panic!( "expected a refused document, got {unexpected:?}"),
+        unexpected => panic!("expected a refused document, got {unexpected:?}"),
     }
     // layers_refuses_a_key_in_a_nested_table_it_does_not_declare
 }
@@ -379,7 +382,7 @@ fn layers_refuses_a_document_missing_a_required_key() {
     // Assert
     match result {
         Err(LayersErrorReturn::Document(error)) => assert_eq!(error, expected),
-        unexpected => panic!( "expected a refused document, got {unexpected:?}"),
+        unexpected => panic!("expected a refused document, got {unexpected:?}"),
     }
     // layers_refuses_a_document_missing_a_required_key
 }
@@ -401,8 +404,8 @@ fn layers_refuses_a_value_of_the_wrong_kind() {
         ]),
     });
     let payload = build_layers_payload(Default::default());
-    let mut merged = toml::from_str::<toml::Table>(&payload.defaults)
-        .expect("the defaults text parses");
+    let mut merged =
+        toml::from_str::<toml::Table>(&payload.defaults).expect("the defaults text parses");
     merged
         .get_mut("benchmark")
         .and_then(toml::Value::as_table_mut)
@@ -419,7 +422,7 @@ fn layers_refuses_a_value_of_the_wrong_kind() {
     // Assert
     match result {
         Err(LayersErrorReturn::Document(error)) => assert_eq!(error, expected),
-        unexpected => panic!( "expected a refused document, got {unexpected:?}"),
+        unexpected => panic!("expected a refused document, got {unexpected:?}"),
     }
     // layers_refuses_a_value_of_the_wrong_kind
 }
@@ -462,7 +465,7 @@ fn layers_stops_at_the_first_refused_layer() {
             assert_eq!(error.kind(), expected.kind());
             assert_eq!(error.to_string(), expected.to_string());
         }
-        unexpected => panic!( "expected the first refused layer, got {unexpected:?}"),
+        unexpected => panic!("expected the first refused layer, got {unexpected:?}"),
     }
     // layers_stops_at_the_first_refused_layer
 }

@@ -10,11 +10,11 @@ use pairing::{PAIRING_CURVES, PairingCurve};
 
 use harness_crypto::{
     AdmitStatementsErrorReturn, AdmitStatementsPayloadOverrides, AdmittedDeploymentRecords,
-    AdmittedIdentitiesOverrides, AdmittedIdentity, CONTRACT_SUITE_IDENTIFIERS, CanonicalValueRefusal,
-    CanonicalValueTable, CanonicalValueTableOverrides, ContractSuiteIdentifier, DeploymentRecordsTable,
-    admit_statements, build_admit_statements_deps, build_admit_statements_params,
-    build_admit_statements_payload, build_admitted_identities, build_canonical_value_table,
-    representative_canonical_value,
+    AdmittedIdentitiesOverrides, AdmittedIdentity, CONTRACT_SUITE_IDENTIFIERS,
+    CanonicalValueRefusal, CanonicalValueTable, CanonicalValueTableOverrides,
+    ContractSuiteIdentifier, DeploymentRecordsTable, admit_statements, build_admit_statements_deps,
+    build_admit_statements_params, build_admit_statements_payload, build_admitted_identities,
+    build_canonical_value_table, representative_canonical_value,
 };
 
 fn canonical_record(kind: String, value: String) -> CanonicalValueTable {
@@ -196,9 +196,7 @@ fn a_malformed_deployment_record_is_refused_with_its_admitted_keys() {
             Some(AdmitStatementsErrorReturn::DeploymentRecord {
                 suite: ContractSuiteIdentifier::Evm,
                 curve: *curve,
-                refusal: CanonicalValueRefusal::UnknownKind {
-                    text: text.clone()
-                }
+                refusal: CanonicalValueRefusal::UnknownKind { text: text.clone() }
             })
         );
     }

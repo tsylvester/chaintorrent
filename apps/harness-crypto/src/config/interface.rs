@@ -9,14 +9,13 @@ use super::admit_selections::provides::{
     AdmitSelectionsErrorReturn, AdmitSelectionsFn, AdmittedSelections,
 };
 use super::admit_statements::provides::{
-    AdmitStatementsErrorReturn, AdmitStatementsFn, AdmittedIdentities, AdmittedNetworkProfile,
+    AdmitStatementsErrorReturn, AdmitStatementsFn, AdmittedDeploymentRecords, AdmittedIdentities,
     AdmittedStatements,
 };
 use super::layers::provides::{LayersErrorReturn, LayersFn};
 use crate::report::provides::{
     ReportAdjustment, ReportDefaults, ReportText, ReportTextTryNewErrorReturn,
 };
-use crate::verifier::provides::{EvmVerifierEndpointTryNewErrorReturn, VerifierConcrete};
 
 pub const SHIPPED_DEFAULTS: &str = include_str!("../../harness.toml");
 
@@ -35,9 +34,7 @@ pub struct ReportSettings {
 #[derive(Clone)]
 pub struct HarnessConfiguration {
     pub selections: AdmittedSelections,
-    pub verifiers: Vec<VerifierConcrete>,
-    pub curve_labels: Vec<ReportText>,
-    pub network_profile: AdmittedNetworkProfile,
+    pub deployment_records: AdmittedDeploymentRecords,
     pub statements: AdmittedStatements,
     pub identities: AdmittedIdentities,
     pub generate: AdmittedGenerate,
@@ -82,14 +79,9 @@ pub enum ConfigErrorReturn {
     MeasurementIterations,
     MeasurementConditions(ReportTextTryNewErrorReturn),
     ReportPieceGroupSize,
-    ReportPrimaryCurve(ReportTextTryNewErrorReturn),
+    ReportPrimaryCurve { text: String },
     AdjustmentPieceGroupSize,
-    AdjustmentPrimaryCurve(ReportTextTryNewErrorReturn),
-    CurveLabel {
-        index: usize,
-        error: ReportTextTryNewErrorReturn,
-    },
-    VerifierEndpoint(EvmVerifierEndpointTryNewErrorReturn),
+    AdjustmentPrimaryCurve { text: String },
 }
 
 pub type ConfigReturn = Result<ConfigSuccessReturn, ConfigErrorReturn>;

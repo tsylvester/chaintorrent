@@ -5,25 +5,25 @@ use core::num::NonZeroU32;
 use super::admit_generate::provides::build_admitted_generate;
 use super::admit_output::provides::build_admitted_output;
 use super::admit_selections::provides::build_admitted_selections;
-use super::admit_statements::provides::{build_admitted_identities, build_admitted_statements};
+use super::admit_statements::provides::{
+    build_admit_statements_success_return, build_admitted_identities, build_admitted_statements,
+};
 use super::config;
 use super::mock::{
-    build_config_deps, build_config_params, build_config_payload, build_harness_configuration,
-    build_measurement_settings, build_report_settings,
+    build_config_deps, build_config_params, build_config_payload, build_measurement_settings,
+    build_report_settings,
 };
-use crate::report::provides::{ReportTextConstructorParamsOverrides, build_report_text};
+use pairing::PairingCurve;
 
-/// Contract: Computed → the selections, network profile, statements,
-///   identities, generate settings, and output are the values the mocked
-///   functions returned.
+/// Contract: Computed → the selections, typed deployment records,
+///   statements, identities, generate selection, and output are the values
+///   the mocked functions returned.
 /// Arrange: the default deps, params, and payload.
 /// Act:     `config`, once.
 /// Assert:  the result is `Ok`; its `selections` equals
-///   `build_admitted_selections(Default::default())`, its `network_profile`
-///   equals `build_harness_configuration(Default::default()).network_profile`,
-///   the default network profile with one record per curve of the default
-///   selections, its
-///   `identities` equals `build_admitted_identities(Default::default())`,
+///   `build_admitted_selections(Default::default())`, its `deployment_records`
+///   equals `build_admit_statements_success_return(Default::default()).deployment_records`,
+///   its `identities` equals `build_admitted_identities(Default::default())`,
 ///   its `generate` equals `build_admitted_generate(Default::default())`,
 ///   its `output` equals `build_admitted_output(Default::default())`, and
 ///   its statements' contexts equal those of
@@ -33,7 +33,8 @@ use crate::report::provides::{ReportTextConstructorParamsOverrides, build_report
 fn config_returns_the_values_the_composed_functions_returned() {
     // Arrange
     let expected_selections = build_admitted_selections(Default::default());
-    let expected_network_profile = build_harness_configuration(Default::default()).network_profile;
+    let expected_deployment_records =
+        build_admit_statements_success_return(Default::default()).deployment_records;
     let expected_identities = build_admitted_identities(Default::default());
     let expected_generate = build_admitted_generate(Default::default());
     let expected_output = build_admitted_output(Default::default());
@@ -48,7 +49,10 @@ fn config_returns_the_values_the_composed_functions_returned() {
     .configuration;
     // Assert
     assert_eq!(configuration.selections, expected_selections);
-    assert_eq!(configuration.network_profile, expected_network_profile);
+    assert_eq!(
+        configuration.deployment_records,
+        expected_deployment_records
+    );
     assert_eq!(configuration.identities, expected_identities);
     assert_eq!(configuration.generate, expected_generate);
     assert_eq!(configuration.output, expected_output);
@@ -86,13 +90,13 @@ fn config_admits_the_counts_the_document_holds() {
     // config_admits_the_counts_the_document_holds
 }
 
-/// Contract: Report defaults and Report adjustment → the defaults are the
-///   document's piece-group size and primary curve, and an absent adjustment
-///   stays absent.
+/// Contract: Report defaults and Report adjustment → the defaults carry the
+///   admitted piece-group size and typed `PairingCurve`, and an absent
+///   adjustment stays absent.
 /// Arrange: the default deps, params, and payload.
 /// Act:     `config`, once.
-/// Assert:  `report` equals `build_report_settings(Default::default())`,
-///   whose `adjustment` is `None`.
+/// Assert:  `report` equals `build_report_settings(Default::default())` with
+///   `primary_curve` `PairingCurve::Bls12381` and `adjustment` `None`.
 #[test]
 fn config_admits_the_report_defaults_and_an_absent_adjustment() {
     // Arrange
@@ -107,29 +111,30 @@ fn config_admits_the_report_defaults_and_an_absent_adjustment() {
     .configuration;
     // Assert
     assert_eq!(configuration.report, expected);
+    assert_eq!(
+        configuration.report.defaults.primary_curve,
+        PairingCurve::Bls12381
+    );
     assert!(configuration.report.adjustment.is_none());
     // config_admits_the_report_defaults_and_an_absent_adjustment
 }
 
-/// Contract: Curve labels → each admitted curve's label is admitted as a
-///   `ReportText` at its index.
+/// Contract: Selections carried → `selections.verifier` is the
+///   `AdmittedVerifier` `admit_selections` returned and `deployment_records`
+///   is the typed map `admit_statements` returned, with no verifiers, curve
+///   labels, or network-profile field.
 /// Arrange: the default deps, params, and payload.
 /// Act:     `config`, once.
-/// Assert:  `curve_labels` equals one `build_report_text` over the `label`
-///   of each curve of `build_admitted_selections(Default::default())`, in
-///   curve order.
+/// Assert:  `selections.verifier` equals
+///   `build_admitted_selections(Default::default()).verifier` and
+///   `deployment_records` equals
+///   `build_admit_statements_success_return(Default::default()).deployment_records`.
 #[test]
-fn config_admits_one_label_per_curve_in_order() {
+fn config_carries_the_verifier_selection_and_the_record_map_the_functions_returned() {
     // Arrange
-    let expected: Vec<_> = build_admitted_selections(Default::default())
-        .curves
-        .iter()
-        .map(|curve| {
-            build_report_text(ReportTextConstructorParamsOverrides {
-                text: Some(curve.label.clone()),
-            })
-        })
-        .collect();
+    let expected_verifier = build_admitted_selections(Default::default()).verifier;
+    let expected_deployment_records =
+        build_admit_statements_success_return(Default::default()).deployment_records;
     // Act
     let configuration = config(
         &build_config_deps(Default::default()),
@@ -139,32 +144,10 @@ fn config_admits_one_label_per_curve_in_order() {
     .expect("the configuration succeeds")
     .configuration;
     // Assert
-    assert_eq!(configuration.curve_labels, expected);
-    // config_admits_one_label_per_curve_in_order
-}
-
-/// Contract: Verifier endpoint and Verifier concrete → each curve's Evm
-///   concrete holds the endpoint, that curve's deployment record, and the
-///   gas price oracle, in curve order.
-/// Arrange: the default deps, params, and payload, the mocked
-///   `admit_statements` returning a network profile whose records differ
-///   per curve.
-/// Act:     `config`, once.
-/// Assert:  `verifiers` equals
-///   `build_harness_configuration(Default::default()).verifiers`.
-#[test]
-fn config_selects_the_evm_verifier_with_the_documents_endpoint_and_addresses() {
-    // Arrange
-    let expected = build_harness_configuration(Default::default()).verifiers;
-    // Act
-    let configuration = config(
-        &build_config_deps(Default::default()),
-        build_config_params(Default::default()),
-        build_config_payload(Default::default()),
-    )
-    .expect("the configuration succeeds")
-    .configuration;
-    // Assert
-    assert_eq!(configuration.verifiers, expected);
-    // config_selects_the_evm_verifier_with_the_documents_endpoint_and_addresses
+    assert_eq!(configuration.selections.verifier, expected_verifier);
+    assert_eq!(
+        configuration.deployment_records,
+        expected_deployment_records
+    );
+    // config_carries_the_verifier_selection_and_the_record_map_the_functions_returned
 }

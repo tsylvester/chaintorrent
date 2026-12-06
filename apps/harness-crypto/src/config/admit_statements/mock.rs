@@ -135,9 +135,7 @@ fn admitted_context() -> CanonicalDeliveryContext {
     })
 }
 
-pub fn representative_canonical_value(
-    kind: CanonicalFieldKind,
-) -> (String, CanonicalFieldValue) {
+pub fn representative_canonical_value(kind: CanonicalFieldKind) -> (String, CanonicalFieldValue) {
     match kind {
         CanonicalFieldKind::FixedBytes32 => (
             hex_text("a1", 32),
@@ -147,9 +145,7 @@ pub fn representative_canonical_value(
             hex_text("a2", 20),
             CanonicalFieldValue::FixedBytes20([0xa2; 20]),
         ),
-        CanonicalFieldKind::Unsigned16 => {
-            ("513".to_string(), CanonicalFieldValue::Unsigned16(513))
-        }
+        CanonicalFieldKind::Unsigned16 => ("513".to_string(), CanonicalFieldValue::Unsigned16(513)),
         CanonicalFieldKind::Unsigned32 => (
             "16909060".to_string(),
             CanonicalFieldValue::Unsigned32(16909060),

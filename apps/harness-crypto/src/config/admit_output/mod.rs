@@ -86,6 +86,6 @@ pub fn admit_output(
 fn kind_named(text: &str) -> Option<DestinationKind> {
     DESTINATION_KINDS
         .iter()
-        .find(|member| format!("{:?}", member) == text)
+        .find(|member| member.name() == text)
         .copied()
 }

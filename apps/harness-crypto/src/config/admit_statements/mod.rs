@@ -1,14 +1,14 @@
-mod interface;
 pub mod canonical_delivery_context;
+#[cfg(test)]
+mod integration_test;
+mod interface;
 #[cfg(any(test, feature = "mocks"))]
 mod mock;
+pub mod provides;
 #[cfg(test)]
 mod test_basic;
 #[cfg(test)]
 mod test_error;
-#[cfg(test)]
-mod integration_test;
-pub mod provides;
 
 use std::collections::BTreeMap;
 
@@ -23,8 +23,8 @@ use kem::IdentityScope;
 use pairing::PAIRING_CURVES;
 use proof::{MintPurpose, TransferPurpose};
 
-use crate::generate::provides::CONTRACT_SUITE_IDENTIFIERS;
 use super::layers::provides::{CanonicalValueTable, ContextTable};
+use crate::generate::provides::CONTRACT_SUITE_IDENTIFIERS;
 use canonical_delivery_context::provides::CanonicalDeliveryContext;
 use interface::{
     AdmitStatementsDeps, AdmitStatementsErrorReturn, AdmitStatementsParams, AdmitStatementsPayload,

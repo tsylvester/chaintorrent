@@ -1,34 +1,32 @@
-use pairing::PairingCurve;
-
 use super::super::layers::provides::GenerateTable;
 use crate::generate::provides::{
-    GenerateConcrete, GeneratedDirectoryTryNewErrorReturn, GeneratedFileNameTryNewErrorReturn,
-    MsmTermCountTryNewErrorReturn, SolidityConstantNameTryNewErrorReturn,
-    SolidityLibraryNameTryNewErrorReturn, SolidityMemberNameTryNewErrorReturn,
-    SolidityTypeNameTryNewErrorReturn, SpdxLicenseIdentifierTryNewErrorReturn,
-    VectorCountTryNewErrorReturn, VectorKindConfiguration,
+    AdmitGenerateSelectionErrorReturn, AdmitGenerateSelectionFn, GenerateConcrete,
+    GenerateSelection, MsmTermCountTryNewErrorReturn, VectorCountTryNewErrorReturn, VectorKind,
+    VectorKindConfiguration, admit_generate_selection,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmittedGenerate {
-    pub concrete: GenerateConcrete,
+    pub concrete: GenerateSelection,
+    pub identifier: GenerateConcrete,
     pub kinds: Vec<VectorKindConfiguration>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum CompilerVersionErrorReturn {
-    Parts { count: usize },
-    Part { index: usize, text: String },
+#[derive(Clone, Copy, Debug)]
+pub struct AdmitGenerateDeps {
+    pub admit_generate_selection: AdmitGenerateSelectionFn,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub struct AdmitGenerateDeps;
+pub const ADMIT_GENERATE_DEPS: AdmitGenerateDeps = AdmitGenerateDeps {
+    admit_generate_selection,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct AdmitGenerateParams;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmitGeneratePayload {
+    pub selection: String,
     pub generate: GenerateTable,
 }
 
@@ -39,81 +37,20 @@ pub struct AdmitGenerateSuccessReturn {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AdmitGenerateErrorReturn {
-    Concrete {
+    Generate {
         text: String,
     },
+    GenerateSelection(AdmitGenerateSelectionErrorReturn),
     Kind {
         text: String,
     },
     Count {
-        kind: String,
+        kind: VectorKind,
         error: VectorCountTryNewErrorReturn,
     },
     Terms {
-        kind: String,
+        kind: VectorKind,
         error: MsmTermCountTryNewErrorReturn,
-    },
-    File {
-        kind: String,
-        error: GeneratedFileNameTryNewErrorReturn,
-    },
-    StructName {
-        kind: String,
-        error: SolidityTypeNameTryNewErrorReturn,
-    },
-    DecodeFunction {
-        kind: String,
-        error: SolidityMemberNameTryNewErrorReturn,
-    },
-    PathConstant {
-        kind: String,
-        error: SolidityConstantNameTryNewErrorReturn,
-    },
-    CurveLibrariesKey {
-        text: String,
-    },
-    ConstantsLibraryFile {
-        curve: PairingCurve,
-        error: GeneratedFileNameTryNewErrorReturn,
-    },
-    ConstantsLibraryName {
-        curve: PairingCurve,
-        error: SolidityLibraryNameTryNewErrorReturn,
-    },
-    RecordsLibraryFile {
-        curve: PairingCurve,
-        error: GeneratedFileNameTryNewErrorReturn,
-    },
-    RecordsLibraryName {
-        curve: PairingCurve,
-        error: SolidityLibraryNameTryNewErrorReturn,
-    },
-    MissingCurveLibraries {
-        curve: PairingCurve,
-    },
-    GeneratedDirectorySegment {
-        index: usize,
-        error: GeneratedFileNameTryNewErrorReturn,
-    },
-    GeneratedDirectory {
-        error: GeneratedDirectoryTryNewErrorReturn,
-    },
-    CurveKey {
-        text: String,
-    },
-    CurveDirectory {
-        curve: PairingCurve,
-        error: GeneratedFileNameTryNewErrorReturn,
-    },
-    MissingCurveDirectory {
-        curve: PairingCurve,
-    },
-    CompilerVersion {
-        text: String,
-        error: CompilerVersionErrorReturn,
-    },
-    License {
-        error: SpdxLicenseIdentifierTryNewErrorReturn,
     },
 }
 

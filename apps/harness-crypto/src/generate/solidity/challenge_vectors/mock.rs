@@ -40,9 +40,6 @@ use random::{
 };
 use serde_json::{Map, Value};
 
-use crate::config::provides::{
-    CanonicalDeliveryContext, CanonicalDeliveryContextOverrides, build_canonical_delivery_context,
-};
 use super::super::super::factory::provides::{VectorCount, build_vector_count};
 use super::interface::{
     ChallengeVector, ChallengeVectorDescription, ChallengeVectorDescriptionConstructorParams,
@@ -52,6 +49,9 @@ use super::interface::{
     ChallengeVectorsParams, ChallengeVectorsPayload, ChallengeVectorsReturn,
     ChallengeVectorsSuccessReturn, ConsumeChallengeVectorsCaseParams,
     ConsumeChallengeVectorsCasePayload, IChallengeVectorsCaseConsumer, RunChallengeVectorsCaseFn,
+};
+use crate::config::provides::{
+    CanonicalDeliveryContext, CanonicalDeliveryContextOverrides, build_canonical_delivery_context,
 };
 
 fn byte_array(bytes: &[u8]) -> Value {
@@ -373,17 +373,13 @@ pub fn build_challenge_vectors_case_payload(
         entitlement_contract: overrides
             .entitlement_contract
             .unwrap_or(CanonicalFieldValue::FixedBytes20([0x31; 20])),
-        mint: overrides
-            .mint
-            .unwrap_or_else(|| {
-                build_canonical_delivery_context(CanonicalDeliveryContextOverrides::default())
-            }),
+        mint: overrides.mint.unwrap_or_else(|| {
+            build_canonical_delivery_context(CanonicalDeliveryContextOverrides::default())
+        }),
         mint_purpose: overrides.mint_purpose.unwrap_or(DELIVERY_PURPOSE_MINT),
-        transfer: overrides
-            .transfer
-            .unwrap_or_else(|| {
-                build_canonical_delivery_context(CanonicalDeliveryContextOverrides::default())
-            }),
+        transfer: overrides.transfer.unwrap_or_else(|| {
+            build_canonical_delivery_context(CanonicalDeliveryContextOverrides::default())
+        }),
         transfer_purpose: overrides
             .transfer_purpose
             .unwrap_or(DELIVERY_PURPOSE_TRANSFER),

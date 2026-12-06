@@ -9,6 +9,15 @@ pub enum DestinationKind {
     File,
 }
 
+impl DestinationKind {
+    pub const fn name(self) -> &'static str {
+        match self {
+            DestinationKind::StandardOutput => "standard_output",
+            DestinationKind::File => "file",
+        }
+    }
+}
+
 pub const DESTINATION_KINDS: &[DestinationKind] =
     &[DestinationKind::StandardOutput, DestinationKind::File];
 

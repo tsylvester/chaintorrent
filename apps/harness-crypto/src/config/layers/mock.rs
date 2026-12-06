@@ -5,10 +5,11 @@ use std::path::PathBuf;
 
 use super::interface::{
     AdjustmentTable, BenchmarkConcreteTable, BenchmarkTable, CanonicalValueTable, ChainTable,
-    ConfigArguments, ConfigDocument, ContextTable, CurveLibrariesTable, CurveTable, DeploymentRecordsTable,
-    DestinationTable, GenerateKindTable, GenerateTable, IdentitiesTable, LayersDeps, LayersFn, LayersParams,
-    LayersPayload, LayersReturn, LayersSuccessReturn, LibraryTable, MeasurementTable,
-    NetworkProfileTable, OutputTable, ReportTable, SelectionsTable, StatementsTable,
+    ConfigArguments, ConfigDocument, ContextTable, CurveLibrariesTable, CurveTable,
+    DeploymentRecordsTable, DestinationTable, GenerateKindTable, GenerateTable, IdentitiesTable,
+    LayersDeps, LayersFn, LayersParams, LayersPayload, LayersReturn, LayersSuccessReturn,
+    LibraryTable, MeasurementTable, NetworkProfileTable, OutputTable, ReportTable, SelectionsTable,
+    StatementsTable,
 };
 
 const LAYERS_DEFAULTS_TEXT: &str = r#"
@@ -194,9 +195,7 @@ pub fn build_selections_table(overrides: SelectionsTableOverrides) -> Selections
         delivery_proof: overrides
             .delivery_proof
             .unwrap_or_else(|| "schnorr_fs".to_string()),
-        generate: overrides
-            .generate
-            .unwrap_or_else(|| "solidity".to_string()),
+        generate: overrides.generate.unwrap_or_else(|| "solidity".to_string()),
         verifier: overrides.verifier.unwrap_or_else(|| "evm".to_string()),
         identity_scope: overrides
             .identity_scope

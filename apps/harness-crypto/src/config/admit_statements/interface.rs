@@ -7,9 +7,9 @@ use kem::IdentityScope;
 use pairing::PairingCurve;
 use proof::{MintPurpose, TransferPurpose, UndeclaredDeliveryPurposeCode};
 
-use crate::generate::provides::ContractSuiteIdentifier;
 use super::super::layers::provides::{DeploymentRecordsTable, IdentitiesTable, StatementsTable};
 use super::canonical_delivery_context::provides::CanonicalDeliveryContext;
+use crate::generate::provides::ContractSuiteIdentifier;
 
 pub type AdmittedDeploymentRecords =
     BTreeMap<ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>;

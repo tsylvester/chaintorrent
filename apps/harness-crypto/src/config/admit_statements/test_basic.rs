@@ -326,10 +326,7 @@ fn admit_statements_admits_a_decimal_text_with_leading_zeros_as_its_integer() {
         .get(&ContractSuiteIdentifier::Evm)
         .and_then(|records| records.get(&PairingCurve::Bn254))
         .expect("the admitted deployment record exists");
-    assert_eq!(
-        admitted_value,
-        &CanonicalFieldValue::Unsigned256(expected)
-    );
+    assert_eq!(admitted_value, &CanonicalFieldValue::Unsigned256(expected));
     // admit_statements_admits_a_decimal_text_with_leading_zeros_as_its_integer
 }
 

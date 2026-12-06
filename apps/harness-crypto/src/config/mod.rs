@@ -17,11 +17,9 @@ use core::num::NonZeroU32;
 use crate::report::provides::{
     ReportAdjustment, ReportDefaults, ReportText, ReportTextConstructorParams,
 };
-use crate::verifier::provides::{
-    EvmVerifierEndpoint, EvmVerifierEndpointConstructorParams, EvmVerifierSettings,
-    VerifierConcrete, VerifierConcreteKind,
-};
-use admit_generate::provides::{AdmitGenerateDeps, AdmitGenerateParams, AdmitGeneratePayload};
+use pairing::{PAIRING_CURVES, PairingCurve};
+
+use admit_generate::provides::{ADMIT_GENERATE_DEPS, AdmitGenerateParams, AdmitGeneratePayload};
 use admit_output::provides::{AdmitOutputDeps, AdmitOutputParams, AdmitOutputPayload};
 use admit_selections::provides::{
     AdmitSelectionsDeps, AdmitSelectionsParams, AdmitSelectionsPayload,
@@ -57,7 +55,7 @@ pub fn config(deps: &ConfigDeps, params: ConfigParams, payload: ConfigPayload) -
         AdmitSelectionsParams,
         AdmitSelectionsPayload {
             selections: document.selections.clone(),
-            precompile_encodings: document.network_profile.precompile_encodings.clone(),
+            chain: document.chain.clone(),
         },
     ) {
         Ok(success) => success.admitted,
@@ -65,21 +63,16 @@ pub fn config(deps: &ConfigDeps, params: ConfigParams, payload: ConfigPayload) -
     };
 
     let AdmitStatementsSuccessReturn {
-        network_profile,
+        deployment_records,
         statements,
         identities,
     } = match (deps.admit_statements)(
         &AdmitStatementsDeps,
         AdmitStatementsParams,
         AdmitStatementsPayload {
-            network_profile: document.network_profile.clone(),
+            deployment_records: document.deployment_records.clone(),
             statements: document.statements.clone(),
             identities: document.identities.clone(),
-            curve_labels: admitted
-                .curves
-                .iter()
-                .map(|curve| curve.label.clone())
-                .collect(),
             scope: admitted.kem.scope,
         },
     ) {
@@ -88,9 +81,10 @@ pub fn config(deps: &ConfigDeps, params: ConfigParams, payload: ConfigPayload) -
     };
 
     let generate = match (deps.admit_generate)(
-        &AdmitGenerateDeps,
+        &ADMIT_GENERATE_DEPS,
         AdmitGenerateParams,
         AdmitGeneratePayload {
+            selection: document.selections.generate.clone(),
             generate: document.generate.clone(),
         },
     ) {
@@ -134,11 +128,13 @@ pub fn config(deps: &ConfigDeps, params: ConfigParams, payload: ConfigPayload) -
         Some(size) => size,
         None => return Err(ConfigErrorReturn::ReportPieceGroupSize),
     };
-    let primary_curve = match ReportText::try_new(ReportTextConstructorParams {
-        text: document.report.primary_curve.clone(),
-    }) {
-        Ok(text) => text,
-        Err(error) => return Err(ConfigErrorReturn::ReportPrimaryCurve(error)),
+    let primary_curve = match curve_named(&document.report.primary_curve) {
+        Some(curve) => curve,
+        None => {
+            return Err(ConfigErrorReturn::ReportPrimaryCurve {
+                text: document.report.primary_curve.clone(),
+            });
+        }
     };
     let defaults = ReportDefaults {
         piece_group_size,
@@ -156,12 +152,14 @@ pub fn config(deps: &ConfigDeps, params: ConfigParams, payload: ConfigPayload) -
                 None => None,
             };
             let primary_curve = match &adjustment.primary_curve {
-                Some(text) => {
-                    match ReportText::try_new(ReportTextConstructorParams { text: text.clone() }) {
-                        Ok(text) => Some(text),
-                        Err(error) => return Err(ConfigErrorReturn::AdjustmentPrimaryCurve(error)),
+                Some(text) => match curve_named(text) {
+                    Some(curve) => Some(curve),
+                    None => {
+                        return Err(ConfigErrorReturn::AdjustmentPrimaryCurve {
+                            text: text.clone(),
+                        });
                     }
-                }
+                },
                 None => None,
             };
             Some(ReportAdjustment {
@@ -175,44 +173,10 @@ pub fn config(deps: &ConfigDeps, params: ConfigParams, payload: ConfigPayload) -
         adjustment,
     };
 
-    let mut curve_labels = Vec::with_capacity(admitted.curves.len());
-    for (index, curve) in admitted.curves.iter().enumerate() {
-        match ReportText::try_new(ReportTextConstructorParams {
-            text: curve.label.clone(),
-        }) {
-            Ok(label) => curve_labels.push(label),
-            Err(error) => return Err(ConfigErrorReturn::CurveLabel { index, error }),
-        }
-    }
-
-    let endpoint = match EvmVerifierEndpoint::try_new(EvmVerifierEndpointConstructorParams {
-        text: document.network_profile.verifier_endpoint,
-    }) {
-        Ok(endpoint) => endpoint,
-        Err(error) => return Err(ConfigErrorReturn::VerifierEndpoint(error)),
-    };
-
-    let verifiers: Vec<VerifierConcrete> = admitted
-        .curves
-        .iter()
-        .zip(network_profile.deployment_records.iter())
-        .map(|(_, deployment_record)| match admitted.verifier {
-            VerifierConcreteKind::Evm => VerifierConcrete::Evm {
-                settings: Box::new(EvmVerifierSettings {
-                    endpoint: endpoint.clone(),
-                    verifier_address: deployment_record.clone(),
-                    gas_price_oracle: network_profile.gas_price_oracle.clone(),
-                }),
-            },
-        })
-        .collect();
-
     Ok(ConfigSuccessReturn {
         configuration: HarnessConfiguration {
             selections: admitted,
-            verifiers,
-            curve_labels,
-            network_profile,
+            deployment_records,
             statements,
             identities,
             generate,
@@ -222,4 +186,11 @@ pub fn config(deps: &ConfigDeps, params: ConfigParams, payload: ConfigPayload) -
             report,
         },
     })
+}
+
+fn curve_named(text: &str) -> Option<PairingCurve> {
+    PAIRING_CURVES
+        .iter()
+        .copied()
+        .find(|member| member.name() == text)
 }

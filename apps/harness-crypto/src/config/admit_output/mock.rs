@@ -10,8 +10,6 @@ use super::interface::{
 };
 use crate::report::provides::ReportDestination;
 
-pub use super::super::admit_selections::provides::declared_name;
-
 #[derive(Default)]
 pub struct AdmittedOutputOverrides {
     pub destinations: Option<Vec<OutputDestination>>,
@@ -54,7 +52,7 @@ pub fn build_admit_output_payload(overrides: AdmitOutputPayloadOverrides) -> Adm
         output: overrides.output.unwrap_or_else(|| {
             build_output_table(OutputTableOverrides {
                 destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(&DESTINATION_KINDS[0])),
+                    kind: Some(DESTINATION_KINDS[0].name().to_string()),
                     path: Some(None),
                 })]),
             })
@@ -62,7 +60,7 @@ pub fn build_admit_output_payload(overrides: AdmitOutputPayloadOverrides) -> Adm
         report: overrides.report.unwrap_or_else(|| {
             build_report_table(ReportTableOverrides {
                 destinations: Some(vec![build_destination_table(DestinationTableOverrides {
-                    kind: Some(declared_name(&DESTINATION_KINDS[0])),
+                    kind: Some(DESTINATION_KINDS[0].name().to_string()),
                     path: Some(None),
                 })]),
                 ..Default::default()

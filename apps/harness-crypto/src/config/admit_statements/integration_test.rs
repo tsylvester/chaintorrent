@@ -197,9 +197,7 @@ fn a_malformed_deployment_record_is_refused_with_its_admitted_keys() {
             Some(AdmitStatementsErrorReturn::DeploymentRecord {
                 suite: ContractSuiteIdentifier::Evm,
                 curve: *curve,
-                refusal: CanonicalValueRefusal::UnknownKind {
-                    text: text.clone()
-                }
+                refusal: CanonicalValueRefusal::UnknownKind { text: text.clone() }
             })
         );
     }

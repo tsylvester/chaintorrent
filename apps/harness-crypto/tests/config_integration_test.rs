@@ -2,337 +2,395 @@
 #![allow(clippy::expect_used)]
 
 use core::num::NonZeroU32;
+use std::collections::BTreeMap;
 use std::env::temp_dir;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 
-use chain::{ChainFormsConcrete, DECLARED_CHAIN_FORMS_SELECTIONS};
+use chain::{
+    ChainSelection, ChainSelectionOverrides, DECLARED_CHAIN_MEMBERS, build_chain_selection,
+};
+use chain_forms::{CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS};
 use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, DECLARED_ENCODING_SELECTIONS,
-    DECLARED_FIXED_WIDTH_FIELD_KINDS, DECLARED_UNSIGNED_FIELD_KINDS, EncodingConcrete,
+    CANONICAL_FIELD_KINDS, CanonicalFieldKind, CanonicalFieldValue, ENCODING_CONCRETES,
 };
-use envelope::DECLARED_KEY_AGREEMENT_SELECTIONS;
-use hash_to_scalar::{
-    DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarConcrete, MockIHashToScalarAdapterFailureMode,
-};
+use envelope::{ENVELOPE_ALGEBRAS, KEY_AGREEMENT_CONCRETES};
+use hash_to_scalar::HASH_TO_SCALAR_CONCRETES;
 use hashing::{RootConstructorParamsOverrides, build_root};
-use kem::{DECLARED_KEM_SELECTIONS, IdentityScope, KemConcrete};
-use pairing::{
-    PAIRING_CONCRETES, PAIRING_CURVES, PRECOMPILE_ENCODINGS, PairingCurve,
-    TARGET_GROUP_ENCODING_IDENTIFIERS,
-};
-use proof::DELIVERY_PROOF_CONCRETES;
-use random::{MockIRandomSourceAdapterFailureMode, RANDOM_SOURCE_KINDS, RandomSourceKind};
+use kem::{IDENTITY_SCOPES, IdentityScope, KEM_CONCRETES};
+use pairing::{PAIRING_CONCRETES, PAIRING_CURVES, PairingCurve, TARGET_GROUP_ENCODING_IDENTIFIERS};
+use proof::{DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_IDENTIFIERS};
+use random::RANDOM_SOURCE_KINDS;
 
+use harness_crypto::VERIFIER_CONCRETES;
 use harness_crypto::{
     AdmitGenerateErrorReturn, AdmitOutputErrorReturn, AdmitSelectionsErrorReturn,
-    AdmitStatementsErrorReturn, AdmittedChainForms, AdmittedCurve, AdmittedDeliveryProof,
-    AdmittedEncoding, AdmittedHashToScalar, AdmittedIdentities, AdmittedIdentity, AdmittedKem,
-    AdmittedKeyAgreement, AdmittedNetworkProfile, AdmittedPairing, AdmittedSelections,
-    CanonicalValueRefusal, ConfigDeps, ConfigErrorReturn, ConfigParams, ConfigPayload,
-    DESTINATION_KINDS, DestinationKind, EvmVerifierEndpoint, EvmVerifierEndpointConstructorParams,
-    EvmVerifierEndpointTryNewErrorReturn, EvmVerifierSettings, GenerateConcrete, LayersErrorReturn,
-    MeasurementSettings, NetworkProfileField, OutputDestination, ReportDefaults, ReportDestination,
-    ReportSettings, ReportTextConstructorParamsOverrides, ReportTextTryNewErrorReturn,
-    SHIPPED_DEFAULTS, SOLIDITY_GENERATE_DECLARATION, VERIFIER_CONCRETES, VectorKindSizing,
-    VerifierConcrete, admit_generate, admit_output, admit_selections, admit_statements,
-    build_report_text, config, declared_name, layers, representative_canonical_value,
+    AdmitStatementsErrorReturn, AdmittedEncodingOverrides, AdmittedGenerateOverrides,
+    AdmittedIdentitiesOverrides, AdmittedIdentity, AdmittedOutputOverrides,
+    AdmittedSelectionsOverrides, AdmittedVerifierOverrides, CanonicalValueRefusal, ConfigDeps,
+    ConfigErrorReturn, ConfigParams, ConfigPayload, ConfigReturn, ContractSuiteIdentifier,
+    DESTINATION_KINDS, DestinationKind, GENERATE_CONCRETES, GenerateConcrete, HarnessConfiguration,
+    LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams,
+    LookupGenerateDeclarationPayload, MeasurementSettingsOverrides,
+    MsmTermCountConstructorParamsOverrides, OutputDestination, ReportDestination,
+    ReportTextConstructorParamsOverrides, ReportTextTryNewErrorReturn, SHIPPED_DEFAULTS,
+    VECTOR_KINDS, VectorCountConstructorParamsOverrides, VectorKind,
+    VectorKindConfigurationOverrides, VectorKindQuantitiesOverrides, admit_generate, admit_output,
+    admit_selections, admit_statements, build_admitted_encoding, build_admitted_generate,
+    build_admitted_identities, build_admitted_output, build_admitted_selections,
+    build_admitted_verifier, build_generate_concrete, build_measurement_settings,
+    build_msm_term_count, build_report_settings, build_report_text, build_vector_count,
+    build_vector_kind_configuration, build_vector_kind_quantities, config, layers,
+    lookup_generate_declaration, representative_canonical_value,
 };
 
-/// Contract: own entry `the_shipped_defaults_configure_the_harness` —
-///   `config` over `SHIPPED_DEFAULTS` and the program name alone, every
-///   callee real, returns `Ok` whose configuration holds, for each family,
-///   the declared member the default text names with the identifier, scope,
-///   and algebra that member carries, one curve and one curve label per
-///   `[[selections.curves]]` entry in order, one benchmark concrete per
-///   `[[selections.benchmark_concretes]]` entry in order, one
-///   `VerifierConcrete::Evm` per curve in curve order, each over the
-///   default endpoint, that curve's default deployment record, and the gas
-///   price oracle, the two statements' purposes `1` and `2`, the
-///   generate settings holding one kind per kind of
-///   `SOLIDITY_GENERATE_DECLARATION`, the output destinations the default
-///   holds, and the counts and report defaults the default holds, as an
-///   outside caller observes it.
-/// Arrange: the program name alone over `SHIPPED_DEFAULTS`; the expected
-///   selections built member by member from each family's declared set, the
-///   expected verifier settings per curve over the default endpoint, that
-///   curve's default deployment record, and the oracle, and the expected
-///   counts, texts, and destinations.
-/// Act:     `config` through the crate root, once.
-/// Assert:  the result is `Ok` and each field equals the expected value.
-/// Boundary: the public call `config` and the real functions it composes.
-/// Mocked:  none; the command line names no file, so the filesystem is
-///   never read.
-#[test]
-fn the_shipped_defaults_configure_the_harness() {
-    // Arrange
-    let deps = ConfigDeps {
+fn real_deps() -> ConfigDeps {
+    ConfigDeps {
         layers,
         admit_selections,
         admit_statements,
         admit_generate,
         admit_output,
-    };
-    let params = ConfigParams {
-        arguments: vec![OsString::from("harness-crypto")],
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let kem_member = DECLARED_KEM_SELECTIONS
-        .iter()
-        .find(|member| member.scope == IdentityScope::Entitlement)
-        .expect("the declared set names the entitlement scope");
-    let expected_selections = AdmittedSelections {
-        random_source: RANDOM_SOURCE_KINDS[0],
-        encoding: AdmittedEncoding {
-            concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-            identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-        },
-        hash_to_scalar: AdmittedHashToScalar {
-            concrete: DECLARED_HASH_TO_SCALAR_SELECTIONS[0].concrete,
-            identifier: DECLARED_HASH_TO_SCALAR_SELECTIONS[0].identifier,
-        },
-        chain_forms: AdmittedChainForms {
-            concrete: DECLARED_CHAIN_FORMS_SELECTIONS[0].concrete,
-            identifier: DECLARED_CHAIN_FORMS_SELECTIONS[0].identifier,
-        },
-        kem: AdmittedKem {
-            concrete: kem_member.concrete,
-            identifier: kem_member.identifier,
-            scope: kem_member.scope,
-        },
-        key_agreement: AdmittedKeyAgreement {
-            concrete: DECLARED_KEY_AGREEMENT_SELECTIONS[0].concrete,
-            identifier: DECLARED_KEY_AGREEMENT_SELECTIONS[0].identifier,
-            algebra: DECLARED_KEY_AGREEMENT_SELECTIONS[0].algebra,
-        },
-        delivery_proof: AdmittedDeliveryProof {
-            concrete: DELIVERY_PROOF_CONCRETES[0],
-            algebra: DECLARED_KEY_AGREEMENT_SELECTIONS[0].algebra,
-            statement_version: 1,
-        },
-        verifier: VERIFIER_CONCRETES[0],
-        curves: vec![
-            AdmittedCurve {
-                label: "bn254".to_string(),
-                pairing: AdmittedPairing {
-                    concrete: PAIRING_CONCRETES[0],
-                    target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
-                },
-            },
-            AdmittedCurve {
-                label: "bls12_381".to_string(),
-                pairing: AdmittedPairing {
-                    concrete: PAIRING_CONCRETES[2],
-                    target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[1],
-                },
-            },
-        ],
-        benchmark_concretes: vec![
-            AdmittedPairing {
-                concrete: PAIRING_CONCRETES[0],
-                target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
-            },
-            AdmittedPairing {
-                concrete: PAIRING_CONCRETES[1],
-                target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
-            },
-            AdmittedPairing {
-                concrete: PAIRING_CONCRETES[2],
-                target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[1],
-            },
-            AdmittedPairing {
-                concrete: PAIRING_CONCRETES[3],
-                target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[1],
-            },
-        ],
-        precompile_encodings: PRECOMPILE_ENCODINGS.to_vec(),
-    };
-    let mut chain_identifier = [0u8; 32];
-    chain_identifier[24..].copy_from_slice(&84532u64.to_be_bytes());
-    let mut oracle = [0u8; 20];
-    oracle[0] = 0x42;
-    oracle[19] = 0x0f;
-    let expected_network_profile = AdmittedNetworkProfile {
-        chain_identifier: CanonicalFieldValue::Unsigned256(chain_identifier),
-        entitlement_contract: CanonicalFieldValue::FixedBytes20([0xee; 20]),
-        deployment_records: vec![
-            CanonicalFieldValue::FixedBytes20([0; 20]),
-            CanonicalFieldValue::FixedBytes20([0; 20]),
-        ],
-        gas_price_oracle: CanonicalFieldValue::FixedBytes20(oracle),
-    };
-    let expected_identities = AdmittedIdentities {
-        proof: AdmittedIdentity::Entitlement {
-            canonical: vec![0x55; 32],
-        },
-        mapping: vec![
-            AdmittedIdentity::Entitlement {
-                canonical: vec![0x66; 32],
-            },
-            AdmittedIdentity::Entitlement {
-                canonical: vec![0x77; 32],
-            },
-        ],
-    };
-    let expected_verifiers = vec![
-        VerifierConcrete::Evm {
-            settings: Box::new(EvmVerifierSettings {
-                endpoint: EvmVerifierEndpoint::try_new(EvmVerifierEndpointConstructorParams {
-                    text: "https://sepolia.base.org".to_string(),
-                })
-                .expect("the endpoint is admitted"),
-                verifier_address: CanonicalFieldValue::FixedBytes20([0; 20]),
-                gas_price_oracle: CanonicalFieldValue::FixedBytes20(oracle),
-            }),
-        },
-        VerifierConcrete::Evm {
-            settings: Box::new(EvmVerifierSettings {
-                endpoint: EvmVerifierEndpoint::try_new(EvmVerifierEndpointConstructorParams {
-                    text: "https://sepolia.base.org".to_string(),
-                })
-                .expect("the endpoint is admitted"),
-                verifier_address: CanonicalFieldValue::FixedBytes20([0; 20]),
-                gas_price_oracle: CanonicalFieldValue::FixedBytes20(oracle),
-            }),
-        },
-    ];
-    let expected_curve_labels = vec![
-        build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("bn254".to_string()),
-        }),
-        build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("bls12_381".to_string()),
-        }),
-    ];
-    let expected_measurement = MeasurementSettings {
-        iterations: NonZeroU32::new(100).expect("one hundred is nonzero"),
-        conditions: build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some(
-                "Base Sepolia verifier, L1 data fee as Sepolia's, one idle machine".to_string(),
-            ),
-        }),
-    };
-    let expected_report = ReportSettings {
-        defaults: ReportDefaults {
-            piece_group_size: NonZeroU32::new(16384).expect("the size is nonzero"),
-            primary_curve: build_report_text(ReportTextConstructorParamsOverrides {
-                text: Some("bls12_381".to_string()),
-            }),
-        },
-        adjustment: None,
-    };
-    // Act
-    let configuration = config(&deps, params, payload)
-        .expect("the shipped defaults configure")
-        .configuration;
-    // Assert
-    assert_eq!(configuration.selections, expected_selections);
-    assert_eq!(configuration.network_profile, expected_network_profile);
-    assert_eq!(configuration.identities, expected_identities);
-    assert_eq!(configuration.verifiers, expected_verifiers);
-    assert_eq!(configuration.curve_labels, expected_curve_labels);
-    assert_eq!(configuration.statements.mint_purpose.code(), 1);
-    assert_eq!(configuration.statements.transfer_purpose.code(), 2);
-    assert!(
-        matches!(
-            configuration.generate.concrete,
-            GenerateConcrete::Solidity { .. }
-        ),
-        "the concrete is Solidity"
-    );
-    assert_eq!(
-        configuration.generate.kinds.len(),
-        SOLIDITY_GENERATE_DECLARATION.kinds.len()
-    );
-    for declared in SOLIDITY_GENERATE_DECLARATION.kinds {
-        assert!(
-            configuration
-                .generate
-                .kinds
-                .iter()
-                .any(|configured| configured.kind == declared.kind),
-            "one configuration per declared kind"
-        );
     }
-    assert_eq!(
-        configuration.output.destinations,
-        vec![OutputDestination::StandardOutput]
-    );
-    assert_eq!(
-        configuration.output.report_destinations,
-        vec![ReportDestination::File {
-            path: PathBuf::from("harness-report.json")
-        }]
-    );
-    assert_eq!(
-        configuration.benchmark_iterations,
-        NonZeroU32::new(100).expect("one hundred is nonzero")
-    );
-    assert_eq!(configuration.measurement, expected_measurement);
-    assert_eq!(configuration.report, expected_report);
-    // the_shipped_defaults_configure_the_harness
 }
 
-/// Contract: own entry `a_file_and_a_flag_each_replace_a_shipped_default` —
-///   `config` over `SHIPPED_DEFAULTS` and a command line naming a `--config`
-///   file, a `--set` assignment, or both in each order, each over a default
-///   the document declares as a scalar, as a table key, and as an array,
-///   every callee real and the filesystem real, returns `Ok` whose
-///   configuration holds, for each key a later layer named, the value of the
-///   last layer that named it and, for each key no layer named, the shipped
-///   default, as an outside caller observes it.
-/// Arrange: a directory beneath the operating system's temporary directory
-///   removed before the act; a file and a flag for `benchmark.iterations`,
-///   `selections.identity_scope`, and `selections.curves` each in the three
-///   interleavings file then flag, flag then file, and file alone — the
-///   `selections.curves` layers keeping the shipped labels, which the
-///   shipped deployment records name, and differing in the pairings.
-/// Act:     `config` through the crate root, once per interleaving per key.
-/// Assert:  each result is `Ok` and the admitted value equals the value of
-///   the last layer that named its key.
-/// Boundary: the public call `config` and the real functions it composes.
-/// Mocked:  none; the filesystem is a real directory.
-#[test]
-fn a_file_and_a_flag_each_replace_a_shipped_default() {
-    // Arrange — the directory, the deps, and the payload are invariant.
-    let directory: PathBuf = temp_dir().join(format!(
+fn shipped_payload() -> ConfigPayload {
+    ConfigPayload {
+        defaults: SHIPPED_DEFAULTS.to_string(),
+    }
+}
+
+fn program_arguments(assignments: &[String]) -> Vec<OsString> {
+    let mut arguments = vec![OsString::from("harness-crypto")];
+    for assignment in assignments {
+        arguments.push(OsString::from("--set"));
+        arguments.push(OsString::from(assignment));
+    }
+    arguments
+}
+
+fn run_config(assignments: &[String]) -> ConfigReturn {
+    config(
+        &real_deps(),
+        ConfigParams {
+            arguments: program_arguments(assignments),
+        },
+        shipped_payload(),
+    )
+}
+
+fn configured(assignments: &[String]) -> HarnessConfiguration {
+    run_config(assignments)
+        .expect("the configuration is admitted")
+        .configuration
+}
+
+fn selections_error(result: ConfigReturn) -> AdmitSelectionsErrorReturn {
+    match result {
+        Err(ConfigErrorReturn::Selections(error)) => Some(error),
+        _ => None,
+    }
+    .expect("the refusal is Selections")
+}
+
+fn statements_error(result: ConfigReturn) -> AdmitStatementsErrorReturn {
+    match result {
+        Err(ConfigErrorReturn::Statements(error)) => Some(error),
+        _ => None,
+    }
+    .expect("the refusal is Statements")
+}
+
+fn generate_error(result: ConfigReturn) -> AdmitGenerateErrorReturn {
+    match result {
+        Err(ConfigErrorReturn::Generate(error)) => Some(error),
+        _ => None,
+    }
+    .expect("the refusal is Generate")
+}
+
+fn output_error(result: ConfigReturn) -> AdmitOutputErrorReturn {
+    match result {
+        Err(ConfigErrorReturn::Output(error)) => Some(error),
+        _ => None,
+    }
+    .expect("the refusal is Output")
+}
+
+fn quoted(text: &str) -> String {
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+fn strings_array(values: &[String]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(|value| quoted(value))
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}
+
+fn fixed_bytes20_record_assignments(
+    suite: ContractSuiteIdentifier,
+    curve: PairingCurve,
+    byte: u8,
+) -> [String; 2] {
+    let digits = format!("{byte:02x}");
+    [
+        format!(
+            "deployment_records.{}.{}.kind={}",
+            suite.name(),
+            curve.name(),
+            quoted(CanonicalFieldKind::FixedBytes20.name())
+        ),
+        format!(
+            "deployment_records.{}.{}.value=\"0x{}\"",
+            suite.name(),
+            curve.name(),
+            digits.repeat(20)
+        ),
+    ]
+}
+
+macro_rules! base_settings {
+    ($configuration:expr) => {
+        (match &$configuration.selections.chain.selection {
+            ChainSelection::Base { settings } => Some(settings),
+            _ => None,
+        })
+        .expect("the chain selection is Base")
+    };
+}
+
+fn file_directory() -> PathBuf {
+    let directory = temp_dir().join(format!(
         "chaintorrent-config-{}-{:?}",
         std::process::id(),
         std::thread::current().id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
+    directory
+}
+
+/// Contract: own entry `the_shipped_defaults_configure_the_harness` — `config`
+///   over `SHIPPED_DEFAULTS` and the program name alone returns the typed
+///   configuration the spec states.
+/// Arrange: the program name alone and independently built official-builder
+///   expectations, including the fourteen generate kind configurations.
+/// Act:     `config` through the crate root, once.
+/// Assert:  the result is `Ok` and every stated configuration field equals
+///   the expected value.
+/// Boundary: the public call `config` and the real composed functions
+///   `layers`, `admit_selections`, `admit_statements`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `admit_output`, `curve_named`, and
+///   `ReportText::try_new`.
+/// Mocked:  none; no file is named, so the filesystem is never read.
+#[test]
+fn the_shipped_defaults_configure_the_harness() {
+    // Arrange
+    let params = ConfigParams {
+        arguments: vec![OsString::from("harness-crypto")],
     };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
+    let expected_selections = build_admitted_selections(Default::default());
+    let declaration = lookup_generate_declaration(
+        &LookupGenerateDeclarationDeps,
+        LookupGenerateDeclarationParams {
+            identifier: GenerateConcrete::Solidity,
+        },
+        LookupGenerateDeclarationPayload,
+    )
+    .expect("the Solidity declaration exists")
+    .declaration;
+    let count = Some(build_vector_count(VectorCountConstructorParamsOverrides {
+        count: Some(16),
+    }));
+    let terms = Some(build_msm_term_count(
+        MsmTermCountConstructorParamsOverrides { count: Some(4) },
+    ));
+    let mut kinds = declaration
+        .kinds
+        .iter()
+        .map(|declared| {
+            let quantities = match declared.kind {
+                VectorKind::G1Addition
+                | VectorKind::G1Multiplication
+                | VectorKind::PairingCheck
+                | VectorKind::G2Addition
+                | VectorKind::Possession
+                | VectorKind::Challenge
+                | VectorKind::MintProof
+                | VectorKind::TransferProof => {
+                    build_vector_kind_quantities(VectorKindQuantitiesOverrides {
+                        count: Some(count),
+                        terms: Some(None),
+                        message_length: Some(None),
+                    })
+                }
+                VectorKind::G1MultiScalarMultiplication
+                | VectorKind::G2MultiScalarMultiplication => {
+                    build_vector_kind_quantities(VectorKindQuantitiesOverrides {
+                        count: Some(count),
+                        terms: Some(terms),
+                        message_length: Some(None),
+                    })
+                }
+                VectorKind::HashToScalar => {
+                    build_vector_kind_quantities(VectorKindQuantitiesOverrides {
+                        count: Some(count),
+                        terms: Some(None),
+                        message_length: Some(Some(32)),
+                    })
+                }
+                VectorKind::DecodeRejection
+                | VectorKind::IdentityMapping
+                | VectorKind::CellValues => {
+                    build_vector_kind_quantities(VectorKindQuantitiesOverrides {
+                        count: Some(None),
+                        terms: Some(None),
+                        message_length: Some(None),
+                    })
+                }
+            };
+            build_vector_kind_configuration(VectorKindConfigurationOverrides {
+                kind: Some(declared.kind),
+                quantities: Some(quantities),
+            })
+        })
+        .collect::<Vec<_>>();
+    kinds.sort_by(|left, right| left.kind.name().cmp(right.kind.name()));
+    let expected_generate = build_admitted_generate(AdmittedGenerateOverrides {
+        concrete: Some(build_generate_concrete(
+            GenerateConcrete::Solidity,
+            Default::default(),
+        )),
+        identifier: Some(GenerateConcrete::Solidity),
+        kinds: Some(kinds),
+    });
+    let expected_output = build_admitted_output(AdmittedOutputOverrides {
+        destinations: Some(vec![OutputDestination::StandardOutput]),
+        report_destinations: Some(vec![ReportDestination::File {
+            path: PathBuf::from("harness-report.json"),
+        }]),
+    });
+    let expected_measurement = build_measurement_settings(MeasurementSettingsOverrides {
+        iterations: Some(NonZeroU32::MIN.saturating_add(99)),
+        conditions: Some(build_report_text(ReportTextConstructorParamsOverrides {
+            text: Some(
+                "Base Sepolia verifier, L1 data fee as Sepolia's, one idle machine".to_string(),
+            ),
+        })),
+    });
+    let expected_report = build_report_settings(Default::default());
+
+    // Act
+    let configuration = config(&real_deps(), params, shipped_payload())
+        .expect("the shipped defaults configure")
+        .configuration;
+
+    // Assert
+    assert_eq!(configuration.selections, expected_selections);
+    let settings = base_settings!(configuration);
+    assert_eq!(settings.endpoint.text, "https://mainnet.base.org");
+    assert_eq!(
+        settings.settlement_endpoint.text,
+        "https://ethereum-rpc.publicnode.com"
+    );
+    let mut chain_identifier = [0u8; 32];
+    chain_identifier[30] = 0x21;
+    chain_identifier[31] = 0x05;
+    assert_eq!(settings.chain_identifier, chain_identifier);
+    assert_eq!(settings.registry, [0xdd; 20]);
+    assert_eq!(settings.entitlement_contract, [0x00; 20]);
+    assert_eq!(
+        settings.anchor_state_registry,
+        [
+            0x90, 0x9f, 0x6c, 0xf4, 0x7e, 0xd1, 0x2f, 0x01, 0x0a, 0x79, 0x65, 0x27, 0xf5, 0x62,
+            0xbf, 0xc2, 0x6c, 0x7f, 0x4e, 0x72,
+        ]
+    );
+    assert_eq!(settings.batch_page_limit, 64);
+    assert!(configuration.deployment_records.is_empty());
+    assert_eq!(configuration.statements.mint_purpose.code(), 1);
+    assert_eq!(configuration.statements.transfer_purpose.code(), 2);
+    assert_eq!(
+        configuration.identities,
+        build_admitted_identities(AdmittedIdentitiesOverrides {
+            proof: Some(AdmittedIdentity::Entitlement {
+                canonical: vec![0x55; 32],
+            }),
+            mapping: Some(vec![
+                AdmittedIdentity::Entitlement {
+                    canonical: vec![0x66; 32],
+                },
+                AdmittedIdentity::Entitlement {
+                    canonical: vec![0x77; 32],
+                },
+            ]),
+        })
+    );
+    assert_eq!(configuration.generate, expected_generate);
+    assert_eq!(configuration.generate.kinds.len(), 14);
+    assert!(
+        configuration
+            .generate
+            .kinds
+            .iter()
+            .any(|kind| kind.kind == VectorKind::CellValues)
+    );
+    assert_eq!(configuration.output, expected_output);
+    assert_eq!(
+        configuration.benchmark_iterations,
+        NonZeroU32::MIN.saturating_add(99)
+    );
+    assert_eq!(configuration.measurement, expected_measurement);
+    assert_eq!(configuration.report, expected_report);
+    assert_eq!(
+        configuration.report.defaults.primary_curve,
+        PairingCurve::Bls12381
+    );
+    // the_shipped_defaults_configure_the_harness
+}
+
+/// Contract: own entry `a_file_and_a_flag_each_replace_a_shipped_default` —
+///   scalar, table-key, and whole-array values are those of the last layer
+///   naming each key.
+/// Arrange: a real temporary directory removed before the act; file and flag
+///   layers in file-then-flag, flag-then-file, and file-only order over
+///   `benchmark.iterations`, `selections.identity_scope`, and
+///   `selections.pairing_concretes` using canonical names.
+/// Act:     `config` through the crate root, once per interleaving per key.
+/// Assert:  each admitted value equals the last layer's value.
+/// Boundary: the public call `config` and the real composed functions
+///   `layers`, `admit_selections`, `admit_statements`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `admit_output`, `curve_named`, and
+///   `ReportText::try_new` over `SHIPPED_DEFAULTS` and real files.
+/// Mocked:  the filesystem is a real directory beneath the operating
+///   system's temporary directory; nothing else.
+#[test]
+fn a_file_and_a_flag_each_replace_a_shipped_default() {
+    // Arrange
+    let directory = file_directory();
     let program = OsString::from("harness-crypto");
     let config_flag = OsString::from("--config");
     let set_flag = OsString::from("--set");
 
-    // The scalar `benchmark.iterations`: the file holds 3, the flag 4.
-    let benchmark_file = directory.join("benchmark.toml");
-    fs::write(&benchmark_file, "[benchmark]\niterations = 3\n")
-        .expect("the benchmark file is written");
-    let benchmark_path = benchmark_file.into_os_string();
-    let benchmark_set = OsString::from("benchmark.iterations=4");
-    let benchmark_cases: Vec<(Vec<OsString>, u32)> = vec![
+    // Act / Assert — the scalar.
+    let file = directory.join("benchmark.toml");
+    fs::write(&file, "benchmark.iterations = 3\n").expect("the file is written");
+    let path = file.into_os_string();
+    let assignment = OsString::from("benchmark.iterations=4");
+    for (arguments, expected) in [
         (
             vec![
                 program.clone(),
                 config_flag.clone(),
-                benchmark_path.clone(),
+                path.clone(),
                 set_flag.clone(),
-                benchmark_set.clone(),
+                assignment.clone(),
             ],
             4,
         ),
@@ -340,41 +398,36 @@ fn a_file_and_a_flag_each_replace_a_shipped_default() {
             vec![
                 program.clone(),
                 set_flag.clone(),
-                benchmark_set.clone(),
+                assignment.clone(),
                 config_flag.clone(),
-                benchmark_path.clone(),
+                path.clone(),
             ],
             3,
         ),
-        (
-            vec![program.clone(), config_flag.clone(), benchmark_path.clone()],
-            3,
-        ),
-    ];
-    for (arguments, expected) in benchmark_cases {
-        // Act
-        let configuration = config(&deps, ConfigParams { arguments }, payload.clone())
-            .expect("the layers configure")
+        (vec![program.clone(), config_flag.clone(), path.clone()], 3),
+    ] {
+        let configuration = config(&real_deps(), ConfigParams { arguments }, shipped_payload())
+            .expect("the layered scalar configures")
             .configuration;
-        // Assert
         assert_eq!(configuration.benchmark_iterations.get(), expected);
     }
 
-    // The table key `selections.identity_scope`: the file holds `Asset`, the
-    // flag `Entitlement`.
-    let scope_file = directory.join("scope.toml");
-    fs::write(&scope_file, "[selections]\nidentity_scope = \"Asset\"\n")
-        .expect("the scope file is written");
-    let scope_path = scope_file.into_os_string();
-    let scope_set = OsString::from(r#"selections.identity_scope="Entitlement""#);
-    let scope_cases: Vec<(Vec<OsString>, IdentityScope)> = vec![
+    // Act / Assert — the table key.
+    let asset = IdentityScope::Asset.name();
+    let entitlement = IdentityScope::Entitlement.name();
+    let file = directory.join("scope.toml");
+    fs::write(&file, format!("selections.identity_scope = \"{asset}\"\n"))
+        .expect("the file is written");
+    let path = file.into_os_string();
+    let assignment = OsString::from(format!("selections.identity_scope=\"{entitlement}\""));
+    for (arguments, expected) in [
         (
             vec![
                 program.clone(),
                 config_flag.clone(),
-                scope_path.clone(),
+                path.clone(),
                 set_flag.clone(),
-                scope_set.clone(),
+                assignment.clone(),
             ],
             IdentityScope::Entitlement,
         ),
@@ -382,2026 +435,1138 @@ fn a_file_and_a_flag_each_replace_a_shipped_default() {
             vec![
                 program.clone(),
                 set_flag.clone(),
-                scope_set.clone(),
+                assignment.clone(),
                 config_flag.clone(),
-                scope_path.clone(),
+                path.clone(),
             ],
             IdentityScope::Asset,
         ),
         (
-            vec![program.clone(), config_flag.clone(), scope_path.clone()],
+            vec![program.clone(), config_flag.clone(), path.clone()],
             IdentityScope::Asset,
         ),
-    ];
-    for (arguments, expected) in scope_cases {
-        // Act
-        let configuration = config(&deps, ConfigParams { arguments }, payload.clone())
-            .expect("the layers configure")
+    ] {
+        let configuration = config(&real_deps(), ConfigParams { arguments }, shipped_payload())
+            .expect("the layered table key configures")
             .configuration;
-        // Assert
         assert_eq!(configuration.selections.kem.scope, expected);
-        match expected {
-            IdentityScope::Entitlement => assert!(
-                matches!(
-                    configuration.identities.proof,
-                    AdmittedIdentity::Entitlement { .. }
-                ),
-                "the proof identity is an entitlement identity"
-            ),
-            IdentityScope::Asset => assert!(
-                matches!(
-                    configuration.identities.proof,
-                    AdmittedIdentity::Asset { .. }
-                ),
-                "the proof identity is an asset identity"
-            ),
-        }
     }
 
-    // The array `selections.curves`: the file and the flag each hold both
-    // shipped labels with their own pairing, and the flag's array replaces
-    // the file's whole. The labels keep the shipped names because every
-    // curve label must name a deployment record and a layer cannot remove
-    // the shipped records.
-    let curves_file = directory.join("curves.toml");
+    // Act / Assert — the whole array.
+    let first = PAIRING_CONCRETES[0];
+    let second = PAIRING_CONCRETES[1];
+    let file_values = strings_array(&[second.name().to_string(), first.name().to_string()]);
+    let file = directory.join("pairing.toml");
     fs::write(
-        &curves_file,
-        "[[selections.curves]]\nlabel = \"bn254\"\npairing_concrete = \"Bn254Halo2curves\"\ntarget_group_encoding = \"Bn254V1\"\n\n[[selections.curves]]\nlabel = \"bls12_381\"\npairing_concrete = \"Bn254Halo2curves\"\ntarget_group_encoding = \"Bn254V1\"\n",
+        &file,
+        format!("selections.pairing_concretes = {file_values}\n"),
     )
-    .expect("the curves file is written");
-    let curves_path = curves_file.into_os_string();
-    let curves_set = OsString::from(
-        r#"selections.curves=[{label="bn254",pairing_concrete="Bls12381Halo2curves",target_group_encoding="Bls12381V1"},{label="bls12_381",pairing_concrete="Bls12381Halo2curves",target_group_encoding="Bls12381V1"}]"#,
-    );
-    let file_pairing = AdmittedPairing {
-        concrete: PAIRING_CONCRETES[1],
-        target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
-    };
-    let flag_pairing = AdmittedPairing {
-        concrete: PAIRING_CONCRETES[3],
-        target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[1],
-    };
-    let curve_cases: Vec<(Vec<OsString>, AdmittedPairing)> = vec![
+    .expect("the file is written");
+    let path = file.into_os_string();
+    let assignment = OsString::from(format!(
+        "selections.pairing_concretes={}",
+        strings_array(&[first.name().to_string()])
+    ));
+    let file_pairings = vec![second, first];
+    let flag_pairings = vec![first];
+    for (arguments, expected) in [
         (
             vec![
                 program.clone(),
                 config_flag.clone(),
-                curves_path.clone(),
+                path.clone(),
                 set_flag.clone(),
-                curves_set.clone(),
+                assignment.clone(),
             ],
-            flag_pairing,
+            flag_pairings,
         ),
         (
             vec![
                 program.clone(),
                 set_flag.clone(),
-                curves_set.clone(),
+                assignment.clone(),
                 config_flag.clone(),
-                curves_path.clone(),
+                path.clone(),
             ],
-            file_pairing,
+            file_pairings.clone(),
         ),
         (
-            vec![program.clone(), config_flag.clone(), curves_path.clone()],
-            file_pairing,
+            vec![program.clone(), config_flag.clone(), path.clone()],
+            file_pairings,
         ),
-    ];
-    for (arguments, pairing) in curve_cases {
-        // Act
-        let configuration = config(&deps, ConfigParams { arguments }, payload.clone())
-            .expect("the layers configure")
+    ] {
+        let configuration = config(&real_deps(), ConfigParams { arguments }, shipped_payload())
+            .expect("the layered array configures")
             .configuration;
-        // Assert
-        assert_eq!(
-            configuration.selections.curves,
-            vec![
-                AdmittedCurve {
-                    label: "bn254".to_string(),
-                    pairing,
-                },
-                AdmittedCurve {
-                    label: "bls12_381".to_string(),
-                    pairing,
-                },
-            ]
-        );
-        assert_eq!(
-            configuration.curve_labels,
-            vec![
-                build_report_text(ReportTextConstructorParamsOverrides {
-                    text: Some("bn254".to_string()),
-                }),
-                build_report_text(ReportTextConstructorParamsOverrides {
-                    text: Some("bls12_381".to_string()),
-                }),
-            ]
-        );
+        assert_eq!(configuration.selections.pairing_concretes, expected);
     }
     // a_file_and_a_flag_each_replace_a_shipped_default
 }
 
-/// Contract: own entry `an_unadmissible_value_is_refused_by_the_function_
-///   that_admits_it` — `config` over `SHIPPED_DEFAULTS` with one value
-///   overridden by a `--set` assignment, every callee real, returns `Err`
-///   carrying the callee's refusal whole inside the variant of the function
-///   that returned it, as an outside caller observes it.
-/// Arrange: for each variation an argument list overriding one value — an
-///   unknown flag, a key the document does not declare, the `Debug` text of
-///   a family's mock selection in `selections.kem`, an unknown kind in
-///   `network_profile.chain_identifier`, an unknown `generate.concrete`,
-///   and an empty `output.destinations`.
+/// Contract: own entry `an_unadmissible_value_is_refused_by_the_function_that_admits_it`
+///   — each overridden unadmissible value returns its admitting function's
+///   complete nested refusal inside that function's `ConfigErrorReturn` variant.
+/// Arrange: unknown arguments and document keys, canonical mock text, an
+///   unknown deployment-record kind, an unknown generate selection, and an
+///   empty output destination list.
 /// Act:     `config` through the crate root, once per variation.
-/// Assert:  each result is `Err` of the stated variant, the callee's refusal
-///   carried whole.
-/// Boundary: the public call `config` and the real functions it composes.
+/// Assert:  each result is `Err` of the stated variant and complete nested error.
+/// Boundary: the public call `config` and the real composed functions
+///   `layers`, `admit_selections`, `admit_statements`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `admit_output`, `curve_named`, and
+///   `ReportText::try_new`.
 /// Mocked:  none.
 #[test]
 fn an_unadmissible_value_is_refused_by_the_function_that_admits_it() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let mock_kem = declared_name(&KemConcrete::Mock);
-    let set = |assignment: &str| ConfigParams {
-        arguments: vec![
-            program.clone(),
-            set_flag.clone(),
-            OsString::from(assignment),
-        ],
-    };
-
-    // An unknown flag is refused by `layers` before the defaults are parsed.
+    // Arrange / Act / Assert — Layers variations.
     let result = config(
-        &deps,
+        &real_deps(),
         ConfigParams {
-            arguments: vec![program.clone(), OsString::from("--unknown-flag")],
+            arguments: vec![
+                OsString::from("harness-crypto"),
+                OsString::from("--unknown-flag"),
+            ],
         },
-        payload.clone(),
+        shipped_payload(),
     );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Layers(LayersErrorReturn::Arguments(_)))
-        ),
-        "the refusal is Layers(Arguments)"
-    );
+    assert!(matches!(
+        result,
+        Err(ConfigErrorReturn::Layers(
+            harness_crypto::LayersErrorReturn::Arguments(_)
+        ))
+    ));
+    let result = run_config(&["undeclared=1".to_string()]);
+    assert!(matches!(
+        result,
+        Err(ConfigErrorReturn::Layers(
+            harness_crypto::LayersErrorReturn::Document(_)
+        ))
+    ));
 
-    // A key the document does not declare is refused by `layers` at the
-    // document.
-    let result = config(&deps, set("undeclared=1"), payload.clone());
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Layers(LayersErrorReturn::Document(_)))
-        ),
-        "the refusal is Layers(Document)"
+    // Arrange / Act / Assert — one callee variation at a time.
+    assert_eq!(
+        selections_error(run_config(&["selections.kem=\"mock\"".to_string()])),
+        AdmitSelectionsErrorReturn::Kem {
+            text: "mock".to_string()
+        }
     );
-
-    // The `Debug` text of the KEM family's mock selection is refused by
-    // `admit_selections` inside `Selections`.
-    let result = config(
-        &deps,
-        set(&format!("selections.kem=\"{mock_kem}\"")),
-        payload.clone(),
+    assert_eq!(
+        statements_error(run_config(&[
+            "deployment_records.evm.bn254.kind=\"unknown\"".to_string(),
+            "deployment_records.evm.bn254.value=\"0x00\"".to_string(),
+        ])),
+        AdmitStatementsErrorReturn::DeploymentRecord {
+            suite: ContractSuiteIdentifier::Evm,
+            curve: PairingCurve::Bn254,
+            refusal: CanonicalValueRefusal::UnknownKind {
+                text: "unknown".to_string()
+            }
+        }
     );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Selections(
-                AdmitSelectionsErrorReturn::Kem { ref text }
-            )) if text == &mock_kem
-        ),
-        "the refusal is Selections(Kem) carrying the text"
+    assert_eq!(
+        generate_error(run_config(&["selections.generate=\"unknown\"".to_string()])),
+        AdmitGenerateErrorReturn::Generate {
+            text: "unknown".to_string()
+        }
     );
-
-    // An unknown kind in `network_profile.chain_identifier` is refused by
-    // `admit_statements` inside `Statements`.
-    let result = config(
-        &deps,
-        set(r#"network_profile.chain_identifier.kind="Unknown""#),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Statements(
-                AdmitStatementsErrorReturn::NetworkProfile {
-                    field: NetworkProfileField::ChainIdentifier,
-                    refusal: CanonicalValueRefusal::UnknownKind { ref text }
-                }
-            )) if text == "Unknown"
-        ),
-        "the refusal is Statements(NetworkProfile) carrying the kind text"
-    );
-
-    // An unknown `generate.concrete` is refused by `admit_generate` inside
-    // `Generate`.
-    let result = config(
-        &deps,
-        set(r#"generate.concrete="unknown""#),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Generate(
-                AdmitGenerateErrorReturn::Concrete { ref text }
-            )) if text == "unknown"
-        ),
-        "the refusal is Generate(Concrete) carrying the text"
-    );
-
-    // An empty `output.destinations` is refused by `admit_output` inside
-    // `Output`.
-    let result = config(&deps, set("output.destinations=[]"), payload.clone());
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::OutputDestinationsEmpty
-            ))
-        ),
-        "the refusal is Output(OutputDestinationsEmpty)"
+    assert_eq!(
+        output_error(run_config(&["output.destinations=[]".to_string()])),
+        AdmitOutputErrorReturn::OutputDestinationsEmpty
     );
     // an_unadmissible_value_is_refused_by_the_function_that_admits_it
 }
 
-/// Contract: own entry `a_value_this_function_admits_is_refused_with_its_
-///   own_variant` — `config` over `SHIPPED_DEFAULTS` with one value
-///   overridden by a `--set` assignment, every callee real, returns `Err` of
-///   the variant that names the document path, as an outside caller
-///   observes it.
-/// Arrange: for each variation an argument list overriding one value — a
-///   zero for each count, a text of whitespace alone for each text, a curve
-///   label of whitespace alone at index one beside the shipped labels and a
-///   record keyed by that blank label so the statements step admits the
-///   set, and an endpoint text no URL parser admits.
+/// Contract: own entry `a_value_this_function_admits_is_refused_with_its_own_variant`
+///   — a zero count, whitespace conditions, or unknown primary curve returns
+///   the variant naming its own document path.
+/// Arrange: zero for each count, whitespace for conditions, and unknown text
+///   for both primary-curve fields.
 /// Act:     `config` through the crate root, once per variation.
-/// Assert:  each result is `Err` of the variant that names the document
-///   path, any carried error the callee's own.
-/// Boundary: the public call `config` and the real functions it composes.
+/// Assert:  each result is `Err` of the exact stated variant, curve variants
+///   carrying the whole text.
+/// Boundary: the public call `config` and the real composed functions
+///   `layers`, `admit_selections`, `admit_statements`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `admit_output`, `curve_named`, and
+///   `ReportText::try_new`.
 /// Mocked:  none.
 #[test]
 fn a_value_this_function_admits_is_refused_with_its_own_variant() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let set = |assignment: &str| ConfigParams {
-        arguments: vec![
-            program.clone(),
-            set_flag.clone(),
-            OsString::from(assignment),
-        ],
-    };
-
-    // A zero is refused for each count.
-    let result = config(&deps, set("benchmark.iterations=0"), payload.clone());
-    assert!(
-        matches!(result, Err(ConfigErrorReturn::BenchmarkIterations)),
-        "the refusal is BenchmarkIterations"
-    );
-    let result = config(&deps, set("measurement.iterations=0"), payload.clone());
-    assert!(
-        matches!(result, Err(ConfigErrorReturn::MeasurementIterations)),
-        "the refusal is MeasurementIterations"
-    );
-    let result = config(&deps, set("report.piece_group_size=0"), payload.clone());
-    assert!(
-        matches!(result, Err(ConfigErrorReturn::ReportPieceGroupSize)),
-        "the refusal is ReportPieceGroupSize"
-    );
-    let result = config(
-        &deps,
-        set("report.adjustment.piece_group_size=0"),
-        payload.clone(),
-    );
-    assert!(
-        matches!(result, Err(ConfigErrorReturn::AdjustmentPieceGroupSize)),
-        "the refusal is AdjustmentPieceGroupSize"
-    );
-
-    // A text of whitespace alone is refused for each text.
-    let result = config(&deps, set(r#"measurement.conditions=" ""#), payload.clone());
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::MeasurementConditions(
-                ReportTextTryNewErrorReturn::Empty
-            ))
-        ),
-        "the refusal is MeasurementConditions(Empty)"
-    );
-    let result = config(&deps, set(r#"report.primary_curve=" ""#), payload.clone());
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::ReportPrimaryCurve(
-                ReportTextTryNewErrorReturn::Empty
-            ))
-        ),
-        "the refusal is ReportPrimaryCurve(Empty)"
-    );
-    let result = config(
-        &deps,
-        set(r#"report.adjustment.primary_curve=" ""#),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::AdjustmentPrimaryCurve(
-                ReportTextTryNewErrorReturn::Empty
-            ))
-        ),
-        "the refusal is AdjustmentPrimaryCurve(Empty)"
-    );
-
-    // A curve label of whitespace alone is refused at index one. The other
-    // labels keep the shipped names and the blank label carries a record so
-    // the statements step admits the label set and the refusal reaches the
-    // curve-label step.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(
-                    r#"selections.curves=[{label="bn254",pairing_concrete="Bn254Arkworks",target_group_encoding="Bn254V1"},{label=" ",pairing_concrete="Bls12381Arkworks",target_group_encoding="Bls12381V1"},{label="bls12_381",pairing_concrete="Bls12381Arkworks",target_group_encoding="Bls12381V1"}]"#,
-                ),
-                set_flag.clone(),
-                OsString::from(
-                    r#"network_profile.deployment_records." "={kind="FixedBytes20",value="0x0000000000000000000000000000000000000000"}"#,
-                ),
-            ],
-        },
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::CurveLabel {
-                index: 1,
-                error: ReportTextTryNewErrorReturn::Empty
-            })
-        ),
-        "the refusal is CurveLabel at index one"
-    );
-
-    // An endpoint text no URL parser admits is refused.
-    let result = config(
-        &deps,
-        set(r#"network_profile.verifier_endpoint="no-scheme""#),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::VerifierEndpoint(
-                EvmVerifierEndpointTryNewErrorReturn::Unparsable { error: _ }
-            ))
-        ),
-        "the refusal is VerifierEndpoint(Unparsable)"
-    );
+    // Arrange / Act / Assert
+    for (assignment, variant) in [
+        ("benchmark.iterations=0", "benchmark"),
+        ("measurement.iterations=0", "measurement"),
+        ("report.piece_group_size=0", "report"),
+        ("report.adjustment.piece_group_size=0", "adjustment"),
+    ] {
+        let result = run_config(&[assignment.to_string()]);
+        let matched = match variant {
+            "benchmark" => matches!(result, Err(ConfigErrorReturn::BenchmarkIterations)),
+            "measurement" => matches!(result, Err(ConfigErrorReturn::MeasurementIterations)),
+            "report" => matches!(result, Err(ConfigErrorReturn::ReportPieceGroupSize)),
+            _ => matches!(result, Err(ConfigErrorReturn::AdjustmentPieceGroupSize)),
+        };
+        assert!(matched, "the count refusal names its own path");
+    }
+    assert!(matches!(
+        run_config(&["measurement.conditions=\" \"".to_string()]),
+        Err(ConfigErrorReturn::MeasurementConditions(
+            ReportTextTryNewErrorReturn::Empty
+        ))
+    ));
+    assert!(matches!(
+        run_config(&["report.primary_curve=\"unknown_curve\"".to_string()]),
+        Err(ConfigErrorReturn::ReportPrimaryCurve { text }) if text == "unknown_curve"
+    ));
+    assert!(matches!(
+        run_config(&["report.adjustment.primary_curve=\"unknown_curve\"".to_string()]),
+        Err(ConfigErrorReturn::AdjustmentPrimaryCurve { text }) if text == "unknown_curve"
+    ));
     // a_value_this_function_admits_is_refused_with_its_own_variant
 }
 
-/// Contract: own entry `the_verifier_is_selected_with_the_settings_the_
-///   document_holds` — `config` over `SHIPPED_DEFAULTS` with
-///   `network_profile.verifier_endpoint`,
-///   `network_profile.deployment_records.bn254`,
-///   `network_profile.deployment_records.bls12_381`, and `gas_price_oracle`
-///   overridden, every callee real, returns `Ok` whose `verifiers` equals
-///   two `VerifierConcrete::Evm` in curve order, each over the endpoint,
-///   that curve's `verifier_address`, and the `gas_price_oracle` built in
-///   Arrange from the overridden values, as an outside caller observes it.
-/// Arrange: each value overridden alone, the two records overridden
-///   together, and the layer of a single curve's record, which leaves the
-///   other curve's shipped default; the expected settings built in Arrange
-///   from the overridden values.
+/// Contract: own entry `the_members_settings_and_the_record_map_reach_the_configuration_as_their_functions_returned_them`
+///   — Base settings and deployment records reach the configuration under
+///   their typed keys as the real admissions return them.
+/// Arrange: each Base setting overridden alone and each canonical curve
+///   record overridden alone and together over the shipped empty map.
 /// Act:     `config` through the crate root, once per variation.
-/// Assert:  each result is `Ok` and its `verifiers` equals the expected
-///   `VerifierConcrete::Evm` in curve order.
-/// Boundary: the public call `config` and the real functions it composes.
+/// Assert:  every result is `Ok`; the Base settings and typed deployment map
+///   equal the independently expected values.
+/// Boundary: the public call `config` and the real composed functions
+///   `layers`, `admit_selections`, `admit_statements`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `admit_output`, `curve_named`, and
+///   `ReportText::try_new`.
 /// Mocked:  none.
 #[test]
-fn the_verifier_is_selected_with_the_settings_the_document_holds() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let default_oracle = {
-        let mut oracle = [0u8; 20];
-        oracle[0] = 0x42;
-        oracle[19] = 0x0f;
-        oracle
-    };
-    let expected = |endpoint_text: &str, bn254: [u8; 20], bls12_381: [u8; 20], oracle: [u8; 20]| {
-        vec![
-            VerifierConcrete::Evm {
-                settings: Box::new(EvmVerifierSettings {
-                    endpoint: EvmVerifierEndpoint::try_new(EvmVerifierEndpointConstructorParams {
-                        text: endpoint_text.to_string(),
-                    })
-                    .expect("the endpoint is admitted"),
-                    verifier_address: CanonicalFieldValue::FixedBytes20(bn254),
-                    gas_price_oracle: CanonicalFieldValue::FixedBytes20(oracle),
-                }),
-            },
-            VerifierConcrete::Evm {
-                settings: Box::new(EvmVerifierSettings {
-                    endpoint: EvmVerifierEndpoint::try_new(EvmVerifierEndpointConstructorParams {
-                        text: endpoint_text.to_string(),
-                    })
-                    .expect("the endpoint is admitted"),
-                    verifier_address: CanonicalFieldValue::FixedBytes20(bls12_381),
-                    gas_price_oracle: CanonicalFieldValue::FixedBytes20(oracle),
-                }),
-            },
-        ]
-    };
+fn the_members_settings_and_the_record_map_reach_the_configuration_as_their_functions_returned_them()
+ {
+    // Arrange / Act / Assert — Base settings.
+    let configuration =
+        configured(&["chain.members.base.endpoint=\"http://localhost:8545\"".to_string()]);
+    assert_eq!(
+        base_settings!(configuration).endpoint.text,
+        "http://localhost:8545"
+    );
+    let configuration = configured(&[
+        "chain.members.base.settlement_endpoint=\"http://settlement.test\"".to_string(),
+    ]);
+    assert_eq!(
+        base_settings!(configuration).settlement_endpoint.text,
+        "http://settlement.test"
+    );
+    let configuration = configured(&["chain.members.base.chain_identifier=\"84532\"".to_string()]);
+    let mut chain_identifier = [0u8; 32];
+    chain_identifier[29] = 1;
+    chain_identifier[30] = 0x4a;
+    chain_identifier[31] = 0x34;
+    assert_eq!(
+        base_settings!(configuration).chain_identifier,
+        chain_identifier
+    );
+    for (key, byte) in [
+        ("registry", 0xaa),
+        ("entitlement_contract", 0xbb),
+        ("anchor_state_registry", 0xcc),
+    ] {
+        let configuration = configured(&[format!(
+            "chain.members.base.{key}=\"0x{}\"",
+            format!("{byte:02x}").repeat(20)
+        )]);
+        let settings = base_settings!(configuration);
+        let actual = match key {
+            "registry" => settings.registry,
+            "entitlement_contract" => settings.entitlement_contract,
+            _ => settings.anchor_state_registry,
+        };
+        assert_eq!(actual, [byte; 20]);
+    }
+    let configuration = configured(&["chain.members.base.batch_page_limit=\"128\"".to_string()]);
+    assert_eq!(base_settings!(configuration).batch_page_limit, 128);
 
-    // The endpoint overridden alone.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(r#"network_profile.verifier_endpoint="http://endpoint-b.test""#),
-            ],
-        },
-        payload.clone(),
+    // Arrange / Act / Assert — deployment records.
+    let bn254 =
+        fixed_bytes20_record_assignments(ContractSuiteIdentifier::Evm, PairingCurve::Bn254, 0x11);
+    let bls12381 = fixed_bytes20_record_assignments(
+        ContractSuiteIdentifier::Evm,
+        PairingCurve::Bls12381,
+        0x22,
+    );
+    for (assignments, curve, byte) in [
+        (bn254.to_vec(), PairingCurve::Bn254, 0x11),
+        (bls12381.to_vec(), PairingCurve::Bls12381, 0x22),
+    ] {
+        let configuration = configured(&assignments);
+        let records = configuration
+            .deployment_records
+            .get(&ContractSuiteIdentifier::Evm)
+            .expect("the Evm record map exists");
+        assert_eq!(records.len(), 1);
+        assert_eq!(
+            records.get(&curve),
+            Some(&CanonicalFieldValue::FixedBytes20([byte; 20]))
+        );
+    }
+    let assignments = [bn254, bls12381].concat();
+    let configuration = configured(&assignments);
+    let records = configuration
+        .deployment_records
+        .get(&ContractSuiteIdentifier::Evm)
+        .expect("the Evm record map exists");
+    assert_eq!(records.len(), 2);
+    assert_eq!(
+        records.get(&PairingCurve::Bn254),
+        Some(&CanonicalFieldValue::FixedBytes20([0x11; 20]))
     );
     assert_eq!(
-        result
-            .expect("the configuration succeeds")
-            .configuration
-            .verifiers,
-        expected("http://endpoint-b.test", [0; 20], [0; 20], default_oracle)
+        records.get(&PairingCurve::Bls12381),
+        Some(&CanonicalFieldValue::FixedBytes20([0x22; 20]))
     );
-
-    // The bn254 record overridden alone, leaving the bls12_381 shipped
-    // default.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(
-                    r#"network_profile.deployment_records.bn254.value="0x1111111111111111111111111111111111111111""#,
-                ),
-            ],
-        },
-        payload.clone(),
-    );
-    assert_eq!(
-        result
-            .expect("the configuration succeeds")
-            .configuration
-            .verifiers,
-        expected(
-            "https://sepolia.base.org",
-            [0x11; 20],
-            [0; 20],
-            default_oracle
-        )
-    );
-
-    // The bls12_381 record overridden alone, leaving the bn254 shipped
-    // default.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(
-                    r#"network_profile.deployment_records.bls12_381.value="0x2222222222222222222222222222222222222222""#,
-                ),
-            ],
-        },
-        payload.clone(),
-    );
-    assert_eq!(
-        result
-            .expect("the configuration succeeds")
-            .configuration
-            .verifiers,
-        expected(
-            "https://sepolia.base.org",
-            [0; 20],
-            [0x22; 20],
-            default_oracle
-        )
-    );
-
-    // The gas price oracle overridden alone.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(
-                    r#"network_profile.gas_price_oracle.value="0x7777777777777777777777777777777777777777""#,
-                ),
-            ],
-        },
-        payload.clone(),
-    );
-    assert_eq!(
-        result
-            .expect("the configuration succeeds")
-            .configuration
-            .verifiers,
-        expected("https://sepolia.base.org", [0; 20], [0; 20], [0x77; 20])
-    );
-
-    // The two records overridden together.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(
-                    r#"network_profile.deployment_records.bn254.value="0x1111111111111111111111111111111111111111""#,
-                ),
-                set_flag.clone(),
-                OsString::from(
-                    r#"network_profile.deployment_records.bls12_381.value="0x2222222222222222222222222222222222222222""#,
-                ),
-            ],
-        },
-        payload.clone(),
-    );
-    assert_eq!(
-        result
-            .expect("the configuration succeeds")
-            .configuration
-            .verifiers,
-        expected(
-            "https://sepolia.base.org",
-            [0x11; 20],
-            [0x22; 20],
-            default_oracle
-        )
-    );
-    // the_verifier_is_selected_with_the_settings_the_document_holds
+    // the_members_settings_and_the_record_map_reach_the_configuration_as_their_functions_returned_them
 }
 
-/// Contract: own entry `the_first_refusal_is_returned_in_the_stated_order`
-///   — `config` over `SHIPPED_DEFAULTS` with a refused value in two or more
-///   steps, every callee real, returns the earlier step's refusal, as an
-///   outside caller observes it.
-/// Arrange: for each pair an argument list holding a refused value at both
-///   steps — `Layers` before `Selections`, `Selections` before `Statements`,
-///   `Statements` before `Generate`, `Generate` before `Output`, `Output`
-///   before `BenchmarkIterations`, `BenchmarkIterations` before
-///   `MeasurementIterations`, and `MeasurementIterations` before
-///   `VerifierEndpoint`.
+/// Contract: own entry `the_first_refusal_is_returned_in_the_stated_order` —
+///   with refusals in two consecutive steps, the earlier step's refusal returns.
+/// Arrange: each consecutive pair from `Layers` through report adjustment.
 /// Act:     `config` through the crate root, once per pair.
 /// Assert:  each result is `Err` of the earlier step's variant.
-/// Boundary: the public call `config` and the real functions it composes.
+/// Boundary: the public call `config` and the real composed functions
+///   `layers`, `admit_selections`, `admit_statements`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `admit_output`, `curve_named`, and
+///   `ReportText::try_new`.
 /// Mocked:  none.
 #[test]
 fn the_first_refusal_is_returned_in_the_stated_order() {
-    // Arrange — the deps and the payload are invariant across every pair.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let set = |assignments: Vec<&str>| ConfigParams {
-        arguments: {
-            let mut arguments = vec![program.clone()];
-            for assignment in assignments {
-                arguments.push(set_flag.clone());
-                arguments.push(OsString::from(assignment));
-            }
-            arguments
-        },
-    };
-
-    // `Layers` before `Selections`.
+    // Arrange / Act / Assert
     let result = config(
-        &deps,
+        &real_deps(),
         ConfigParams {
             arguments: vec![
-                program.clone(),
+                OsString::from("harness-crypto"),
                 OsString::from("--unknown-flag"),
-                set_flag.clone(),
-                OsString::from(r#"selections.kem="Mock""#),
+                OsString::from("--set"),
+                OsString::from("selections.kem=\"mock\""),
             ],
         },
-        payload.clone(),
+        shipped_payload(),
     );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Layers(LayersErrorReturn::Arguments(_)))
-        ),
-        "the earlier refusal is Layers(Arguments)"
-    );
-
-    // `Selections` before `Statements`.
-    let result = config(
-        &deps,
-        set(vec![
-            r#"selections.kem="Mock""#,
-            r#"network_profile.chain_identifier.kind="Unknown""#,
+    assert!(matches!(
+        result,
+        Err(ConfigErrorReturn::Layers(
+            harness_crypto::LayersErrorReturn::Arguments(_)
+        ))
+    ));
+    assert!(matches!(
+        run_config(&[
+            "selections.kem=\"mock\"".to_string(),
+            "deployment_records.evm.bn254.kind=\"unknown\"".to_string(),
+            "deployment_records.evm.bn254.value=\"0x00\"".to_string(),
         ]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Selections(
-                AdmitSelectionsErrorReturn::Kem { .. }
-            ))
-        ),
-        "the earlier refusal is Selections(Kem)"
-    );
-
-    // `Statements` before `Generate`.
-    let result = config(
-        &deps,
-        set(vec![
-            r#"network_profile.chain_identifier.kind="Unknown""#,
-            r#"generate.concrete="unknown""#,
+        Err(ConfigErrorReturn::Selections(
+            AdmitSelectionsErrorReturn::Kem { .. }
+        ))
+    ));
+    assert!(matches!(
+        run_config(&[
+            "deployment_records.evm.bn254.kind=\"unknown\"".to_string(),
+            "deployment_records.evm.bn254.value=\"0x00\"".to_string(),
+            "selections.generate=\"unknown\"".to_string(),
         ]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Statements(
-                AdmitStatementsErrorReturn::NetworkProfile {
-                    field: NetworkProfileField::ChainIdentifier,
-                    refusal: CanonicalValueRefusal::UnknownKind { .. }
-                }
-            ))
-        ),
-        "the earlier refusal is Statements(NetworkProfile)"
-    );
-
-    // `Generate` before `Output`.
-    let result = config(
-        &deps,
-        set(vec![
-            r#"generate.concrete="unknown""#,
-            "output.destinations=[]",
+        Err(ConfigErrorReturn::Statements(
+            AdmitStatementsErrorReturn::DeploymentRecord { .. }
+        ))
+    ));
+    assert!(matches!(
+        run_config(&[
+            "selections.generate=\"unknown\"".to_string(),
+            "output.destinations=[]".to_string(),
         ]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Generate(
-                AdmitGenerateErrorReturn::Concrete { .. }
-            ))
-        ),
-        "the earlier refusal is Generate(Concrete)"
-    );
-
-    // `Output` before `BenchmarkIterations`.
-    let result = config(
-        &deps,
-        set(vec!["output.destinations=[]", "benchmark.iterations=0"]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::OutputDestinationsEmpty
-            ))
-        ),
-        "the earlier refusal is Output(OutputDestinationsEmpty)"
-    );
-
-    // `BenchmarkIterations` before `MeasurementIterations`.
-    let result = config(
-        &deps,
-        set(vec!["benchmark.iterations=0", "measurement.iterations=0"]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(result, Err(ConfigErrorReturn::BenchmarkIterations)),
-        "the earlier refusal is BenchmarkIterations"
-    );
-
-    // `MeasurementIterations` before `VerifierEndpoint`.
-    let result = config(
-        &deps,
-        set(vec![
-            "measurement.iterations=0",
-            r#"network_profile.verifier_endpoint="no-scheme""#,
+        Err(ConfigErrorReturn::Generate(
+            AdmitGenerateErrorReturn::Generate { .. }
+        ))
+    ));
+    assert!(matches!(
+        run_config(&[
+            "output.destinations=[]".to_string(),
+            "benchmark.iterations=0".to_string(),
         ]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(result, Err(ConfigErrorReturn::MeasurementIterations)),
-        "the earlier refusal is MeasurementIterations"
-    );
+        Err(ConfigErrorReturn::Output(
+            AdmitOutputErrorReturn::OutputDestinationsEmpty
+        ))
+    ));
+    assert!(matches!(
+        run_config(&[
+            "benchmark.iterations=0".to_string(),
+            "measurement.iterations=0".to_string(),
+        ]),
+        Err(ConfigErrorReturn::BenchmarkIterations)
+    ));
+    assert!(matches!(
+        run_config(&[
+            "measurement.iterations=0".to_string(),
+            "report.piece_group_size=0".to_string(),
+        ]),
+        Err(ConfigErrorReturn::MeasurementIterations)
+    ));
+    assert!(matches!(
+        run_config(&[
+            "report.piece_group_size=0".to_string(),
+            "report.adjustment.piece_group_size=0".to_string(),
+        ]),
+        Err(ConfigErrorReturn::ReportPieceGroupSize)
+    ));
     // the_first_refusal_is_returned_in_the_stated_order
 }
 
 /// Contract: carried entry `layered_sources_merge_in_command_line_order` —
-///   `config` hands the command line to `layers` unchanged and every
-///   admission reads the merged document, so each admitted value is the
-///   value of the last layer that named its key, as an outside caller
-///   observes it.
-/// Arrange: a directory beneath the operating system's temporary directory
-///   removed before the act; two files and two assignments over
-///   `benchmark.iterations`, `measurement.conditions`, and
-///   `identities.mapping`, named in the three interleavings file then
-///   assignment, assignment then file, and two files.
-/// Act:     `config` through the crate root, once per interleaving.
-/// Assert:  each result is `Ok`; for each key the configuration holds the
-///   value of the last layer that named it, and every key no layer named
-///   holds the shipped default.
-/// Boundary: the public call `config`; the route `layers`, then
+///   `config` hands the command line unchanged to `layers`, so the value of
+///   the last layer naming a key is the value every admission reads.
+/// Arrange: a real temporary file and a flag over `selections.identity_scope`
+///   in both command-line orders.
+/// Act:     `config` through the crate root, once per order.
+/// Assert:  the admitted scope and identity shape are those of the last layer.
+/// Boundary: the public call `config`; route `layers`, then
 ///   `admit_selections`, `admit_statements`, `admit_generate`, and
 ///   `admit_output` over the merged document, then `config`.
-/// Mocked:  none; the filesystem is a real directory.
+/// Mocked:  the filesystem is a real directory beneath the operating
+///   system's temporary directory; nothing else.
 #[test]
 fn layered_sources_merge_in_command_line_order() {
     // Arrange
-    let directory: PathBuf = temp_dir().join(format!(
-        "chaintorrent-config-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+    let directory = file_directory();
+    let file = directory.join("layered.toml");
+    fs::write(
+        &file,
+        format!(
+            "selections.identity_scope = {}\n",
+            quoted(IdentityScope::Asset.name())
+        ),
+    )
+    .expect("the file is written");
+    let path = file.into_os_string();
+    let assignment = OsString::from(format!(
+        "selections.identity_scope={}",
+        quoted(IdentityScope::Entitlement.name())
     ));
-    let _ = fs::remove_dir_all(&directory);
-    fs::create_dir_all(&directory).expect("the directory is created");
-    let first = directory.join("first.toml");
-    fs::write(
-        &first,
-        "[benchmark]\niterations = 3\n\n[identities]\nmapping = [\"0x1111\"]\n",
-    )
-    .expect("the first file is written");
-    let second = directory.join("second.toml");
-    fs::write(
-        &second,
-        "[measurement]\nconditions = \"conditions-b\"\n\n[identities]\nmapping = [\"0x2222\", \"0x3333\"]\n",
-    )
-    .expect("the second file is written");
-    let first_argument = first.into_os_string();
-    let second_argument = second.into_os_string();
-    let scalar_assignment = OsString::from("benchmark.iterations=4");
-    let array_assignment = OsString::from(r#"identities.mapping=["0x4444"]"#);
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let command_lines: Vec<Vec<OsString>> = vec![
-        vec![
-            OsString::from("harness-crypto"),
-            OsString::from("--config"),
-            first_argument.clone(),
-            OsString::from("--set"),
-            scalar_assignment.clone(),
-            OsString::from("--config"),
-            second_argument.clone(),
-            OsString::from("--set"),
-            array_assignment.clone(),
-        ],
-        vec![
-            OsString::from("harness-crypto"),
-            OsString::from("--set"),
-            scalar_assignment.clone(),
-            OsString::from("--config"),
-            first_argument.clone(),
-            OsString::from("--set"),
-            array_assignment.clone(),
-            OsString::from("--config"),
-            second_argument.clone(),
-        ],
-        vec![
-            OsString::from("harness-crypto"),
-            OsString::from("--config"),
-            first_argument.clone(),
-            OsString::from("--config"),
-            second_argument.clone(),
-            OsString::from("--set"),
-            scalar_assignment.clone(),
-            OsString::from("--set"),
-            array_assignment.clone(),
-        ],
-    ];
-    let expected_iterations = [4u32, 3, 4];
-    let expected_conditions = ["conditions-b", "conditions-b", "conditions-b"];
-    let expected_mappings: Vec<Vec<Vec<u8>>> = vec![
-        vec![vec![0x44, 0x44]],
-        vec![vec![0x22, 0x22], vec![0x33, 0x33]],
-        vec![vec![0x44, 0x44]],
-    ];
+    let program = OsString::from("harness-crypto");
+    let config_flag = OsString::from("--config");
+    let set_flag = OsString::from("--set");
+
     // Act / Assert
-    for (index, arguments) in command_lines.into_iter().enumerate() {
-        let configuration = config(&deps, ConfigParams { arguments }, payload.clone())
-            .expect("the merged document configures")
+    for (arguments, asset) in [
+        (
+            vec![
+                program.clone(),
+                config_flag.clone(),
+                path.clone(),
+                set_flag.clone(),
+                assignment.clone(),
+            ],
+            false,
+        ),
+        (
+            vec![
+                program.clone(),
+                set_flag.clone(),
+                assignment.clone(),
+                config_flag.clone(),
+                path.clone(),
+            ],
+            true,
+        ),
+    ] {
+        let configuration = config(&real_deps(), ConfigParams { arguments }, shipped_payload())
+            .expect("the layered sources configure")
             .configuration;
         assert_eq!(
-            configuration.benchmark_iterations.get(),
-            expected_iterations[index]
+            configuration.selections.kem.scope,
+            if asset {
+                IdentityScope::Asset
+            } else {
+                IdentityScope::Entitlement
+            }
         );
         assert_eq!(
-            configuration.measurement.conditions,
-            build_report_text(ReportTextConstructorParamsOverrides {
-                text: Some(expected_conditions[index].to_string()),
-            })
+            matches!(
+                configuration.identities.proof,
+                AdmittedIdentity::Asset { .. }
+            ),
+            asset
         );
-        let expected: Vec<AdmittedIdentity> = expected_mappings[index]
-            .iter()
-            .map(|bytes| AdmittedIdentity::Entitlement {
-                canonical: bytes.clone(),
-            })
-            .collect();
-        assert_eq!(configuration.identities.mapping, expected);
     }
     // layered_sources_merge_in_command_line_order
 }
 
-/// Contract: carried entry `every_member_of_every_declared_set_is_admitted_
-///   by_its_own_name` — the admitted selections reach the configuration
-///   unchanged and a refusal reaches the caller inside
-///   `ConfigErrorReturn::Selections`, so `config` over `SHIPPED_DEFAULTS`
-///   with one family member's `Debug` text named through `--set` returns
-///   `Ok` whose `selections` holds that member with the identifier, scope,
-///   and algebra it carries, as an outside caller observes it.
-/// Arrange: for each member of each family's declared set a command line
-///   naming the member through `--set` — the KEM and key agreement members
-///   carrying their scope and algebra, every member of `PAIRING_CONCRETES`
-///   crossed with every member of `TARGET_GROUP_ENCODING_IDENTIFIERS` as a
-///   curve under the shipped labels, which the shipped deployment records
-///   name, and as a benchmark concrete, and every member of
-///   `PRECOMPILE_ENCODINGS`.
-/// Act:     `config` through the crate root, once per member.
-/// Assert:  the result is `Ok` and the `selections` field for that family
-///   equals the expected value built from the member.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `member_named`, then `config`.
+/// Contract: carried entry `every_member_of_every_declared_set_is_admitted_by_its_own_name`
+///   — every real member named by canonical `name()` reaches the configuration
+///   unchanged, lists in the order the document holds.
+/// Arrange: each real member of every declared set through `--set`, list keys
+///   absent and in declared and reverse order.
+/// Act:     `config` through the crate root, once per member or order.
+/// Assert:  the corresponding admitted selection or list equals the expected member value.
+/// Boundary: the public call `config`; route `layers`, `admit_selections`,
+///   `member_named`, then `config`.
 /// Mocked:  none.
 #[test]
 fn every_member_of_every_declared_set_is_admitted_by_its_own_name() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let set = |assignments: Vec<String>| ConfigParams {
-        arguments: {
-            let mut arguments = vec![program.clone()];
-            for assignment in assignments {
-                arguments.push(set_flag.clone());
-                arguments.push(OsString::from(assignment));
-            }
-            arguments
-        },
-    };
-
-    // Act / Assert — every member of `RANDOM_SOURCE_KINDS` in turn.
+    // Arrange / Act / Assert — scalar selections.
     for member in RANDOM_SOURCE_KINDS {
-        let configuration = config(
-            &deps,
-            set(vec![format!(
-                "selections.random_source=\"{}\"",
-                declared_name(member)
-            )]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
+        let configuration = configured(&[format!(
+            "selections.random_source={}",
+            quoted(member.name())
+        )]);
         assert_eq!(configuration.selections.random_source, *member);
     }
-
-    // Act / Assert — every member of `DECLARED_ENCODING_SELECTIONS` in turn.
-    for member in DECLARED_ENCODING_SELECTIONS {
-        let configuration = config(
-            &deps,
-            set(vec![format!(
-                "selections.encoding=\"{}\"",
-                declared_name(&member.concrete)
-            )]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
+    for member in HASH_TO_SCALAR_CONCRETES {
+        let configuration = configured(&[format!(
+            "selections.hash_to_scalar={}",
+            quoted(member.name())
+        )]);
+        assert_eq!(configuration.selections.hash_to_scalar.concrete, *member);
+    }
+    for member in DECLARED_CHAIN_MEMBERS {
+        let configuration = configured(&[format!("selections.chain={}", quoted(member.name()))]);
+        assert_eq!(configuration.selections.chain.identifier, *member);
         assert_eq!(
-            configuration.selections.encoding,
-            AdmittedEncoding {
-                concrete: member.concrete,
-                identifier: member.identifier,
-            }
+            configuration.selections.chain.selection,
+            build_chain_selection(*member, ChainSelectionOverrides::default())
         );
     }
-
-    // Act / Assert — every member of `DECLARED_HASH_TO_SCALAR_SELECTIONS`.
-    for member in DECLARED_HASH_TO_SCALAR_SELECTIONS {
-        let configuration = config(
-            &deps,
-            set(vec![format!(
-                "selections.hash_to_scalar=\"{}\"",
-                declared_name(&member.concrete)
-            )]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
-        assert_eq!(
-            configuration.selections.hash_to_scalar,
-            AdmittedHashToScalar {
-                concrete: member.concrete,
-                identifier: member.identifier,
-            }
-        );
-    }
-
-    // Act / Assert — every member of `DECLARED_CHAIN_FORMS_SELECTIONS`.
-    for member in DECLARED_CHAIN_FORMS_SELECTIONS {
-        let configuration = config(
-            &deps,
-            set(vec![format!(
-                "selections.chain_forms=\"{}\"",
-                declared_name(&member.concrete)
-            )]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
-        assert_eq!(
-            configuration.selections.chain_forms,
-            AdmittedChainForms {
-                concrete: member.concrete,
-                identifier: member.identifier,
-            }
-        );
-    }
-
-    // Act / Assert — every member of `VERIFIER_CONCRETES` in turn.
     for member in VERIFIER_CONCRETES {
-        let configuration = config(
-            &deps,
-            set(vec![format!(
-                "selections.verifier=\"{}\"",
-                declared_name(member)
-            )]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
-        assert_eq!(configuration.selections.verifier, *member);
+        let configuration = configured(&[format!("selections.verifier={}", quoted(member.name()))]);
+        let expected = build_admitted_selections(AdmittedSelectionsOverrides {
+            verifier: Some(build_admitted_verifier(AdmittedVerifierOverrides {
+                identifier: Some(*member),
+                ..Default::default()
+            })),
+            ..Default::default()
+        });
+        assert_eq!(configuration.selections, expected);
     }
-
-    // Act / Assert — every member of `DECLARED_KEM_SELECTIONS` in turn, its
-    // concrete named and its scope the admitted scope.
-    for member in DECLARED_KEM_SELECTIONS {
-        let configuration = config(
-            &deps,
-            set(vec![
-                format!("selections.kem=\"{}\"", declared_name(&member.concrete)),
-                format!(
-                    "selections.identity_scope=\"{}\"",
-                    declared_name(&member.scope)
-                ),
-            ]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
-        assert_eq!(
-            configuration.selections.kem,
-            AdmittedKem {
-                concrete: member.concrete,
-                identifier: member.identifier,
-                scope: member.scope,
-            }
-        );
+    for member in CHAIN_FORMS_CONCRETES {
+        let configuration =
+            configured(&[format!("selections.chain_forms={}", quoted(member.name()))]);
+        assert_eq!(configuration.selections.chain_forms.concrete, *member);
     }
-
-    // Act / Assert — every member of `DECLARED_KEY_AGREEMENT_SELECTIONS` in
-    // turn, its concrete named and its algebra the admitted algebra.
-    for member in DECLARED_KEY_AGREEMENT_SELECTIONS {
-        let configuration = config(
-            &deps,
-            set(vec![
-                format!(
-                    "selections.key_agreement=\"{}\"",
-                    declared_name(&member.concrete)
-                ),
-                format!(
-                    "selections.envelope_algebra=\"{}\"",
-                    declared_name(&member.algebra)
-                ),
-            ]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
-        assert_eq!(
-            configuration.selections.key_agreement,
-            AdmittedKeyAgreement {
-                concrete: member.concrete,
-                identifier: member.identifier,
-                algebra: member.algebra,
-            }
-        );
+    for member in CHAIN_FORMS_IDENTIFIERS {
+        let configuration = configured(&[format!(
+            "selections.chain_forms_identifier={}",
+            quoted(member.name())
+        )]);
+        assert_eq!(configuration.selections.chain_forms.identifier, *member);
     }
-
-    // Act / Assert — every member of `DELIVERY_PROOF_CONCRETES` in turn.
+    for member in IDENTITY_SCOPES {
+        let configuration = configured(&[format!(
+            "selections.identity_scope={}",
+            quoted(member.name())
+        )]);
+        assert_eq!(configuration.selections.kem.scope, *member);
+    }
+    for member in ENVELOPE_ALGEBRAS {
+        let configuration = configured(&[format!(
+            "selections.envelope_algebra={}",
+            quoted(member.name())
+        )]);
+        assert_eq!(configuration.selections.key_agreement.algebra, *member);
+        assert_eq!(configuration.selections.delivery_proof.algebra, *member);
+    }
+    for member in KEM_CONCRETES {
+        let configuration = configured(&[format!("selections.kem={}", quoted(member.name()))]);
+        assert_eq!(configuration.selections.kem.concrete, *member);
+    }
+    for member in KEY_AGREEMENT_CONCRETES {
+        let configuration = configured(&[format!(
+            "selections.key_agreement={}",
+            quoted(member.name())
+        )]);
+        assert_eq!(configuration.selections.key_agreement.concrete, *member);
+    }
     for member in DELIVERY_PROOF_CONCRETES {
-        let configuration = config(
-            &deps,
-            set(vec![format!(
-                "selections.delivery_proof=\"{}\"",
-                declared_name(member)
-            )]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
+        let configuration = configured(&[format!(
+            "selections.delivery_proof={}",
+            quoted(member.name())
+        )]);
+        assert_eq!(configuration.selections.delivery_proof.concrete, *member);
+    }
+    for member in DELIVERY_STATEMENT_VERSION_IDENTIFIERS {
+        let configuration = configured(&[format!(
+            "selections.delivery_statement_version={}",
+            quoted(member.name())
+        )]);
         assert_eq!(
-            configuration.selections.delivery_proof,
-            AdmittedDeliveryProof {
-                concrete: *member,
-                algebra: DECLARED_KEY_AGREEMENT_SELECTIONS[0].algebra,
-                statement_version: 1,
-            }
+            configuration.selections.delivery_proof.statement_version,
+            *member
         );
     }
 
-    // Act / Assert — every `PAIRING_CONCRETES` member crossed with every
-    // `TARGET_GROUP_ENCODING_IDENTIFIERS` member, as a curve under both
-    // shipped labels, which the shipped deployment records name, and as a
-    // benchmark concrete.
-    for concrete in PAIRING_CONCRETES {
-        for target_group_encoding in TARGET_GROUP_ENCODING_IDENTIFIERS {
-            let configuration = config(
-                &deps,
-                set(vec![
-                    format!(
-                        "selections.curves=[{{label=\"bn254\",pairing_concrete=\"{}\",target_group_encoding=\"{}\"}},{{label=\"bls12_381\",pairing_concrete=\"{}\",target_group_encoding=\"{}\"}}]",
-                        declared_name(concrete),
-                        declared_name(target_group_encoding),
-                        declared_name(concrete),
-                        declared_name(target_group_encoding)
-                    ),
-                    format!(
-                        "selections.benchmark_concretes=[{{pairing_concrete=\"{}\",target_group_encoding=\"{}\"}}]",
-                        declared_name(concrete),
-                        declared_name(target_group_encoding)
-                    ),
-                ]),
-                payload.clone(),
-            )
-            .expect("the member pair is admitted")
-            .configuration;
-            let expected_pairing = AdmittedPairing {
-                concrete: *concrete,
-                target_group_encoding: *target_group_encoding,
-            };
-            assert_eq!(
-                configuration.selections.curves,
-                vec![
-                    AdmittedCurve {
-                        label: "bn254".to_string(),
-                        pairing: expected_pairing,
-                    },
-                    AdmittedCurve {
-                        label: "bls12_381".to_string(),
-                        pairing: expected_pairing,
-                    },
-                ]
-            );
-            assert_eq!(
-                configuration.selections.benchmark_concretes,
-                vec![expected_pairing]
-            );
+    // Arrange / Act / Assert — absent and ordered lists.
+    let configuration = configured(&[]);
+    assert_eq!(
+        configuration.selections.pairing_concretes,
+        PAIRING_CONCRETES.to_vec()
+    );
+    assert_eq!(
+        configuration.selections.target_group_encodings,
+        TARGET_GROUP_ENCODING_IDENTIFIERS.to_vec()
+    );
+    assert_eq!(
+        configuration.selections.encodings,
+        ENCODING_CONCRETES
+            .iter()
+            .copied()
+            .map(|concrete| {
+                build_admitted_encoding(AdmittedEncodingOverrides {
+                    concrete: Some(concrete),
+                })
+            })
+            .collect::<Vec<_>>()
+    );
+    for reverse in [false, true] {
+        let mut indices = (0..PAIRING_CONCRETES.len()).collect::<Vec<_>>();
+        if reverse {
+            indices.reverse();
         }
-    }
+        let names = indices
+            .iter()
+            .map(|index| PAIRING_CONCRETES[*index].name().to_string())
+            .collect::<Vec<_>>();
+        let configuration = configured(&[format!(
+            "selections.pairing_concretes={}",
+            strings_array(&names)
+        )]);
+        assert_eq!(
+            configuration.selections.pairing_concretes,
+            indices
+                .iter()
+                .map(|index| PAIRING_CONCRETES[*index])
+                .collect::<Vec<_>>()
+        );
 
-    // Act / Assert — every member of `PRECOMPILE_ENCODINGS` in turn.
-    for member in PRECOMPILE_ENCODINGS {
-        let configuration = config(
-            &deps,
-            set(vec![format!(
-                "network_profile.precompile_encodings=[\"{}\"]",
-                declared_name(member)
-            )]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
-        assert_eq!(configuration.selections.precompile_encodings, vec![*member]);
+        let mut indices = (0..TARGET_GROUP_ENCODING_IDENTIFIERS.len()).collect::<Vec<_>>();
+        if reverse {
+            indices.reverse();
+        }
+        let names = indices
+            .iter()
+            .map(|index| TARGET_GROUP_ENCODING_IDENTIFIERS[*index].name().to_string())
+            .collect::<Vec<_>>();
+        let configuration = configured(&[format!(
+            "selections.target_group_encodings={}",
+            strings_array(&names)
+        )]);
+        assert_eq!(
+            configuration.selections.target_group_encodings,
+            indices
+                .iter()
+                .map(|index| TARGET_GROUP_ENCODING_IDENTIFIERS[*index])
+                .collect::<Vec<_>>()
+        );
+
+        let mut indices = (0..ENCODING_CONCRETES.len()).collect::<Vec<_>>();
+        if reverse {
+            indices.reverse();
+        }
+        let names = indices
+            .iter()
+            .map(|index| ENCODING_CONCRETES[*index].name().to_string())
+            .collect::<Vec<_>>();
+        let configuration =
+            configured(&[format!("selections.encodings={}", strings_array(&names))]);
+        assert_eq!(
+            configuration.selections.encodings,
+            indices
+                .iter()
+                .map(|index| {
+                    build_admitted_encoding(AdmittedEncodingOverrides {
+                        concrete: Some(ENCODING_CONCRETES[*index]),
+                    })
+                })
+                .collect::<Vec<_>>()
+        );
     }
     // every_member_of_every_declared_set_is_admitted_by_its_own_name
 }
 
-/// Contract: carried entry `a_mock_selections_name_is_never_admitted` — a
-///   refusal reaches the caller inside `ConfigErrorReturn::Selections`, so
-///   `config` over `SHIPPED_DEFAULTS` with the `Debug` text of a family's
-///   mock selection named through `--set` returns `Err` of the `Selections`
-///   variant carrying the refused family's variant and that text, as an
-///   outside caller observes it.
-/// Arrange: for each of `random_source`, `encoding`, `chain_forms`, `kem`,
-///   and `hash_to_scalar` a command line whose `--set` text for that family
-///   is `declared_name` of the family's mock selection.
+/// Contract: carried entry `a_mock_selections_name_is_never_admitted` — the
+///   canonical `mock` spelling is refused by each family's unknown-text variant
+///   and reaches the caller inside `ConfigErrorReturn::Selections`.
+/// Arrange: canonical `mock` in every scalar selection and in each list.
 /// Act:     `config` through the crate root, once per family.
-/// Assert:  each result is `Err` of `Selections` carrying the refused
-///   family's variant and the text.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `member_named`, then `config`.
+/// Assert:  each result equals the complete independently constructed nested error.
+/// Boundary: the public call `config`; route `layers`, `admit_selections`,
+///   `member_named`, then `config`.
 /// Mocked:  none.
 #[test]
 fn a_mock_selections_name_is_never_admitted() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let cases: Vec<(String, String)> = vec![
+    // Arrange / Act / Assert
+    for (field, error) in [
         (
-            "random_source".to_string(),
-            declared_name(&RandomSourceKind::Mock(
-                MockIRandomSourceAdapterFailureMode::Succeeds,
-            )),
-        ),
-        (
-            "encoding".to_string(),
-            declared_name(&EncodingConcrete::Mock),
-        ),
-        (
-            "chain_forms".to_string(),
-            declared_name(&ChainFormsConcrete::Mock),
-        ),
-        ("kem".to_string(), declared_name(&KemConcrete::Mock)),
-        (
-            "hash_to_scalar".to_string(),
-            declared_name(&HashToScalarConcrete::Mock(
-                MockIHashToScalarAdapterFailureMode::Succeeds,
-            )),
-        ),
-    ];
-    for (field, text) in cases {
-        // Act
-        let result = config(
-            &deps,
-            ConfigParams {
-                arguments: vec![
-                    program.clone(),
-                    set_flag.clone(),
-                    OsString::from(format!("selections.{field}=\"{text}\"")),
-                ],
+            "random_source",
+            AdmitSelectionsErrorReturn::RandomSource {
+                text: "mock".to_string(),
             },
-            payload.clone(),
+        ),
+        (
+            "hash_to_scalar",
+            AdmitSelectionsErrorReturn::HashToScalar {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "chain",
+            AdmitSelectionsErrorReturn::Chain {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "verifier",
+            AdmitSelectionsErrorReturn::Verifier {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "chain_forms",
+            AdmitSelectionsErrorReturn::ChainForms {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "chain_forms_identifier",
+            AdmitSelectionsErrorReturn::ChainFormsIdentifier {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "identity_scope",
+            AdmitSelectionsErrorReturn::IdentityScope {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "envelope_algebra",
+            AdmitSelectionsErrorReturn::EnvelopeAlgebra {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "kem",
+            AdmitSelectionsErrorReturn::Kem {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "key_agreement",
+            AdmitSelectionsErrorReturn::KeyAgreement {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "delivery_proof",
+            AdmitSelectionsErrorReturn::DeliveryProof {
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "delivery_statement_version",
+            AdmitSelectionsErrorReturn::DeliveryStatementVersion {
+                text: "mock".to_string(),
+            },
+        ),
+    ] {
+        assert_eq!(
+            selections_error(run_config(&[format!("selections.{field}=\"mock\"")])),
+            error
         );
-        // Assert — the `Selections` variant of that family carrying the text.
-        let refused = match field.as_str() {
-            "random_source" => {
-                matches!(
-                    result,
-                    Err(ConfigErrorReturn::Selections(
-                        AdmitSelectionsErrorReturn::RandomSource { text: ref t }
-                    )) if t == &text
-                )
-            }
-            "encoding" => {
-                matches!(
-                    result,
-                    Err(ConfigErrorReturn::Selections(
-                        AdmitSelectionsErrorReturn::Encoding { text: ref t }
-                    )) if t == &text
-                )
-            }
-            "chain_forms" => {
-                matches!(
-                    result,
-                    Err(ConfigErrorReturn::Selections(
-                        AdmitSelectionsErrorReturn::ChainForms { text: ref t }
-                    )) if t == &text
-                )
-            }
-            "kem" => {
-                matches!(
-                    result,
-                    Err(ConfigErrorReturn::Selections(
-                        AdmitSelectionsErrorReturn::Kem { text: ref t }
-                    )) if t == &text
-                )
-            }
-            _ => {
-                matches!(
-                    result,
-                    Err(ConfigErrorReturn::Selections(
-                        AdmitSelectionsErrorReturn::HashToScalar { text: ref t }
-                    )) if t == &text
-                )
-            }
-        };
-        assert!(refused, "the mock name is refused inside Selections");
+    }
+    for (field, error) in [
+        (
+            "pairing_concretes",
+            AdmitSelectionsErrorReturn::PairingConcretes {
+                index: 0,
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "target_group_encodings",
+            AdmitSelectionsErrorReturn::TargetGroupEncodings {
+                index: 0,
+                text: "mock".to_string(),
+            },
+        ),
+        (
+            "encodings",
+            AdmitSelectionsErrorReturn::Encodings {
+                index: 0,
+                text: "mock".to_string(),
+            },
+        ),
+    ] {
+        assert_eq!(
+            selections_error(run_config(&[format!("selections.{field}=[\"mock\"]")])),
+            error
+        );
     }
     // a_mock_selections_name_is_never_admitted
 }
 
-/// Contract: carried entry `every_declared_kind_admits_its_value_text_to_
-///   its_own_variant` — the admitted profile and statements reach the
-///   configuration unchanged, so `config` over `SHIPPED_DEFAULTS` with a
-///   canonical value's `kind` named through `--set` and a value text the
-///   kind admits returns `Ok` whose `network_profile.chain_identifier` and
-///   `statements.mint.source_entitlement` equal the variant of that kind,
-///   as an outside caller observes it.
-/// Arrange: for each member of `DECLARED_FIXED_WIDTH_FIELD_KINDS` and of
-///   `DECLARED_UNSIGNED_FIELD_KINDS` a command line naming the member by
-///   `declared_name` in `network_profile.chain_identifier` with the value
-///   text `representative_canonical_value` returns, then the same in the
-///   mint context's `source_entitlement`.
-/// Act:     `config` through the crate root, once per member per field.
-/// Assert:  each result is `Ok` and the admitted value equals the expected
-///   variant.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `admit_statements`, its private functions, then
-///   `config`.
+/// Contract: carried entry `every_declared_kind_admits_its_value_text_to_its_own_variant`
+///   — every canonical field kind's value text reaches the typed deployment
+///   record and statement field as that kind's variant.
+/// Arrange: each member of `CANONICAL_FIELD_KINDS`, its representative text in
+///   the `Evm`/`bn254` deployment record and mint `source_entitlement`.
+/// Act:     `config` through the crate root, once per kind.
+/// Assert:  both admitted values equal the expected variant.
+/// Boundary: the public call `config`; route `layers`, `admit_selections`,
+///   `admit_statements`, `kind_named`, `canonical_value`, typed key admission
+///   through `CONTRACT_SUITE_IDENTIFIERS` and `PAIRING_CURVES`, and the
+///   constructors, then `config`.
 /// Mocked:  none.
 #[test]
 fn every_declared_kind_admits_its_value_text_to_its_own_variant() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let set = |assignments: Vec<String>| ConfigParams {
-        arguments: {
-            let mut arguments = vec![program.clone()];
-            for assignment in assignments {
-                arguments.push(set_flag.clone());
-                arguments.push(OsString::from(assignment));
-            }
-            arguments
-        },
-    };
-    // Act / Assert — every member of both declared sets, in
-    // `chain_identifier` and in `source_entitlement`.
-    for kind in DECLARED_FIXED_WIDTH_FIELD_KINDS
-        .iter()
-        .chain(DECLARED_UNSIGNED_FIELD_KINDS)
-    {
-        let (text, variant) =
-            representative_canonical_value(*kind).expect("the declared kind admits a value");
-        let name = declared_name(kind);
-        let configuration = config(
-            &deps,
-            set(vec![
-                format!("network_profile.chain_identifier.kind=\"{name}\""),
-                format!("network_profile.chain_identifier.value=\"{text}\""),
-            ]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
-        assert_eq!(configuration.network_profile.chain_identifier, variant);
-        let configuration = config(
-            &deps,
-            set(vec![
-                format!("statements.mint.source_entitlement.kind=\"{name}\""),
-                format!("statements.mint.source_entitlement.value=\"{text}\""),
-            ]),
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
+    // Arrange / Act / Assert
+    for kind in CANONICAL_FIELD_KINDS {
+        let (text, variant) = representative_canonical_value(*kind);
+        let kind_name = kind.name();
+        let value = quoted(&text);
+        let configuration = configured(&[
+            format!("deployment_records.evm.bn254.kind={}", quoted(kind_name)),
+            format!("deployment_records.evm.bn254.value={value}"),
+            format!(
+                "statements.mint.source_entitlement.kind={}",
+                quoted(kind_name)
+            ),
+            format!("statements.mint.source_entitlement.value={value}"),
+        ]);
+        assert_eq!(
+            configuration
+                .deployment_records
+                .get(&ContractSuiteIdentifier::Evm)
+                .and_then(|records| records.get(&PairingCurve::Bn254)),
+            Some(&variant)
+        );
         assert_eq!(configuration.statements.mint.source_entitlement, variant);
     }
     // every_declared_kind_admits_its_value_text_to_its_own_variant
 }
 
-/// Contract: carried entry `a_kind_outside_the_declared_sets_is_never_
-///   admitted` — a refusal reaches the caller inside
-///   `ConfigErrorReturn::Statements`, so `config` over `SHIPPED_DEFAULTS`
-///   with a `kind` text no declared set holds named through `--set` returns
-///   `Err` of `Statements` carrying `UnknownKind` and the text, as an
-///   outside caller observes it.
-/// Arrange: for each member of `CanonicalFieldKind` neither declared set
-///   holds — `Text` and `Bytes` — a command line naming the member by
-///   `declared_name` in `network_profile.chain_identifier`.
-/// Act:     `config` through the crate root, once per member.
-/// Assert:  each result is `Err` of `Statements(NetworkProfile)` carrying
-///   `ChainIdentifier` and `UnknownKind` of the text.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `admit_statements`, its private functions, then
-///   `config`.
+/// Contract: carried entry `a_kind_outside_the_declared_sets_is_never_admitted`
+///   — an unknown canonical-value kind in a deployment record returns the
+///   complete typed-key `DeploymentRecord` refusal.
+/// Arrange: kind texts `unknown` and `FIXED_BYTES20` under `Evm`/`bn254`.
+/// Act:     `config` through the crate root, once per text.
+/// Assert:  each result equals the complete nested `UnknownKind` error.
+/// Boundary: the public call `config`; route `layers`, `admit_selections`,
+///   `admit_statements`, `kind_named`, `canonical_value`, typed key admission
+///   through `CONTRACT_SUITE_IDENTIFIERS` and `PAIRING_CURVES`, and the
+///   constructors, then `config`.
 /// Mocked:  none.
 #[test]
 fn a_kind_outside_the_declared_sets_is_never_admitted() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    for kind in [CanonicalFieldKind::Text, CanonicalFieldKind::Bytes] {
-        let text = declared_name(&kind);
-        // Act
-        let result = config(
-            &deps,
-            ConfigParams {
-                arguments: vec![
-                    program.clone(),
-                    set_flag.clone(),
-                    OsString::from(format!("network_profile.chain_identifier.kind=\"{text}\"")),
-                ],
-            },
-            payload.clone(),
-        );
-        // Assert
-        assert!(
-            matches!(
-                result,
-                Err(ConfigErrorReturn::Statements(
-                    AdmitStatementsErrorReturn::NetworkProfile {
-                        field: NetworkProfileField::ChainIdentifier,
-                        refusal: CanonicalValueRefusal::UnknownKind { text: ref t }
-                    }
-                )) if t == &text
-            ),
-            "the kind outside the declared sets is refused inside Statements"
+    // Arrange / Act / Assert
+    for text in ["unknown", "FIXED_BYTES20"] {
+        assert_eq!(
+            statements_error(run_config(&[
+                format!("deployment_records.evm.bn254.kind={}", quoted(text)),
+                "deployment_records.evm.bn254.value=\"0x\"".to_string(),
+            ])),
+            AdmitStatementsErrorReturn::DeploymentRecord {
+                suite: ContractSuiteIdentifier::Evm,
+                curve: PairingCurve::Bn254,
+                refusal: CanonicalValueRefusal::UnknownKind {
+                    text: text.to_string()
+                }
+            }
         );
     }
     // a_kind_outside_the_declared_sets_is_never_admitted
 }
 
-/// Contract: carried entry `every_context_carries_the_network_profiles_
-///   chain_identifier_and_entitlement_contract` — the admitted profile,
-///   statements, and identities reach the configuration unchanged, so
-///   `config` over `SHIPPED_DEFAULTS` with `network_profile.chain_identifier`
-///   and `entitlement_contract` overridden through `--set` returns `Ok`
-///   whose mint and transfer contexts carry those admitted values, as an
-///   outside caller observes it.
-/// Arrange: a command line overriding the two network profile values with
-///   texts `representative_canonical_value` returns for `Unsigned256` and
-///   `FixedBytes20`.
-/// Act:     `config` through the crate root, once.
-/// Assert:  each context's `chain` and `entitlement_contract` equal the
-///   expected variants.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `admit_statements`, its private functions, then
-///   `config`.
-/// Mocked:  none.
-#[test]
-fn every_context_carries_the_network_profiles_chain_identifier_and_entitlement_contract() {
-    // Arrange
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let (chain_text, chain_variant) =
-        representative_canonical_value(CanonicalFieldKind::Unsigned256)
-            .expect("the declared kind admits a value");
-    let (contract_text, contract_variant) =
-        representative_canonical_value(CanonicalFieldKind::FixedBytes20)
-            .expect("the declared kind admits a value");
-    let params = ConfigParams {
-        arguments: vec![
-            OsString::from("harness-crypto"),
-            OsString::from("--set"),
-            OsString::from(format!(
-                "network_profile.chain_identifier.value=\"{chain_text}\""
-            )),
-            OsString::from("--set"),
-            OsString::from(format!(
-                "network_profile.entitlement_contract.value=\"{contract_text}\""
-            )),
-        ],
-    };
-    // Act
-    let configuration = config(&deps, params, payload)
-        .expect("the profile is admitted")
-        .configuration;
-    // Assert
-    assert_eq!(configuration.statements.mint.chain, chain_variant);
-    assert_eq!(
-        configuration.statements.mint.entitlement_contract,
-        contract_variant
-    );
-    assert_eq!(configuration.statements.transfer.chain, chain_variant);
-    assert_eq!(
-        configuration.statements.transfer.entitlement_contract,
-        contract_variant
-    );
-    // every_context_carries_the_network_profiles_chain_identifier_and_entitlement_contract
-}
-
-/// Contract: carried entry `identities_are_admitted_under_the_scope_the_
-///   payload_names` — the scope `admit_statements` is handed is the one
-///   `admit_selections` admitted, so `config` over `SHIPPED_DEFAULTS` with
-///   `selections.identity_scope` overridden through `--set` returns `Ok`
-///   whose `identities` hold each shipped identity under that scope, as an
-///   outside caller observes it.
-/// Arrange: a command line naming `Asset` in
-///   `selections.identity_scope`.
-/// Act:     `config` through the crate root, once.
-/// Assert:  `identities.proof` and each `identities.mapping` entry are
-///   `Asset` roots over the shipped texts' bytes.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `admit_statements`, its private functions, then
-///   `config`.
+/// Contract: carried entry `identities_are_admitted_under_the_scope_the_payload_names`
+///   — asset scope produces root identities and entitlement scope canonical
+///   byte identities, the mapping in document order.
+/// Arrange: asset scope with two ordered 32-byte mapping entries and an empty
+///   mapping; entitlement scope with differing lengths and the empty string.
+/// Act:     `config` through the crate root, once per case.
+/// Assert:  the admitted identities equal the independently built variants.
+/// Boundary: the public call `config`; route `layers`, `admit_selections`,
+///   `admit_statements`, `kind_named`, `canonical_value`, typed key admission
+///   through `CONTRACT_SUITE_IDENTIFIERS` and `PAIRING_CURVES`, and the
+///   constructors, then `config`.
 /// Mocked:  none.
 #[test]
 fn identities_are_admitted_under_the_scope_the_payload_names() {
-    // Arrange
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let params = ConfigParams {
-        arguments: vec![
-            OsString::from("harness-crypto"),
-            OsString::from("--set"),
-            OsString::from("selections.identity_scope=\"Asset\""),
-        ],
-    };
-    let expected_proof = AdmittedIdentity::Asset {
-        root: build_root(RootConstructorParamsOverrides {
-            bytes: Some([0x55; 32]),
-        }),
-    };
-    let expected_mapping = vec![
-        AdmittedIdentity::Asset {
-            root: build_root(RootConstructorParamsOverrides {
-                bytes: Some([0x66; 32]),
+    // Arrange / Act / Assert — asset identities in order.
+    let configuration = configured(&[
+        format!(
+            "selections.identity_scope={}",
+            quoted(IdentityScope::Asset.name())
+        ),
+        format!("identities.proof=\"0x{}\"", "71".repeat(32)),
+        format!(
+            "identities.mapping=[\"0x{}\",\"0x{}\"]",
+            "72".repeat(32),
+            "73".repeat(32)
+        ),
+    ]);
+    assert_eq!(
+        configuration.identities,
+        build_admitted_identities(AdmittedIdentitiesOverrides {
+            proof: Some(AdmittedIdentity::Asset {
+                root: build_root(RootConstructorParamsOverrides {
+                    bytes: Some([0x71; 32]),
+                }),
             }),
-        },
-        AdmittedIdentity::Asset {
-            root: build_root(RootConstructorParamsOverrides {
-                bytes: Some([0x77; 32]),
+            mapping: Some(vec![
+                AdmittedIdentity::Asset {
+                    root: build_root(RootConstructorParamsOverrides {
+                        bytes: Some([0x72; 32]),
+                    }),
+                },
+                AdmittedIdentity::Asset {
+                    root: build_root(RootConstructorParamsOverrides {
+                        bytes: Some([0x73; 32]),
+                    }),
+                },
+            ]),
+        })
+    );
+
+    // Arrange / Act / Assert — asset empty mapping.
+    let configuration = configured(&[
+        format!(
+            "selections.identity_scope={}",
+            quoted(IdentityScope::Asset.name())
+        ),
+        format!("identities.proof=\"0x{}\"", "71".repeat(32)),
+        "identities.mapping=[]".to_string(),
+    ]);
+    assert!(configuration.identities.mapping.is_empty());
+
+    // Arrange / Act / Assert — entitlement differing lengths.
+    let configuration = configured(&[
+        "identities.proof=\"0xaa01\"".to_string(),
+        "identities.mapping=[\"0x0102\",\"0x\"]".to_string(),
+    ]);
+    assert_eq!(
+        configuration.identities,
+        build_admitted_identities(AdmittedIdentitiesOverrides {
+            proof: Some(AdmittedIdentity::Entitlement {
+                canonical: vec![0xaa, 0x01],
             }),
-        },
-    ];
-    // Act
-    let configuration = config(&deps, params, payload)
-        .expect("the scope is admitted")
-        .configuration;
-    // Assert
-    assert_eq!(configuration.selections.kem.scope, IdentityScope::Asset);
-    assert_eq!(configuration.identities.proof, expected_proof);
-    assert_eq!(configuration.identities.mapping, expected_mapping);
+            mapping: Some(vec![
+                AdmittedIdentity::Entitlement {
+                    canonical: vec![0x01, 0x02],
+                },
+                AdmittedIdentity::Entitlement { canonical: vec![] },
+            ]),
+        })
+    );
     // identities_are_admitted_under_the_scope_the_payload_names
 }
 
-/// Contract: carried entry `every_curve_has_its_own_deployment_record_in_
-///   curve_order` — each curve's record reaches `verifiers` at that curve's
-///   index, so `config` over `SHIPPED_DEFAULTS` with
-///   `network_profile.deployment_records.bn254` and
-///   `network_profile.deployment_records.bls12_381` overridden to distinct
-///   records returns `Ok` whose `verifiers` holds the first curve's
-///   concrete at the bn254 record and the second's at the bls12_381 record,
-///   as an outside caller observes it.
-/// Arrange: the two records overridden to distinct values through `--set`.
-/// Act:     `config` through the crate root, once.
-/// Assert:  the result is `Ok` and `verifiers` holds each curve's concrete
-///   at its own record in curve order.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `admit_statements`, its private functions, then
-///   `config`.
+/// Contract: carried entry `each_deployment_record_is_admitted_beneath_its_own_admitted_keys`
+///   — records named by canonical suite and curve keys reach the typed map
+///   beneath those keys; unknown keys are refused with the text.
+/// Arrange: canonical `name()` keys for every declared suite and curve, the
+///   shipped empty map, and unknown outer and inner keys.
+/// Act:     `config` through the crate root, once per case.
+/// Assert:  the typed map equals the independently expected values and the
+///   unknown-key errors are complete.
+/// Boundary: the public call `config`; route `layers`, `admit_selections`,
+///   `admit_statements`, `kind_named`, `canonical_value`, typed key admission
+///   through `CONTRACT_SUITE_IDENTIFIERS` and `PAIRING_CURVES`, and the
+///   constructors, then `config`.
 /// Mocked:  none.
 #[test]
-fn every_curve_has_its_own_deployment_record_in_curve_order() {
-    // Arrange
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    // Act
-    let configuration = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                OsString::from("harness-crypto"),
-                OsString::from("--set"),
-                OsString::from(
-                    r#"network_profile.deployment_records.bn254.value="0x1111111111111111111111111111111111111111""#,
-                ),
-                OsString::from("--set"),
-                OsString::from(
-                    r#"network_profile.deployment_records.bls12_381.value="0x2222222222222222222222222222222222222222""#,
-                ),
-            ],
-        },
-        payload,
-    )
-    .expect("the records are admitted")
-    .configuration;
-    // Assert
-    let expected: Vec<CanonicalFieldValue> = vec![
-        CanonicalFieldValue::FixedBytes20([0x11; 20]),
-        CanonicalFieldValue::FixedBytes20([0x22; 20]),
-    ];
-    assert_eq!(configuration.verifiers.len(), expected.len());
-    for (concrete, expected_address) in configuration.verifiers.iter().zip(expected.iter()) {
-        assert!(
-            matches!(
-                concrete,
-                VerifierConcrete::Evm { settings }
-                    if settings.verifier_address == *expected_address
-            ),
-            "each curve's concrete is Evm at its own record"
+fn each_deployment_record_is_admitted_beneath_its_own_admitted_keys() {
+    // Arrange — canonical keys for every suite and curve.
+    let mut assignments = Vec::new();
+    let mut expected = BTreeMap::new();
+    for (suite_index, suite) in harness_crypto::CONTRACT_SUITE_IDENTIFIERS
+        .iter()
+        .enumerate()
+    {
+        let mut suite_expected = BTreeMap::new();
+        for (curve_index, curve) in PAIRING_CURVES.iter().enumerate() {
+            let byte = u8::try_from(suite_index * PAIRING_CURVES.len() + curve_index + 1)
+                .expect("the generated byte fits");
+            assignments.extend(fixed_bytes20_record_assignments(*suite, *curve, byte));
+            suite_expected.insert(*curve, CanonicalFieldValue::FixedBytes20([byte; 20]));
+        }
+        expected.insert(*suite, suite_expected);
+    }
+
+    // Act / Assert — every record beneath its typed keys.
+    let configuration = configured(&assignments);
+    assert_eq!(configuration.deployment_records, expected);
+
+    // Arrange / Act / Assert — the shipped empty map.
+    assert!(configured(&[]).deployment_records.is_empty());
+
+    // Arrange / Act / Assert — unknown keys.
+    assert_eq!(
+        statements_error(run_config(&[
+            "deployment_records.other_suite.bn254.kind=\"fixed_bytes20\"".to_string(),
+            "deployment_records.other_suite.bn254.value=\"0x00\"".to_string(),
+        ])),
+        AdmitStatementsErrorReturn::DeploymentSuite {
+            text: "other_suite".to_string()
+        }
+    );
+    assert_eq!(
+        statements_error(run_config(&[
+            "deployment_records.evm.curve_z.kind=\"fixed_bytes20\"".to_string(),
+            "deployment_records.evm.curve_z.value=\"0x00\"".to_string(),
+        ])),
+        AdmitStatementsErrorReturn::DeploymentCurve {
+            suite: ContractSuiteIdentifier::Evm,
+            text: "curve_z".to_string()
+        }
+    );
+    // each_deployment_record_is_admitted_beneath_its_own_admitted_keys
+}
+
+/// Contract: carried entry `a_malformed_deployment_record_is_refused_with_its_admitted_keys`
+///   — an unknown kind beneath each real curve returns `DeploymentRecord`
+///   carrying that typed curve and the complete `UnknownKind` refusal.
+/// Arrange: each real `PairingCurve` key with kind `unknown`.
+/// Act:     `config` through the crate root, once per curve.
+/// Assert:  each result equals the complete nested typed-key error.
+/// Boundary: the public call `config`; route `layers`, `admit_selections`,
+///   `admit_statements`, `kind_named`, `canonical_value`, typed key admission
+///   through `CONTRACT_SUITE_IDENTIFIERS` and `PAIRING_CURVES`, and the
+///   constructors, then `config`.
+/// Mocked:  none.
+#[test]
+fn a_malformed_deployment_record_is_refused_with_its_admitted_keys() {
+    // Arrange / Act / Assert
+    for curve in PAIRING_CURVES {
+        assert_eq!(
+            statements_error(run_config(&[
+                format!("deployment_records.evm.{}.kind=\"unknown\"", curve.name()),
+                format!("deployment_records.evm.{}.value=\"0x\"", curve.name()),
+            ])),
+            AdmitStatementsErrorReturn::DeploymentRecord {
+                suite: ContractSuiteIdentifier::Evm,
+                curve: *curve,
+                refusal: CanonicalValueRefusal::UnknownKind {
+                    text: "unknown".to_string()
+                }
+            }
         );
     }
-    // every_curve_has_its_own_deployment_record_in_curve_order
+    // a_malformed_deployment_record_is_refused_with_its_admitted_keys
 }
 
-/// Contract: carried entry `a_curve_without_a_record_and_a_record_without_
-///   a_curve_are_each_refused_with_the_label` — a refusal reaches the
-///   caller inside `ConfigErrorReturn::Statements`, so `config` over
-///   `SHIPPED_DEFAULTS` with a curve whose record is absent returns `Err`
-///   of `MissingDeploymentRecord` carrying that curve's label, and with a
-///   record no curve names returns `Err` of `UndeclaredDeploymentRecord`
-///   carrying that key, as an outside caller observes it.
-/// Arrange: a `--set` adding a third curve no record names; a `--set`
-///   adding a record keyed by a label no curve names.
-/// Act:     `config` through the crate root, once per variation.
-/// Assert:  each result is `Err` of `Statements` carrying the refused
-///   variant and the label.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_selections`, `admit_statements`, its private functions, then
-///   `config`.
+/// Contract: carried entry `every_declared_kind_is_admitted_to_its_own_configuration`
+///   — every declared generate kind reaches the configuration as its own
+///   `VectorKindConfiguration` with the document's quantities, beside the
+///   member's default selection.
+/// Arrange: each generate concrete and each vector kind with count `2`,
+///   terms `4`, and message length `32` supplied by canonical `name()` keys.
+/// Act:     `config` through the crate root, once per member and kind.
+/// Assert:  the kind's entry in `generate.kinds` holds the independently
+///   built quantities and the selection and identifier equal the member.
+/// Boundary: the public call `config`; route `layers`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `member_named`, `admit_generate_selection`,
+///   `VectorKind` admission over `VECTOR_KINDS`, `VectorCount::try_new`, and
+///   `MsmTermCount::try_new`, then `config`.
 /// Mocked:  none.
 #[test]
-fn a_curve_without_a_record_and_a_record_without_a_curve_are_each_refused_with_the_label() {
-    // Arrange — the deps, the payload, and the flags are invariant.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-
-    // A curve whose record is absent: three curves over the shipped text's
-    // two records.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(
-                    r#"selections.curves=[{label="bn254",pairing_concrete="Bn254Arkworks",target_group_encoding="Bn254V1"},{label="bls12_381",pairing_concrete="Bls12381Arkworks",target_group_encoding="Bls12381V1"},{label="extra",pairing_concrete="Bn254Arkworks",target_group_encoding="Bn254V1"}]"#,
+fn every_declared_kind_is_admitted_to_its_own_configuration() {
+    // Arrange / Act / Assert
+    for member in GENERATE_CONCRETES {
+        for kind in VECTOR_KINDS {
+            let configuration = configured(&[
+                format!("selections.generate={}", quoted(member.name())),
+                format!(
+                    "generate.kinds={{{}={{count=2,terms=4,message_length=32}}}}",
+                    kind.name()
                 ),
-            ],
-        },
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Statements(
-                AdmitStatementsErrorReturn::MissingDeploymentRecord { ref label }
-            )) if label == "extra"
-        ),
-        "the refusal is MissingDeploymentRecord carrying the curve's label"
-    );
-
-    // A record keyed by a label no curve names.
-    let result = config(
-        &deps,
-        ConfigParams {
-            arguments: vec![
-                program.clone(),
-                set_flag.clone(),
-                OsString::from(
-                    r#"network_profile.deployment_records.extra={kind="FixedBytes20",value="0x1111111111111111111111111111111111111111"}"#,
-                ),
-            ],
-        },
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Statements(
-                AdmitStatementsErrorReturn::UndeclaredDeploymentRecord { ref label }
-            )) if label == "extra"
-        ),
-        "the refusal is UndeclaredDeploymentRecord carrying the key"
-    );
-    // a_curve_without_a_record_and_a_record_without_a_curve_are_each_refused_with_the_label
-}
-
-/// Contract: carried entry `every_declared_kind_is_admitted_to_its_own_
-///   settings_and_configuration` — the admitted generate settings reach
-///   the configuration unchanged, so `config` over `SHIPPED_DEFAULTS`
-///   returns `Ok` whose `generate.kinds` holds one `VectorKindConfiguration`
-///   per kind of `SOLIDITY_GENERATE_DECLARATION` and whose `Solidity`
-///   settings hold each declared kind, as an outside caller observes it.
-/// Arrange: the shipped defaults alone, which declare every kind.
-/// Act:     `config` through the crate root, once.
-/// Assert:  each declared kind is present in `generate.kinds` with the
-///   quantities its sizing declares — `count` `16` for each kind of sizing
-///   `Drawn`, `DrawnTerms`, and `DrawnMessages`, `terms` `4` for
-///   `G1MultiScalarMultiplication` and `G2MultiScalarMultiplication`,
-///   `message_length` `32` for `HashToScalar`, no quantity for
-///   `DecodeRejection` and `IdentityMapping` — and in the `Solidity`
-///   settings' `kinds`.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_generate`, then `config`.
-/// Mocked:  none.
-#[test]
-fn every_declared_kind_is_admitted_to_its_own_settings_and_configuration() {
-    // Arrange
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let params = ConfigParams {
-        arguments: vec![OsString::from("harness-crypto")],
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    // Act
-    let configuration = config(&deps, params, payload)
-        .expect("the shipped defaults configure")
-        .configuration;
-    // Assert — every declared kind admitted to its own configuration and
-    // settings entry.
-    let GenerateConcrete::Solidity { settings } = configuration.generate.concrete else {
-        panic!("the concrete is Solidity")
-    };
-    for declared in SOLIDITY_GENERATE_DECLARATION.kinds {
-        let configured = configuration
-            .generate
-            .kinds
-            .iter()
-            .find(|configured| configured.kind == declared.kind)
-            .expect("every declared kind is configured");
-        match declared.sizing {
-            VectorKindSizing::Drawn => {
-                assert_eq!(configured.quantities.count.expect("a count").get(), 16);
-                assert!(configured.quantities.terms.is_none());
-                assert!(configured.quantities.message_length.is_none());
-            }
-            VectorKindSizing::DrawnTerms => {
-                assert_eq!(configured.quantities.count.expect("a count").get(), 16);
-                assert_eq!(configured.quantities.terms.expect("terms").get(), 4);
-                assert!(configured.quantities.message_length.is_none());
-            }
-            VectorKindSizing::DrawnMessages => {
-                assert_eq!(configured.quantities.count.expect("a count").get(), 16);
-                assert!(configured.quantities.terms.is_none());
-                assert_eq!(configured.quantities.message_length, Some(32));
-            }
-            VectorKindSizing::Enumerated | VectorKindSizing::OverConfiguredInputs => {
-                assert!(configured.quantities.count.is_none());
-                assert!(configured.quantities.terms.is_none());
-                assert!(configured.quantities.message_length.is_none());
-            }
-        }
-        assert!(
-            settings
+            ]);
+            let expected_quantities = build_vector_kind_quantities(VectorKindQuantitiesOverrides {
+                count: Some(Some(build_vector_count(
+                    VectorCountConstructorParamsOverrides { count: Some(2) },
+                ))),
+                terms: Some(Some(build_msm_term_count(
+                    MsmTermCountConstructorParamsOverrides { count: Some(4) },
+                ))),
+                message_length: Some(Some(32)),
+            });
+            let expected = build_vector_kind_configuration(VectorKindConfigurationOverrides {
+                kind: Some(*kind),
+                quantities: Some(expected_quantities),
+            });
+            let actual = configuration
+                .generate
                 .kinds
                 .iter()
-                .any(|entry| entry.kind == declared.kind),
-            "every declared kind reaches the Solidity settings"
-        );
+                .find(|configuration| configuration.kind == *kind)
+                .expect("the declared kind is admitted");
+            assert_eq!(actual, &expected);
+            assert_eq!(
+                configuration.generate.concrete,
+                build_generate_concrete(*member, Default::default())
+            );
+            assert_eq!(configuration.generate.identifier, *member);
+        }
     }
-    // every_declared_kind_is_admitted_to_its_own_settings_and_configuration
+    // every_declared_kind_is_admitted_to_its_own_configuration
 }
 
-/// Contract: carried entry `every_declared_curve_directory_reaches_the_
-///   field_its_curve_names` — the admitted generate settings reach the
-///   configuration unchanged, so `config` over `SHIPPED_DEFAULTS` with one
-///   member's key of `generate.curve_directories` overridden through
-///   `--set` returns `Ok` whose `Solidity` settings hold the override in the
-///   field that member names and the shipped default in the other, as an
-///   outside caller observes it.
-/// Arrange: for each member of `PAIRING_CURVES` a command line whose
-///   `--set` names the member's `Debug` text with the directory
-///   `"directory-override"`.
-/// Act:     `config` through the crate root, once per member.
-/// Assert:  the `curve_directories` field the member names holds the
-///   override and the other field holds the shipped default.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_generate`, then `config`.
-/// Mocked:  none.
-#[test]
-fn every_declared_curve_directory_reaches_the_field_its_curve_names() {
-    // Arrange — the deps and the payload are invariant across every member.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    // Act / Assert — every member of `PAIRING_CURVES` in turn, its directory
-    // overridden and the other member's the shipped default.
-    for member in PAIRING_CURVES {
-        let result = config(
-            &deps,
-            ConfigParams {
-                arguments: vec![
-                    program.clone(),
-                    set_flag.clone(),
-                    OsString::from(format!(
-                        "generate.curve_directories.{}=\"directory-override\"",
-                        declared_name(member)
-                    )),
-                ],
-            },
-            payload.clone(),
-        );
-        let GenerateConcrete::Solidity { settings } = result
-            .expect("the curve directory is admitted")
-            .configuration
-            .generate
-            .concrete
-        else {
-            panic!("the concrete is Solidity")
-        };
-        let (overridden, other) = match member {
-            PairingCurve::Bn254 => (
-                settings.curve_directories.bn254.as_str(),
-                settings.curve_directories.bls12_381.as_str(),
-            ),
-            PairingCurve::Bls12381 => (
-                settings.curve_directories.bls12_381.as_str(),
-                settings.curve_directories.bn254.as_str(),
-            ),
-            other => panic!("{other:?} names no curve directory field"),
-        };
-        let default_other = match member {
-            PairingCurve::Bn254 => "bls12_381",
-            PairingCurve::Bls12381 => "bn254",
-            _ => "",
-        };
-        assert_eq!(overridden, "directory-override");
-        assert_eq!(other, default_other);
-    }
-    // every_declared_curve_directory_reaches_the_field_its_curve_names
-}
-
-/// Contract: carried entry `an_undeclared_name_is_never_admitted` — a
-///   refusal reaches the caller inside `ConfigErrorReturn::Generate`, so
-///   `config` over `SHIPPED_DEFAULTS` with a name the generate family does
-///   not declare named through `--set` returns `Err` of `Generate` carrying
-///   the refused variant and the text, as an outside caller observes it.
-/// Arrange: a command line naming an undeclared `generate.concrete`, an
-///   undeclared `generate.kinds` key, and an undeclared
-///   `generate.curve_directories` key.
+/// Contract: carried entry `an_undeclared_name_is_never_admitted` — canonical
+///   mock generate text and an unknown kind key are refused with their text.
+/// Arrange: selection `mock` and kind key `unknown`.
 /// Act:     `config` through the crate root, once per case.
-/// Assert:  each result is `Err` of `Generate` carrying the refused
-///   variant's text.
-/// Boundary: the public call `config`; the route `layers`,
-///   `admit_generate`, then `config`.
+/// Assert:  each result equals the complete nested `Generate` or `Kind` error.
+/// Boundary: the public call `config`; route `layers`, `admit_generate` with
+///   `ADMIT_GENERATE_DEPS`, `member_named`, `admit_generate_selection`,
+///   `VectorKind` admission over `VECTOR_KINDS`, `VectorCount::try_new`, and
+///   `MsmTermCount::try_new`, then `config`.
 /// Mocked:  none.
 #[test]
 fn an_undeclared_name_is_never_admitted() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let set = |assignments: Vec<String>| ConfigParams {
-        arguments: {
-            let mut arguments = vec![program.clone()];
-            for assignment in assignments {
-                arguments.push(set_flag.clone());
-                arguments.push(OsString::from(assignment));
-            }
-            arguments
-        },
-    };
-
-    // An undeclared `concrete` name is refused.
-    let result = config(
-        &deps,
-        set(vec!["generate.concrete=\"unknown\"".to_string()]),
-        payload.clone(),
+    // Arrange / Act / Assert
+    assert_eq!(
+        generate_error(run_config(&["selections.generate=\"mock\"".to_string()])),
+        AdmitGenerateErrorReturn::Generate {
+            text: "mock".to_string()
+        }
     );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Generate(
-                AdmitGenerateErrorReturn::Concrete { ref text }
-            )) if text == "unknown"
-        ),
-        "the refusal is Generate(Concrete) carrying the text"
-    );
-
-    // An undeclared `kinds` key is refused.
-    let result = config(
-        &deps,
-        set(vec![
-            "generate.kinds.NotAKind.file=\"x.txt\"".to_string(),
-            "generate.kinds.NotAKind.struct_name=\"NotAKindVector\"".to_string(),
-            "generate.kinds.NotAKind.decode_function=\"decodeNotAKind\"".to_string(),
-            "generate.kinds.NotAKind.path_constant=\"NOT_A_KIND_PATH\"".to_string(),
-        ]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Generate(
-                AdmitGenerateErrorReturn::Kind { ref text }
-            )) if text == "NotAKind"
-        ),
-        "the refusal is Generate(Kind) carrying the text"
-    );
-
-    // An undeclared `curve_directories` key is refused.
-    let result = config(
-        &deps,
-        set(vec![
-            "generate.curve_directories.NotACurve=\"x\"".to_string(),
-        ]),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Generate(
-                AdmitGenerateErrorReturn::CurveKey { ref text }
-            )) if text == "NotACurve"
-        ),
-        "the refusal is Generate(CurveKey) carrying the text"
+    assert_eq!(
+        generate_error(run_config(&[
+            "generate.kinds={unknown={count=2}}".to_string()
+        ])),
+        AdmitGenerateErrorReturn::Kind {
+            text: "unknown".to_string()
+        }
     );
     // an_undeclared_name_is_never_admitted
 }
 
-/// Contract: carried entry `every_declared_destination_kind_is_admitted_to_
-///   its_own_variant` — the admitted destinations reach the configuration
-///   unchanged in order, so `config` over `SHIPPED_DEFAULTS` with each
-///   member of `DESTINATION_KINDS` named through `--set` in `output` and
-///   `report` `destinations` returns `Ok` whose lists hold the variant of
-///   that name, a file holding the path its own list's entry carried, as
-///   an outside caller observes it.
-/// Arrange: for each member of `DESTINATION_KINDS` a command line whose
-///   `--set` names `declared_name` of the member in both lists, its path
-///   chosen by an exhaustive `match` on the member (absent for
-///   `StandardOutput`, a distinct path in each list for `File`).
+/// Contract: carried entry `every_declared_destination_kind_is_admitted_to_its_own_variant`
+///   — each destination kind reaches output and report destinations as its
+///   own variant, file carrying each list's path.
+/// Arrange: each member of `DESTINATION_KINDS` in both destination lists,
+///   distinct file paths.
 /// Act:     `config` through the crate root, once per member.
-/// Assert:  `output.destinations` equals the `OutputDestination` the member
-///   names and `output.report_destinations` equals the `ReportDestination`
-///   the member names.
-/// Boundary: the public call `config`; the route `layers`, `admit_output`,
-///   then `config`.
+/// Assert:  both admitted lists equal the independently expected destination.
+/// Boundary: the public call `config`; route `layers`, `admit_output`, then `config`.
 /// Mocked:  none.
 #[test]
 fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
-    // Arrange — the deps and the payload are invariant across every member.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    // Act / Assert — every member of `DESTINATION_KINDS` in turn.
+    // Arrange / Act / Assert
     for member in DESTINATION_KINDS {
-        let (output_assignment, report_assignment, expected_output, expected_report) = match member
-        {
+        let kind = quoted(member.name());
+        let (output_entry, report_entry, expected_output, expected_report) = match member {
             DestinationKind::StandardOutput => (
-                format!(
-                    "output.destinations=[{{kind=\"{}\"}}]",
-                    declared_name(member)
-                ),
-                format!(
-                    "report.destinations=[{{kind=\"{}\"}}]",
-                    declared_name(member)
-                ),
+                format!("{{kind={kind}}}"),
+                format!("{{kind={kind}}}"),
                 OutputDestination::StandardOutput,
                 ReportDestination::StandardOutput,
             ),
             DestinationKind::File => (
-                format!(
-                    "output.destinations=[{{kind=\"{}\",path=\"outcome.txt\"}}]",
-                    declared_name(member)
-                ),
-                format!(
-                    "report.destinations=[{{kind=\"{}\",path=\"report.json\"}}]",
-                    declared_name(member)
-                ),
+                format!("{{kind={kind},path=\"outcome.txt\"}}"),
+                format!("{{kind={kind},path=\"report.json\"}}"),
                 OutputDestination::File {
                     path: PathBuf::from("outcome.txt"),
                 },
@@ -2410,21 +1575,10 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
                 },
             ),
         };
-        let configuration = config(
-            &deps,
-            ConfigParams {
-                arguments: vec![
-                    program.clone(),
-                    set_flag.clone(),
-                    OsString::from(output_assignment),
-                    set_flag.clone(),
-                    OsString::from(report_assignment),
-                ],
-            },
-            payload.clone(),
-        )
-        .expect("the member is admitted")
-        .configuration;
+        let configuration = configured(&[
+            format!("output.destinations=[{output_entry}]"),
+            format!("report.destinations=[{report_entry}]"),
+        ]);
         assert_eq!(configuration.output.destinations, vec![expected_output]);
         assert_eq!(
             configuration.output.report_destinations,
@@ -2434,70 +1588,46 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
     // every_declared_destination_kind_is_admitted_to_its_own_variant
 }
 
-/// Contract: carried entry `a_destination_list_keeps_the_order_the_document_
-///   holds` — the admitted destinations reach the configuration unchanged
-///   in order, so `config` over `SHIPPED_DEFAULTS` with `output` and
-///   `report` `destinations` overridden through `--set` returns `Ok` whose
-///   lists hold the admitted destinations in the order the entries were
-///   held, each file with its own path, as an outside caller observes it.
-/// Arrange: a command line whose `--set` gives each list every member of
-///   `DESTINATION_KINDS` in declared order and a command line whose
-///   `--set` gives them in reverse, each file with a path distinct from
-///   every other file's.
+/// Contract: carried entry `a_destination_list_keeps_the_order_the_document_holds`
+///   — both destination lists keep the document's entry order, each file with
+///   its own path.
+/// Arrange: every destination kind in declared order and reverse order in both lists.
 /// Act:     `config` through the crate root, once per order.
-/// Assert:  each admitted list equals the expected destinations in order.
-/// Boundary: the public call `config`; the route `layers`, `admit_output`,
-///   then `config`.
+/// Assert:  both admitted lists equal the expected destinations in order.
+/// Boundary: the public call `config`; route `layers`, `admit_output`, then `config`.
 /// Mocked:  none.
 #[test]
 fn a_destination_list_keeps_the_order_the_document_holds() {
-    // Arrange — the deps and the payload are invariant across every order.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let declared: Vec<DestinationKind> = DESTINATION_KINDS.to_vec();
-    let reversed: Vec<DestinationKind> = DESTINATION_KINDS.iter().rev().copied().collect();
-    // Act / Assert — the declared order and the reverse in turn.
-    for order in [declared, reversed] {
-        let entries = |prefix: &str, order: &[DestinationKind]| {
-            order
-                .iter()
-                .enumerate()
-                .map(|(index, member)| match member {
-                    DestinationKind::StandardOutput => {
-                        format!("{{kind=\"{}\"}}", declared_name(member))
-                    }
-                    DestinationKind::File => format!(
-                        "{{kind=\"{}\",path=\"{prefix}-{index}\"}}",
-                        declared_name(member)
-                    ),
-                })
-                .collect::<Vec<_>>()
-                .join(",")
+    // Arrange / Act / Assert
+    for reverse in [false, true] {
+        let mut order = DESTINATION_KINDS.to_vec();
+        if reverse {
+            order.reverse();
+        }
+        let entry = |member: &DestinationKind, prefix: &str, index: usize| {
+            let kind = quoted(member.name());
+            match member {
+                DestinationKind::StandardOutput => format!("{{kind={kind}}}"),
+                DestinationKind::File => format!("{{kind={kind},path=\"{prefix}-{index}\"}}"),
+            }
         };
-        let arguments = vec![
-            program.clone(),
-            set_flag.clone(),
-            OsString::from(format!(
-                "output.destinations=[{}]",
-                entries("output", &order)
-            )),
-            set_flag.clone(),
-            OsString::from(format!(
-                "report.destinations=[{}]",
-                entries("report", &order)
-            )),
-        ];
-        let expected_output: Vec<OutputDestination> = order
+        let output_entries = order
+            .iter()
+            .enumerate()
+            .map(|(index, member)| entry(member, "output", index))
+            .collect::<Vec<_>>()
+            .join(",");
+        let report_entries = order
+            .iter()
+            .enumerate()
+            .map(|(index, member)| entry(member, "report", index))
+            .collect::<Vec<_>>()
+            .join(",");
+        let configuration = configured(&[
+            format!("output.destinations=[{output_entries}]"),
+            format!("report.destinations=[{report_entries}]"),
+        ]);
+        let expected_output = order
             .iter()
             .enumerate()
             .map(|(index, member)| match member {
@@ -2506,8 +1636,8 @@ fn a_destination_list_keeps_the_order_the_document_holds() {
                     path: PathBuf::from(format!("output-{index}")),
                 },
             })
-            .collect();
-        let expected_report: Vec<ReportDestination> = order
+            .collect::<Vec<_>>();
+        let expected_report = order
             .iter()
             .enumerate()
             .map(|(index, member)| match member {
@@ -2516,166 +1646,86 @@ fn a_destination_list_keeps_the_order_the_document_holds() {
                     path: PathBuf::from(format!("report-{index}")),
                 },
             })
-            .collect();
-        let configuration = config(&deps, ConfigParams { arguments }, payload.clone())
-            .expect("the entries are admitted")
-            .configuration;
+            .collect::<Vec<_>>();
         assert_eq!(configuration.output.destinations, expected_output);
         assert_eq!(configuration.output.report_destinations, expected_report);
     }
     // a_destination_list_keeps_the_order_the_document_holds
 }
 
-/// Contract: carried entry `an_unadmissible_destination_list_is_never_
-///   admitted` — a refusal reaches the caller inside
-///   `ConfigErrorReturn::Output`, so `config` over `SHIPPED_DEFAULTS` with
-///   `output` or `report` `destinations` empty, holding an entry whose
-///   `kind` is no member's `Debug` text, or holding a `File` entry with no
-///   path, returns `Err` of `Output` carrying the list's variant with the
-///   entry's index and, for a kind, its text, as an outside caller
-///   observes it.
-/// Arrange: for each list a command line with that list empty, holding one
-///   entry of the kind `"unknown"`, or holding an entry of the kind
-///   `File` with no path, the other list the shipped default.
-/// Act:     `config` through the crate root, once per case.
-/// Assert:  each result is `Err` of `Output` carrying the refused list's
-///   variant with the index and, for a kind, the text.
-/// Boundary: the public call `config`; the route `layers`, `admit_output`,
-///   then `config`.
+/// Contract: carried entry `an_unadmissible_destination_list_is_never_admitted`
+///   — an empty list, unknown kind, or file without a path in either list is
+///   refused with the list variant, index, and text where applicable.
+/// Arrange: the three refusals for the output list and the report list in turn.
+/// Act:     `config` through the crate root, once per payload.
+/// Assert:  each result equals the complete nested output error.
+/// Boundary: the public call `config`; route `layers`, `admit_output`, then `config`.
 /// Mocked:  none.
 #[test]
 fn an_unadmissible_destination_list_is_never_admitted() {
-    // Arrange — the deps and the payload are invariant across every case.
-    let deps = ConfigDeps {
-        layers,
-        admit_selections,
-        admit_statements,
-        admit_generate,
-        admit_output,
-    };
-    let payload = ConfigPayload {
-        defaults: SHIPPED_DEFAULTS.to_string(),
-    };
-    let program = OsString::from("harness-crypto");
-    let set_flag = OsString::from("--set");
-    let set = |assignment: &str| ConfigParams {
-        arguments: vec![
-            program.clone(),
-            set_flag.clone(),
-            OsString::from(assignment),
-        ],
-    };
-
-    // The output list's three refusals.
-    let result = config(&deps, set("output.destinations=[]"), payload.clone());
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::OutputDestinationsEmpty
-            ))
-        ),
-        "the refusal is Output(OutputDestinationsEmpty)"
+    // Arrange / Act / Assert — output list.
+    assert_eq!(
+        output_error(run_config(&["output.destinations=[]".to_string()])),
+        AdmitOutputErrorReturn::OutputDestinationsEmpty
     );
-    let result = config(
-        &deps,
-        set(r#"output.destinations=[{kind="unknown"}]"#),
-        payload.clone(),
+    assert_eq!(
+        output_error(run_config(&[
+            "output.destinations=[{kind=\"unknown\"}]".to_string()
+        ])),
+        AdmitOutputErrorReturn::OutputDestinationKind {
+            index: 0,
+            text: "unknown".to_string()
+        }
     );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::OutputDestinationKind {
-                    index: 0,
-                    ref text
-                }
-            )) if text == "unknown"
-        ),
-        "the refusal is Output(OutputDestinationKind) carrying the text"
-    );
-    let result = config(
-        &deps,
-        set(r#"output.destinations=[{kind="File"}]"#),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::OutputDestinationPath { index: 0 }
-            ))
-        ),
-        "the refusal is Output(OutputDestinationPath)"
+    assert_eq!(
+        output_error(run_config(&[format!(
+            "output.destinations=[{{kind={}}}]",
+            quoted(DestinationKind::File.name())
+        )])),
+        AdmitOutputErrorReturn::OutputDestinationPath { index: 0 }
     );
 
-    // The report list's three refusals.
-    let result = config(&deps, set("report.destinations=[]"), payload.clone());
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::ReportDestinationsEmpty
-            ))
-        ),
-        "the refusal is Output(ReportDestinationsEmpty)"
+    // Arrange / Act / Assert — report list.
+    assert_eq!(
+        output_error(run_config(&["report.destinations=[]".to_string()])),
+        AdmitOutputErrorReturn::ReportDestinationsEmpty
     );
-    let result = config(
-        &deps,
-        set(r#"report.destinations=[{kind="unknown"}]"#),
-        payload.clone(),
+    assert_eq!(
+        output_error(run_config(&[
+            "report.destinations=[{kind=\"unknown\"}]".to_string()
+        ])),
+        AdmitOutputErrorReturn::ReportDestinationKind {
+            index: 0,
+            text: "unknown".to_string()
+        }
     );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::ReportDestinationKind {
-                    index: 0,
-                    ref text
-                }
-            )) if text == "unknown"
-        ),
-        "the refusal is Output(ReportDestinationKind) carrying the text"
-    );
-    let result = config(
-        &deps,
-        set(r#"report.destinations=[{kind="File"}]"#),
-        payload.clone(),
-    );
-    assert!(
-        matches!(
-            result,
-            Err(ConfigErrorReturn::Output(
-                AdmitOutputErrorReturn::ReportDestinationPath { index: 0 }
-            ))
-        ),
-        "the refusal is Output(ReportDestinationPath)"
+    assert_eq!(
+        output_error(run_config(&[format!(
+            "report.destinations=[{{kind={}}}]",
+            quoted(DestinationKind::File.name())
+        )])),
+        AdmitOutputErrorReturn::ReportDestinationPath { index: 0 }
     );
     // an_unadmissible_destination_list_is_never_admitted
 }
 
-// Public-surface enumeration — own entries, each proven by the block of the
-//   same name: `the_shipped_defaults_configure_the_harness`,
-//   `a_file_and_a_flag_each_replace_a_shipped_default`,
-//   `an_unadmissible_value_is_refused_by_the_function_that_admits_it`,
-//   `a_value_this_function_admits_is_refused_with_its_own_variant`,
-//   `the_verifier_is_selected_with_the_settings_the_document_holds`, and
-//   `the_first_refusal_is_returned_in_the_stated_order`; carried entries,
-//   each proven by the block of the same name: `layers`
-//   `layered_sources_merge_in_command_line_order`; `admit_selections`
-//   `every_member_of_every_declared_set_is_admitted_by_its_own_name` and
-//   `a_mock_selections_name_is_never_admitted`; `admit_statements`
-//   `every_declared_kind_admits_its_value_text_to_its_own_variant`,
-//   `a_kind_outside_the_declared_sets_is_never_admitted`,
-//   `every_context_carries_the_network_profiles_chain_identifier_and_
-//   entitlement_contract`, `identities_are_admitted_under_the_scope_the_
-//   payload_names`, `every_curve_has_its_own_deployment_record_in_curve_
-//   order`, and
-//   `a_curve_without_a_record_and_a_record_without_a_curve_are_each_
-//   refused_with_the_label`; `admit_generate`
-//   `every_declared_kind_is_admitted_to_its_own_settings_and_configuration`,
-//   `every_declared_curve_directory_reaches_the_field_its_curve_names`, and
-//   `an_undeclared_name_is_never_admitted`; `admit_output`
-//   `every_declared_destination_kind_is_admitted_to_its_own_variant`,
-//   `a_destination_list_keeps_the_order_the_document_holds`, and
-//   `an_unadmissible_destination_list_is_never_admitted`.
+// Public-surface enumeration — every own and carried entry and the block that proves it:
+//   the_shipped_defaults_configure_the_harness → the_shipped_defaults_configure_the_harness
+//   a_file_and_a_flag_each_replace_a_shipped_default → a_file_and_a_flag_each_replace_a_shipped_default
+//   an_unadmissible_value_is_refused_by_the_function_that_admits_it → an_unadmissible_value_is_refused_by_the_function_that_admits_it
+//   a_value_this_function_admits_is_refused_with_its_own_variant → a_value_this_function_admits_is_refused_with_its_own_variant
+//   the_members_settings_and_the_record_map_reach_the_configuration_as_their_functions_returned_them → the_members_settings_and_the_record_map_reach_the_configuration_as_their_functions_returned_them
+//   the_first_refusal_is_returned_in_the_stated_order → the_first_refusal_is_returned_in_the_stated_order
+//   layered_sources_merge_in_command_line_order → layered_sources_merge_in_command_line_order
+//   every_member_of_every_declared_set_is_admitted_by_its_own_name → every_member_of_every_declared_set_is_admitted_by_its_own_name
+//   a_mock_selections_name_is_never_admitted → a_mock_selections_name_is_never_admitted
+//   every_declared_kind_admits_its_value_text_to_its_own_variant → every_declared_kind_admits_its_value_text_to_its_own_variant
+//   a_kind_outside_the_declared_sets_is_never_admitted → a_kind_outside_the_declared_sets_is_never_admitted
+//   identities_are_admitted_under_the_scope_the_payload_names → identities_are_admitted_under_the_scope_the_payload_names
+//   each_deployment_record_is_admitted_beneath_its_own_admitted_keys → each_deployment_record_is_admitted_beneath_its_own_admitted_keys
+//   a_malformed_deployment_record_is_refused_with_its_admitted_keys → a_malformed_deployment_record_is_refused_with_its_admitted_keys
+//   every_declared_kind_is_admitted_to_its_own_configuration → every_declared_kind_is_admitted_to_its_own_configuration
+//   an_undeclared_name_is_never_admitted → an_undeclared_name_is_never_admitted
+//   every_declared_destination_kind_is_admitted_to_its_own_variant → every_declared_destination_kind_is_admitted_to_its_own_variant
+//   a_destination_list_keeps_the_order_the_document_holds → a_destination_list_keeps_the_order_the_document_holds
+//   an_unadmissible_destination_list_is_never_admitted → an_unadmissible_destination_list_is_never_admitted
