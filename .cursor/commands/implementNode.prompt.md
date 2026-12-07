@@ -19,14 +19,14 @@ Work the node's elements in the node's order, one at a time:
 
 - Read the topics the element's row in the routing matrix of `docs/agents/index.md` names, then the file the element names. If it does not exist and a line requires it, create it.
 - Walk every line of the element. A line the file does not meet: make the edit, then mark the line `[✅]`. A line the file meets: mark it `[✅]`.
-- After a test element, run `cargo check` on the crate. The errors naming this node's symbols not yet written are the RED proof; record them in your report.
+- After a test element, run the read-only type-check `docs/agents/terminal-policy.md` admits for the language of the element's file, over the package that holds it. The errors naming this node's symbols not yet written are the RED proof; record them in your report.
 - When every line of the element is `[✅]`, mark the element `[✅]` and move to the next element.
 
 Planning sections (`objective`, `role`, `module`, `deps`, `context_slice`, `construction`, `directionality`, `requirements`) have no file. Read them as context for the file elements. Mark their lines `[✅]` when every file element of the node is `[✅]`. The Commit line belongs to the orchestrator; leave it as it is.
 
 When every element is `[✅]`:
 
-- Run `cargo fmt --all`, then `cargo clippy` on the crate.
+- Run the formatting, then the read-only lint, that `docs/agents/terminal-policy.md` admits for the language of the node's files, over the package that holds them.
 - Resolve every error in a file this node names, by the rules and the node.
 - An error in a file this node does not name is reported and not resolved, per `docs/agents/orchestration.md`.
 - When no error remains in a file this node names, mark the node's top-level line `[✅]`.

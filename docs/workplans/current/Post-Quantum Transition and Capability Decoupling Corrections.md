@@ -140,22 +140,26 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `domain/deployment_identity`
 * `[ ]`   `domain/suite_identifier`
 * `[ ]`   `domain/parameter_set_identifier`
+
 * `[ ]`   `hashing/ct_merkle_512_4k`
 * `[ ]`   `hashing/blake3_bao`
 * `[ ]`   `hashing/lookup_hashing_declaration`
 * `[ ]`   `hashing/admit_hashing_selection`
 * `[ ]`   `hashing/admit_hashing_composition`
 * `[ ]`   `hashing/factory`
+
 * `[ ]`   `encoding/canonical_field_reader`
 * `[ ]`   `encoding/abi`
 * `[ ]`   `encoding/lookup_encoding_declaration`
 * `[ ]`   `encoding/admit_encoding_selection`
 * `[ ]`   `encoding/factory`
+
 * `[ ]`   `kdf/kmac256`
 * `[ ]`   `kdf/blake3_keyed`
 * `[ ]`   `kdf/lookup_kdf_declaration`
 * `[ ]`   `kdf/admit_kdf_selection`
 * `[ ]`   `kdf/factory`
+
 * `[ ]`   `signature/ed25519`
 * `[ ]`   `signature/secp256k1`
 * `[ ]`   `signature/ml_dsa_87`
@@ -165,7 +169,9 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `signature/admit_signature_selection`
 * `[ ]`   `signature/admit_signature_composition`
 * `[ ]`   `signature/factory`
+
 * `[ ]`   `domain/handshake_key_commitment`
+
 * `[ ]`   `pairing/bn254_arkworks`
 * `[ ]`   `pairing/bn254_halo2curves`
 * `[ ]`   `pairing/bls12_381_arkworks`
@@ -174,20 +180,24 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `pairing/admit_pairing_selection`
 * `[ ]`   `pairing/admit_pairing_composition`
 * `[ ]`   `pairing/factory`
+
 * `[ ]`   `hash-to-scalar/domain_tag`
 * `[ ]`   `hash-to-scalar/keccak256`
 * `[ ]`   `hash-to-scalar/lookup_hash_to_scalar_declaration`
 * `[ ]`   `hash-to-scalar/admit_hash_to_scalar_selection`
 * `[ ]`   `hash-to-scalar/factory`
+
 * `[ ]`   `kem/c12_mp`
 * `[ ]`   `kem/bb1_depth_one`
 * `[ ]`   `kem/lookup_kem_declaration`
 * `[ ]`   `kem/admit_kem_selection`
 * `[ ]`   `kem/admit_kem_composition`
 * `[ ]`   `kem/factory`
+
 * `[ ]`   `workflows/sidecar/derivation_context`
 * `[ ]`   `workflows/sidecar/wrap`
 * `[ ]`   `workflows/sidecar/unwrap`
+
 * `[ ]`   `envelope/possession_statement`
 * `[ ]`   `envelope/mlwe_envelope`
 * `[ ]`   `envelope/pairing_elgamal`
@@ -196,12 +206,14 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `envelope/admit_envelope_selection`
 * `[ ]`   `envelope/admit_envelope_composition`
 * `[ ]`   `envelope/factory`
+
 * `[ ]`   `chain-forms/evm`
 * `[ ]`   `chain-forms/pq`
 * `[ ]`   `chain-forms/lookup_chain_forms_declaration`
 * `[ ]`   `chain-forms/admit_chain_forms_selection`
 * `[ ]`   `chain-forms/admit_chain_forms_composition`
 * `[ ]`   `chain-forms/factory`
+
 * `[ ]`   `proof/mint_statement`
 * `[ ]`   `proof/transfer_statement`
 * `[ ]`   `proof/lnp22_ve`
@@ -211,6 +223,7 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `proof/admit_proof_selection`
 * `[ ]`   `proof/admit_proof_composition`
 * `[ ]`   `proof/factory`
+
 * `[ ]`   `chain/base/settings`
 * `[ ]`   `chain/base`
 * `[ ]`   `chain/pq/settings`
@@ -219,9 +232,11 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `chain/admit_chain_selection`
 * `[ ]`   `chain/admit_chain_composition`
 * `[ ]`   `chain/factory`
+
 * `[ ]`   `harness-crypto/benchmark`
 * `[ ]`   `harness-crypto/delivery/mint`
 * `[ ]`   `harness-crypto/delivery/transfer`
+
 * `[ ]`   `harness-crypto/generate/solidity/render`
 * `[ ]`   `harness-crypto/generate/solidity/constants`
 * `[ ]`   `harness-crypto/generate/solidity/group_vectors`
@@ -232,26 +247,32 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `harness-crypto/generate/solidity/proof_vectors`
 * `[ ]`   `harness-crypto/generate/solidity/settings`
 * `[ ]`   `harness-crypto/generate/solidity`
+
 * `[ ]`   `harness-crypto/generate/qrvm/settings`
 * `[ ]`   `harness-crypto/generate/qrvm`
+
 * `[ ]`   `harness-crypto/generate/lookup_generate_declaration`
 * `[ ]`   `harness-crypto/generate/admit_generate_selection`
 * `[ ]`   `harness-crypto/generate/admit_generate_composition`
 * `[ ]`   `harness-crypto/generate/factory`
+
 * `[ ]`   `harness-crypto/verifier/evm`
 * `[ ]`   `harness-crypto/verifier/qrvm`
 * `[ ]`   `harness-crypto/verifier/lookup_verifier_declaration`
 * `[ ]`   `harness-crypto/verifier/admit_verifier_selection`
 * `[ ]`   `harness-crypto/verifier/admit_verifier_composition`
 * `[ ]`   `harness-crypto/verifier/factory`
+
 * `[ ]`   `harness-crypto/measure`
 * `[ ]`   `harness-crypto/report`
+
 * `[ ]`   `harness-crypto/config/layers`
 * `[ ]`   `harness-crypto/config/admit_selections`
 * `[ ]`   `harness-crypto/config/admit_statements`
 * `[ ]`   `harness-crypto/config/admit_generate`
 * `[ ]`   `harness-crypto/config/admit_output`
 * `[ ]`   `harness-crypto/config`
+
 * `[ ]`   `harness-crypto/run/admit_contexts`
 * `[ ]`   `harness-crypto/run/generate_consumer`
 * `[ ]`   `harness-crypto/run/verifier_consumer`
@@ -264,8 +285,10 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `harness-crypto/run/pairing_consumer`
 * `[ ]`   `harness-crypto/run/collaborator_consumer`
 * `[ ]`   `harness-crypto/run`
+
 * `[ ]`   `harness-crypto/output`
 * `[ ]`   `harness-crypto/main`
+
 * `[ ]`   `contracts/evm/ParameterSets`
 * `[ ]`   `contracts/evm/PairingLib`
 * `[ ]`   `contracts/evm/DeliveryVerifier`
@@ -273,17 +296,40 @@ Each entry names its nodes in Work Breakdown Structure order and, per node, the 
 * `[ ]`   `contracts/evm/Binding`
 * `[ ]`   `contracts/evm/Registry`
 * `[ ]`   `contracts/evm/deploy`
-* `[ ]`   `transport/rqbit/settings`
+
+* `[ ]`   `transport/rqbit/settings` — Halt: This node must be authored
 * `[ ]`   `transport/rqbit`
-* `[ ]`   `transport/lookup_transport_declaration`
-* `[ ]`   `transport/admit_transport_selection`
+* `[ ]`   `transport/lookup_transport_declaration` — Halt: This node must be authored
+* `[ ]`   `transport/admit_transport_selection` — Halt: This node must be authored
 * `[ ]`   `transport/factory`
-* `[ ]`   `seed-host/owned/settings`
+
+* `[ ]`   `discovery/admit_peers`
+* `[ ]`   `discovery/local/settings` — Halt: This node must be authored
+* `[ ]`   `discovery/local`
+* `[ ]`   `discovery/locator_of`
+* `[ ]`   `discovery/dht/settings` — Halt: This node must be authored
+* `[ ]`   `discovery/dht`
+* `[ ]`   `discovery/pex/settings` — Halt: This node must be authored
+* `[ ]`   `discovery/pex`
+* `[ ]`   `discovery/tracker/settings` — Halt: This node must be authored
+* `[ ]`   `discovery/tracker`
+* `[ ]`   `discovery/aggregate`
+* `[ ]`   `discovery/lookup_discovery_declaration` — Halt: This node must be authored
+* `[ ]`   `discovery/admit_discovery_selection` — Halt: This node must be authored
+* `[ ]`   `discovery/admit_discovery_composition` — Halt: This node must be authored
+* `[ ]`   `discovery/factory`
+
+* `[ ]`   `storage/redb`
+* `[ ]`   `storage/lookup_storage_declaration` — Halt: This node must be authored
+* `[ ]`   `storage/admit_storage_selection` — Halt: This node must be authored
+* `[ ]`   `storage/factory`
+
+* `[ ]`   `seed-host/owned/settings` — Halt: This node must be authored
 * `[ ]`   `seed-host/owned`
-* `[ ]`   `seed-host/rqbit/settings`
+* `[ ]`   `seed-host/rqbit/settings` — Halt: This node must be authored
 * `[ ]`   `seed-host/rqbit`
-* `[ ]`   `seed-host/lookup_seed_host_declaration`
-* `[ ]`   `seed-host/admit_seed_host_selection`
+* `[ ]`   `seed-host/lookup_seed_host_declaration` — Halt: This node must be authored
+* `[ ]`   `seed-host/admit_seed_host_selection` — Halt: This node must be authored
 * `[ ]`   `seed-host/factory`
 
 ## Completion check

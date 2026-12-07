@@ -1,6 +1,6 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use proof::{DeliveryContext, MintPurpose, TransferPurpose};
 
 use super::interface::{GenerateConsumer, GenerateConsumerConstructorParams};

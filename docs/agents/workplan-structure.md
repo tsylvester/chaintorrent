@@ -94,11 +94,11 @@ A single node **may** edit several interfaces and guards to provide for its one 
 
 ## Workplan files
 
-A workplan file holds the nodes of one milestone for one encapsulated unit. The unit is a family, which is its crate, or, for source units that belong to no family, the cluster their subgroup file of the [dependency map](../project-planning/dependency-map.md) names. A family whose source units fall in more than one milestone has one workplan file in each of those milestones.
+A workplan file holds the nodes of one milestone for one encapsulated unit. The unit is a family or, for source units that belong to no family, the cluster their subgroup file of the [dependency map](../project-planning/dependency-map.md) names. A family whose source units fall in more than one milestone has one workplan file in each of those milestones.
 
 The file lives at `docs/workplans/<milestone>/<unit>.md`. `<milestone>` is the milestone's heading in [milestones.md](../project-planning/milestones.md), and `<unit>` is the family's or cluster's name in its subgroup file, both in kebab case. A file is addressed by that path. Neither segment carries an ordinal (see [Identity and ordering](#identity-and-ordering)).
 
-The file opens with its header, which is links and nothing else:
+The file is written from [docs/workplans/empty-workplan.md](../workplans/empty-workplan.md). It opens with that file's legend lines, then its header, which is links and nothing else:
 
 - the milestone's section in [milestones.md](../project-planning/milestones.md);
 - the unit's anchor in its subgroup file;
@@ -108,7 +108,7 @@ The header states nothing those documents state, so a workplan carries no copy o
 
 Beneath the header, the file's nodes stand in the dependency order of their subgroup file, each family location's increment node after the concrete it adds.
 
-A node not yet authored is its title line alone: the checkbox and the ticket's `crate/module` path, with no title text and no elements beneath it. Authoring the node writes its title and its elements into that line's place.
+A node not yet authored is its title line alone, the placeholder line of the empty workplan: the checkbox and the ticket's `[path]/[function]`, with no title text and no elements beneath it. Authoring the node writes its title and its elements into that line's place.
 
 ## Incrementing an existing workplan
 
@@ -134,9 +134,9 @@ When a requirement changes, revise the node **in place** so it reads as the sing
 - Obey the user first, then the Instructions topics, then the workplan. Never hide behind the workplan to ignore a direct user correction (see [precedence](precedence.md)). If the user tells you to work without updating the workplan, obey without complaint.
 - **Commits:** a commit step belongs in the last node of a completed set of work — generally once a producer → implementation → consumer chain can be integration-tested. The integration test is an obligate inclusion in the last node of that chain; never strand integration tests or commits in a node of their own. In Rust the private integration test is hosted by the node that completes the in-crate chain, and the public integration test by each node whose boundary is a public entry. The agent never runs the commit itself (see [environment](environment.md)).
 
-## The To-Do list — debt the workplan has not scheduled
+## The To-Do list — debt no workplan has scheduled
 
-A workplan carries a **To-Do list** alongside its nodes. It holds work that has been *found* but deliberately not *scheduled*: non-compliance an agent met while doing something else, and correctly did not stop for.
+The **To-Do list** is [docs/workplans/to-do.md](../workplans/to-do.md), kept apart from every workplan file. It holds work that has been *found* but deliberately not *scheduled*: non-compliance an agent met while doing something else, and correctly did not stop for.
 
 Its only supplier is the found-and-usable outcome of locate-before-create (see [tdd-ordering](tdd-ordering.md#outcomes-of-the-search)) — a resource found and usable, but non-compliant in ways that do not block the task. A builder under the wrong name, a mock in the wrong folder, a guard owned by an interface that should not own it. The work proceeds using what exists, and the defect is recorded rather than fixed in passing, because fixing legacy opportunistically in the middle of another task is how one file's work becomes several.
 
@@ -158,13 +158,13 @@ When an entry is scheduled, it becomes a node and is authored through the ordina
 
 ### The agent reports entries; it does not write them
 
-Recording debt is not an exemption from anything. The agent does not edit the workplan without instruction (above), does not write to files it was not directed to write ([output](output.md)), and edits one file per turn ([loop](loop.md)) — and the file it is editing is not the workplan.
+Recording debt is not an exemption from anything. The agent does not edit the workplan without instruction (above), does not write to files it was not directed to write ([output](output.md)), and edits one file per turn ([loop](loop.md)) — and the file it is editing is not the To-Do list.
 
-So the agent **reports the entry in its final response**, in the form above, ready to be placed. Recording it is the user's action, exactly as with a proposed node. An agent that appends to the workplan mid-task has edited a second file to avoid mentioning something.
+So the agent **reports the entry in its final response**, in the form above, ready to be placed. Recording it is the user's action, exactly as with a proposed node. An agent that appends to the To-Do list mid-task has edited a second file to avoid mentioning something.
 
 ## Canaries
 
-The node template carries three canaries. An actual node **omits** two teaching-only elements the template shows — the `## (number) (type)` section headers and the `Conforms to:` lines — and **preserves the template's line breaks**. The `Conforms to:` citations are authoring guidance: the author reads each element's topics and obeys them while writing that element, but never prints the citation into the node, where it is only noise. Violating any of the three proves the structure is not being followed — if a canary trips, the node is discarded. (The canary mechanism itself is owned by [traceability](traceability.md); these are its specific applications to the node template.)
+The node template carries its canaries. An actual node **keeps the template's element names, order, nesting, and line breaks**, and **adds no section header and no topic citation**. The citations are authoring guidance: the author reads each element's topics and obeys them while writing that element, but never prints a citation into the node, where it is only noise. Violating any canary proves the structure is not being followed — if a canary trips, the node is discarded. (The canary mechanism itself is owned by [traceability](traceability.md); these are its specific applications to the node template.)
 
 ## Resolve decisions in the node, do not defer them
 
@@ -214,109 +214,7 @@ This topic outranks the workplan it describes. A node that numbers its entries, 
 
 ## Node template
 
-The groups are numbered `## N. Title` for teaching only. An **actual node omits every `## (number) (type)` header and every `Conforms to:` line**, and preserves the bullet line breaks (the three canaries above). The `Conforms to:` citations tell the author which topics govern each element — obey them while writing, but do not copy them into the node. Supply only what is specific to this file's work, and never restate a topic's rules in a node.
-
-```
-  ## 1. Intent & Position
-  * `[ ]`   `objective`
-    * Conforms to: families
-    * `[ ]`   Define the *problem being solved* (not the solution)
-    * `[ ]`   Separate functional goals (what must happen) from non-functional constraints
-    * `[ ]`   Each goal is atomic and testable
-  * `[ ]`   `role`
-    * `[ ]`   Declare the node's role (domain/app/port/adapter/infra) and why it is appropriate
-    * `[ ]`   Identify what this node must NOT do (out-of-scope responsibilities)
-  * `[ ]`   `module`
-    * Conforms to: boundaries
-    * `[ ]`   Define the bounded context; what concepts/data belong inside vs outside
-
-  ## 2. Dependencies & Injection
-  * Conforms to: dependency-injection, boundaries, families
-  * `[ ]`   `deps`
-    * `[ ]`   For each dependency: provider, layer, direction (why allowed), purpose
-    * `[ ]`   Confirm no reverse dependencies and no lateral layer violations
-  * `[ ]`   `context_slice`
-    * `[ ]`   The minimal interface required from each dependency; injection shape (pure interface)
-
-  ## 3. Contract Definition (Truth)
-  * Conforms to: tests#interface, composition, types, errors-and-returns
-  * `[ ]`   `[function].interface.test.ts`
-    * `[ ]`   Prove this function's contract for this work: type membership, return-union arms and flavors, invariants
-
-  ## 4. Structural Boundary (Shape)
-  * Conforms to: composition, types, errors-and-returns, dependency-injection, families
-  * `[ ]`   `[function].interface.ts`
-    * `[ ]`   Declare this function's signature: deps, params, payload, and the Success | Error return union
-    * `[ ]`   In Rust, where the function's deps hold the types of more than one family, declare its case runner's types
-
-  ## 5. Interaction Semantics (Behavioral Structure)
-  * Conforms to: composition, errors-and-returns, guards, tests#integration
-  * `[ ]`   `[function].interaction.spec`
-    * `[ ]`   Declare the branch contract — per branch: condition, decision, dependency call, and the exact return-union outcome; plus side effects and ordering. Declarative, no code
-    * `[ ]`   In Rust, declare the integration elements — own entries, callee dispositions with routes, private surface, and public surface where the boundary is a public entry
-
-  ## 6. Simulation
-  * Conforms to: mocks, families
-  * `[ ]`   `[function].mock.ts`
-    * `[ ]`   Provide the builders, invalidators, and function mocks this interface owns (before the guard test consumes them)
-    * `[ ]`   In Rust, where the function's deps hold the types of more than one family, provide its case runner: the builders of its types, one level per family, and the runner
-
-  ## 7. Enforcement (Runtime Boundary)
-  * Conforms to: tests#guard, guards
-  * `[ ]`   `[function].guard.test.ts`
-    * `[ ]`   Prove each owned guard: no false positives, no false negatives (the case checklist)
-  * `[ ]`   `[function].guard.ts`
-    * `[ ]`   Implement each owned guard
-
-  ## 8. Behavioral Verification
-  * Conforms to: tests#unit, errors-and-returns, composition
-  * `[ ]`   `[function].test.ts`
-    * `[ ]`   Validate transformations and branching against requirements and the interaction spec
-    * `[ ]`   Do NOT re-test type shape or guard correctness
-  * `[ ]`   `[function].someOther.test.ts`
-    * `[ ]`   If the function has multiple test files, include every one that must be updated
-
-  ## 9. Construction
-  * Conforms to: dependency-injection, composition
-  * `[ ]`   `construction`
-    * `[ ]`   Factory/constructor entrypoints; required deps at creation; no partially constructed instances
-
-  ## 10. Implementation
-  * Conforms to: composition, dependency-injection, types, errors-and-returns, guards, logging, families
-  * `[ ]`   `[function].ts`
-    * `[ ]`   Implement the behavior from requirements and the interaction spec
-    * `[ ]`   Introduce no undeclared dependencies; bypass no guards or contracts
-
-  ## 11. Internal Edge Validation — Rust only
-  * Conforms to: tests#integration-private
-  * `[ ]`   `integration_test.rs`
-    * `[ ]`   Prove each entry the spec's private surface lists over the real in-crate chain; mock only the outer-edge collaborators it names
-
-  ## 12. External Boundary
-  * Conforms to: boundaries, families
-  * `[ ]`   `[function].provides.ts`
-    * `[ ]`   Export the public surface: interfaces, guards, functions, mocks
-
-  ## 13. Edge Validation
-  * Conforms to: tests#integration
-  * `[ ]`   `[function].integration.test.ts`
-    * `[ ]`   Validate provider → function → consumer across the approved boundary; mock only at the outer edge
-
-  ## 14. Directionality (Graph Constraint)
-  * Conforms to: boundaries
-  * `[ ]`   `directionality`
-    * `[ ]`   Confirm deps inward, provides outward, no unjustified cycles
-
-  ## 15. Completion Criteria
-  * Conforms to: tdd-ordering
-  * `[ ]`   `requirements`
-    * `[ ]`   Binary, observable, testable acceptance criteria, each mapped to a test
-
-  ## 16. Versioning — only at the end of a complete set of work, not on every node
-  * Conforms to: workplan-structure
-  * `[ ]`   **Commit** `[type] [scope] [summary]`
-    * `[ ]`   List structural, behavioral, and contract changes
-```
+The node template is the node in [docs/workplans/empty-workplan.md](../workplans/empty-workplan.md), and it is the one form of a node. An actual node is that node copied element by element, in its order, each element kept or omitted as [Planning sections and conditional omission](#planning-sections-and-conditional-omission) states, and each line filled with only what is specific to this file's work. A node never restates a topic's rules. The topics that govern each element are the element → topic citations under [Element files by language](#element-files-by-language); obey them while writing that element, and never print them into the node.
 
 ## Element files by language
 
@@ -340,7 +238,24 @@ In Rust a function is a module directory holding these files; crate directories 
 
 In Rust the unit test is `test.rs`, split by behavior as `test_*.rs`, and the private integration test is `integration_test.rs`, a separate file, so integration blocks are never mixed into a unit test file. The public integration test file carries its module's name because every public entry in a crate hosts its own file under `tests/`. TypeScript and Solidity have a single integration test; the private and public tiers and the integration elements of the interaction spec are Rust forms.
 
-Element → topic citations, clickable: `module` → [boundaries](boundaries.md); `deps` → [dependency-injection](dependency-injection.md); `interface.test` → [tests](tests.md#interface); `interface` → [composition](composition.md) + [types](types.md) + [errors-and-returns](errors-and-returns.md); `mock` → [mocks](mocks.md); `guard.test` / `guard` → [tests](tests.md#guard) + [guards](guards.md); `test` → [tests](tests.md#unit); `implementation` → [composition](composition.md) + [dependency-injection](dependency-injection.md) + [types](types.md) + [errors-and-returns](errors-and-returns.md) + [guards](guards.md) + [logging](logging.md); `provides` → [boundaries](boundaries.md); `integration.test` → [tests](tests.md#integration), and in Rust the private and public tiers → [tests](tests.md#integration-private) and [tests](tests.md#integration-public); the `interaction.spec` integration elements → [integrationTest](integrationTest.md).
+Element → topic citations, clickable:
+
+- `objective` → [families](families.md)
+- `module` → [boundaries](boundaries.md)
+- `deps` / `context_slice` → [dependency-injection](dependency-injection.md) + [boundaries](boundaries.md) + [families](families.md)
+- `interface.test` → [tests](tests.md#interface) + [composition](composition.md) + [types](types.md) + [errors-and-returns](errors-and-returns.md)
+- `interface` → [composition](composition.md) + [types](types.md) + [errors-and-returns](errors-and-returns.md) + [dependency-injection](dependency-injection.md) + [families](families.md)
+- `interaction.spec` → [composition](composition.md) + [errors-and-returns](errors-and-returns.md) + [guards](guards.md) + [tests](tests.md#integration); its integration elements → [integrationTest](integrationTest.md)
+- `mock` → [mocks](mocks.md) + [families](families.md)
+- `guard.test` / `guard` → [tests](tests.md#guard) + [guards](guards.md)
+- `test` → [tests](tests.md#unit) + [errors-and-returns](errors-and-returns.md) + [composition](composition.md)
+- `construction` → [dependency-injection](dependency-injection.md) + [composition](composition.md)
+- `implementation` → [composition](composition.md) + [dependency-injection](dependency-injection.md) + [types](types.md) + [errors-and-returns](errors-and-returns.md) + [guards](guards.md) + [logging](logging.md) + [families](families.md)
+- `provides` → [boundaries](boundaries.md) + [families](families.md)
+- `integration.test` → [tests](tests.md#integration), and in Rust the private and public tiers → [tests](tests.md#integration-private) and [tests](tests.md#integration-public)
+- `directionality` → [boundaries](boundaries.md)
+- `requirements` → [tdd-ordering](tdd-ordering.md)
+- **Commit** → [workplan-structure](workplan-structure.md)
 
 ## Legend
 

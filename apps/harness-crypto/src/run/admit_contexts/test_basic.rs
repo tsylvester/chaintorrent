@@ -1,19 +1,21 @@
 #![allow(clippy::expect_used)]
 
-use chain::{
-    ConsumeCaseParams, ConsumeCasePayload, ConsumeChainFormsParams, ConsumeChainFormsPayload,
-    CreateChainFormsReturn, IChainForms, IChainFormsConsumer, ICreateChainFormsCaseConsumer,
-    build_create_chain_forms_case_deps, build_create_chain_forms_case_params,
-    build_create_chain_forms_case_payload, build_create_chain_forms_deps,
-    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
-    create_chain_forms_case,
+use chain_forms::{
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeCreateChainFormsCaseParams,
+    ConsumeCreateChainFormsCasePayload, CreateChainFormsReturn, IChainForms, IChainFormsConsumer,
+    ICreateChainFormsCaseConsumer, build_create_chain_forms_case_deps,
+    build_create_chain_forms_case_params, build_create_chain_forms_case_payload,
+    build_create_chain_forms_deps, build_create_chain_forms_params,
+    build_create_chain_forms_payload, create_chain_forms, create_chain_forms_case,
 };
 use domain::{
     PARAMETER_SET_IDENTIFIER_LENGTH, ParameterSetIdentifierConstructorParamsOverrides,
     SUITE_IDENTIFIER_LENGTH, SuiteIdentifierConstructorParamsOverrides,
     build_parameter_set_identifier, build_suite_identifier,
 };
-use encoding::{CanonicalFieldValue, ICanonicalField, IEncoderAdapter, build_to_field_params};
+use encoding::{
+    CanonicalFieldValue, ICanonicalField, IDecoderAdapter, IEncoderAdapter, build_to_field_params,
+};
 use hashing::{RootConstructorParamsOverrides, build_root};
 use proof::{MintPurpose, TransferPurpose};
 
@@ -27,13 +29,13 @@ use crate::config::provides::{
 };
 
 /// Contract: Chain identifier → the chain identifier form is built from the
-///   context's `chain`.
-/// Arrange: the default context and `MintPurpose::Mint`.
+///   params' `chain_identifier`, the value `chain_consumer` hands.
+/// Arrange: the default params and context and `MintPurpose::Mint`.
 /// Act:     `admit_contexts`, once, inside the consumer.
 /// Assert:  the result is `Ok`; `to_field` over its `chain` returns
 ///   `CanonicalFieldValue::Unsigned256([0x21; 32])`.
 #[test]
-fn admit_contexts_rebuilds_the_chain_identifier_from_its_canonical_value() {
+fn admit_contexts_rebuilds_the_chain_identifier_from_the_params() {
     // Arrange
     struct ChainFormsConsumer<'a> {
         context: &'a CanonicalDeliveryContext,
@@ -72,10 +74,10 @@ fn admit_contexts_rebuilds_the_chain_identifier_from_its_canonical_value() {
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -85,7 +87,11 @@ fn admit_contexts_rebuilds_the_chain_identifier_from_its_canonical_value() {
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -105,12 +111,12 @@ fn admit_contexts_rebuilds_the_chain_identifier_from_its_canonical_value() {
     // Assert
     assert!(result.is_ok());
     assert!(result.is_ok_and(|success| success.output.is_ok()));
-    // admit_contexts_rebuilds_the_chain_identifier_from_its_canonical_value
+    // admit_contexts_rebuilds_the_chain_identifier_from_the_params
 }
 
 /// Contract: Entitlement contract → the entitlement contract form is built
-///   from `entitlement_contract`, not from `seller` or `buyer`.
-/// Arrange: the default context.
+///   from the params' `entitlement_contract`, not from `seller` or `buyer`.
+/// Arrange: the default params and context.
 /// Act:     `admit_contexts`, once.
 /// Assert:  `to_field` over `entitlement_contract` returns
 ///   `CanonicalFieldValue::FixedBytes20([0x31; 20])`, over `seller`
@@ -167,10 +173,10 @@ fn admit_contexts_rebuilds_the_entitlement_contract_apart_from_the_seller_and_th
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -180,7 +186,11 @@ fn admit_contexts_rebuilds_the_entitlement_contract_apart_from_the_seller_and_th
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -259,10 +269,10 @@ fn admit_contexts_rebuilds_the_source_and_target_entitlements_each_from_its_own_
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -272,7 +282,11 @@ fn admit_contexts_rebuilds_the_source_and_target_entitlements_each_from_its_own_
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -351,10 +365,10 @@ fn admit_contexts_rebuilds_the_old_and_new_intervals_each_from_its_own_value() {
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -364,7 +378,11 @@ fn admit_contexts_rebuilds_the_old_and_new_intervals_each_from_its_own_value() {
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -393,10 +411,12 @@ fn admit_contexts_rebuilds_the_old_and_new_intervals_each_from_its_own_value() {
 ///   `suite_identifier` with `build_suite_identifier` over identifier bytes
 ///   each `0x55` and version `7`, `asset_root` with `build_root` over bytes
 ///   each `0x56`, and `parameter_set_identifier` with
-///   `build_parameter_set_identifier` over bytes each `0x57`.
+///   `build_parameter_set_identifier` over bytes each `0x57`, and independently
+///   constructed expected domain values from the same literal bytes and version.
 /// Act:     `admit_contexts`, once.
 /// Assert:  the admitted `suite_identifier`, `asset_root`, and
-///   `parameter_set_identifier` equal the three built in Arrange.
+///   `parameter_set_identifier` equal the independently constructed expected
+///   domain values by `assert_eq!`, never reading the input context.
 #[test]
 fn admit_contexts_carries_the_domain_values_of_the_context_unchanged() {
     // Arrange
@@ -436,10 +456,10 @@ fn admit_contexts_carries_the_domain_values_of_the_context_unchanged() {
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -450,7 +470,11 @@ fn admit_contexts_carries_the_domain_values_of_the_context_unchanged() {
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -474,9 +498,20 @@ fn admit_contexts_carries_the_domain_values_of_the_context_unchanged() {
         ..Default::default()
     });
     let expected = build_canonical_delivery_context(CanonicalDeliveryContextOverrides {
-        suite_identifier: Some(context.suite_identifier.clone()),
-        asset_root: Some(context.asset_root),
-        parameter_set_identifier: Some(context.parameter_set_identifier.clone()),
+        suite_identifier: Some(build_suite_identifier(
+            SuiteIdentifierConstructorParamsOverrides {
+                identifier: Some([0x55; SUITE_IDENTIFIER_LENGTH]),
+                version: Some(7),
+            },
+        )),
+        asset_root: Some(build_root(RootConstructorParamsOverrides {
+            bytes: Some([0x56; 32]),
+        })),
+        parameter_set_identifier: Some(build_parameter_set_identifier(
+            ParameterSetIdentifierConstructorParamsOverrides {
+                bytes: Some([0x57; PARAMETER_SET_IDENTIFIER_LENGTH]),
+            },
+        )),
         ..Default::default()
     });
     let deps = build_create_chain_forms_case_deps(
@@ -536,10 +571,10 @@ fn admit_contexts_carries_the_expiry_of_the_context_unchanged() {
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -549,7 +584,11 @@ fn admit_contexts_carries_the_expiry_of_the_context_unchanged() {
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -617,10 +656,10 @@ fn admit_contexts_carries_each_mint_relation_purpose_as_handed() {
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -632,7 +671,11 @@ fn admit_contexts_carries_each_mint_relation_purpose_as_handed() {
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -703,10 +746,10 @@ fn admit_contexts_carries_each_transfer_relation_purpose_as_handed() {
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -718,7 +761,11 @@ fn admit_contexts_carries_each_transfer_relation_purpose_as_handed() {
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -785,10 +832,10 @@ fn admit_contexts_does_not_alter_the_canonical_context_it_borrows() {
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
@@ -799,7 +846,11 @@ fn admit_contexts_does_not_alter_the_canonical_context_it_borrows() {
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }

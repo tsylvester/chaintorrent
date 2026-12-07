@@ -28,7 +28,7 @@ use std::path::PathBuf;
 
 use super::factory::provides::{
     EmitErrorReturn, EmitParams, EmitPayload, EmitReturn, EmitSuccessReturn, EmittedFile,
-    IGenerateAdapter, VectorCount, VectorKind, VectorKindSize,
+    EmittedPurpose, IGenerateAdapter, VectorCount, VectorKind, VectorKindSize,
 };
 
 use self::challenge_vectors::provides::{
@@ -934,7 +934,34 @@ where
                     (contents, members)
                 }
             };
-            staged.push((*kind, *settings, contents, members));
+            let purposes = match kind {
+                VectorKind::Challenge => {
+                    let mut purposes = Vec::new();
+                    for _ in 0..challenge_count.get() {
+                        purposes.push(EmittedPurpose::Mint(payload.mint.purpose));
+                        purposes.push(EmittedPurpose::Transfer(payload.transfer.purpose));
+                    }
+                    purposes
+                }
+                VectorKind::MintProof => {
+                    vec![EmittedPurpose::Mint(payload.mint.purpose); proofs.mint.len()]
+                }
+                VectorKind::TransferProof => {
+                    vec![EmittedPurpose::Transfer(payload.transfer.purpose); proofs.transfer.len()]
+                }
+                VectorKind::G1Addition
+                | VectorKind::G1Multiplication
+                | VectorKind::PairingCheck
+                | VectorKind::G2Addition
+                | VectorKind::G1MultiScalarMultiplication
+                | VectorKind::G2MultiScalarMultiplication
+                | VectorKind::DecodeRejection
+                | VectorKind::HashToScalar
+                | VectorKind::IdentityMapping
+                | VectorKind::Possession
+                | VectorKind::CellValues => Vec::new(),
+            };
+            staged.push((*kind, *settings, contents, members, purposes));
         }
 
         let concrete_segment =
@@ -968,9 +995,9 @@ where
         cell_path.push(encoding_segment.as_str());
 
         let mut declarations = Vec::with_capacity(kind_settings.len());
-        let mut writes: Vec<(VectorKind, String, PathBuf)> =
+        let mut writes: Vec<(VectorKind, String, PathBuf, Vec<EmittedPurpose>)> =
             Vec::with_capacity(kind_settings.len());
-        for (kind, settings, contents, members) in staged {
+        for (kind, settings, contents, members, purposes) in staged {
             let path =
                 match SolidityStringLiteral::try_new(SolidityStringLiteralConstructorParams {
                     text: settings.names.file_name.as_str().to_string(),
@@ -993,6 +1020,7 @@ where
                 kind,
                 contents,
                 cell_path.join(settings.names.file_name.as_str()),
+                purposes,
             ));
         }
 
@@ -1039,7 +1067,7 @@ where
             ));
         }
         let mut files = Vec::with_capacity(writes.len() + 2);
-        for (kind, contents, file_path) in writes {
+        for (kind, contents, file_path, purposes) in writes {
             if let Err(error) = fs::write(&file_path, contents) {
                 return Err(EmitErrorReturn::Solidity(
                     SolidityGenerateErrorReturn::WriteFile {
@@ -1051,6 +1079,7 @@ where
             files.push(EmittedFile {
                 kind: Some(kind),
                 path: file_path,
+                purposes,
             });
         }
         let constants_path =
@@ -1066,6 +1095,7 @@ where
         files.push(EmittedFile {
             kind: None,
             path: constants_path,
+            purposes: Vec::new(),
         });
         let records_path = generated_path.join(self.settings.records_library.file_name.as_str());
         if let Err(error) = fs::write(&records_path, records_library.source.as_str()) {
@@ -1079,6 +1109,7 @@ where
         files.push(EmittedFile {
             kind: None,
             path: records_path,
+            purposes: Vec::new(),
         });
         Ok(EmitSuccessReturn { files })
     }

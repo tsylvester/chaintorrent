@@ -10,15 +10,15 @@ Run every check below. For each, give its enumeration, then its findings.
 
 **Types.** Every object the node's function receives, constructs, emits, or returns, each layer to the primitive: its named type and its owner. An object with no named type, a type in the wrong owner, or an error that cannot be printed and compared is a finding.
 
-**Form.** The node against `docs/agents/workplan-structure.md`: one source file; the template order; each omitted element and the reason its concern is absent; the canaries; every line unchecked; no numbering, history, or deferred decision. Each departure is a finding.
+**Form.** The node against `docs/agents/workplan-structure.md`: one source file; the element names, order, and nesting of the node in `docs/workplans/empty-workplan.md`; each omitted element and the reason its concern is absent; the canaries; every line unchecked; no numbering, history, or deferred decision. Each departure is a finding.
 
 **Mocks.** Every symbol the node's interface owns and the mock `docs/agents/mocks.md` requires of it, or the rule that requires none. A missing or extra mock is a finding.
 
 **Branches.** Every branch of the interaction spec, condition to outcome, paired with the unit block that proves it, or with the statement that no input and no failure mode of the official mocks reaches it and why. Every block's contract header, its arranged variation, and its expectation, shown to be stated independently of the arrangement. A branch with neither block nor reason, or a block that is incidental or tautological, is a finding.
 
-**Integration in the crate.** Every entry of every direct dependency's node, marked as passing through one of this node's functions, ending at one of its tests, or neither. Each of the first two paired with its disposition and, if absorbed, the private block that proves it; each own entry paired with its private block. An entry that passes through and is not dispositioned, or a disposition with no block or route, is a finding.
+**Internal integration.** Every entry of every direct dependency's node, marked as passing through one of this node's functions, ending at one of its tests, or neither. Each of the first two paired with its disposition and, if absorbed, the private block that proves it; each own entry paired with its private block. An entry that passes through and is not dispositioned, or a disposition with no block or route, is a finding.
 
-**External surface.** Whether the node's boundary is a public entry, from the crate barrel the node states. If it is, every outcome an outside caller can observe through the public surface and the official mocks, each paired with the public block that proves it. An observable outcome with no block is a finding.
+**External surface.** Whether the node's boundary is a public entry, from the public surface the node's `provides` element states. If it is, every outcome an outside caller can observe through the public surface and the official mocks, each paired with the public block that proves it. An observable outcome with no block is a finding.
 
 **Families.** Every family the node consumes, paired with the surface its `deps` element names for it. Every concrete's name, type, constant, constructor, or setting the node states outside that concrete's family. What a further concrete in each family the node consumes or belongs to would change, against the measure `docs/agents/families.md` states. A family with no named surface, a concrete named outside its family, or a change beyond the measure is a finding.
 

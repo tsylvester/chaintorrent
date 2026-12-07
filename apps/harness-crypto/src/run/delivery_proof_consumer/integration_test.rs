@@ -1,1394 +1,1316 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+//! Integration surface of `DeliveryProofConsumer` over the case runner.
+//!
+//! Own entries, each proven by the block of the same name:
+//!   `the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole`,
+//!   `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file`,
+//!   `a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every_declared_member`,
+//!   `the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive`,
+//!   `the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports`,
+//!   `a_refused_write_returns_before_the_verifier_is_reached`,
+//!   `a_refused_chain_read_returns_after_the_generate_step_succeeded`,
+//!   `a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds`,
+//!   `a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_the_emission`.
+//!
+//! Absorbed entries, each proven by the blocks named after it:
+//!   `the_mock_member_is_admitted_against_the_values_it_requires` and
+//!   `every_declared_member_is_admitted_against_the_values_it_requires`
+//!     (`the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole`,
+//!      `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file`,
+//!      `the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive`);
+//!   `every_declared_member_returns_the_declaration_it_owns` and
+//!   `the_mock_member_returns_the_declaration_it_owns`
+//!     (`the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole`,
+//!      `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file`);
+//!   `every_declared_member_is_admitted_against_the_identifiers_it_requires`
+//!     (`a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every_declared_member`);
+//!   `every_declared_member_is_constructed_under_the_declaration_it_owns`,
+//!   `every_chain_member_declaration_is_read_without_constructing_the_member`, and
+//!   `create_verifier_refuses_a_chain_member_declaring_another_member_identifier`
+//!     (`the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive`);
+//!   `a_refused_write_reaches_the_caller_of_create_generate_whole_through_the_consumer` and
+//!   `a_refused_write_returns_the_mock_concretes_own_error`
+//!     (`a_refused_write_returns_before_the_verifier_is_reached`);
+//!   `the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports`
+//!     (`the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports`);
+//!   `the_measurement_measure_returns_reaches_the_caller_of_create_verifier_whole`
+//!     (`the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole`);
+//!   `a_refused_draw_reaches_the_caller_of_create_verifier_whole_through_the_consumer`
+//!     (`a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds`);
+//!   `a_refused_chain_read_reaches_the_caller_of_create_verifier_whole_with_the_relation_it_submitted` and
+//!   `a_refused_read_returns_the_mock_concretes_own_error`
+//!     (`a_refused_chain_read_returns_after_the_generate_step_succeeded`).
+
+use core::num::NonZeroU32;
+use std::path::{Path, PathBuf};
 
 use chain::{
-    CHAIN_FORMS_CONCRETES, CreateChainFormsParamsOverrides, IChainForms,
-    build_create_chain_forms_params,
+    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, CreateChainParams,
+    DECLARED_CHAIN_MEMBERS, FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, IChainAdapter,
+    IEntitlementStateAdapter, MockIChainAdapterFailureMode, build_chain_selection,
+    build_fee_description, build_fee_entry,
 };
-use core::num::NonZeroU32;
+use chain_forms::{
+    ChainFormsConcrete, ChainFormsIdentifier, CHAIN_FORMS_CONCRETES, LookupChainFormsDeclarationDeps,
+    LookupChainFormsDeclarationParams, LookupChainFormsDeclarationPayload,
+    lookup_chain_forms_declaration,
+};
 use encoding::{
-    CreateEncodingParams, DECLARED_ENCODING_SELECTIONS, DecodeParams, EncodingConcrete,
-    EncodingIdentifier, IDecoderAdapter, IEncoderAdapter,
+    CreateEncodingParams, EncodingConcrete, EncodingIdentifier, ENCODING_CONCRETES, IDecoderAdapter,
+    IEncoderAdapter, LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
+    LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
-use envelope::{DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter};
-use hash_to_scalar::{DECLARED_HASH_TO_SCALAR_SELECTIONS, HashToScalarIdentifier};
+use envelope::{CreateKeyAgreementParams, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete};
+use hash_to_scalar::{
+    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarIdentifier,
+    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, lookup_hash_to_scalar_declaration,
+};
 use hashing::{RootConstructorParamsOverrides, build_root};
-use kem::{DECLARED_KEM_SELECTIONS, ICredentialKemAdapter};
+use kem::{
+    CreateKemParams, ICredentialKemAdapter, IdentityScope, KEM_CONCRETES, KemConcrete,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
+    lookup_kem_declaration,
+};
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference, PAIRING_CONCRETES,
-    build_create_pairing_params,
+    PairingConcrete, PairingCurve, build_create_pairing_params,
 };
 use proof::{
-    CreateDeliveryProofParamsOverrides, CreateDeliveryProofReturn,
-    CreateDeliveryProofSuccessReturn, DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT,
-    DELIVERY_PURPOSE_TRANSFER, DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete,
-    DeliveryRelation, IDeliveryProofAdapter, MintPurpose, TransferPurpose,
+    ADMIT_PROOF_COMPOSITION_DEPS, CreateDeliveryProofDepsOverrides,
+    CreateDeliveryProofParamsOverrides, CreateDeliveryProofPayloadOverrides,
+    CreateDeliveryProofReturn, DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT,
+    DELIVERY_PURPOSE_TRANSFER, DeliveryProofConcrete, DeliveryRelation, MintPurpose,
+    MockIDeliveryProofAdapterFailureMode, TransferPurpose, admit_proof_composition,
     build_create_delivery_proof_deps, build_create_delivery_proof_params,
-    build_create_delivery_proof_payload, build_delivery_context, create_delivery_proof,
+    build_create_delivery_proof_payload, build_delivery_context, build_delivery_proof_concrete,
+    create_delivery_proof, lookup_proof_declaration,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
-    RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParams, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RANDOM_SOURCE_KINDS, RandomSourceKind,
 };
 
-use super::interface::{DeliveryProofConsumerErrorReturn, DeliveryProofConsumerReturn};
-use super::mock::{DeliveryProofConsumerConstructorParamsOverrides, build_delivery_proof_consumer};
+use super::interface::{
+    ConsumeDeliveryProofConsumerCaseParams, ConsumeDeliveryProofConsumerCasePayload,
+    DeliveryProofConsumerCaseSuccessReturn, DeliveryProofConsumerChainFormsCaseParams,
+    DeliveryProofConsumerErrorReturn, DeliveryProofConsumerReturn,
+    IDeliveryProofConsumerCaseConsumer,
+};
+use super::mock::{
+    DeliveryProofConsumerCaseParamsOverrides, DeliveryProofConsumerConstructorParamsOverrides,
+    build_delivery_proof_consumer, build_delivery_proof_consumer_case_deps,
+    build_delivery_proof_consumer_case_params, build_delivery_proof_consumer_case_payload,
+    run_delivery_proof_consumer_case,
+};
+use crate::config::provides::{AdmittedGenerate, AdmittedVerifier};
 use crate::delivery::provides::MintErrorReturn;
 use crate::generate::provides::{
-    ChallengeVectorDescription, ChallengeVectorDescriptionConstructorParams,
-    ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload,
-    CreateGenerateCaseParamsOverrides, EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete,
-    GenerateConcreteKind, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides,
-    ICreateGenerateCaseConsumer, MockIGenerateAdapterEmitErrorReturn,
-    MockIGenerateAdapterFailureMode, VectorKind, VectorKindConfiguration,
-    build_create_generate_case_deps, build_create_generate_case_params,
-    build_create_generate_case_payload, build_create_generate_params, build_generate_concrete,
-    build_generate_kind_configurations, run_create_generate_case,
+    CreateGenerateErrorReturn, EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete,
+    GenerateConcreteOverrides, GenerateSelection, MockIGenerateAdapterEmitErrorReturn,
+    MockIGenerateAdapterFailureMode, VectorKind, build_create_generate_params,
+    build_generate_concrete,
 };
 use crate::measure::provides::MeasureErrorReturn;
 use crate::verifier::provides::{
-    CreateVerifierErrorReturn, L1DataFee, MockIVerifierAdapterFailureMode,
-    MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifyCost,
-    VerifyOnChainErrorReturn,
+    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreement,
+    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn, VERIFIER_CONCRETES,
+    VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides, VerifyCost,
+    VerifyOnChainErrorReturn, build_verifier_concrete,
 };
+
+/// The member combination of one case of the private surface's crossing.
+struct CaseMembers {
+    pairing: PairingConcrete,
+    hash_to_scalar: HashToScalarConcrete,
+    encoding: EncodingConcrete,
+    chain_forms: ChainFormsConcrete,
+    chain_forms_identifier: ChainFormsIdentifier,
+    chain_member: ChainMemberIdentifier,
+    kem: KemConcrete,
+    scope: IdentityScope,
+    key_agreement: KeyAgreementConcrete,
+    delivery_proof: DeliveryProofConcrete,
+    random_source: RandomSourceKind,
+}
+
+/// The crossing the private surface names: every member of each family's
+/// declared set, filtered by declaration where the surface states a filter,
+/// the kem concretes once per scope their declarations provide, and the
+/// delivery proof concretes with the family's mock selection appended.
+fn case_members() -> Vec<CaseMembers> {
+    let hash_to_scalars: Vec<HashToScalarConcrete> = HASH_TO_SCALAR_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            let Ok(looked_up) = lookup_hash_to_scalar_declaration(
+                &LookupHashToScalarDeclarationDeps,
+                LookupHashToScalarDeclarationParams { concrete: *concrete },
+                LookupHashToScalarDeclarationPayload,
+            );
+            looked_up.declaration.identifier == HashToScalarIdentifier::Keccak256V1
+        })
+        .collect();
+    let encodings: Vec<EncodingConcrete> = ENCODING_CONCRETES
+        .iter()
+        .copied()
+        .filter(|concrete| {
+            let Ok(looked_up) = lookup_encoding_declaration(
+                &LookupEncodingDeclarationDeps,
+                LookupEncodingDeclarationParams { concrete: *concrete },
+                LookupEncodingDeclarationPayload,
+            );
+            looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
+        })
+        .collect();
+    let chain_forms: Vec<(ChainFormsConcrete, ChainFormsIdentifier)> = CHAIN_FORMS_CONCRETES
+        .iter()
+        .copied()
+        .filter_map(|concrete| {
+            let Ok(looked_up) = lookup_chain_forms_declaration(
+                &LookupChainFormsDeclarationDeps,
+                LookupChainFormsDeclarationParams { concrete },
+                LookupChainFormsDeclarationPayload,
+            );
+            (looked_up.declaration.identifier == ChainFormsIdentifier::EvmV1)
+                .then_some((concrete, looked_up.declaration.identifier))
+        })
+        .collect();
+    let delivery_proofs: Vec<DeliveryProofConcrete> = DELIVERY_PROOF_CONCRETES
+        .iter()
+        .copied()
+        .chain(core::iter::once(DeliveryProofConcrete::Mock(
+            MockIDeliveryProofAdapterFailureMode::NoFailure,
+        )))
+        .collect();
+    let mut members = Vec::new();
+    for pairing in PAIRING_CONCRETES {
+        for hash_to_scalar in &hash_to_scalars {
+            for encoding in &encodings {
+                for (chain_forms_concrete, chain_forms_identifier) in &chain_forms {
+                    for chain_member in DECLARED_CHAIN_MEMBERS {
+                        for kem in KEM_CONCRETES {
+                            let Ok(kem_lookup) = lookup_kem_declaration(
+                                &LookupKemDeclarationDeps,
+                                LookupKemDeclarationParams { concrete: *kem },
+                                LookupKemDeclarationPayload,
+                            );
+                            for scope in kem_lookup.declaration.identity_scopes {
+                                for key_agreement in KEY_AGREEMENT_CONCRETES {
+                                    for delivery_proof in &delivery_proofs {
+                                        for random_source in RANDOM_SOURCE_KINDS {
+                                            members.push(CaseMembers {
+                                                pairing: *pairing,
+                                                hash_to_scalar: *hash_to_scalar,
+                                                encoding: *encoding,
+                                                chain_forms: *chain_forms_concrete,
+                                                chain_forms_identifier: *chain_forms_identifier,
+                                                chain_member: *chain_member,
+                                                kem: *kem,
+                                                scope: *scope,
+                                                key_agreement: *key_agreement,
+                                                delivery_proof: *delivery_proof,
+                                                random_source: *random_source,
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    members
+}
+
+/// The case params of one member combination, the chain selection the caller
+/// arranges and the random source the member combination carries.
+fn case_params(
+    members: &CaseMembers,
+    selection: ChainSelection,
+    random_source: RandomSourceKind,
+) -> super::interface::DeliveryProofConsumerCaseParams {
+    build_delivery_proof_consumer_case_params(DeliveryProofConsumerCaseParamsOverrides {
+        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
+            concrete: Some(members.pairing),
+            ..Default::default()
+        })),
+        hash_to_scalar: Some(CreateHashToScalarParams {
+            concrete: members.hash_to_scalar,
+        }),
+        encoding: Some(CreateEncodingParams {
+            selection: members.encoding,
+        }),
+        chain_forms: Some(DeliveryProofConsumerChainFormsCaseParams {
+            concrete: members.chain_forms,
+            identifier: members.chain_forms_identifier,
+        }),
+        chain: Some(CreateChainParams { selection }),
+        kem: Some(CreateKemParams {
+            concrete: members.kem,
+            scope: members.scope,
+        }),
+        key_agreement: Some(CreateKeyAgreementParams {
+            concrete: members.key_agreement,
+        }),
+        random_source: Some(CreateRandomSourceParams {
+            kind: random_source,
+        }),
+    })
+}
+
+/// The canonicals and roots every case runs over.
+fn case_payload_bits() -> ([&'static [u8]; 2], hashing::Root, hashing::Root) {
+    (
+        [
+            b"example-package@1.0.0".as_slice(),
+            b"example-package@2.0.0".as_slice(),
+        ],
+        build_root(Default::default()),
+        build_root(RootConstructorParamsOverrides {
+            bytes: Some([0x11; 32]),
+        }),
+    )
+}
+
+/// Runs one case of one block: the case consumer the block declares, the
+/// member combination, the chain selection, and the random source arranged.
+fn run_one_case<C: IDeliveryProofConsumerCaseConsumer>(
+    consumer: C,
+    members: &CaseMembers,
+    selection: ChainSelection,
+    random_source: RandomSourceKind,
+) -> crate::run::delivery_proof_consumer::interface::DeliveryProofConsumerCaseReturn<C::Output> {
+    let (canonicals, first_root, second_root) = case_payload_bits();
+    let roots = [&first_root, &second_root];
+    run_delivery_proof_consumer_case(
+        &build_delivery_proof_consumer_case_deps(consumer, Default::default()),
+        case_params(members, selection, random_source),
+        build_delivery_proof_consumer_case_payload(&canonicals, &roots, Default::default()),
+    )
+}
+
+/// The shared body every block's local case consumer realizes: the typed
+/// contexts built by `build_delivery_context` over
+/// `<C as IEntitlementStateAdapter>::Forms`, the consumer constructed by
+/// `build_delivery_proof_consumer` passing `payload`'s adapters, chain,
+/// identities, resolved declarations, and concrete identifiers, the block's
+/// single `create_delivery_proof` call with the real lookup and composition
+/// handles, and the result returned whole.
+fn create_proof_once<P, C, E, K, A>(
+    payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+    proof_member: DeliveryProofConcrete,
+    overrides: DeliveryProofConsumerConstructorParamsOverrides,
+) -> CreateDeliveryProofReturn<DeliveryProofConsumerReturn>
+where
+    P: IPairingArithmetic + IPairingReference,
+    C: IChainAdapter,
+    E: IEncoderAdapter + IDecoderAdapter,
+    K: ICredentialKemAdapter<Pairing = P>,
+    A: IKeyAgreementAdapter<Pairing = P>,
+{
+    type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
+    let consumer = build_delivery_proof_consumer(
+        payload.pairing,
+        payload.chain,
+        payload.hash_to_scalar,
+        payload.encoder,
+        payload.random,
+        payload.kem,
+        payload.key_agreement,
+        build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
+        build_delivery_context::<Forms<C>, TransferPurpose>(
+            DELIVERY_PURPOSE_TRANSFER,
+            Default::default(),
+        ),
+        payload.identities.clone(),
+        payload.identities[0],
+        DeliveryProofConsumerConstructorParamsOverrides {
+            pairing_declaration: Some(payload.pairing_declaration),
+            chain_declaration: Some(payload.chain_declaration),
+            encoding_declaration: Some(payload.encoding_declaration),
+            chain_forms_declaration: Some(payload.chain_forms_declaration),
+            kem_concrete: Some(payload.kem_concrete),
+            key_agreement_concrete: Some(payload.key_agreement_concrete),
+            generate: overrides.generate,
+            verifier: overrides.verifier,
+            deployment_record: overrides.deployment_record,
+            statement_version: overrides.statement_version,
+            iterations: overrides.iterations,
+        },
+    );
+    create_delivery_proof(
+        &build_create_delivery_proof_deps(
+            payload.pairing,
+            payload.hash_to_scalar,
+            payload.encoder,
+            payload.random,
+            consumer,
+            CreateDeliveryProofDepsOverrides {
+                lookup_proof_declaration: Some(lookup_proof_declaration),
+                admit_proof_composition: Some(admit_proof_composition),
+                admit_proof_composition_deps: Some(ADMIT_PROOF_COMPOSITION_DEPS),
+            },
+        ),
+        build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
+            concrete: Some(build_delivery_proof_concrete(proof_member, Default::default())),
+            ..Default::default()
+        }),
+        build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+            envelope_declaration: Some(payload.envelope_declaration),
+            pairing_declaration: Some(payload.pairing_declaration),
+        }),
+    )
+}
+
+fn mock_generate(mode: MockIGenerateAdapterFailureMode, kinds: Vec<crate::generate::provides::VectorKindConfiguration>) -> AdmittedGenerate {
+    AdmittedGenerate {
+        concrete: GenerateSelection::Mock(mode),
+        identifier: GenerateConcrete::Mock,
+        kinds,
+    }
+}
+
+fn mock_verifier(mode: MockIVerifierAdapterFailureMode) -> AdmittedVerifier {
+    AdmittedVerifier {
+        concrete: VerifierConcrete::Mock(mode),
+        identifier: VerifierConcreteKind::Mock,
+    }
+}
+
+fn default_mock_generate() -> AdmittedGenerate {
+    let params = build_create_generate_params(Default::default());
+    AdmittedGenerate {
+        concrete: params.concrete,
+        identifier: GenerateConcrete::Mock,
+        kinds: params.kinds,
+    }
+}
+
+fn expected_verify_cost() -> VerifyCost {
+    VerifyCost {
+        description: build_fee_description(FeeDescriptionOverrides {
+            entries: Some(vec![
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("execution_gas"),
+                    unit: Some("gas"),
+                    quantity: Some(FeeQuantity { value: 1 }),
+                }),
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("l1_data_fee"),
+                    unit: Some("wei"),
+                    quantity: Some(FeeQuantity { value: 2 }),
+                }),
+            ]),
+        }),
+    }
+}
+
+fn assert_no_mock_emitted_file_exists() {
+    for kind in [
+        VectorKind::G1Addition,
+        VectorKind::G1MultiScalarMultiplication,
+        VectorKind::HashToScalar,
+        VectorKind::DecodeRejection,
+        VectorKind::IdentityMapping,
+    ] {
+        assert!(
+            !Path::new(kind.name()).exists(),
+            "no emitted file exists on the filesystem"
+        );
+    }
+}
+
+fn expected_incompatible() -> AdmitVerifierCompositionErrorReturn {
+    AdmitVerifierCompositionErrorReturn::Incompatible {
+        chain_forms: None,
+        chain_member: Some(ChainMemberIdentifierDisagreement {
+            required: ChainMemberIdentifier::Base,
+            declared: ChainMemberIdentifier::Mock,
+        }),
+        encoding: None,
+        verifier_form: None,
+        contract_suite: None,
+    }
+}
 
 /// Contract: own entry
 ///   `the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole` —
-///   `create_delivery_proof` over a member of `DELIVERY_PROOF_CONCRETES` and
-///   the mock selection, with a consumer constructed from the adapters, typed
-///   contexts, and identities the case runner hands, a member of
-///   `GENERATE_CONCRETES` or the mock generate selection under `NoFailure`,
-///   and `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure)` →
-///   `Ok` whose output is `Ok(DeliveryProofConsumerSuccessReturn)` whose
-///   `files` name no path twice, include for a real generate concrete files
-///   tagged `Some(VectorKind::IdentityMapping)`, `Some(VectorKind::Challenge)`,
-///   `Some(VectorKind::MintProof)`, and `Some(VectorKind::TransferProof)` each
-///   of whose paths exists on the filesystem, and whose `measurement.iterations`
-///   equals the held count and `measurement.costs.mint` and
-///   `measurement.costs.transfer` each equal the literal cost the verifier
-///   family's mock concrete returns.
-/// Arrange: every member of `GENERATE_CONCRETES` and the mock generate
-///   selection, crossed with every member of `PAIRING_CONCRETES`, each scope
-///   of `DECLARED_KEM_SELECTIONS`, and every member of
-///   `DELIVERY_PROOF_CONCRETES`; the hash-to-scalar selection a member
-///   declaring `HashToScalarIdentifier::Keccak256V1`, the other families'
-///   selections the declared sets' first members, the random source
-///   `RandomSourceKind::OperatingSystem`, an iteration count of three, and the
-///   expected cost the literal gas `100_000` and fee `L1DataFee::Charged {
-///   wei: 1_000 }`.
+///   `create_delivery_proof` and a consumer over the mock selections → `Ok`
+///   whose output is `Ok` holding the files and the measurement whole.
+/// Arrange: the mock `AdmittedGenerate` selection under `NoFailure`, with
+///   `AdmittedVerifier { concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure), identifier: VerifierConcreteKind::Mock }`;
+///   `iterations` of `3`.
 /// Act:     `create_delivery_proof`, once per case, inside the case consumer.
 /// Assert:  the output is `Ok` holding `Ok(DeliveryProofConsumerSuccessReturn)`,
-///   its `files` name no path twice, a real concrete's include the four tagged
-///   files and each of its paths exists, `measurement.iterations` equals the
-///   held count, and the two costs equal the expected cost.
-/// Boundary: `run_create_generate_case`, the factories it composes,
+///   its `files` carry the mock generate concrete's kinds in declared order
+///   with independent `VectorKind::name()` file paths and no path repeated, and
+///   the measurement's iterations equal the held count and its two costs equal
+///   independently built `VerifyCost` values (`execution_gas` in `gas` `1` and
+///   `l1_data_fee` in `wei` `2`).
+/// Boundary: `run_delivery_proof_consumer_case`, the factories it composes,
 ///   `create_delivery_proof`, the selected concrete's `try_new`,
 ///   `DeliveryProofConsumer::try_new`, `consume_delivery_proof`,
-///   `create_generate`, the selected generate concrete's `try_new`,
-///   `GenerateConsumer::try_new`, `consume_generate`, `emit`,
-///   `create_verifier`, `VerifierConsumer::try_new`, `consume_verifier`, and
-///   `measure`.
-/// Mocked:  the verifier family's mock concrete, the filesystem and the
-///   operating system's generator and monotonic clock running real.
+///   `lookup_generate_declaration`, `lookup_verifier_declaration`,
+///   `lookup_pairing_declaration`, `lookup_encoding_declaration`,
+///   `lookup_chain_forms_declaration`, `lookup_kem_declaration`,
+///   `lookup_envelope_declaration`, `lookup_proof_declaration`,
+///   `admit_verifier_composition`, `admit_generate_composition`,
+///   `create_generate`, `GenerateConsumer::try_new`, `consume_generate`,
+///   `emit`, `create_verifier`, `VerifierConsumer::try_new`,
+///   `consume_verifier`, and `measure`.
+/// Mocked:  the generate and verifier families' mock concretes, the operating
+///   system's generator and monotonic clock running real.
 #[test]
 fn the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole() {
     // Arrange
-    struct Consumer {
-        generate: GenerateConcrete,
-        kinds: Vec<VectorKindConfiguration>,
-        concrete: DeliveryProofConcrete,
+    struct CaseConsumer {
+        proof: DeliveryProofConcrete,
     }
 
-    impl ICreateGenerateCaseConsumer for Consumer {
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let consumer = build_delivery_proof_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                payload.kem,
-                payload.key_agreement,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
-                    DELIVERY_PURPOSE_TRANSFER,
-                    Default::default(),
-                ),
-                payload.identities.clone(),
-                payload.identities[0],
+            create_proof_once(
+                payload,
+                self.proof,
                 DeliveryProofConsumerConstructorParamsOverrides {
-                    generate: Some(self.generate.clone()),
-                    kinds: Some(self.kinds.clone()),
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::NoFailure,
-                    )),
+                    generate: Some(default_mock_generate()),
+                    verifier: Some(mock_verifier(MockIVerifierAdapterFailureMode::NoFailure)),
                     iterations: NonZeroU32::new(3),
                     ..Default::default()
                 },
-            );
-            create_delivery_proof(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-                    concrete: Some(self.concrete),
-                    ..Default::default()
-                }),
-                build_create_delivery_proof_payload(Default::default()),
             )
         }
     }
 
-    let expected_cost = VerifyCost {
-        l2_execution_gas: 100_000,
-        l1_data_fee: L1DataFee::Charged { wei: 1_000 },
-    };
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let selections: Vec<Option<GenerateConcreteKind>> = GENERATE_CONCRETES
-        .iter()
-        .map(|kind| Some(*kind))
-        .chain(core::iter::once(None))
-        .collect();
+    let expected_cost = expected_verify_cost();
 
-    for selection in &selections {
-        let (generate, kinds) = match selection {
-            Some(kind) => (
-                build_generate_concrete(*kind, GenerateConcreteOverrides),
-                build_generate_kind_configurations(*kind, GenerateKindConfigurationsOverrides),
-            ),
-            None => {
-                let params = build_create_generate_params(Default::default());
-                (params.concrete, params.kinds)
-            }
-        };
-        for pairing_concrete in PAIRING_CONCRETES {
-            for kem_selection in DECLARED_KEM_SELECTIONS {
-                for delivery_proof_concrete in DELIVERY_PROOF_CONCRETES {
-                    let consumer = Consumer {
-                        generate: generate.clone(),
-                        kinds: kinds.clone(),
-                        concrete: *delivery_proof_concrete,
-                    };
-                    let case_params =
-                        build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                            pairing: Some(build_create_pairing_params(
-                                CreatePairingParamsOverrides {
-                                    concrete: Some(*pairing_concrete),
-                                    ..Default::default()
-                                },
-                            )),
-                            hash_to_scalar: Some(
-                                *DECLARED_HASH_TO_SCALAR_SELECTIONS
-                                    .iter()
-                                    .find(|selection| {
-                                        selection.identifier == HashToScalarIdentifier::Keccak256V1
-                                    })
-                                    .expect("a keccak256 selection is declared"),
-                            ),
-                            encoding: Some(match selection {
-                                Some(_) => CreateEncodingParams {
-                                    concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-                                    identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-                                },
-                                None => CreateEncodingParams {
-                                    concrete: EncodingConcrete::Mock,
-                                    identifier: EncodingIdentifier::Mock,
-                                },
-                            }),
-                            chain_forms: selection.as_ref().map(|_| {
-                                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
-                                    concrete: Some(CHAIN_FORMS_CONCRETES[0]),
-                                    ..Default::default()
-                                })
-                            }),
-                            kem: Some(*kem_selection),
-                            key_agreement: Some(DECLARED_KEY_AGREEMENT_SELECTIONS[0]),
-                            delivery_proof: Some(build_create_delivery_proof_params(
-                                CreateDeliveryProofParamsOverrides {
-                                    concrete: Some(*delivery_proof_concrete),
-                                    ..Default::default()
-                                },
-                            )),
-                            random_source: Some(build_create_random_source_params(
-                                CreateRandomSourceParamsOverrides {
-                                    kind: Some(RandomSourceKind::OperatingSystem),
-                                },
-                            )),
-                        });
+    for members in case_members() {
+        // Act
+        let result = run_one_case(
+            CaseConsumer {
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            members.random_source,
+        );
 
-                    // Act
-                    let result = run_create_generate_case(
-                        &build_create_generate_case_deps(consumer, Default::default()),
-                        case_params,
-                        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-                    );
-
-                    // Assert
-                    let success = result
-                        .expect("the case composes")
-                        .output
-                        .expect("the factory admits the concrete and runs the consumer")
-                        .output
-                        .expect("the consumer emits and measures");
-                    let mut paths = HashSet::new();
-                    for file in &success.files {
-                        assert!(
-                            paths.insert(file.path.clone()),
-                            "no file path is named twice"
-                        );
-                    }
-                    if selection.is_some() {
-                        for tag in [
-                            VectorKind::IdentityMapping,
-                            VectorKind::Challenge,
-                            VectorKind::MintProof,
-                            VectorKind::TransferProof,
-                        ] {
-                            assert!(
-                                success.files.iter().any(|file| file.kind == Some(tag)),
-                                "a real concrete emits the tagged file"
-                            );
-                        }
-                        for file in &success.files {
-                            assert!(file.path.exists(), "a real concrete's path exists");
-                        }
-                    }
-                    assert_eq!(success.measurement.iterations.get(), 3);
-                    assert_eq!(success.measurement.costs.mint, expected_cost);
-                    assert_eq!(success.measurement.costs.transfer, expected_cost);
-                }
-            }
+        // Assert
+        let success = result
+            .expect("the case composes")
+            .output
+            .expect("the factory admits the concrete")
+            .output
+            .expect("the consumer emits and measures");
+        let expected_kinds = [
+            VectorKind::G1Addition,
+            VectorKind::G1MultiScalarMultiplication,
+            VectorKind::HashToScalar,
+            VectorKind::DecodeRejection,
+            VectorKind::IdentityMapping,
+        ];
+        assert_eq!(success.files.len(), expected_kinds.len());
+        let mut paths = std::collections::HashSet::new();
+        for (file, kind) in success.files.iter().zip(expected_kinds.iter()) {
+            assert_eq!(file.kind, Some(*kind));
+            assert_eq!(file.path, PathBuf::from(kind.name()));
+            assert!(paths.insert(file.path.clone()), "no path repeated");
         }
+        assert_eq!(success.measurement.iterations.get(), 3);
+        assert_eq!(success.measurement.costs.mint, expected_cost);
+        assert_eq!(success.measurement.costs.transfer, expected_cost);
     }
     // the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole
 }
 
 /// Contract: own entry
-///   `the_values_the_consumer_carries_reach_the_generate_step_as_the_records_its_files_hold` —
-///   `create_delivery_proof` and a consumer constructed with a count of
-///   identities other than the drawn kinds' configured count, a mint context
-///   over `MintPurpose::Replacement`, and a transfer context over
-///   `TransferPurpose::Grant` → `Ok` whose output is `Ok` and whose file
-///   tagged `Some(VectorKind::IdentityMapping)` holds one line for each
-///   identity the consumer was constructed with and whose file tagged
-///   `Some(VectorKind::Challenge)` holds lines that each decode to a
-///   `ChallengeVector` whose `purpose` is `4` for as many lines as it is `3`,
-///   that number positive, and is neither `1` nor `2` for any line.
-/// Arrange: a count of identities of one and of three, a case payload of that
-///   many canonicals and that many roots, over a member of `GENERATE_CONCRETES`
-///   and every member of `PAIRING_CONCRETES`; the other families' selections
-///   the declared sets' first members, the hash-to-scalar selection a member
-///   declaring `HashToScalarIdentifier::Keccak256V1`, the random source
-///   `RandomSourceKind::OperatingSystem`.
+///   `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file` —
+///   a chain selection declaring another member than the verifier requires →
+///   the composition refusal is the output whole and no file is written.
+/// Arrange: `ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure)` for
+///   each member of `VERIFIER_CONCRETES` selected by `AdmittedVerifier {
+///   concrete: build_verifier_concrete(member, Default::default()), identifier: member }`
+///   and `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure)`
+///   with the mock `AdmittedGenerate` selection, against
+///   `build_chain_selection(ChainMemberIdentifier::Base, Default::default())`
+///   as the admitted counterfactual.
 /// Act:     `create_delivery_proof`, once per case, inside the case consumer.
-/// Assert:  in place inside the case consumer — the file tagged
-///   `Some(VectorKind::IdentityMapping)` holds that many lines and each line
-///   of the file tagged `Some(VectorKind::Challenge)`, its hex after `0x` read
-///   back into bytes, decodes through the received decoder's `decode` over
-///   `DecodeParams { description: &description }` with `description` the
-///   `ChallengeVectorDescription` built by its `try_new` unpacked irrefutably,
-///   and the `described` `ChallengeVector`s' `purpose` is `4` in as many lines
-///   as it is `3`, that number positive, and neither `1` nor `2` in any line;
-///   the block asserts the output is `Ok` holding `Ok`.
-/// Boundary: `run_create_generate_case`, the factories it composes,
-///   `create_delivery_proof`, the selected concrete's `try_new`,
-///   `DeliveryProofConsumer::try_new`, `consume_delivery_proof`,
-///   `create_generate`, the selected generate concrete's `try_new`,
-///   `GenerateConsumer::try_new`, `consume_generate`, and `emit`.
-/// Mocked:  nothing; the filesystem and the operating system's generator are
-///   the outer edges.
+/// Assert:  the output under `ChainSelection::Mock` matches
+///   `Ok(CreateDeliveryProofSuccessReturn { output: Err(DeliveryProofConsumerErrorReturn::VerifierComposition(error)) })`
+///   where `error` equals the incompatible refusal carrying the chain-member
+///   disagreement and `None` for the other four fields by `assert_eq!` with no
+///   emitted file on the filesystem, and the counterfactual under `Base` holds
+///   `Ok`.
+/// Boundary: as the first block states.
+/// Mocked:  as the first block states.
 #[test]
-fn the_values_the_consumer_carries_reach_the_generate_step_as_the_records_its_files_hold() {
+fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file() {
     // Arrange
-    struct Consumer {
-        generate: GenerateConcrete,
-        kinds: Vec<VectorKindConfiguration>,
+    struct CaseConsumer {
+        verifier: AdmittedVerifier,
+        proof: DeliveryProofConcrete,
     }
 
-    impl ICreateGenerateCaseConsumer for Consumer {
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let consumer = build_delivery_proof_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                payload.kem,
-                payload.key_agreement,
-                build_delivery_context::<F, MintPurpose>(
-                    MintPurpose::Replacement,
-                    Default::default(),
-                ),
-                build_delivery_context::<F, TransferPurpose>(
-                    TransferPurpose::Grant,
-                    Default::default(),
-                ),
-                payload.identities.clone(),
-                payload.identities[0],
+            create_proof_once(
+                payload,
+                self.proof,
                 DeliveryProofConsumerConstructorParamsOverrides {
-                    generate: Some(self.generate.clone()),
-                    kinds: Some(self.kinds.clone()),
+                    generate: Some(default_mock_generate()),
+                    verifier: Some(self.verifier.clone()),
+                    iterations: NonZeroU32::new(3),
                     ..Default::default()
                 },
-            );
-            let result = create_delivery_proof(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(Default::default()),
-                build_create_delivery_proof_payload(Default::default()),
-            );
-            let Ok(created) = &result else {
-                panic!("the factory admits the concrete")
-            };
-            let Ok(success) = &created.output else {
-                panic!("the consumer emits and measures")
-            };
-            let mapping = success
-                .files
-                .iter()
-                .find(|file| file.kind == Some(VectorKind::IdentityMapping))
-                .expect("the emit returns the identity-mapping file");
-            let text = std::fs::read_to_string(&mapping.path).expect("the emitted file reads");
-            assert_eq!(text.lines().count(), payload.identities.len());
-            let challenge = success
-                .files
-                .iter()
-                .find(|file| file.kind == Some(VectorKind::Challenge))
-                .expect("the emit returns the challenge file");
-            let text = std::fs::read_to_string(&challenge.path).expect("the emitted file reads");
-            let Ok(description) =
-                ChallengeVectorDescription::try_new(ChallengeVectorDescriptionConstructorParams);
-            let purposes: Vec<u16> = text
-                .lines()
-                .map(|line| {
-                    let hex = line
-                        .strip_prefix("0x")
-                        .expect("a vector line carries the 0x prefix");
-                    let bytes: Vec<u8> = (0..hex.len())
-                        .step_by(2)
-                        .map(|index| {
-                            u8::from_str_radix(&hex[index..index + 2], 16)
-                                .expect("every written line is hex")
-                        })
-                        .collect();
-                    payload
-                        .decoder
-                        .decode(
-                            DecodeParams {
-                                description: &description,
-                            },
-                            &bytes,
-                        )
-                        .expect("each line decodes")
-                        .described
-                        .purpose
-                })
-                .collect();
-            let replacements = purposes.iter().filter(|purpose| **purpose == 4).count();
-            let grants = purposes.iter().filter(|purpose| **purpose == 3).count();
-            assert_eq!(replacements, grants);
-            assert!(replacements > 0);
-            assert!(
-                purposes
-                    .iter()
-                    .all(|purpose| *purpose != 1 && *purpose != 2)
-            );
-            result
-        }
-    }
-
-    let canonicals: [&[u8]; 3] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-        b"example-package@3.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let third_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x22; 32]),
-    });
-    let roots = [&first_root, &second_root, &third_root];
-
-    for kind in GENERATE_CONCRETES {
-        for pairing_concrete in PAIRING_CONCRETES {
-            for count in [1usize, 3usize] {
-                let consumer = Consumer {
-                    generate: build_generate_concrete(*kind, GenerateConcreteOverrides),
-                    kinds: build_generate_kind_configurations(
-                        *kind,
-                        GenerateKindConfigurationsOverrides,
-                    ),
-                };
-                let case_params =
-                    build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        hash_to_scalar: Some(
-                            *DECLARED_HASH_TO_SCALAR_SELECTIONS
-                                .iter()
-                                .find(|selection| {
-                                    selection.identifier == HashToScalarIdentifier::Keccak256V1
-                                })
-                                .expect("a keccak256 selection is declared"),
-                        ),
-                        encoding: Some(CreateEncodingParams {
-                            concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-                            identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-                        }),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(CHAIN_FORMS_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        kem: Some(DECLARED_KEM_SELECTIONS[0]),
-                        key_agreement: Some(DECLARED_KEY_AGREEMENT_SELECTIONS[0]),
-                        delivery_proof: Some(build_create_delivery_proof_params(
-                            CreateDeliveryProofParamsOverrides {
-                                concrete: Some(DELIVERY_PROOF_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        random_source: Some(build_create_random_source_params(
-                            CreateRandomSourceParamsOverrides {
-                                kind: Some(RandomSourceKind::OperatingSystem),
-                            },
-                        )),
-                    });
-
-                // Act
-                let result = run_create_generate_case(
-                    &build_create_generate_case_deps(consumer, Default::default()),
-                    case_params,
-                    build_create_generate_case_payload(
-                        &canonicals[..count],
-                        &roots[..count],
-                        Default::default(),
-                    ),
-                );
-
-                // Assert
-                let output = result.expect("the case composes").output;
-                assert!(matches!(
-                    output,
-                    Ok(CreateDeliveryProofSuccessReturn { output: Ok(_) })
-                ));
-            }
-        }
-    }
-    // the_values_the_consumer_carries_reach_the_generate_step_as_the_records_its_files_hold
-}
-
-/// Contract: own entry
-///   `the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports` —
-///   `create_delivery_proof` and a consumer constructed with an iteration
-///   count other than the builder's default, the mock generate selection under
-///   `NoFailure`, and the verifier family's mock concrete under `NoFailure` →
-///   `Ok` whose output is `Ok(DeliveryProofConsumerSuccessReturn)` with
-///   `measurement.iterations` equal to the count the consumer was constructed
-///   with.
-/// Arrange: an iteration count of three and of one, over every member of
-///   `PAIRING_CONCRETES` and each scope of `DECLARED_KEM_SELECTIONS`; the
-///   other families' selections the declared sets' first members, the
-///   hash-to-scalar selection a member declaring
-///   `HashToScalarIdentifier::Keccak256V1`, the random source
-///   `RandomSourceKind::OperatingSystem`.
-/// Act:     `create_delivery_proof`, once per case, inside the case consumer.
-/// Assert:  the output is `Ok` holding `Ok(DeliveryProofConsumerSuccessReturn)`
-///   and `measurement.iterations.get()` equals the count.
-/// Boundary: `run_create_generate_case`, the factories it composes,
-///   `create_delivery_proof`, the selected concrete's `try_new`,
-///   `DeliveryProofConsumer::try_new`, `consume_delivery_proof`,
-///   `create_generate`, the mock concrete's `try_new`,
-///   `GenerateConsumer::try_new`, `consume_generate`, `emit`,
-///   `create_verifier`, `VerifierConsumer::try_new`, `consume_verifier`, and
-///   `measure`.
-/// Mocked:  the generate and verifier families' mock concretes, the operating
-///   system's generator and monotonic clock running real.
-#[test]
-fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports() {
-    // Arrange
-    struct Consumer {
-        iterations: NonZeroU32,
-    }
-
-    impl ICreateGenerateCaseConsumer for Consumer {
-        type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
-
-        fn consume_create_generate_case<P, E, F, K, A, D>(
-            &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
-        {
-            let consumer = build_delivery_proof_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                payload.kem,
-                payload.key_agreement,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
-                    DELIVERY_PURPOSE_TRANSFER,
-                    Default::default(),
-                ),
-                payload.identities.clone(),
-                payload.identities[0],
-                DeliveryProofConsumerConstructorParamsOverrides {
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::NoFailure,
-                    )),
-                    iterations: Some(self.iterations),
-                    ..Default::default()
-                },
-            );
-            create_delivery_proof(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(Default::default()),
-                build_create_delivery_proof_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
+    let verifier_selections: Vec<AdmittedVerifier> = VERIFIER_CONCRETES
+        .iter()
+        .map(|member| AdmittedVerifier {
+            concrete: build_verifier_concrete(*member, VerifierConcreteOverrides),
+            identifier: *member,
+        })
+        .chain(core::iter::once(mock_verifier(
+            MockIVerifierAdapterFailureMode::NoFailure,
+        )))
+        .collect();
+    let expected_error = expected_incompatible();
 
-    for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            for count in [3u32, 1] {
-                let iterations = NonZeroU32::new(count).expect("the count is nonzero");
-                let case_params =
-                    build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        hash_to_scalar: Some(
-                            *DECLARED_HASH_TO_SCALAR_SELECTIONS
-                                .iter()
-                                .find(|selection| {
-                                    selection.identifier == HashToScalarIdentifier::Keccak256V1
-                                })
-                                .expect("a keccak256 selection is declared"),
-                        ),
-                        encoding: Some(CreateEncodingParams {
-                            concrete: EncodingConcrete::Mock,
-                            identifier: EncodingIdentifier::Mock,
-                        }),
-                        chain_forms: None,
-                        kem: Some(*kem_selection),
-                        key_agreement: Some(DECLARED_KEY_AGREEMENT_SELECTIONS[0]),
-                        delivery_proof: Some(build_create_delivery_proof_params(
-                            CreateDeliveryProofParamsOverrides {
-                                concrete: Some(DELIVERY_PROOF_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        random_source: Some(build_create_random_source_params(
-                            CreateRandomSourceParamsOverrides {
-                                kind: Some(RandomSourceKind::OperatingSystem),
-                            },
-                        )),
-                    });
+    for members in case_members() {
+        for verifier in &verifier_selections {
+            // Act
+            let refusing = run_one_case(
+                CaseConsumer {
+                    verifier: verifier.clone(),
+                    proof: members.delivery_proof,
+                },
+                &members,
+                ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure),
+                members.random_source,
+            );
 
-                // Act
-                let result = run_create_generate_case(
-                    &build_create_generate_case_deps(Consumer { iterations }, Default::default()),
-                    case_params,
-                    build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-                );
+            // Assert
+            let Ok(DeliveryProofConsumerCaseSuccessReturn {
+                output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output: Err(DeliveryProofConsumerErrorReturn::VerifierComposition(error)),
+                }),
+            }) = refusing
+            else {
+                panic!("the output under `ChainSelection::Mock` is the composition refusal");
+            };
+            assert_eq!(error, expected_error);
+            assert_no_mock_emitted_file_exists();
 
-                // Assert
-                let success = result
-                    .expect("the case composes")
-                    .output
-                    .expect("the factory admits the concrete and runs the consumer")
-                    .output
-                    .expect("the consumer emits and measures");
-                assert_eq!(success.measurement.iterations, iterations);
-            }
+            // Act
+            let admitted = run_one_case(
+                CaseConsumer {
+                    verifier: verifier.clone(),
+                    proof: members.delivery_proof,
+                },
+                &members,
+                build_chain_selection(ChainMemberIdentifier::Base, ChainSelectionOverrides),
+                members.random_source,
+            );
+
+            // Assert
+            let success = admitted
+                .expect("the case composes")
+                .output
+                .expect("the factory admits the concrete")
+                .output
+                .expect("the counterfactual under `Base` holds `Ok`");
+            assert_eq!(success.measurement.iterations.get(), 3);
+        }
+    }
+    // an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file
+}
+
+/// Contract: own entry
+///   `a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every_declared_member` —
+///   empty kinds → the refusal `create_generate` returns is the output whole.
+/// Arrange: each member of `GENERATE_CONCRETES` selected by `AdmittedGenerate {
+///   concrete: build_generate_concrete(member, Default::default()), identifier: member,
+///   kinds: Vec::new() }` with the mock verifier under `NoFailure`, against the
+///   mock `AdmittedGenerate` with full kinds as the counterfactual.
+/// Act:     `create_delivery_proof`, once per case, inside the case consumer.
+/// Assert:  the output under each declared member with empty kinds matches
+///   `Ok(CreateDeliveryProofSuccessReturn { output: Err(DeliveryProofConsumerErrorReturn::Generate(error)) })`
+///   where `error` equals `CreateGenerateErrorReturn::MissingKind { kind: VectorKind::G1Addition }`
+///   by `assert_eq!` with no emitted file on the filesystem, and the mock
+///   counterfactual holds `Ok`.
+/// Boundary: as the first block states.
+/// Mocked:  as the first block states.
+#[test]
+fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every_declared_member() {
+    // Arrange
+    struct CaseConsumer {
+        generate: AdmittedGenerate,
+        proof: DeliveryProofConcrete,
+    }
+
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
+        type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
+
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+            &self,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
+            E: IEncoderAdapter + IDecoderAdapter,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+        {
+            create_proof_once(
+                payload,
+                self.proof,
+                DeliveryProofConsumerConstructorParamsOverrides {
+                    generate: Some(self.generate.clone()),
+                    verifier: Some(mock_verifier(MockIVerifierAdapterFailureMode::NoFailure)),
+                    iterations: NonZeroU32::new(3),
+                    ..Default::default()
+                },
+            )
+        }
+    }
+
+    for members in case_members() {
+        for member in GENERATE_CONCRETES {
+            let generate = AdmittedGenerate {
+                concrete: build_generate_concrete(*member, GenerateConcreteOverrides),
+                identifier: *member,
+                kinds: Vec::new(),
+            };
+
+            // Act
+            let result = run_one_case(
+                CaseConsumer {
+                    generate,
+                    proof: members.delivery_proof,
+                },
+                &members,
+                build_chain_selection(members.chain_member, ChainSelectionOverrides),
+                members.random_source,
+            );
+
+            // Assert
+            let Ok(DeliveryProofConsumerCaseSuccessReturn {
+                output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output: Err(DeliveryProofConsumerErrorReturn::Generate(error)),
+                }),
+            }) = result
+            else {
+                panic!("the output under empty kinds is the generate factory refusal");
+            };
+            assert_eq!(
+                error,
+                CreateGenerateErrorReturn::MissingKind {
+                    kind: VectorKind::G1Addition,
+                }
+            );
+            assert_no_mock_emitted_file_exists();
+        }
+
+        // Act
+        let counterfactual = run_one_case(
+            CaseConsumer {
+                generate: default_mock_generate(),
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            members.random_source,
+        );
+
+        // Assert
+        counterfactual
+            .expect("the case composes")
+            .output
+            .expect("the factory admits the concrete")
+            .output
+            .expect("the mock counterfactual holds `Ok`");
+    }
+    // a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every_declared_member
+}
+
+/// Contract: own entry
+///   `the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive` —
+///   the chain member the selection declares is the member the composition
+///   admission and the verifier factory receive.
+/// Arrange: each member of `DECLARED_CHAIN_MEMBERS` via `build_chain_selection`
+///   against `ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure)`,
+///   the mock generate and verifier selections otherwise.
+/// Act:     `create_delivery_proof`, once per case, inside the case consumer.
+/// Assert:  the output under `ChainMemberIdentifier::Base` holds `Ok` and the
+///   output under `ChainSelection::Mock` matches the composition refusal
+///   carrying the chain-member disagreement by `assert_eq!`.
+/// Boundary: as the first block states.
+/// Mocked:  as the first block states.
+#[test]
+fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive() {
+    // Arrange
+    struct CaseConsumer {
+        proof: DeliveryProofConcrete,
+    }
+
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
+        type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
+
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+            &self,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
+            E: IEncoderAdapter + IDecoderAdapter,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+        {
+            create_proof_once(
+                payload,
+                self.proof,
+                DeliveryProofConsumerConstructorParamsOverrides {
+                    generate: Some(default_mock_generate()),
+                    verifier: Some(mock_verifier(MockIVerifierAdapterFailureMode::NoFailure)),
+                    iterations: NonZeroU32::new(3),
+                    ..Default::default()
+                },
+            )
+        }
+    }
+
+    let expected_error = expected_incompatible();
+
+    for members in case_members() {
+        for member in DECLARED_CHAIN_MEMBERS {
+            // Act
+            let admitted = run_one_case(
+                CaseConsumer {
+                    proof: members.delivery_proof,
+                },
+                &members,
+                build_chain_selection(*member, ChainSelectionOverrides),
+                members.random_source,
+            );
+
+            // Assert
+            admitted
+                .expect("the case composes")
+                .output
+                .expect("the factory admits the concrete")
+                .output
+                .expect("the output under `ChainMemberIdentifier::Base` holds `Ok`");
+        }
+
+        // Act
+        let refusing = run_one_case(
+            CaseConsumer {
+                proof: members.delivery_proof,
+            },
+            &members,
+            ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure),
+            members.random_source,
+        );
+
+        // Assert
+        let Ok(DeliveryProofConsumerCaseSuccessReturn {
+            output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                output: Err(DeliveryProofConsumerErrorReturn::VerifierComposition(error)),
+            }),
+        }) = refusing
+        else {
+            panic!("the output under `ChainSelection::Mock` is the composition refusal");
+        };
+        assert_eq!(error, expected_error);
+    }
+    // the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive
+}
+
+/// Contract: own entry
+///   `the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports` —
+///   the iteration count the consumer is constructed with is the count the
+///   measurement reports.
+/// Arrange: for each count of three and one, the mock `AdmittedGenerate`
+///   selection and `AdmittedVerifier { concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure), identifier: VerifierConcreteKind::Mock }`.
+/// Act:     `create_delivery_proof`, once per case, inside the case consumer.
+/// Assert:  `measurement.iterations.get()` equals the count.
+/// Boundary: as the first block states.
+/// Mocked:  as the first block states.
+#[test]
+fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports() {
+    // Arrange
+    struct CaseConsumer {
+        iterations: NonZeroU32,
+        proof: DeliveryProofConcrete,
+    }
+
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
+        type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
+
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+            &self,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
+            E: IEncoderAdapter + IDecoderAdapter,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+        {
+            create_proof_once(
+                payload,
+                self.proof,
+                DeliveryProofConsumerConstructorParamsOverrides {
+                    generate: Some(default_mock_generate()),
+                    verifier: Some(mock_verifier(MockIVerifierAdapterFailureMode::NoFailure)),
+                    iterations: Some(self.iterations),
+                    ..Default::default()
+                },
+            )
+        }
+    }
+
+    for members in case_members() {
+        for count in [3_u32, 1_u32] {
+            let iterations = NonZeroU32::new(count).expect("the count is positive");
+
+            // Act
+            let result = run_one_case(
+                CaseConsumer {
+                    iterations,
+                    proof: members.delivery_proof,
+                },
+                &members,
+                build_chain_selection(members.chain_member, ChainSelectionOverrides),
+                members.random_source,
+            );
+
+            // Assert
+            let success = result
+                .expect("the case composes")
+                .output
+                .expect("the factory admits the concrete")
+                .output
+                .expect("the consumer emits and measures");
+            assert_eq!(success.measurement.iterations.get(), count);
         }
     }
     // the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
 }
 
 /// Contract: own entry
-///   `the_statement_version_the_consumer_carries_reaches_the_verifier_factory` —
-///   `create_delivery_proof` and a consumer constructed with
-///   `statement_version` `DELIVERY_STATEMENT_VERSION_ONE` and with `2`, the
-///   mock generate selection under `NoFailure`, and the verifier family's mock
-///   concrete under `NoFailure` → `Ok` whose output is `Ok` for version one
-///   and `Err(DeliveryProofConsumerErrorReturn::CreateVerifier(
-///   CreateVerifierErrorReturn::UnsupportedStatementVersion { version: 2 }))`
-///   for `2`, asserted by a pattern naming every field because
-///   `DeliveryProofConsumerErrorReturn` omits `PartialEq`.
-/// Arrange: the two versions over every member of `PAIRING_CONCRETES`; the
-///   other families' selections the declared sets' first members, the
-///   hash-to-scalar selection a member declaring
-///   `HashToScalarIdentifier::Keccak256V1`, each scope of
-///   `DECLARED_KEM_SELECTIONS`, the random source
-///   `RandomSourceKind::OperatingSystem`.
-/// Act:     `create_delivery_proof`, once per case, inside the case consumer.
-/// Assert:  the output under version one is `Ok` holding `Ok`, and under `2`
-///   matches `Ok(CreateDeliveryProofSuccessReturn { output:
-///   Err(DeliveryProofConsumerErrorReturn::CreateVerifier(
-///   CreateVerifierErrorReturn::UnsupportedStatementVersion { version: 2 })) })`.
-/// Boundary: `run_create_generate_case`, the factories it composes,
-///   `create_delivery_proof`, the selected concrete's `try_new`,
-///   `DeliveryProofConsumer::try_new`, `consume_delivery_proof`,
-///   `create_generate`, the mock concrete's `try_new`,
-///   `GenerateConsumer::try_new`, `consume_generate`, `emit`,
-///   `create_verifier`, `VerifierConsumer::try_new`, `consume_verifier`, and
-///   `measure`.
-/// Mocked:  the generate and verifier families' mock concretes.
-#[test]
-fn the_statement_version_the_consumer_carries_reaches_the_verifier_factory() {
-    // Arrange
-    struct Consumer {
-        statement_version: u16,
-    }
-
-    impl ICreateGenerateCaseConsumer for Consumer {
-        type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
-
-        fn consume_create_generate_case<P, E, F, K, A, D>(
-            &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
-        {
-            let consumer = build_delivery_proof_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                payload.kem,
-                payload.key_agreement,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
-                    DELIVERY_PURPOSE_TRANSFER,
-                    Default::default(),
-                ),
-                payload.identities.clone(),
-                payload.identities[0],
-                DeliveryProofConsumerConstructorParamsOverrides {
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::NoFailure,
-                    )),
-                    statement_version: Some(self.statement_version),
-                    ..Default::default()
-                },
-            );
-            create_delivery_proof(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(Default::default()),
-                build_create_delivery_proof_payload(Default::default()),
-            )
-        }
-    }
-
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-
-    for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            for statement_version in [DELIVERY_STATEMENT_VERSION_ONE, 2] {
-                let case_params =
-                    build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        hash_to_scalar: Some(
-                            *DECLARED_HASH_TO_SCALAR_SELECTIONS
-                                .iter()
-                                .find(|selection| {
-                                    selection.identifier == HashToScalarIdentifier::Keccak256V1
-                                })
-                                .expect("a keccak256 selection is declared"),
-                        ),
-                        encoding: Some(CreateEncodingParams {
-                            concrete: EncodingConcrete::Mock,
-                            identifier: EncodingIdentifier::Mock,
-                        }),
-                        chain_forms: None,
-                        kem: Some(*kem_selection),
-                        key_agreement: Some(DECLARED_KEY_AGREEMENT_SELECTIONS[0]),
-                        delivery_proof: Some(build_create_delivery_proof_params(
-                            CreateDeliveryProofParamsOverrides {
-                                concrete: Some(DELIVERY_PROOF_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        random_source: Some(build_create_random_source_params(
-                            CreateRandomSourceParamsOverrides {
-                                kind: Some(RandomSourceKind::OperatingSystem),
-                            },
-                        )),
-                    });
-
-                // Act
-                let result = run_create_generate_case(
-                    &build_create_generate_case_deps(
-                        Consumer { statement_version },
-                        Default::default(),
-                    ),
-                    case_params,
-                    build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-                );
-
-                // Assert
-                let output = result.expect("the case composes").output;
-                match statement_version {
-                    DELIVERY_STATEMENT_VERSION_ONE => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn { output: Ok(_) })
-                    )),
-                    _ => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn {
-                            output: Err(DeliveryProofConsumerErrorReturn::CreateVerifier(
-                                CreateVerifierErrorReturn::UnsupportedStatementVersion {
-                                    version: 2
-                                }
-                            )),
-                        })
-                    )),
-                }
-            }
-        }
-    }
-    // the_statement_version_the_consumer_carries_reaches_the_verifier_factory
-}
-
-/// Contract: own entry `a_refused_write_returns_before_the_verifier_is_reached` —
-///   `create_delivery_proof` and a consumer constructed with
-///   `GenerateConcrete::Mock(MockIGenerateAdapterFailureMode::WriteRefused)`
-///   and `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused)` →
-///   `Ok` whose output is `Err(DeliveryProofConsumerErrorReturn::Emit(
-///   EmitErrorReturn::Mock(MockIGenerateAdapterEmitErrorReturn::WriteRefused)))`,
-///   asserted by a pattern naming every field.
-/// Arrange: the generate failure mode against `NoFailure`, under which the
-///   output is `Err(DeliveryProofConsumerErrorReturn::Measure(
-///   MeasureErrorReturn::OnChain { relation: DeliveryRelation::Mint, error:
-///   VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) }))`, over
-///   every member of `PAIRING_CONCRETES`; the other families' selections the
-///   declared sets' first members, the hash-to-scalar selection a member
-///   declaring `HashToScalarIdentifier::Keccak256V1`, each scope of
-///   `DECLARED_KEM_SELECTIONS`, the random source
-///   `RandomSourceKind::OperatingSystem`.
+///   `a_refused_write_returns_before_the_verifier_is_reached` — emission
+///   refused → the refusal `emit` returns is the output whole, and the
+///   verifier is not reached.
+/// Arrange: `AdmittedGenerate { concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::WriteRefused), identifier: GenerateConcrete::Mock, kinds }`
+///   (`kinds` from `build_create_generate_params(Default::default())`) with
+///   `AdmittedVerifier { concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused), identifier: VerifierConcreteKind::Mock }`,
+///   then `NoFailure` as counterfactual.
 /// Act:     `create_delivery_proof`, once per mode, inside the case consumer.
-/// Assert:  the output under the refusing mode matches
-///   `Ok(CreateDeliveryProofSuccessReturn { output:
-///   Err(DeliveryProofConsumerErrorReturn::Emit(EmitErrorReturn::Mock(
-///   MockIGenerateAdapterEmitErrorReturn::WriteRefused))) })` and the output
-///   under `NoFailure` matches the measurement refusal above.
-/// Boundary: `run_create_generate_case`, the factories it composes,
-///   `create_delivery_proof`, the selected concrete's `try_new`,
-///   `DeliveryProofConsumer::try_new`, `consume_delivery_proof`, and
-///   `create_generate`.
-/// Mocked:  the generate and verifier families' mock concretes under their
-///   failure modes.
+/// Assert:  the refusing mode matches
+///   `Ok(CreateDeliveryProofSuccessReturn { output: Err(DeliveryProofConsumerErrorReturn::GenerateConsumer(EmitErrorReturn::Mock(MockIGenerateAdapterEmitErrorReturn::WriteRefused))) })`
+///   and the counterfactual matches the verifier's `RpcRefused` measurement
+///   refusal.
+/// Boundary: as the first block states.
+/// Mocked:  the generate and verifier mock concretes under their failure modes.
 #[test]
 fn a_refused_write_returns_before_the_verifier_is_reached() {
     // Arrange
-    struct Consumer {
+    struct CaseConsumer {
         mode: MockIGenerateAdapterFailureMode,
+        proof: DeliveryProofConcrete,
     }
 
-    impl ICreateGenerateCaseConsumer for Consumer {
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let consumer = build_delivery_proof_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                payload.kem,
-                payload.key_agreement,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
-                    DELIVERY_PURPOSE_TRANSFER,
-                    Default::default(),
-                ),
-                payload.identities.clone(),
-                payload.identities[0],
+            let kinds = build_create_generate_params(Default::default()).kinds;
+            create_proof_once(
+                payload,
+                self.proof,
                 DeliveryProofConsumerConstructorParamsOverrides {
-                    generate: Some(GenerateConcrete::Mock(self.mode)),
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::RpcRefused,
-                    )),
+                    generate: Some(mock_generate(self.mode, kinds)),
+                    verifier: Some(mock_verifier(MockIVerifierAdapterFailureMode::RpcRefused)),
+                    iterations: NonZeroU32::new(3),
                     ..Default::default()
                 },
-            );
-            create_delivery_proof(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(Default::default()),
-                build_create_delivery_proof_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
+    for members in case_members() {
+        // Act
+        let refusing = run_one_case(
+            CaseConsumer {
+                mode: MockIGenerateAdapterFailureMode::WriteRefused,
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            members.random_source,
+        );
 
-    for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            for mode in [
-                MockIGenerateAdapterFailureMode::WriteRefused,
-                MockIGenerateAdapterFailureMode::NoFailure,
-            ] {
-                let case_params =
-                    build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        hash_to_scalar: Some(
-                            *DECLARED_HASH_TO_SCALAR_SELECTIONS
-                                .iter()
-                                .find(|selection| {
-                                    selection.identifier == HashToScalarIdentifier::Keccak256V1
-                                })
-                                .expect("a keccak256 selection is declared"),
+        // Assert
+        let Ok(DeliveryProofConsumerCaseSuccessReturn {
+            output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                output: Err(DeliveryProofConsumerErrorReturn::GenerateConsumer(
+                    EmitErrorReturn::Mock(MockIGenerateAdapterEmitErrorReturn::WriteRefused),
+                )),
+            }),
+        }) = refusing
+        else {
+            panic!("the refusing mode returns the emission refusal whole");
+        };
+
+        // Act
+        let counterfactual = run_one_case(
+            CaseConsumer {
+                mode: MockIGenerateAdapterFailureMode::NoFailure,
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            members.random_source,
+        );
+
+        // Assert
+        let Ok(DeliveryProofConsumerCaseSuccessReturn {
+            output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                output: Err(DeliveryProofConsumerErrorReturn::Measure(
+                    MeasureErrorReturn::Verifier {
+                        relation: DeliveryRelation::Mint,
+                        error: VerifyOnChainErrorReturn::Mock(
+                            MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused,
                         ),
-                        encoding: Some(CreateEncodingParams {
-                            concrete: EncodingConcrete::Mock,
-                            identifier: EncodingIdentifier::Mock,
-                        }),
-                        chain_forms: None,
-                        kem: Some(*kem_selection),
-                        key_agreement: Some(DECLARED_KEY_AGREEMENT_SELECTIONS[0]),
-                        delivery_proof: Some(build_create_delivery_proof_params(
-                            CreateDeliveryProofParamsOverrides {
-                                concrete: Some(DELIVERY_PROOF_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        random_source: Some(build_create_random_source_params(
-                            CreateRandomSourceParamsOverrides {
-                                kind: Some(RandomSourceKind::OperatingSystem),
-                            },
-                        )),
-                    });
-
-                // Act
-                let result = run_create_generate_case(
-                    &build_create_generate_case_deps(Consumer { mode }, Default::default()),
-                    case_params,
-                    build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-                );
-
-                // Assert
-                let output = result.expect("the case composes").output;
-                match mode {
-                    MockIGenerateAdapterFailureMode::WriteRefused => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn {
-                            output: Err(DeliveryProofConsumerErrorReturn::Emit(
-                                EmitErrorReturn::Mock(
-                                    MockIGenerateAdapterEmitErrorReturn::WriteRefused
-                                )
-                            )),
-                        })
-                    )),
-                    MockIGenerateAdapterFailureMode::NoFailure => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn {
-                            output: Err(DeliveryProofConsumerErrorReturn::Measure(
-                                MeasureErrorReturn::OnChain {
-                                    relation: DeliveryRelation::Mint,
-                                    error: VerifyOnChainErrorReturn::Mock(
-                                        MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
-                                    ),
-                                }
-                            )),
-                        })
-                    )),
-                }
-            }
-        }
+                    },
+                )),
+            }),
+        }) = counterfactual
+        else {
+            panic!("the counterfactual returns the verifier's refusal");
+        };
     }
     // a_refused_write_returns_before_the_verifier_is_reached
 }
 
 /// Contract: own entry
 ///   `a_refused_chain_read_returns_after_the_generate_step_succeeded` —
-///   `create_delivery_proof` and a consumer constructed with a member of
-///   `GENERATE_CONCRETES` and `VerifierConcrete::Mock(
-///   MockIVerifierAdapterFailureMode::RpcRefused)` → `Ok` whose output is
-///   `Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-///   relation: DeliveryRelation::Mint, error: VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) }))`, asserted
-///   by a pattern naming every field.
-/// Arrange: every member of `GENERATE_CONCRETES` with the refusing mode, then
-///   `NoFailure` as the counterfactual, over every member of
-///   `PAIRING_CONCRETES`; the other families' selections the declared sets'
-///   first members, the hash-to-scalar selection a member declaring
-///   `HashToScalarIdentifier::Keccak256V1`, each scope of
-///   `DECLARED_KEM_SELECTIONS`, the random source
-///   `RandomSourceKind::OperatingSystem`.
+///   measurement refused → the refusal `measure` returns is the output whole.
+/// Arrange: the mock `AdmittedGenerate` selection under `NoFailure` with
+///   `AdmittedVerifier { concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused), identifier: VerifierConcreteKind::Mock }`,
+///   then `NoFailure` as the counterfactual.
 /// Act:     `create_delivery_proof`, once per mode, inside the case consumer.
-/// Assert:  the output under the refusing mode matches
-///   `Ok(CreateDeliveryProofSuccessReturn { output:
-///   Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-///   relation: DeliveryRelation::Mint, error: VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) })) })` and the
-///   output under `NoFailure` holds `Ok`.
-/// Boundary: `run_create_generate_case`, the factories it composes,
-///   `create_delivery_proof`, the selected concrete's `try_new`,
-///   `DeliveryProofConsumer::try_new`, `consume_delivery_proof`,
-///   `create_generate`, the selected generate concrete's `try_new`,
-///   `GenerateConsumer::try_new`, `consume_generate`, `emit`,
-///   `create_verifier`, `VerifierConsumer::try_new`, `consume_verifier`, and
-///   `measure`.
+/// Assert:  the output under the refusing mode matches the measurement refusal
+///   carrying the relation and the verifier's `RpcRefused`, and the output
+///   under `NoFailure` holds `Ok`.
+/// Boundary: as the first block states.
 /// Mocked:  the verifier family's mock concrete under its failure mode.
 #[test]
 fn a_refused_chain_read_returns_after_the_generate_step_succeeded() {
     // Arrange
-    struct Consumer {
-        generate: GenerateConcrete,
-        kinds: Vec<VectorKindConfiguration>,
+    struct CaseConsumer {
         mode: MockIVerifierAdapterFailureMode,
+        proof: DeliveryProofConcrete,
     }
 
-    impl ICreateGenerateCaseConsumer for Consumer {
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let consumer = build_delivery_proof_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                payload.kem,
-                payload.key_agreement,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
-                    DELIVERY_PURPOSE_TRANSFER,
-                    Default::default(),
-                ),
-                payload.identities.clone(),
-                payload.identities[0],
+            create_proof_once(
+                payload,
+                self.proof,
                 DeliveryProofConsumerConstructorParamsOverrides {
-                    generate: Some(self.generate.clone()),
-                    kinds: Some(self.kinds.clone()),
-                    verifier: Some(VerifierConcrete::Mock(self.mode)),
+                    generate: Some(default_mock_generate()),
+                    verifier: Some(mock_verifier(self.mode)),
+                    iterations: NonZeroU32::new(3),
                     ..Default::default()
                 },
-            );
-            create_delivery_proof(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(Default::default()),
-                build_create_delivery_proof_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
+    for members in case_members() {
+        // Act
+        let refusing = run_one_case(
+            CaseConsumer {
+                mode: MockIVerifierAdapterFailureMode::RpcRefused,
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            members.random_source,
+        );
 
-    for kind in GENERATE_CONCRETES {
-        for pairing_concrete in PAIRING_CONCRETES {
-            for mode in [
-                MockIVerifierAdapterFailureMode::RpcRefused,
-                MockIVerifierAdapterFailureMode::NoFailure,
-            ] {
-                let consumer = Consumer {
-                    generate: build_generate_concrete(*kind, GenerateConcreteOverrides),
-                    kinds: build_generate_kind_configurations(
-                        *kind,
-                        GenerateKindConfigurationsOverrides,
-                    ),
-                    mode,
-                };
-                let case_params =
-                    build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        hash_to_scalar: Some(
-                            *DECLARED_HASH_TO_SCALAR_SELECTIONS
-                                .iter()
-                                .find(|selection| {
-                                    selection.identifier == HashToScalarIdentifier::Keccak256V1
-                                })
-                                .expect("a keccak256 selection is declared"),
+        // Assert
+        let Ok(DeliveryProofConsumerCaseSuccessReturn {
+            output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                output: Err(DeliveryProofConsumerErrorReturn::Measure(
+                    MeasureErrorReturn::Verifier {
+                        relation: DeliveryRelation::Mint,
+                        error: VerifyOnChainErrorReturn::Mock(
+                            MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused,
                         ),
-                        encoding: Some(CreateEncodingParams {
-                            concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-                            identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-                        }),
-                        chain_forms: Some(build_create_chain_forms_params(
-                            CreateChainFormsParamsOverrides {
-                                concrete: Some(CHAIN_FORMS_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        kem: Some(DECLARED_KEM_SELECTIONS[0]),
-                        key_agreement: Some(DECLARED_KEY_AGREEMENT_SELECTIONS[0]),
-                        delivery_proof: Some(build_create_delivery_proof_params(
-                            CreateDeliveryProofParamsOverrides {
-                                concrete: Some(DELIVERY_PROOF_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        random_source: Some(build_create_random_source_params(
-                            CreateRandomSourceParamsOverrides {
-                                kind: Some(RandomSourceKind::OperatingSystem),
-                            },
-                        )),
-                    });
+                    },
+                )),
+            }),
+        }) = refusing
+        else {
+            panic!("the refusing mode returns the measurement refusal whole");
+        };
 
-                // Act
-                let result = run_create_generate_case(
-                    &build_create_generate_case_deps(consumer, Default::default()),
-                    case_params,
-                    build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-                );
+        // Act
+        let counterfactual = run_one_case(
+            CaseConsumer {
+                mode: MockIVerifierAdapterFailureMode::NoFailure,
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            members.random_source,
+        );
 
-                // Assert
-                let output = result.expect("the case composes").output;
-                match mode {
-                    MockIVerifierAdapterFailureMode::RpcRefused => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn {
-                            output: Err(DeliveryProofConsumerErrorReturn::Measure(
-                                MeasureErrorReturn::OnChain {
-                                    relation: DeliveryRelation::Mint,
-                                    error: VerifyOnChainErrorReturn::Mock(
-                                        MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
-                                    ),
-                                }
-                            )),
-                        })
-                    )),
-                    MockIVerifierAdapterFailureMode::NoFailure => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn { output: Ok(_) })
-                    )),
-                }
-            }
-        }
+        // Assert
+        counterfactual
+            .expect("the case composes")
+            .output
+            .expect("the factory admits the concrete")
+            .output
+            .expect("the output under `NoFailure` holds `Ok`");
     }
     // a_refused_chain_read_returns_after_the_generate_step_succeeded
 }
 
 /// Contract: own entry
 ///   `a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds` —
-///   `create_delivery_proof` and a consumer constructed with the source
-///   `create_random_source` returns for `RandomSourceKind::Mock(
-///   MockIRandomSourceAdapterFailureMode::FillBytesRefused)`, selected through
-///   the case params, the mock generate selection under `NoFailure`, which
-///   draws nothing, and the verifier family's mock concrete under `NoFailure` →
-///   `Ok` whose output is `Err(DeliveryProofConsumerErrorReturn::Measure(
-///   MeasureErrorReturn::Mint(MintErrorReturn::FillBytes(
-///   FillBytesErrorReturn::MockIRandomSourceAdapter))))`, asserted by a pattern
-///   naming every field.
-/// Arrange: the source the case params select, `RandomSourceKind::Mock(
-///   MockIRandomSourceAdapterFailureMode::FillBytesRefused)`, then the
-///   operating-system source as the counterfactual, each scope of
-///   `DECLARED_KEM_SELECTIONS` over every member of `PAIRING_CONCRETES`; the
-///   other families' selections the declared sets' first members, the
-///   hash-to-scalar selection a member declaring
-///   `HashToScalarIdentifier::Keccak256V1`.
+///   the random source's refusal is the output whole after the generate step
+///   succeeds.
+/// Arrange: the source obtained through `IRandomSourceConsumer` from
+///   `create_random_source` for `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::FillBytesRefused)`
+///   through the case params with the mock `AdmittedGenerate` selection, then
+///   each member of `RANDOM_SOURCE_KINDS` as the successful counterfactual.
 /// Act:     `create_delivery_proof`, once per source, inside the case consumer.
-/// Assert:  the output under the refusing source matches
-///   `Ok(CreateDeliveryProofSuccessReturn { output:
-///   Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Mint(
-///   MintErrorReturn::FillBytes(FillBytesErrorReturn::MockIRandomSourceAdapter)))) })`
-///   and the output under the operating-system source holds `Ok`.
-/// Boundary: `run_create_generate_case`, the factories it composes,
-///   `create_delivery_proof`, the selected concrete's `try_new`,
-///   `DeliveryProofConsumer::try_new`, `consume_delivery_proof`,
-///   `create_generate`, `GenerateConsumer::try_new`, `consume_generate`,
-///   `emit`, `create_verifier`, `VerifierConsumer::try_new`,
-///   `consume_verifier`, `measure`, and `mint`.
+/// Assert:  the output under the refusing source matches the measurement
+///   refusal carrying the random source error, and the output under each
+///   member of `RANDOM_SOURCE_KINDS` holds `Ok`.
+/// Boundary: as the first block states.
 /// Mocked:  the randomness family's mock concrete, selected by configuration.
 #[test]
-fn a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds()
- {
+fn a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds() {
     // Arrange
-    struct Consumer;
+    struct CaseConsumer {
+        proof: DeliveryProofConcrete,
+    }
 
-    impl ICreateGenerateCaseConsumer for Consumer {
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let consumer = build_delivery_proof_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                payload.kem,
-                payload.key_agreement,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
-                    DELIVERY_PURPOSE_TRANSFER,
-                    Default::default(),
-                ),
-                payload.identities.clone(),
-                payload.identities[0],
+            create_proof_once(
+                payload,
+                self.proof,
                 DeliveryProofConsumerConstructorParamsOverrides {
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::NoFailure,
-                    )),
+                    generate: Some(default_mock_generate()),
+                    verifier: Some(mock_verifier(MockIVerifierAdapterFailureMode::NoFailure)),
+                    iterations: NonZeroU32::new(3),
                     ..Default::default()
                 },
-            );
-            create_delivery_proof(
-                &build_create_delivery_proof_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_delivery_proof_params(Default::default()),
-                build_create_delivery_proof_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
+    for members in case_members() {
+        // Act
+        let refusing = run_one_case(
+            CaseConsumer {
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::FillBytesRefused),
+        );
 
-    for pairing_concrete in PAIRING_CONCRETES {
-        for kem_selection in DECLARED_KEM_SELECTIONS {
-            for kind in [
-                RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::FillBytesRefused),
-                RandomSourceKind::OperatingSystem,
-            ] {
-                let case_params =
-                    build_create_generate_case_params(CreateGenerateCaseParamsOverrides {
-                        pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
-                            concrete: Some(*pairing_concrete),
-                            ..Default::default()
-                        })),
-                        hash_to_scalar: Some(
-                            *DECLARED_HASH_TO_SCALAR_SELECTIONS
-                                .iter()
-                                .find(|selection| {
-                                    selection.identifier == HashToScalarIdentifier::Keccak256V1
-                                })
-                                .expect("a keccak256 selection is declared"),
-                        ),
-                        encoding: Some(CreateEncodingParams {
-                            concrete: EncodingConcrete::Mock,
-                            identifier: EncodingIdentifier::Mock,
-                        }),
-                        chain_forms: None,
-                        kem: Some(*kem_selection),
-                        key_agreement: Some(DECLARED_KEY_AGREEMENT_SELECTIONS[0]),
-                        delivery_proof: Some(build_create_delivery_proof_params(
-                            CreateDeliveryProofParamsOverrides {
-                                concrete: Some(DELIVERY_PROOF_CONCRETES[0]),
-                                ..Default::default()
-                            },
-                        )),
-                        random_source: Some(build_create_random_source_params(
-                            CreateRandomSourceParamsOverrides { kind: Some(kind) },
-                        )),
-                    });
-
-                // Act
-                let result = run_create_generate_case(
-                    &build_create_generate_case_deps(Consumer, Default::default()),
-                    case_params,
-                    build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-                );
-
-                // Assert
-                let output = result.expect("the case composes").output;
-                match kind {
-                    RandomSourceKind::Mock(
-                        MockIRandomSourceAdapterFailureMode::FillBytesRefused,
-                    ) => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn {
-                            output: Err(DeliveryProofConsumerErrorReturn::Measure(
-                                MeasureErrorReturn::Mint(MintErrorReturn::FillBytes(
-                                    FillBytesErrorReturn::MockIRandomSourceAdapter
-                                ))
-                            )),
-                        })
+        // Assert
+        let Ok(DeliveryProofConsumerCaseSuccessReturn {
+            output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                output: Err(DeliveryProofConsumerErrorReturn::Measure(
+                    MeasureErrorReturn::Mint(MintErrorReturn::RandomSource(
+                        FillBytesErrorReturn::MockIRandomSourceAdapter,
                     )),
-                    RandomSourceKind::OperatingSystem => assert!(matches!(
-                        output,
-                        Ok(CreateDeliveryProofSuccessReturn { output: Ok(_) })
-                    )),
-                    _ => panic!("the case names a source the block arranges"),
-                }
-            }
+                )),
+            }),
+        }) = refusing
+        else {
+            panic!("the refusing source returns the draw refusal whole");
+        };
+
+        for kind in RANDOM_SOURCE_KINDS {
+            // Act
+            let counterfactual = run_one_case(
+                CaseConsumer {
+                    proof: members.delivery_proof,
+                },
+                &members,
+                build_chain_selection(members.chain_member, ChainSelectionOverrides),
+                *kind,
+            );
+
+            // Assert
+            counterfactual
+                .expect("the case composes")
+                .output
+                .expect("the factory admits the concrete")
+                .output
+                .expect("the output under each member of `RANDOM_SOURCE_KINDS` holds `Ok`");
         }
     }
     // a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds
+}
+
+/// Contract: own entry
+///   `a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_the_emission` —
+///   no deployment record → the refusal carrying the typed `PairingCurve` is
+///   the output whole after the generate step ran, the verifier factory not
+///   called.
+/// Arrange: `deployment_record` `None`, the mock `AdmittedGenerate` selection
+///   under `NoFailure`, and `AdmittedVerifier { concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused), identifier: VerifierConcreteKind::Mock }`.
+/// Act:     `create_delivery_proof`, once per case, inside the case consumer.
+/// Assert:  the output matches
+///   `Ok(CreateDeliveryProofSuccessReturn { output: Err(DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve }) })`
+///   with `curve` asserted equal to `payload.pairing_declaration.curve` by
+///   `assert_eq!`.
+/// Boundary: as the first block states.
+/// Mocked:  the generate and verifier families' mock concretes under their
+///   failure modes.
+#[test]
+fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_the_emission() {
+    // Arrange
+    struct CaseConsumer {
+        proof: DeliveryProofConcrete,
+    }
+
+    impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
+        type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
+
+        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+            &self,
+            _params: ConsumeDeliveryProofConsumerCaseParams,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
+            E: IEncoderAdapter + IDecoderAdapter,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+        {
+            create_proof_once(
+                payload,
+                self.proof,
+                DeliveryProofConsumerConstructorParamsOverrides {
+                    generate: Some(default_mock_generate()),
+                    verifier: Some(mock_verifier(MockIVerifierAdapterFailureMode::RpcRefused)),
+                    deployment_record: Some(None),
+                    iterations: NonZeroU32::new(3),
+                    ..Default::default()
+                },
+            )
+        }
+    }
+
+    for members in case_members() {
+        // Act
+        let result = run_one_case(
+            CaseConsumer {
+                proof: members.delivery_proof,
+            },
+            &members,
+            build_chain_selection(members.chain_member, ChainSelectionOverrides),
+            members.random_source,
+        );
+
+        // Assert
+        let Ok(DeliveryProofConsumerCaseSuccessReturn {
+            output: Ok(proof::CreateDeliveryProofSuccessReturn {
+                output: Err(DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve }),
+            }),
+        }) = result
+        else {
+            panic!("the output is the refusal naming the curve");
+        };
+        assert_eq!(curve, PairingCurve::Bn254);
+    }
+    // a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_the_emission
 }

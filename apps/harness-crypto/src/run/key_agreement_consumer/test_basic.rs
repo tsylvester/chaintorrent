@@ -2,31 +2,40 @@
 
 use std::path::PathBuf;
 
-use chain::IChainForms;
+use chain::{
+    FeeDescription, FeeDescriptionOverrides, FeeEntry, FeeEntryOverrides, FeeQuantity,
+    IChainAdapter, IEntitlementStateAdapter, build_fee_description, build_fee_entry,
+};
 use core::num::NonZeroU32;
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::{
-    CreateKeyAgreementReturn, IKeyAgreementAdapter, build_create_key_agreement_deps,
-    build_create_key_agreement_params, build_create_key_agreement_payload, create_key_agreement,
+    CreateKeyAgreementReturn, KeyAgreementConcrete, MockIKeyAgreementAdapterFailureMode,
+    build_create_key_agreement_deps, build_create_key_agreement_params,
+    build_create_key_agreement_payload, create_key_agreement,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{ICredentialKemAdapter, KemIdentity, SetupScope};
 use pairing::{IPairingArithmetic, IPairingReference};
 use proof::{
-    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DeliveryContextOverrides,
-    IDeliveryProofAdapter, MintPurpose, TransferPurpose, build_delivery_context,
+    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DELIVERY_STATEMENT_VERSION_ONE,
+    DeliveryContextOverrides, DeliveryStatementVersionIdentifier, MintPurpose, TransferPurpose,
+    build_delivery_context,
 };
 
-use super::interface::{KeyAgreementConsumer, KeyAgreementConsumerReturn};
-use super::mock::{KeyAgreementConsumerConstructorParamsOverrides, build_key_agreement_consumer};
-use crate::generate::provides::{
-    ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload, EmittedFileOverrides,
-    ICreateGenerateCaseConsumer, VectorKind, build_create_generate_case_deps,
-    build_create_generate_case_params, build_create_generate_case_payload, build_emitted_file,
-    run_create_generate_case,
+use super::interface::{
+    ConsumeKeyAgreementConsumerCaseParams, ConsumeKeyAgreementConsumerCasePayload,
+    IKeyAgreementConsumerCaseConsumer, KeyAgreementConsumer, KeyAgreementConsumerReturn,
 };
+use super::mock::{
+    KeyAgreementConsumerConstructorParamsOverrides, build_key_agreement_consumer,
+    build_key_agreement_consumer_case_deps, build_key_agreement_consumer_case_params,
+    build_key_agreement_consumer_case_payload, build_key_agreement_consumer_constructor_params,
+    run_key_agreement_consumer_case,
+};
+use crate::config::provides::AdmittedVerifier;
+use crate::generate::provides::{EmittedFileOverrides, VectorKind, build_emitted_file};
 use crate::verifier::provides::{
-    L1DataFee, MockIVerifierAdapterFailureMode, VerifierConcrete, VerifyCost,
+    MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
 };
 
 /// Contract: Consumed → the files the mock generate concrete returns and the
@@ -35,11 +44,15 @@ use crate::verifier::provides::{
 ///   costs the verifier's accepted cost.
 /// Arrange: the default params, which select the mock delivery proof,
 ///   generate, and verifier concretes under `NoFailure`; `iterations` of `3`,
-///   a count other than the builder's default; the expected files the five
-///   kinds the mock concrete's declaration admits with each `path` the kind's
-///   name as text, and the expected cost the literal `VerifyCost {
-///   l2_execution_gas: 100_000, l1_data_fee: L1DataFee::Charged { wei: 1_000 }
-///   }`, as independent literals.
+///   a count other than the builder's default; the expected files built by
+///   `build_emitted_file` with `kind` `Some(VectorKind::G1Addition)`,
+///   `Some(VectorKind::G1MultiScalarMultiplication)`,
+///   `Some(VectorKind::HashToScalar)`, `Some(VectorKind::DecodeRejection)`,
+///   and `Some(VectorKind::IdentityMapping)` and independent `PathBuf::from`
+///   literal paths `"g1_addition"`, `"g1_multi_scalar_multiplication"`,
+///   `"hash_to_scalar"`, `"decode_rejection"`, and `"identity_mapping"`; and
+///   the expected `VerifyCost` built independently with `FeeDescription`
+///   entries `execution_gas` in `gas` `1` and `l1_data_fee` in `wei` `2`.
 /// Act:     `create_key_agreement`, once, inside the consumer.
 /// Assert:  the output matches `Ok(CreateKeyAgreementSuccessReturn { output:
 ///   Ok(DeliveryProofConsumerSuccessReturn { files, measurement }) })`,
@@ -52,56 +65,71 @@ fn consume_key_agreement_returns_the_files_and_the_measurement_both_steps_comput
     let expected_files = vec![
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("G1Addition")),
+            path: Some(PathBuf::from("g1_addition")),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
-            path: Some(PathBuf::from("G1MultiScalarMultiplication")),
+            path: Some(PathBuf::from("g1_multi_scalar_multiplication")),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::HashToScalar)),
-            path: Some(PathBuf::from("HashToScalar")),
+            path: Some(PathBuf::from("hash_to_scalar")),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::DecodeRejection)),
-            path: Some(PathBuf::from("DecodeRejection")),
+            path: Some(PathBuf::from("decode_rejection")),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::IdentityMapping)),
-            path: Some(PathBuf::from("IdentityMapping")),
+            path: Some(PathBuf::from("identity_mapping")),
         }),
     ];
-    let expected_cost = VerifyCost {
-        l2_execution_gas: 100_000,
-        l1_data_fee: L1DataFee::Charged { wei: 1_000 },
-    };
+    let entries: Vec<FeeEntry> = vec![
+        build_fee_entry(FeeEntryOverrides {
+            name: Some("execution_gas"),
+            unit: Some("gas"),
+            quantity: Some(FeeQuantity { value: 1 }),
+        }),
+        build_fee_entry(FeeEntryOverrides {
+            name: Some("l1_data_fee"),
+            unit: Some("wei"),
+            quantity: Some(FeeQuantity { value: 2 }),
+        }),
+    ];
+    let description: FeeDescription = build_fee_description(FeeDescriptionOverrides {
+        entries: Some(entries),
+    });
+    let expected_cost = VerifyCost { description };
 
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKeyAgreementReturn<KeyAgreementConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_key_agreement_consumer_case<P, C, E, K>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeKeyAgreementConsumerCaseParams,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let consumer: KeyAgreementConsumer<'_, P, E, K, F> = build_key_agreement_consumer(
+            type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
+            let consumer = build_key_agreement_consumer(
                 payload.pairing,
+                payload.chain,
                 payload.hash_to_scalar,
                 payload.encoder,
                 payload.random,
                 payload.kem,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
                     DELIVERY_PURPOSE_TRANSFER,
                     Default::default(),
                 ),
@@ -136,13 +164,13 @@ fn consume_key_agreement_returns_the_files_and_the_measurement_both_steps_comput
         bytes: Some([0x11; 32]),
     });
     let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_key_agreement_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_key_agreement_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_key_agreement_consumer_case_params(Default::default()),
+        build_key_agreement_consumer_case_payload(&canonicals, &roots, Default::default()),
     );
 
     // Assert
@@ -159,93 +187,146 @@ fn consume_key_agreement_returns_the_files_and_the_measurement_both_steps_comput
     // consume_key_agreement_returns_the_files_and_the_measurement_both_steps_computed
 }
 
-/// Contract: Construction → the consumer holds the adapters, the mint context,
+/// Contract: Construction → the consumer holds the adapters, the resolved
+///   declarations (`pairing_declaration`, `chain_declaration`,
+///   `encoding_declaration`, `chain_forms_declaration`), the concrete
+///   identifiers (`kem_concrete`, `key_agreement_concrete`), the mint context,
 ///   the transfer context, the identities, the proof identity, and the
 ///   configured values it is constructed with.
-/// Arrange: a mint context built with `expiry` `Some(11)` and
-///   `MintPurpose::Replacement`, a transfer context built with `expiry`
-///   `Some(12)` and `TransferPurpose::Grant`, `statement_version` of `2`,
-///   `iterations` of `7`, `verifier` of `VerifierConcrete::Mock(
-///   MockIVerifierAdapterFailureMode::RpcRefused)`, a value other than
-///   the builder's default, standing for the verifier concrete of the
-///   one curve the consumer composes, and the received adapters and
-///   identities.
-/// Act:     `build_key_agreement_consumer`, once, inside the case consumer's
-///   method.
-/// Assert:  the consumer's `verifier` equals `VerifierConcrete::Mock(
-///   MockIVerifierAdapterFailureMode::RpcRefused)`, its `mint.expiry`
-///   equals `11` and `mint.purpose.code()` equals `4`, its
-///   `transfer.expiry` equals `12` and `transfer.purpose.code()` equals
-///   `3`, its `statement_version` equals `2`, its `iterations.get()`
-///   equals `7`, its `pairing`, `encoder`, and `kem` are the received
-///   borrows by `core::ptr::eq`, its `hash_to_scalar` and `random` are
-///   the received adapters by `core::ptr::addr_eq`, and its `identities`
-///   and `proof_identity` hold the received values, the identities
-///   compared in length and each element's `setup_scope` and `identity`
-///   by the kinds the received scope reports.
+/// Arrange: `params` built through
+///   `build_key_agreement_consumer_constructor_params` with a mint context
+///   built with `expiry` `Some(11)` and `MintPurpose::Replacement`, a transfer
+///   context built with `expiry` `Some(12)` and `TransferPurpose::Grant`,
+///   `statement_version` `Some(DELIVERY_STATEMENT_VERSION_ONE)`, `iterations`
+///   of `7`, `verifier` of `AdmittedVerifier { concrete:
+///   VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+///   identifier: VerifierConcreteKind::Mock }`, `deployment_record` of `None`,
+///   the received `pairing_declaration`, `chain_declaration`,
+///   `encoding_declaration`, `chain_forms_declaration`, and `kem_concrete`,
+///   `KeyAgreementConcrete::Mock(MockIKeyAgreementAdapterFailureMode::NoFailure)`,
+///   and the received adapters, chain, and identities.
+/// Act:     `KeyAgreementConsumer::try_new(params)`, once, inside the case
+///   consumer's method, destructuring its infallible `Ok(consumer)`.
+/// Assert:  the consumer's `verifier` equals the arranged `AdmittedVerifier`,
+///   `deployment_record` equals `None`, the declarations and concrete
+///   identifiers equal the values passed in `params`, `mint.expiry` equals
+///   `11` and `mint.purpose.code()` equals `4`, `transfer.expiry` equals `12`
+///   and `transfer.purpose.code()` equals `3`, `statement_version` equals
+///   `DeliveryStatementVersionIdentifier::V1`, `iterations.get()` equals `7`,
+///   `pairing`, `chain`, `encoder`, and `kem` are the received borrows by
+///   `core::ptr::eq`, `hash_to_scalar` and `random` match by
+///   `core::ptr::addr_eq`, and `identities` and `proof_identity` hold the
+///   received values, compared in length and each element's `setup_scope` and
+///   `identity` by the kinds the received scope reports.
 #[test]
 fn try_new_holds_every_value_it_is_handed() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
-        type Output = CreateKeyAgreementReturn<KeyAgreementConsumerReturn>;
+    impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
+        type Output = ();
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_key_agreement_consumer_case<P, C, E, K>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeKeyAgreementConsumerCaseParams,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
             K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let consumer: KeyAgreementConsumer<'_, P, E, K, F> = build_key_agreement_consumer(
+            type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
+            let mint = build_delivery_context::<Forms<C>, MintPurpose>(
+                MintPurpose::Replacement,
+                DeliveryContextOverrides {
+                    expiry: Some(11),
+                    ..Default::default()
+                },
+            );
+            let transfer = build_delivery_context::<Forms<C>, TransferPurpose>(
+                TransferPurpose::Grant,
+                DeliveryContextOverrides {
+                    expiry: Some(12),
+                    ..Default::default()
+                },
+            );
+            let verifier = AdmittedVerifier {
+                concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+                identifier: VerifierConcreteKind::Mock,
+            };
+            let key_agreement_concrete =
+                KeyAgreementConcrete::Mock(MockIKeyAgreementAdapterFailureMode::NoFailure);
+            let params = build_key_agreement_consumer_constructor_params(
                 payload.pairing,
+                payload.chain,
                 payload.hash_to_scalar,
                 payload.encoder,
                 payload.random,
                 payload.kem,
-                build_delivery_context::<F, MintPurpose>(
-                    MintPurpose::Replacement,
-                    DeliveryContextOverrides {
-                        expiry: Some(11),
-                        ..Default::default()
-                    },
-                ),
-                build_delivery_context::<F, TransferPurpose>(
-                    TransferPurpose::Grant,
-                    DeliveryContextOverrides {
-                        expiry: Some(12),
-                        ..Default::default()
-                    },
-                ),
+                mint,
+                transfer,
                 payload.identities.clone(),
                 payload.identities[0],
                 KeyAgreementConsumerConstructorParamsOverrides {
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::RpcRefused,
+                    pairing_declaration: Some(payload.pairing_declaration),
+                    chain_declaration: Some(payload.chain_declaration),
+                    encoding_declaration: Some(copy_encoding_declaration_for_test(
+                        &payload.encoding_declaration,
                     )),
-                    statement_version: Some(2),
+                    chain_forms_declaration: Some(payload.chain_forms_declaration),
+                    kem_concrete: Some(payload.kem_concrete),
+                    key_agreement_concrete: Some(key_agreement_concrete),
+                    verifier: Some(verifier.clone()),
+                    deployment_record: Some(None),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                     iterations: NonZeroU32::new(7),
                     ..Default::default()
                 },
             );
+
+            // Act
+            let Ok(consumer) = KeyAgreementConsumer::try_new(params);
+
+            // Assert
+            assert_eq!(consumer.verifier, verifier);
+            assert_eq!(consumer.deployment_record, None);
+            assert_eq!(consumer.pairing_declaration, payload.pairing_declaration);
+            assert_eq!(consumer.chain_declaration, payload.chain_declaration);
             assert_eq!(
-                consumer.verifier,
-                VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused)
+                consumer.encoding_declaration.concrete,
+                payload.encoding_declaration.concrete
             );
+            assert_eq!(
+                consumer.encoding_declaration.identifier,
+                payload.encoding_declaration.identifier
+            );
+            assert_eq!(
+                consumer.encoding_declaration.adapter_version,
+                payload.encoding_declaration.adapter_version
+            );
+            assert_eq!(
+                consumer.encoding_declaration.interface_version,
+                payload.encoding_declaration.interface_version
+            );
+            assert_eq!(
+                consumer.chain_forms_declaration,
+                payload.chain_forms_declaration
+            );
+            assert_eq!(consumer.kem_concrete, payload.kem_concrete);
+            assert_eq!(consumer.key_agreement_concrete, key_agreement_concrete);
             assert_eq!(consumer.mint.expiry, 11);
             assert_eq!(consumer.mint.purpose.code(), 4);
             assert_eq!(consumer.transfer.expiry, 12);
             assert_eq!(consumer.transfer.purpose.code(), 3);
-            assert_eq!(consumer.statement_version, 2);
+            assert_eq!(
+                consumer.statement_version,
+                DeliveryStatementVersionIdentifier::V1
+            );
             assert_eq!(consumer.iterations.get(), 7);
             assert!(core::ptr::eq(consumer.pairing, payload.pairing));
+            assert!(core::ptr::eq(consumer.chain, payload.chain));
             assert!(core::ptr::eq(consumer.encoder, payload.encoder));
             assert!(core::ptr::eq(consumer.kem, payload.kem));
             assert!(core::ptr::addr_eq(
@@ -293,18 +374,18 @@ fn try_new_holds_every_value_it_is_handed() {
                     _ => panic!("a held identity is the received identity's kind"),
                 }
             }
-            create_key_agreement(
-                &build_create_key_agreement_deps(
-                    payload.pairing,
-                    payload.hash_to_scalar,
-                    payload.encoder,
-                    payload.random,
-                    consumer,
-                    Default::default(),
-                ),
-                build_create_key_agreement_params(Default::default()),
-                build_create_key_agreement_payload(Default::default()),
-            )
+        }
+    }
+
+    fn copy_encoding_declaration_for_test(
+        declaration: &encoding::EncodingDeclaration,
+    ) -> encoding::EncodingDeclaration {
+        encoding::EncodingDeclaration {
+            concrete: declaration.concrete,
+            identifier: declaration.identifier,
+            adapter_version: declaration.adapter_version,
+            interface_version: declaration.interface_version,
+            type_name: declaration.type_name,
         }
     }
 
@@ -317,17 +398,16 @@ fn try_new_holds_every_value_it_is_handed() {
         bytes: Some([0x11; 32]),
     });
     let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_key_agreement_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_key_agreement_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_key_agreement_consumer_case_params(Default::default()),
+        build_key_agreement_consumer_case_payload(&canonicals, &roots, Default::default()),
     );
 
     // Assert
-    let output = result.expect("the case composes").output;
-    assert!(output.is_ok());
+    result.expect("the case composes");
     // try_new_holds_every_value_it_is_handed
 }

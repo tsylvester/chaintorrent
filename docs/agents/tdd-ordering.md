@@ -51,7 +51,7 @@ When the invariant search comes up empty, existing **call sites** are the last f
 
 ### Outcomes of the search
 
-**Found and usable.** Use it. If it is non-compliant in ways that do not block you — wrong name, wrong folder, owned by an interface that should not own it — **use it anyway and record the debt** in the workplan's To-Do list (see [workplan-structure](workplan-structure.md)). Writing a second, compliant copy beside it is duplication, and the duplicate is a worse defect than the non-compliance it was meant to avoid. Legacy is closed incrementally, by scheduled work, never opportunistically in the middle of another task.
+**Found and usable.** Use it. If it is non-compliant in ways that do not block you — wrong name, wrong folder, owned by an interface that should not own it — **use it anyway and record the debt** in the To-Do list (see [workplan-structure](workplan-structure.md)). Writing a second, compliant copy beside it is duplication, and the duplicate is a worse defect than the non-compliance it was meant to avoid. Legacy is closed incrementally, by scheduled work, never opportunistically in the middle of another task.
 
 **Found, but missing what this task needs.** The builder exists but doesn't accept overrides, the invalidator does not exist, the guard exists but does not cover the property you need. Completing it means editing a file you were not given, which is a discovery: report and halt with the node that adds it.
 

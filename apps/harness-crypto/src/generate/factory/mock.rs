@@ -89,14 +89,14 @@ use super::interface::{
     CreateGenerateCaseReturn, CreateGenerateCaseSuccessReturn, CreateGenerateChainFormsCaseParams,
     CreateGenerateDeps, CreateGenerateFn, CreateGenerateParams, CreateGeneratePayload,
     CreateGenerateReturn, CreateGenerateSuccessReturn, EmitErrorReturn, EmitParams, EmitPayload,
-    EmitReturn, EmitSuccessReturn, EmittedFile, GENERATE_INTERFACE_VERSION, GenerateConcrete,
-    GenerateDeclaration, GenerateSelection, GenerateSettingIdentifier, ICreateGenerateCaseConsumer,
-    IGenerateAdapter, IGenerateConsumer, MockIGenerateAdapterEmitErrorReturn,
-    MockIGenerateAdapterFailureMode, MsmTermCount, MsmTermCountConstructorParams,
-    RunCreateGenerateCaseFn, SettingBounds, SettingDisposition, SettingStatement, SettingVersion,
-    VectorCount, VectorCountConstructorParams, VectorKind, VectorKindConfiguration,
-    VectorKindDeclaration, VectorKindQuantities, VectorKindSettings, VectorKindSize,
-    VectorKindSizing,
+    EmitReturn, EmitSuccessReturn, EmittedFile, EmittedPurpose, GENERATE_INTERFACE_VERSION,
+    GenerateConcrete, GenerateDeclaration, GenerateSelection, GenerateSettingIdentifier,
+    ICreateGenerateCaseConsumer, IGenerateAdapter, IGenerateConsumer,
+    MockIGenerateAdapterEmitErrorReturn, MockIGenerateAdapterFailureMode, MsmTermCount,
+    MsmTermCountConstructorParams, RunCreateGenerateCaseFn, SettingBounds, SettingDisposition,
+    SettingStatement, SettingVersion, VectorCount, VectorCountConstructorParams, VectorKind,
+    VectorKindConfiguration, VectorKindDeclaration, VectorKindQuantities, VectorKindSettings,
+    VectorKindSize, VectorKindSizing,
 };
 use crate::delivery::provides::{AdmittedKemIdentity, build_admitted_kem_identity};
 
@@ -375,6 +375,7 @@ pub fn invalidate_vector_kind_quantities(corruptions: VectorKindQuantitiesCorrup
 pub struct EmittedFileOverrides {
     pub kind: Option<Option<VectorKind>>,
     pub path: Option<PathBuf>,
+    pub purposes: Option<Vec<EmittedPurpose>>,
 }
 
 pub fn build_emitted_file(overrides: EmittedFileOverrides) -> EmittedFile {
@@ -383,6 +384,7 @@ pub fn build_emitted_file(overrides: EmittedFileOverrides) -> EmittedFile {
         path: overrides
             .path
             .unwrap_or_else(|| PathBuf::from("g1_addition.txt")),
+        purposes: overrides.purposes.unwrap_or_default(),
     }
 }
 
@@ -390,6 +392,7 @@ pub fn build_emitted_file(overrides: EmittedFileOverrides) -> EmittedFile {
 pub struct EmittedFileCorruptions {
     pub kind: Option<Value>,
     pub path: Option<Value>,
+    pub purposes: Option<Value>,
 }
 
 pub fn invalidate_emitted_file(corruptions: EmittedFileCorruptions) -> Value {
@@ -406,11 +409,34 @@ pub fn invalidate_emitted_file(corruptions: EmittedFileCorruptions) -> Value {
         "path".to_string(),
         Value::from(file.path.display().to_string()),
     );
+    fields.insert(
+        "purposes".to_string(),
+        Value::Array(
+            file.purposes
+                .iter()
+                .map(|purpose| match purpose {
+                    EmittedPurpose::Mint(purpose) => {
+                        let mut variant = Map::new();
+                        variant.insert("Mint".to_string(), Value::from(purpose.name()));
+                        Value::Object(variant)
+                    }
+                    EmittedPurpose::Transfer(purpose) => {
+                        let mut variant = Map::new();
+                        variant.insert("Transfer".to_string(), Value::from(purpose.name()));
+                        Value::Object(variant)
+                    }
+                })
+                .collect(),
+        ),
+    );
     if let Some(kind) = corruptions.kind {
         fields.insert("kind".to_string(), kind);
     }
     if let Some(path) = corruptions.path {
         fields.insert("path".to_string(), path);
+    }
+    if let Some(purposes) = corruptions.purposes {
+        fields.insert("purposes".to_string(), purposes);
     }
     Value::Object(fields)
 }
@@ -683,6 +709,7 @@ impl<F: IChainForms> IGenerateAdapter for MockIGenerateAdapter<F> {
                                 EmittedFile {
                                     kind: Some(kind),
                                     path: PathBuf::from(kind.name()),
+                                    purposes: Vec::new(),
                                 }
                             })
                             .collect(),

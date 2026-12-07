@@ -15,8 +15,8 @@ use proof::{
 };
 
 use super::super::factory::provides::{
-    EmitErrorReturn, EmitPayloadOverrides, EmitReturn, EmittedFile, IGenerateAdapter,
-    VectorCountConstructorParamsOverrides, VectorKind, VectorKindSettings,
+    EmitErrorReturn, EmitPayloadOverrides, EmitReturn, EmittedFile, EmittedPurpose,
+    IGenerateAdapter, VectorCountConstructorParamsOverrides, VectorKind, VectorKindSettings,
     VectorKindSettingsOverrides, VectorKindSize, VectorKindSizing, build_emit_params,
     build_emit_payload, build_msm_term_count, build_vector_count, build_vector_kind_settings,
 };
@@ -1774,54 +1774,72 @@ fn emit_writes_each_emitted_kind_then_both_libraries_in_write_order() {
         EmittedFile {
             kind: Some(VectorKind::G1Addition),
             path: cell("g1_addition.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: Some(VectorKind::G1Multiplication),
             path: cell("g1_multiplication.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: Some(VectorKind::PairingCheck),
             path: cell("pairing_check.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: Some(VectorKind::DecodeRejection),
             path: cell("decode_rejection.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: Some(VectorKind::HashToScalar),
             path: cell("hash_to_scalar.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: Some(VectorKind::IdentityMapping),
             path: cell("identity_mapping.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: Some(VectorKind::Possession),
             path: cell("possession.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: Some(VectorKind::Challenge),
             path: cell("challenge.txt"),
+            purposes: vec![
+                EmittedPurpose::Mint(DELIVERY_PURPOSE_MINT),
+                EmittedPurpose::Transfer(DELIVERY_PURPOSE_TRANSFER),
+                EmittedPurpose::Mint(DELIVERY_PURPOSE_MINT),
+                EmittedPurpose::Transfer(DELIVERY_PURPOSE_TRANSFER),
+            ],
         },
         EmittedFile {
             kind: Some(VectorKind::MintProof),
             path: cell("mint_proof.txt"),
+            purposes: vec![EmittedPurpose::Mint(DELIVERY_PURPOSE_MINT)],
         },
         EmittedFile {
             kind: Some(VectorKind::TransferProof),
             path: cell("transfer_proof.txt"),
+            purposes: vec![EmittedPurpose::Transfer(DELIVERY_PURPOSE_TRANSFER)],
         },
         EmittedFile {
             kind: Some(VectorKind::CellValues),
             path: cell("cell_values.txt"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: None,
             path: library("Constants.sol"),
+            purposes: Vec::new(),
         },
         EmittedFile {
             kind: None,
             path: library("VectorRecords.sol"),
+            purposes: Vec::new(),
         },
     ];
 

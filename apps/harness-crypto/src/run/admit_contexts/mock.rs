@@ -1,6 +1,7 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
+use encoding::CanonicalFieldValue;
 use proof::{DeliveryContext, build_delivery_context};
 
 use super::interface::{
@@ -17,12 +18,24 @@ pub fn build_admit_contexts_deps(_overrides: AdmitContextsDepsOverrides) -> Admi
 }
 
 #[derive(Default)]
-pub struct AdmitContextsParamsOverrides;
+pub struct AdmitContextsParamsOverrides {
+    pub chain_identifier: Option<CanonicalFieldValue>,
+    pub entitlement_contract: Option<CanonicalFieldValue>,
+}
 
-pub fn build_admit_contexts_params(
-    _overrides: AdmitContextsParamsOverrides,
-) -> AdmitContextsParams {
-    AdmitContextsParams
+pub fn build_admit_contexts_params(overrides: AdmitContextsParamsOverrides) -> AdmitContextsParams {
+    let chain_identifier = match overrides.chain_identifier {
+        Some(value) => value,
+        None => CanonicalFieldValue::Unsigned256([0x21; 32]),
+    };
+    let entitlement_contract = match overrides.entitlement_contract {
+        Some(value) => value,
+        None => CanonicalFieldValue::FixedBytes20([0x31; 20]),
+    };
+    AdmitContextsParams {
+        chain_identifier,
+        entitlement_contract,
+    }
 }
 
 #[derive(Default)]

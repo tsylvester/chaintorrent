@@ -41,7 +41,7 @@ Single source of truth for how agents work in this repo. Every rule lives in exa
 
 ## Views
 
-- **Construction view** (workplan author): the [workplan-structure](workplan-structure.md) node template names, per element, the standards topic(s) that element must conform to.
+- **Construction view** (workplan author): the node in [empty-workplan](../workplans/empty-workplan.md) is the node template, and the element → topic citations in [workplan-structure](workplan-structure.md) name, per element, the standards topic(s) that element must conform to.
 - **Implementation view** (file author): each element prompt points at the same standards topic(s) as its node element, plus all Process topics.
 
 ## Implementation routing

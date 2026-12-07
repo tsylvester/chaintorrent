@@ -9,7 +9,7 @@ Refine each document after every document it cites:
 - `docs/project-planning/technical-requirements.md`: its file tree holds every source file the milestone's scope requires.
 - The subgroup file that maps each of the milestone's clusters: the cluster row is refined in place into source-unit rows, each with its ownership, its compile-time dependencies, and the requirements it proves; its `Import:` and `Export:` ports, its peers' matching ports, and its Mermaid graph follow `docs/project-planning/dependency-map/README.md`. A file that crosses a split threshold is split by that README's procedure.
 - `docs/project-planning/dependency-map.md`: the Components row, the condensation graph, and the Sequencing text of each subgroup file you changed or created.
-- `docs/project-planning/milestones.md`: the milestone's Scope names its source units by `crate/module`.
+- `docs/project-planning/milestones.md`: the milestone's Scope names each of its source units by its `[path]/[function]`.
 
 Every family's source units stand in the order `docs/agents/families.md` states, each family location's increment unit after the concrete it adds. Every value, name, and set comes from a source; name each value's source before writing it.
 

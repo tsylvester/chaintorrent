@@ -1,21 +1,24 @@
 #![allow(clippy::expect_used)]
 
-use chain::{
-    ConsumeCaseParams, ConsumeCasePayload, ConsumeChainFormsParams, ConsumeChainFormsPayload,
-    CreateChainFormsReturn, IChainForms, IChainFormsConsumer, ICreateChainFormsCaseConsumer,
-    build_create_chain_forms_case_deps, build_create_chain_forms_case_params,
-    build_create_chain_forms_case_payload, build_create_chain_forms_deps,
-    build_create_chain_forms_params, build_create_chain_forms_payload, create_chain_forms,
-    create_chain_forms_case,
+use chain_forms::{
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeCreateChainFormsCaseParams,
+    ConsumeCreateChainFormsCasePayload, CreateChainFormsReturn, IChainForms, IChainFormsConsumer,
+    ICreateChainFormsCaseConsumer, build_create_chain_forms_case_deps,
+    build_create_chain_forms_case_params, build_create_chain_forms_case_payload,
+    build_create_chain_forms_deps, build_create_chain_forms_params,
+    build_create_chain_forms_payload, create_chain_forms, create_chain_forms_case,
 };
-use encoding::{CanonicalFieldKind, CanonicalFieldValue, FromFieldErrorReturn, IEncoderAdapter};
+use encoding::{
+    CanonicalFieldKind, CanonicalFieldValue, FromFieldErrorReturn, IDecoderAdapter, IEncoderAdapter,
+};
 use proof::MintPurpose;
 
 use super::admit_contexts;
 use super::delivery_context_field::provides::DeliveryContextField;
-use super::interface::{AdmitContextsErrorReturn, AdmitContextsReturn};
+use super::interface::{AdmitContextsErrorReturn, AdmitContextsParams, AdmitContextsReturn};
 use super::mock::{
-    build_admit_contexts_deps, build_admit_contexts_params, build_admit_contexts_payload,
+    AdmitContextsParamsOverrides, build_admit_contexts_deps, build_admit_contexts_params,
+    build_admit_contexts_payload,
 };
 use crate::config::provides::{
     CanonicalDeliveryContext, CanonicalDeliveryContextOverrides, build_canonical_delivery_context,
@@ -24,7 +27,8 @@ use crate::config::provides::{
 /// Contract: Chain identifier → a refused chain identifier is returned as
 ///   `AdmitContextsErrorReturn::ChainIdentifier(error)` with the form's
 ///   refusal unchanged.
-/// Arrange: the context overriding `chain` with the text value.
+/// Arrange: `build_admit_contexts_params` overriding `chain_identifier` with
+///   the text value.
 /// Act:     `admit_contexts`, once.
 /// Assert:  `result.err()` equals `Some(AdmitContextsErrorReturn::
 ///   ChainIdentifier(FromFieldErrorReturn::WrongKind { expected:
@@ -34,6 +38,7 @@ fn admit_contexts_refuses_a_chain_identifier_of_another_kind() {
     // Arrange
     struct ChainFormsConsumer<'a> {
         context: &'a CanonicalDeliveryContext,
+        params: AdmitContextsParams,
     }
 
     impl IChainFormsConsumer for ChainFormsConsumer<'_> {
@@ -46,7 +51,7 @@ fn admit_contexts_refuses_a_chain_identifier_of_another_kind() {
         ) -> Self::Output {
             let result: AdmitContextsReturn<F, MintPurpose> = admit_contexts(
                 &build_admit_contexts_deps(Default::default()),
-                build_admit_contexts_params(Default::default()),
+                self.params.clone(),
                 build_admit_contexts_payload(self.context, MintPurpose::Mint, Default::default()),
             );
             assert_eq!(
@@ -62,38 +67,50 @@ fn admit_contexts_refuses_a_chain_identifier_of_another_kind() {
 
     struct CaseConsumer<'a> {
         context: &'a CanonicalDeliveryContext,
+        params: AdmitContextsParams,
     }
 
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
                     ChainFormsConsumer {
                         context: self.context,
+                        params: self.params.clone(),
                     },
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
     }
 
-    let context = build_canonical_delivery_context(CanonicalDeliveryContextOverrides {
-        chain: Some(CanonicalFieldValue::Text(
+    let params = build_admit_contexts_params(AdmitContextsParamsOverrides {
+        chain_identifier: Some(CanonicalFieldValue::Text(
             "not a field of this form".to_string(),
         )),
         ..Default::default()
     });
-    let deps =
-        build_create_chain_forms_case_deps(CaseConsumer { context: &context }, Default::default());
+    let context = build_canonical_delivery_context(Default::default());
+    let deps = build_create_chain_forms_case_deps(
+        CaseConsumer {
+            context: &context,
+            params,
+        },
+        Default::default(),
+    );
 
     // Act
     let result = create_chain_forms_case(
@@ -110,10 +127,11 @@ fn admit_contexts_refuses_a_chain_identifier_of_another_kind() {
 
 /// Contract: each field other than the chain identifier → the refusal is
 ///   `AdmitContextsErrorReturn::Field { field, error }` with the field's
-///   variant and the form's own expected kind.
-/// Arrange: for each of `EntitlementContract`, `SourceEntitlement`,
-///   `TargetEntitlement`, `OldInterval`, `NewInterval`, `Seller`, and
-///   `Buyer`, the default context with that field alone overriding to the
+///   variant and the literal expected kind.
+/// Arrange: for `EntitlementContract`, `build_admit_contexts_params`
+///   overriding `entitlement_contract`; for each of `SourceEntitlement`,
+///   `TargetEntitlement`, `OldInterval`, `NewInterval`, `Seller`, and `Buyer`,
+///   `build_canonical_delivery_context` overriding that field alone to the
 ///   text value.
 /// Act:     `admit_contexts`, once per field.
 /// Assert:  each `result.err()` equals `Some(AdmitContextsErrorReturn::
@@ -126,6 +144,7 @@ fn admit_contexts_names_the_field_that_held_a_value_of_another_kind() {
     // Arrange
     struct ChainFormsConsumer<'a> {
         context: &'a CanonicalDeliveryContext,
+        params: AdmitContextsParams,
         expected: AdmitContextsErrorReturn,
     }
 
@@ -139,7 +158,7 @@ fn admit_contexts_names_the_field_that_held_a_value_of_another_kind() {
         ) -> Self::Output {
             let result: AdmitContextsReturn<F, MintPurpose> = admit_contexts(
                 &build_admit_contexts_deps(Default::default()),
-                build_admit_contexts_params(Default::default()),
+                self.params.clone(),
                 build_admit_contexts_payload(self.context, MintPurpose::Mint, Default::default()),
             );
             assert_eq!(result.err(), Some(self.expected));
@@ -148,27 +167,33 @@ fn admit_contexts_names_the_field_that_held_a_value_of_another_kind() {
 
     struct CaseConsumer<'a> {
         context: &'a CanonicalDeliveryContext,
+        params: AdmitContextsParams,
         expected: AdmitContextsErrorReturn,
     }
 
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
                     ChainFormsConsumer {
                         context: self.context,
+                        params: self.params.clone(),
                         expected: self.expected,
                     },
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
@@ -206,40 +231,63 @@ fn admit_contexts_names_the_field_that_held_a_value_of_another_kind() {
         ),
     ] {
         let refused = CanonicalFieldValue::Text("not a field of this form".to_string());
-        let overrides = match field {
-            DeliveryContextField::EntitlementContract => CanonicalDeliveryContextOverrides {
-                entitlement_contract: Some(refused),
-                ..Default::default()
-            },
-            DeliveryContextField::SourceEntitlement => CanonicalDeliveryContextOverrides {
-                source_entitlement: Some(refused),
-                ..Default::default()
-            },
-            DeliveryContextField::TargetEntitlement => CanonicalDeliveryContextOverrides {
-                target_entitlement: Some(refused),
-                ..Default::default()
-            },
-            DeliveryContextField::OldInterval => CanonicalDeliveryContextOverrides {
-                old_interval: Some(refused),
-                ..Default::default()
-            },
-            DeliveryContextField::NewInterval => CanonicalDeliveryContextOverrides {
-                new_interval: Some(refused),
-                ..Default::default()
-            },
-            DeliveryContextField::Seller => CanonicalDeliveryContextOverrides {
-                seller: Some(refused),
-                ..Default::default()
-            },
-            DeliveryContextField::Buyer => CanonicalDeliveryContextOverrides {
-                buyer: Some(refused),
-                ..Default::default()
-            },
+        let (params_overrides, context_overrides) = match field {
+            DeliveryContextField::EntitlementContract => (
+                AdmitContextsParamsOverrides {
+                    entitlement_contract: Some(refused),
+                    ..Default::default()
+                },
+                CanonicalDeliveryContextOverrides::default(),
+            ),
+            DeliveryContextField::SourceEntitlement => (
+                AdmitContextsParamsOverrides::default(),
+                CanonicalDeliveryContextOverrides {
+                    source_entitlement: Some(refused),
+                    ..Default::default()
+                },
+            ),
+            DeliveryContextField::TargetEntitlement => (
+                AdmitContextsParamsOverrides::default(),
+                CanonicalDeliveryContextOverrides {
+                    target_entitlement: Some(refused),
+                    ..Default::default()
+                },
+            ),
+            DeliveryContextField::OldInterval => (
+                AdmitContextsParamsOverrides::default(),
+                CanonicalDeliveryContextOverrides {
+                    old_interval: Some(refused),
+                    ..Default::default()
+                },
+            ),
+            DeliveryContextField::NewInterval => (
+                AdmitContextsParamsOverrides::default(),
+                CanonicalDeliveryContextOverrides {
+                    new_interval: Some(refused),
+                    ..Default::default()
+                },
+            ),
+            DeliveryContextField::Seller => (
+                AdmitContextsParamsOverrides::default(),
+                CanonicalDeliveryContextOverrides {
+                    seller: Some(refused),
+                    ..Default::default()
+                },
+            ),
+            DeliveryContextField::Buyer => (
+                AdmitContextsParamsOverrides::default(),
+                CanonicalDeliveryContextOverrides {
+                    buyer: Some(refused),
+                    ..Default::default()
+                },
+            ),
         };
-        let context = build_canonical_delivery_context(overrides);
+        let params = build_admit_contexts_params(params_overrides);
+        let context = build_canonical_delivery_context(context_overrides);
         let deps = build_create_chain_forms_case_deps(
             CaseConsumer {
                 context: &context,
+                params,
                 expected: AdmitContextsErrorReturn::Field {
                     field,
                     error: FromFieldErrorReturn::WrongKind { expected },
@@ -260,19 +308,22 @@ fn admit_contexts_names_the_field_that_held_a_value_of_another_kind() {
 
 /// Contract: Ordering → the first refused field in transcript order returns
 ///   and the later fields are not built.
-/// Arrange: the default context overriding to the text value, in turn,
-///   `chain` and `buyer`; `entitlement_contract` and `seller`;
+/// Arrange: the defaults overriding to the text value, in turn,
+///   `chain_identifier` and `buyer`; `entitlement_contract` and `seller`;
 ///   `source_entitlement` and `new_interval`; `target_entitlement` and
 ///   `old_interval`; `old_interval` and `buyer`; and `seller` and `buyer`.
 /// Act:     `admit_contexts`, once per context.
-/// Assert:  the results equal the refusals of `chain` as `ChainIdentifier`,
-///   `EntitlementContract`, `SourceEntitlement`, `TargetEntitlement`,
-///   `OldInterval`, and `Seller`, each with the form's own expected kind.
+/// Assert:  the results equal the refusals of `chain_identifier` as
+///   `ChainIdentifier` (`Unsigned256`), `EntitlementContract` (`FixedBytes20`),
+///   `SourceEntitlement` (`Unsigned256`), `TargetEntitlement` (`Unsigned256`),
+///   `OldInterval` (`Unsigned64`), and `Seller` (`FixedBytes20`), asserted
+///   whole by `assert_eq!` with literal expected kinds, never a form's `KIND`.
 #[test]
 fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
     // Arrange
     struct ChainFormsConsumer<'a> {
         context: &'a CanonicalDeliveryContext,
+        params: AdmitContextsParams,
         expected: AdmitContextsErrorReturn,
     }
 
@@ -286,7 +337,7 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
         ) -> Self::Output {
             let result: AdmitContextsReturn<F, MintPurpose> = admit_contexts(
                 &build_admit_contexts_deps(Default::default()),
-                build_admit_contexts_params(Default::default()),
+                self.params.clone(),
                 build_admit_contexts_payload(self.context, MintPurpose::Mint, Default::default()),
             );
             assert_eq!(result.err(), Some(self.expected));
@@ -295,39 +346,48 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
 
     struct CaseConsumer<'a> {
         context: &'a CanonicalDeliveryContext,
+        params: AdmitContextsParams,
         expected: AdmitContextsErrorReturn,
     }
 
     impl ICreateChainFormsCaseConsumer for CaseConsumer<'_> {
         type Output = CreateChainFormsReturn<()>;
 
-        fn consume_case<E: IEncoderAdapter>(
+        fn consume_create_chain_forms_case<E: IEncoderAdapter + IDecoderAdapter>(
             &self,
-            _params: ConsumeCaseParams,
-            payload: ConsumeCasePayload<'_, E>,
+            _params: ConsumeCreateChainFormsCaseParams,
+            payload: ConsumeCreateChainFormsCasePayload<'_, E>,
         ) -> Self::Output {
             create_chain_forms(
                 &build_create_chain_forms_deps(
                     ChainFormsConsumer {
                         context: self.context,
+                        params: self.params.clone(),
                         expected: self.expected,
                     },
                     payload.encoder,
                     Default::default(),
                 ),
-                build_create_chain_forms_params(Default::default()),
+                {
+                    let mut params = build_create_chain_forms_params(Default::default());
+                    params.encoder = payload.declaration.concrete;
+                    params
+                },
                 build_create_chain_forms_payload(Default::default()),
             )
         }
     }
 
     // Act / Assert — each pair of refused fields in turn.
-    for (overrides, expected) in [
+    for (params_overrides, context_overrides, expected) in [
         (
-            CanonicalDeliveryContextOverrides {
-                chain: Some(CanonicalFieldValue::Text(
+            AdmitContextsParamsOverrides {
+                chain_identifier: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
                 )),
+                ..Default::default()
+            },
+            CanonicalDeliveryContextOverrides {
                 buyer: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
                 )),
@@ -338,10 +398,13 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
             }),
         ),
         (
-            CanonicalDeliveryContextOverrides {
+            AdmitContextsParamsOverrides {
                 entitlement_contract: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
                 )),
+                ..Default::default()
+            },
+            CanonicalDeliveryContextOverrides {
                 seller: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
                 )),
@@ -355,6 +418,7 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
             },
         ),
         (
+            AdmitContextsParamsOverrides::default(),
             CanonicalDeliveryContextOverrides {
                 source_entitlement: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
@@ -372,6 +436,7 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
             },
         ),
         (
+            AdmitContextsParamsOverrides::default(),
             CanonicalDeliveryContextOverrides {
                 target_entitlement: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
@@ -389,6 +454,7 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
             },
         ),
         (
+            AdmitContextsParamsOverrides::default(),
             CanonicalDeliveryContextOverrides {
                 old_interval: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
@@ -406,6 +472,7 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
             },
         ),
         (
+            AdmitContextsParamsOverrides::default(),
             CanonicalDeliveryContextOverrides {
                 seller: Some(CanonicalFieldValue::Text(
                     "not a field of this form".to_string(),
@@ -423,10 +490,12 @@ fn admit_contexts_returns_the_first_refusal_in_transcript_order() {
             },
         ),
     ] {
-        let context = build_canonical_delivery_context(overrides);
+        let params = build_admit_contexts_params(params_overrides);
+        let context = build_canonical_delivery_context(context_overrides);
         let deps = build_create_chain_forms_case_deps(
             CaseConsumer {
                 context: &context,
+                params,
                 expected,
             },
             Default::default(),

@@ -577,10 +577,17 @@ pub struct EmitSuccessReturn {
     pub files: Vec<EmittedFile>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EmittedPurpose {
+    Mint(MintPurpose),
+    Transfer(TransferPurpose),
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EmittedFile {
     pub kind: Option<VectorKind>,
     pub path: PathBuf,
+    pub purposes: Vec<EmittedPurpose>,
 }
 
 #[derive(Debug)]

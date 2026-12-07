@@ -10,7 +10,7 @@ mod test_basic;
 #[cfg(test)]
 mod test_error;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{FromFieldParams, ICanonicalField};
 use proof::DeliveryContext;
 
@@ -22,28 +22,25 @@ use interface::{
 
 pub fn admit_contexts<F: IChainForms, Purpose>(
     _deps: &AdmitContextsDeps,
-    _params: AdmitContextsParams,
+    params: AdmitContextsParams,
     payload: AdmitContextsPayload<'_, Purpose>,
 ) -> AdmitContextsReturn<F, Purpose> {
     let _: AdmitContextsFn<F, Purpose> = admit_contexts;
 
-    let chain = match F::ChainIdentifier::from_field(FromFieldParams, payload.context.chain.clone())
-    {
+    let chain = match F::ChainIdentifier::from_field(FromFieldParams, params.chain_identifier) {
         Ok(built) => built.value,
         Err(error) => return Err(AdmitContextsErrorReturn::ChainIdentifier(error)),
     };
-    let entitlement_contract = match F::Identity::from_field(
-        FromFieldParams,
-        payload.context.entitlement_contract.clone(),
-    ) {
-        Ok(built) => built.value,
-        Err(error) => {
-            return Err(AdmitContextsErrorReturn::Field {
-                field: DeliveryContextField::EntitlementContract,
-                error,
-            });
-        }
-    };
+    let entitlement_contract =
+        match F::Identity::from_field(FromFieldParams, params.entitlement_contract) {
+            Ok(built) => built.value,
+            Err(error) => {
+                return Err(AdmitContextsErrorReturn::Field {
+                    field: DeliveryContextField::EntitlementContract,
+                    error,
+                });
+            }
+        };
     let source_entitlement = match F::Entitlement::from_field(
         FromFieldParams,
         payload.context.source_entitlement.clone(),

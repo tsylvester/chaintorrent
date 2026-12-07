@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::IKeyAgreementAdapter;
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
@@ -24,8 +24,9 @@ use crate::generate::provides::{
 
 /// Contract: Emitted → the success `emit` returns is the output whole, its
 ///   files in write order.
-/// Arrange: the default params, which select the family's mock concrete under
-///   `NoFailure`; the expected files built by `build_emitted_file` with `kind`
+/// Arrange: the default params, which select
+///   `GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure)`; the
+///   expected files built by `build_emitted_file` with `kind`
 ///   `Some(VectorKind::G1Addition)`,
 ///   `Some(VectorKind::G1MultiScalarMultiplication)`,
 ///   `Some(VectorKind::HashToScalar)`, `Some(VectorKind::DecodeRejection)`, and
@@ -92,12 +93,18 @@ fn consume_generate_returns_the_files_the_concrete_emits() {
             create_generate(
                 &build_create_generate_deps(
                     payload.pairing,
+                    payload.pairing_declaration.concrete,
                     payload.hash_to_scalar,
                     payload.encoder,
+                    payload.encoding_declaration.concrete,
                     payload.random,
                     payload.kem,
+                    payload.kem_declaration.concrete,
                     payload.key_agreement,
+                    payload.key_agreement_declaration.concrete,
                     payload.delivery_proof,
+                    payload.proof_declaration.concrete,
+                    payload.chain_forms_declaration.concrete,
                     consumer,
                     Default::default(),
                 ),
@@ -250,12 +257,18 @@ fn try_new_holds_every_value_it_is_handed() {
             create_generate(
                 &build_create_generate_deps(
                     payload.pairing,
+                    payload.pairing_declaration.concrete,
                     payload.hash_to_scalar,
                     payload.encoder,
+                    payload.encoding_declaration.concrete,
                     payload.random,
                     payload.kem,
+                    payload.kem_declaration.concrete,
                     payload.key_agreement,
+                    payload.key_agreement_declaration.concrete,
                     payload.delivery_proof,
+                    payload.proof_declaration.concrete,
+                    payload.chain_forms_declaration.concrete,
                     consumer,
                     Default::default(),
                 ),

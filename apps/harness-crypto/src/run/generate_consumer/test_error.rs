@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::IKeyAgreementAdapter;
 use hashing::{Root, RootConstructorParamsOverrides, build_root};
@@ -12,7 +12,7 @@ use super::interface::{GenerateConsumer, GenerateConsumerReturn};
 use super::mock::build_generate_consumer;
 use crate::generate::provides::{
     ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload,
-    CreateGenerateParamsOverrides, CreateGenerateReturn, EmitErrorReturn, GenerateConcrete,
+    CreateGenerateParamsOverrides, CreateGenerateReturn, EmitErrorReturn, GenerateSelection,
     ICreateGenerateCaseConsumer, MockIGenerateAdapterEmitErrorReturn,
     MockIGenerateAdapterFailureMode, build_create_generate_case_deps,
     build_create_generate_case_params, build_create_generate_case_payload,
@@ -23,7 +23,10 @@ use crate::generate::provides::{
 /// Contract: Refused → the refusal `emit` returns is the output whole, neither
 ///   converted nor summarized.
 /// Arrange: `build_create_generate_params` overriding `concrete` with
-///   `GenerateConcrete::Mock(MockIGenerateAdapterFailureMode::WriteRefused)`.
+///   `GenerateSelection::Mock(MockIGenerateAdapterFailureMode::WriteRefused)`
+///   against the counterfactual
+///   `GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure)`
+///   success selection.
 /// Act:     `create_generate`, once, inside the consumer.
 /// Assert:  the output matches
 ///   `Err(EmitErrorReturn::Mock(MockIGenerateAdapterEmitErrorReturn::WriteRefused))`,
@@ -63,17 +66,23 @@ fn consume_generate_returns_the_concretes_refusal_whole() {
             create_generate(
                 &build_create_generate_deps(
                     payload.pairing,
+                    payload.pairing_declaration.concrete,
                     payload.hash_to_scalar,
                     payload.encoder,
+                    payload.encoding_declaration.concrete,
                     payload.random,
                     payload.kem,
+                    payload.kem_declaration.concrete,
                     payload.key_agreement,
+                    payload.key_agreement_declaration.concrete,
                     payload.delivery_proof,
+                    payload.proof_declaration.concrete,
+                    payload.chain_forms_declaration.concrete,
                     consumer,
                     Default::default(),
                 ),
                 build_create_generate_params(CreateGenerateParamsOverrides {
-                    concrete: Some(GenerateConcrete::Mock(
+                    concrete: Some(GenerateSelection::Mock(
                         MockIGenerateAdapterFailureMode::WriteRefused,
                     )),
                     ..Default::default()

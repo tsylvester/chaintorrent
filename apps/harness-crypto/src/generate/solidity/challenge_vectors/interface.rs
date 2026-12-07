@@ -26,19 +26,9 @@ use random::{FillBytesErrorReturn, IRandomSourceAdapter};
 
 use super::super::super::factory::provides::VectorCount;
 use super::super::render::provides::{SolidityMemberName, SolidityMemberNameTryNewErrorReturn};
+use crate::DeliveryContextField;
 #[cfg(any(test, feature = "mocks"))]
 pub(crate) use crate::config::provides::CanonicalDeliveryContext;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DeliveryContextField {
-    EntitlementContract,
-    SourceEntitlement,
-    TargetEntitlement,
-    OldInterval,
-    NewInterval,
-    Seller,
-    Buyer,
-}
 
 impl DeliveryContextField {
     pub fn name(&self) -> &'static str {

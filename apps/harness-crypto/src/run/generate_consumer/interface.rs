@@ -1,4 +1,4 @@
-use chain::IChainForms;
+use chain_forms::IChainForms;
 use core::convert::Infallible;
 use proof::{DeliveryContext, MintPurpose, TransferPurpose};
 
@@ -19,6 +19,7 @@ pub struct GenerateConsumerConstructorParams<'a, F: IChainForms> {
     pub proof_identity: AdmittedKemIdentity<'a>,
 }
 
-pub type GenerateConsumerTryNewReturn<'a, F> = Result<GenerateConsumer<'a, F>, Infallible>;
+pub type GenerateConsumerTryNewReturn<'a, F: IChainForms> =
+    Result<GenerateConsumer<'a, F>, Infallible>;
 
 pub type GenerateConsumerReturn = EmitReturn;

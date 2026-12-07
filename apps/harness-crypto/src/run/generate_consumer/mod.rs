@@ -9,7 +9,7 @@ mod test_basic;
 #[cfg(test)]
 mod test_error;
 
-use chain::IChainForms;
+use chain_forms::IChainForms;
 
 use crate::generate::provides::{
     ConsumeGenerateParams, ConsumeGeneratePayload, EmitParams, EmitPayload, IGenerateAdapter,

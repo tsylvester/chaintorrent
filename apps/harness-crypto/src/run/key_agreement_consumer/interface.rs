@@ -1,77 +1,215 @@
-use chain::IChainForms;
+use chain::{ChainDeclaration, IChainAdapter, IEntitlementStateAdapter};
+#[cfg(any(test, feature = "mocks"))]
+use chain::{CreateChainErrorReturn, CreateChainParams};
+use chain_forms::{ChainFormsDeclaration, IChainForms};
+#[cfg(any(test, feature = "mocks"))]
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
 use core::convert::Infallible;
 use core::num::NonZeroU32;
-use encoding::IEncoderAdapter;
+use encoding::{CanonicalFieldValue, EncodingDeclaration, IEncoderAdapter};
+#[cfg(any(test, feature = "mocks"))]
+use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
+use envelope::KeyAgreementConcrete;
 use hash_to_scalar::IHashToScalarAdapter;
-use kem::ICredentialKemAdapter;
-use pairing::{IPairingArithmetic, IPairingReference};
+#[cfg(any(test, feature = "mocks"))]
+use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
+#[cfg(any(test, feature = "mocks"))]
+use hashing::Root;
+use kem::{ICredentialKemAdapter, KemConcrete};
+#[cfg(any(test, feature = "mocks"))]
+use kem::{CreateKemErrorReturn, CreateKemParams};
+use pairing::{IPairingArithmetic, IPairingReference, PairingDeclaration};
+#[cfg(any(test, feature = "mocks"))]
+use pairing::{CreatePairingErrorReturn, CreatePairingParams};
 use proof::{
-    CreateDeliveryProofErrorReturn, DeliveryContext, DeliveryProofConcrete, MintPurpose,
-    TransferPurpose,
+    CreateDeliveryProofErrorReturn, DeliveryContext, DeliveryProofConcrete,
+    DeliveryStatementVersionIdentifier, MintPurpose, TransferPurpose,
 };
 use random::IRandomSourceAdapter;
+#[cfg(any(test, feature = "mocks"))]
+use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 
+use crate::config::provides::{AdmittedGenerate, AdmittedVerifier};
 use crate::delivery::provides::AdmittedKemIdentity;
-use crate::generate::provides::{GenerateConcrete, VectorKindConfiguration};
 use crate::run::provides::{DeliveryProofConsumerErrorReturn, DeliveryProofConsumerSuccessReturn};
-use crate::verifier::provides::VerifierConcrete;
 
 pub struct KeyAgreementConsumer<
     'a,
     P: IPairingArithmetic + IPairingReference,
+    C: IChainAdapter,
     E: IEncoderAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     F: IChainForms,
-> {
+>
+where
+    C: IEntitlementStateAdapter<Forms = F>,
+{
     pub(super) pairing: &'a P,
+    pub(super) chain: &'a C,
     pub(super) hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
     pub(super) encoder: &'a E,
     pub(super) random: &'a dyn IRandomSourceAdapter,
     pub(super) kem: &'a K,
+    pub(super) pairing_declaration: PairingDeclaration,
+    pub(super) chain_declaration: ChainDeclaration,
+    pub(super) encoding_declaration: EncodingDeclaration,
+    pub(super) chain_forms_declaration: ChainFormsDeclaration,
+    pub(super) kem_concrete: KemConcrete,
+    pub(super) key_agreement_concrete: KeyAgreementConcrete,
     pub(super) mint: DeliveryContext<F, MintPurpose>,
     pub(super) transfer: DeliveryContext<F, TransferPurpose>,
     pub(super) identities: Vec<AdmittedKemIdentity<'a>>,
     pub(super) proof_identity: AdmittedKemIdentity<'a>,
     pub(super) delivery_proof: DeliveryProofConcrete,
-    pub(super) generate: GenerateConcrete,
-    pub(super) kinds: Vec<VectorKindConfiguration>,
-    pub(super) verifier: VerifierConcrete,
-    pub(super) statement_version: u16,
+    pub(super) generate: AdmittedGenerate,
+    pub(super) verifier: AdmittedVerifier,
+    pub(super) deployment_record: Option<CanonicalFieldValue>,
+    pub(super) statement_version: DeliveryStatementVersionIdentifier,
     pub(super) iterations: NonZeroU32,
 }
 
 pub struct KeyAgreementConsumerConstructorParams<
     'a,
     P: IPairingArithmetic + IPairingReference,
+    C: IChainAdapter,
     E: IEncoderAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     F: IChainForms,
-> {
+>
+where
+    C: IEntitlementStateAdapter<Forms = F>,
+{
     pub pairing: &'a P,
+    pub chain: &'a C,
     pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
     pub encoder: &'a E,
     pub random: &'a dyn IRandomSourceAdapter,
     pub kem: &'a K,
+    pub pairing_declaration: PairingDeclaration,
+    pub chain_declaration: ChainDeclaration,
+    pub encoding_declaration: EncodingDeclaration,
+    pub chain_forms_declaration: ChainFormsDeclaration,
+    pub kem_concrete: KemConcrete,
+    pub key_agreement_concrete: KeyAgreementConcrete,
     pub mint: DeliveryContext<F, MintPurpose>,
     pub transfer: DeliveryContext<F, TransferPurpose>,
     pub identities: Vec<AdmittedKemIdentity<'a>>,
     pub proof_identity: AdmittedKemIdentity<'a>,
     pub delivery_proof: DeliveryProofConcrete,
-    pub generate: GenerateConcrete,
-    pub kinds: Vec<VectorKindConfiguration>,
-    pub verifier: VerifierConcrete,
-    pub statement_version: u16,
+    pub generate: AdmittedGenerate,
+    pub verifier: AdmittedVerifier,
+    pub deployment_record: Option<CanonicalFieldValue>,
+    pub statement_version: DeliveryStatementVersionIdentifier,
     pub iterations: NonZeroU32,
 }
 
-pub type KeyAgreementConsumerTryNewReturn<'a, P, E, K, F> =
-    Result<KeyAgreementConsumer<'a, P, E, K, F>, Infallible>;
+pub type KeyAgreementConsumerTryNewReturn<'a, P, C, E, K, F> =
+    Result<KeyAgreementConsumer<'a, P, C, E, K, F>, Infallible>;
 
 #[derive(Debug)]
 pub enum KeyAgreementConsumerErrorReturn {
-    CreateDeliveryProof(CreateDeliveryProofErrorReturn),
-    DeliveryProof(DeliveryProofConsumerErrorReturn),
+    DeliveryProof(CreateDeliveryProofErrorReturn),
+    DeliveryProofConsumer(DeliveryProofConsumerErrorReturn),
 }
 
 pub type KeyAgreementConsumerReturn =
     Result<DeliveryProofConsumerSuccessReturn, KeyAgreementConsumerErrorReturn>;
+
+#[cfg(any(test, feature = "mocks"))]
+pub trait IKeyAgreementConsumerCaseConsumer {
+    type Output;
+
+    fn consume_key_agreement_consumer_case<P, C, E, K>(
+        &self,
+        params: ConsumeKeyAgreementConsumerCaseParams,
+        payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+    ) -> Self::Output
+    where
+        P: IPairingArithmetic + IPairingReference,
+        C: IChainAdapter,
+        E: IEncoderAdapter + IDecoderAdapter,
+        K: ICredentialKemAdapter<Pairing = P>;
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeKeyAgreementConsumerCaseParams;
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct ConsumeKeyAgreementConsumerCasePayload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    C: IChainAdapter,
+    E: IEncoderAdapter + IDecoderAdapter,
+    K: ICredentialKemAdapter<Pairing = P>,
+> {
+    pub pairing: &'a P,
+    pub chain: &'a C,
+    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub encoder: &'a E,
+    pub decoder: &'a E,
+    pub random: &'a dyn IRandomSourceAdapter,
+    pub kem: &'a K,
+    pub pairing_declaration: PairingDeclaration,
+    pub chain_declaration: ChainDeclaration,
+    pub encoding_declaration: EncodingDeclaration,
+    pub chain_forms_declaration: ChainFormsDeclaration,
+    pub kem_concrete: KemConcrete,
+    pub identities: Vec<AdmittedKemIdentity<'a>>,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct KeyAgreementConsumerChainFormsCaseParams {
+    pub concrete: ChainFormsConcrete,
+    pub identifier: ChainFormsIdentifier,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct KeyAgreementConsumerCaseDeps<C: IKeyAgreementConsumerCaseConsumer> {
+    pub consumer: C,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct KeyAgreementConsumerCaseParams {
+    pub pairing: CreatePairingParams,
+    pub hash_to_scalar: CreateHashToScalarParams,
+    pub encoding: CreateEncodingParams,
+    pub chain_forms: KeyAgreementConsumerChainFormsCaseParams,
+    pub chain: CreateChainParams,
+    pub kem: CreateKemParams,
+    pub random_source: CreateRandomSourceParams,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct KeyAgreementConsumerCasePayload<'a> {
+    pub canonicals: &'a [&'a [u8]],
+    pub roots: &'a [&'a Root],
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub struct KeyAgreementConsumerCaseSuccessReturn<O> {
+    pub output: O,
+}
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Debug)]
+pub enum KeyAgreementConsumerCaseErrorReturn {
+    Pairing(CreatePairingErrorReturn),
+    HashToScalar(CreateHashToScalarErrorReturn),
+    Encoding(CreateEncodingErrorReturn),
+    ChainForms(CreateChainFormsErrorReturn),
+    Chain(CreateChainErrorReturn),
+    Kem(CreateKemErrorReturn),
+    RandomSource(CreateRandomSourceErrorReturn),
+}
+
+#[cfg(any(test, feature = "mocks"))]
+pub type KeyAgreementConsumerCaseReturn<O> =
+    Result<KeyAgreementConsumerCaseSuccessReturn<O>, KeyAgreementConsumerCaseErrorReturn>;
+
+#[cfg(any(test, feature = "mocks"))]
+pub type RunKeyAgreementConsumerCaseFn<C: IKeyAgreementConsumerCaseConsumer> =
+    fn(
+        &KeyAgreementConsumerCaseDeps<C>,
+        KeyAgreementConsumerCaseParams,
+        KeyAgreementConsumerCasePayload<'_>,
+    ) -> KeyAgreementConsumerCaseReturn<<C as IKeyAgreementConsumerCaseConsumer>::Output>;
