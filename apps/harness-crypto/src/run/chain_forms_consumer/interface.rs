@@ -147,7 +147,7 @@ pub type ChainFormsConsumerCaseReturn<O> =
     Result<ChainFormsConsumerCaseSuccessReturn<O>, ChainFormsConsumerCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunChainFormsConsumerCaseFn<C: IChainFormsConsumerCaseConsumer> =
+pub type RunChainFormsConsumerCaseFn<C> =
     fn(
         &ChainFormsConsumerCaseDeps<C>,
         ChainFormsConsumerCaseParams,

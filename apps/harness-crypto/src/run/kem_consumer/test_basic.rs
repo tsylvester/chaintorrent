@@ -300,10 +300,10 @@ fn try_new_holds_every_value_it_is_handed() {
                 consumer.encoding_declaration.interface_version,
                 payload.encoding_declaration.interface_version
             );
-            assert_eq!(
+            assert!(core::ptr::fn_addr_eq(
                 consumer.encoding_declaration.type_name,
                 payload.encoding_declaration.type_name
-            );
+            ));
             assert_eq!(
                 consumer.chain_forms_declaration,
                 payload.chain_forms_declaration

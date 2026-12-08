@@ -8,9 +8,9 @@ use chain::{
     build_fee_description, build_fee_entry, build_fee_quantity, lookup_chain_declaration,
 };
 use chain_forms::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsIdentifier,
-    LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
-    LookupChainFormsDeclarationPayload, lookup_chain_forms_declaration,
+    CHAIN_FORMS_CONCRETES, ChainFormsIdentifier, LookupChainFormsDeclarationDeps,
+    LookupChainFormsDeclarationParams, LookupChainFormsDeclarationPayload,
+    lookup_chain_forms_declaration,
 };
 use core::num::NonZeroU32;
 use core::time::Duration;

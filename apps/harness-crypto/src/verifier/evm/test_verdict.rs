@@ -157,9 +157,10 @@ fn verify_on_chain_returns_accepted_with_the_fee_description_the_chain_estimates
     );
 
     // Assert
-    let Ok(_success) = result else {
+    let Ok(success) = result else {
         panic!("the case chain admits every selection")
     };
+    assert_eq!(success.output, ());
     // verify_on_chain_returns_accepted_with_the_fee_description_the_chain_estimates
 }
 

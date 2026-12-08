@@ -5,12 +5,14 @@ use encoding::{
     IEncodingContract, build_canonical_fields, build_from_fields_params, build_to_fields_params,
 };
 use pairing::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingParamsOverrides,
-    G1OutsideSubgroupEncodingErrorReturn, G2OutsideSubgroupEncodingErrorReturn,
-    G2OutsideSubgroupEncodingParams, G2OutsideSubgroupEncodingPayload, IPairingArithmetic,
-    IPairingConsumer, IPairingReference, MockIPairingAdapterFailureMode, PairingConcrete,
-    ScalarFieldOrderParams, ScalarFieldOrderPayload, build_create_pairing_deps,
+    ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
+    CreatePairingParamsOverrides, G1OutsideSubgroupEncodingErrorReturn,
+    G2OutsideSubgroupEncodingErrorReturn, G2OutsideSubgroupEncodingParams,
+    G2OutsideSubgroupEncodingPayload, IPairingArithmetic, IPairingConsumer, IPairingReference,
+    MockIPairingAdapterFailureMode, PairingConcrete, ScalarFieldOrderParams,
+    ScalarFieldOrderPayload, admit_pairing_composition, build_create_pairing_deps,
     build_create_pairing_params, build_create_pairing_payload, create_pairing,
+    lookup_pairing_declaration,
 };
 
 use super::super::render::provides::{
@@ -391,7 +393,13 @@ fn rejection_vectors_enumerate_the_second_group_and_the_scalar_where_the_pairing
 
     // Act
     let created = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
+        &build_create_pairing_deps(
+            consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            ADMIT_PAIRING_COMPOSITION_DEPS,
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         build_create_pairing_payload(Default::default()),
     );
@@ -450,7 +458,13 @@ fn rejection_vectors_hold_the_second_group_candidate_as_the_g2_record_input() {
 
     // Act
     let created = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
+        &build_create_pairing_deps(
+            consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            ADMIT_PAIRING_COMPOSITION_DEPS,
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         build_create_pairing_payload(Default::default()),
     );
@@ -506,7 +520,13 @@ fn rejection_vectors_hold_the_scalar_field_order_as_the_scalar_record_input() {
 
     // Act
     let created = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
+        &build_create_pairing_deps(
+            consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            ADMIT_PAIRING_COMPOSITION_DEPS,
+            Default::default(),
+        ),
         build_create_pairing_params(Default::default()),
         build_create_pairing_payload(Default::default()),
     );
@@ -558,7 +578,13 @@ fn rejection_vectors_return_the_first_group_refusal_unchanged() {
 
     // Act
     let created = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
+        &build_create_pairing_deps(
+            consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            ADMIT_PAIRING_COMPOSITION_DEPS,
+            Default::default(),
+        ),
         build_create_pairing_params(CreatePairingParamsOverrides {
             concrete: Some(PairingConcrete::Mock(
                 MockIPairingAdapterFailureMode::G1OutsideSubgroupSearchExhausted,
@@ -614,7 +640,13 @@ fn rejection_vectors_return_the_second_group_refusal_unchanged() {
 
     // Act
     let created = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
+        &build_create_pairing_deps(
+            consumer,
+            lookup_pairing_declaration,
+            admit_pairing_composition,
+            ADMIT_PAIRING_COMPOSITION_DEPS,
+            Default::default(),
+        ),
         build_create_pairing_params(CreatePairingParamsOverrides {
             concrete: Some(PairingConcrete::Mock(
                 MockIPairingAdapterFailureMode::G2OutsideSubgroupSearchExhausted,

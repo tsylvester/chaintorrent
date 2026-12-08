@@ -44,12 +44,12 @@ use crate::delivery::mint::provides::{
 };
 
 /// Contract: Draw, `fill_bytes` refuses → `Err(TransferErrorReturn::
-///   FillBytes(error))`.
+///   RandomSource(error))`.
 /// Arrange: `random_source` selected `RandomSourceKind::Mock(
 ///   MockIRandomSourceAdapterFailureMode::FillBytesRefused)` through
 ///   `TransferCaseParamsOverrides`, the mint's source at its defaults.
 /// Act:     `transfer`.
-/// Assert:  the result equals `Err(TransferErrorReturn::FillBytes(
+/// Assert:  the result equals `Err(TransferErrorReturn::RandomSource(
 ///   FillBytesErrorReturn::MockIRandomSourceAdapter))` whole.
 /// Collaborators: every other family's mock concrete in its default mode
 ///   through its factory.
@@ -126,7 +126,7 @@ fn transfer_returns_a_refused_draw_whole() {
             // Assert
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::FillBytes(
+                Some(TransferErrorReturn::RandomSource(
                     FillBytesErrorReturn::MockIRandomSourceAdapter
                 ))
             );
@@ -157,13 +157,13 @@ fn transfer_returns_a_refused_draw_whole() {
 }
 
 /// Contract: Buyer, `generate_keys` refuses → `Err(TransferErrorReturn::
-///   GenerateKeys(error))`.
+///   KeyAgreementKeys(error))`.
 /// Arrange: `key_agreement` selected `KeyAgreementConcrete::Mock(
 ///   MockIKeyAgreementAdapterFailureMode::NonceDrawRefused)` through
 ///   `TransferCaseParamsOverrides`; the holder formed under the case's own
 ///   key agreement and rebuilt on the failing one.
 /// Act:     `transfer`.
-/// Assert:  the result equals `Err(TransferErrorReturn::GenerateKeys(
+/// Assert:  the result equals `Err(TransferErrorReturn::KeyAgreementKeys(
 ///   GenerateKeysErrorReturn::Mock(
 ///   MockIKeyAgreementAdapterGenerateKeysErrorReturn::NonceDrawRefused)))`
 ///   whole.
@@ -323,7 +323,7 @@ fn transfer_returns_a_refused_key_generation_whole() {
             // Assert
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::GenerateKeys(
+                Some(TransferErrorReturn::KeyAgreementKeys(
                     GenerateKeysErrorReturn::Mock(
                         MockIKeyAgreementAdapterGenerateKeysErrorReturn::NonceDrawRefused
                     )
@@ -356,14 +356,14 @@ fn transfer_returns_a_refused_key_generation_whole() {
     );
 }
 
-/// Contract: Wrap, `wrap_to` refuses → `Err(TransferErrorReturn::WrapTo(
+/// Contract: Wrap, `wrap_to` refuses → `Err(TransferErrorReturn::KeyAgreementEnvelope(
 ///   error))`.
 /// Arrange: as `transfer_returns_a_refused_key_generation_whole`,
 ///   `key_agreement` selected `KeyAgreementConcrete::Mock(
 ///   MockIKeyAgreementAdapterFailureMode::CoinDrawRefused)` through
 ///   `TransferCaseParamsOverrides`.
 /// Act:     `transfer`.
-/// Assert:  the result equals `Err(TransferErrorReturn::WrapTo(
+/// Assert:  the result equals `Err(TransferErrorReturn::KeyAgreementEnvelope(
 ///   WrapToErrorReturn::Mock(
 ///   MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused)))` whole.
 /// Collaborators: every other family's mock concrete in its default mode
@@ -522,9 +522,11 @@ fn transfer_returns_a_refused_wrap_whole() {
             // Assert
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::WrapTo(WrapToErrorReturn::Mock(
-                    MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused
-                )))
+                Some(TransferErrorReturn::KeyAgreementEnvelope(
+                    WrapToErrorReturn::Mock(
+                        MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused
+                    )
+                ))
             );
         }
     }
@@ -554,13 +556,13 @@ fn transfer_returns_a_refused_wrap_whole() {
 }
 
 /// Contract: Proof, `prove_transfer` refuses → `Err(TransferErrorReturn::
-///   ProveTransfer(error))`.
+///   DeliveryProof(error))`.
 /// Arrange: `delivery_proof` selected `DeliveryProofConcrete::Mock(
 ///   MockIDeliveryProofAdapterFailureMode::NonceDrawRefused)` through
 ///   `TransferCaseParamsOverrides`; the holder `mock_mint` over the case's
 ///   own adapters forms.
 /// Act:     `transfer`.
-/// Assert:  the result equals `Err(TransferErrorReturn::ProveTransfer(
+/// Assert:  the result equals `Err(TransferErrorReturn::DeliveryProof(
 ///   ProveTransferErrorReturn::Mock(
 ///   MockIDeliveryProofAdapterProveTransferErrorReturn::NonceDrawRefused)))`
 ///   whole.
@@ -639,7 +641,7 @@ fn transfer_returns_a_refused_proof_whole() {
             // Assert
             assert_eq!(
                 returned.err(),
-                Some(TransferErrorReturn::ProveTransfer(
+                Some(TransferErrorReturn::DeliveryProof(
                     ProveTransferErrorReturn::Mock(
                         MockIDeliveryProofAdapterProveTransferErrorReturn::NonceDrawRefused
                     )

@@ -5,27 +5,37 @@ use alloy::rpc::json_rpc::ErrorPayload;
 use alloy::sol_types::SolValue;
 use alloy::transports::mock::Asserter;
 use chain::{
-    ChainSelection, CreateChainParams, EstimateFeeErrorReturn, IChainAdapter,
+    AdmitChainCompositionErrorReturn, ChainFormsIdentifierDisagreement, ChainSelection,
+    CreateChainErrorReturn, CreateChainParams, EstimateFeeErrorReturn, IChainAdapter,
     IEntitlementStateAdapter, MockIChainAdapterEstimateFeeErrorReturn,
     MockIChainAdapterFailureMode,
 };
+use chain_forms::{
+    AdmitChainFormsCompositionErrorReturn, ChainFormsCompositionDisagreement, ChainFormsConcrete,
+    ChainFormsIdentifier, CreateChainFormsErrorReturn,
+};
 use encoding::CanonicalFieldValue;
-use pairing::{IPairingArithmetic, IPairingReference, VerifierGroupArithmetic};
+use pairing::{
+    AdmitPairingCompositionErrorReturn, CreatePairingErrorReturn, IPairingArithmetic,
+    IPairingReference, MockIPairingAdapterFailureMode, PairingConcrete, PairingCurve,
+    PairingDisagreement, VerifierGroupArithmetic,
+};
 use proof::{
-    AlgebraicStatement, DeliveryProofComponents, DeliveryProofWireComponentsOverrides,
-    DeliveryRelation, IDeliveryProofAdapter, build_algebraic_mint_statement,
-    build_algebraic_transfer_statement, build_delivery_proof_wire_components,
-    build_mint_second_group_first_messages, build_proof_from_components_params,
-    build_proof_from_components_payload, build_transfer_responses,
-    build_transfer_second_group_first_messages, build_verify_payload,
+    AdmitProofCompositionErrorReturn, AdmitProofCompositionIncompatible, AlgebraicStatement,
+    CreateDeliveryProofErrorReturn, DeliveryProofComponents, DeliveryProofConcrete,
+    DeliveryProofWireComponentsOverrides, DeliveryRelation, IDeliveryProofAdapter,
+    build_algebraic_mint_statement, build_algebraic_transfer_statement,
+    build_delivery_proof_wire_components, build_mint_second_group_first_messages,
+    build_proof_from_components_params, build_proof_from_components_payload,
+    build_transfer_responses, build_transfer_second_group_first_messages, build_verify_payload,
 };
 
 use super::super::factory::provides::{
     IVerifierAdapter, VerifyOnChainErrorReturn, build_verify_on_chain_params,
 };
 use super::interface::{
-    ConsumeEvmVerifierCaseParams, ConsumeEvmVerifierCasePayload, EvmVerifierErrorReturn,
-    IEvmVerifierCaseConsumer,
+    ConsumeEvmVerifierCaseParams, ConsumeEvmVerifierCasePayload, EvmVerifierCaseErrorReturn,
+    EvmVerifierErrorReturn, IEvmVerifierCaseConsumer,
 };
 use super::mock::*;
 
@@ -952,3 +962,78 @@ fn verify_on_chain_returns_the_chain_adapters_fee_refusal() {
     };
     // verify_on_chain_returns_the_chain_adapters_fee_refusal
 }
+
+/// Contract: each case error variant carries its originating factory error
+///   unchanged.
+/// Arrange: independently built pairing, chain-forms, chain, and delivery-proof
+///   errors with exact payloads.
+/// Act:    construct each case error and read its payload.
+/// Assert: every payload equals the independently built error.
+#[test]
+fn case_error_variants_carry_their_factory_errors_whole() {
+    // Arrange
+    let pairing_error = || {
+        CreatePairingErrorReturn::Composition(AdmitPairingCompositionErrorReturn::Incompatible {
+            identifier: PairingConcrete::Mock(MockIPairingAdapterFailureMode::Succeeds),
+            disagreements: vec![PairingDisagreement::Curve {
+                declared: PairingCurve::Bls12381,
+                required: PairingCurve::Bn254,
+            }],
+        })
+    };
+    let forms_error = || {
+        CreateChainFormsErrorReturn::Composition(
+            AdmitChainFormsCompositionErrorReturn::Incompatible {
+                concrete: ChainFormsConcrete::Mock,
+                disagreements: vec![ChainFormsCompositionDisagreement::Forms {
+                    declared: ChainFormsIdentifier::EvmV1,
+                    required: ChainFormsIdentifier::EvmV1,
+                }],
+            },
+        )
+    };
+    let expected_forms = ChainFormsIdentifierDisagreement {
+        required: ChainFormsIdentifier::EvmV1,
+        declared: ChainFormsIdentifier::EvmV1,
+    };
+    let chain_error =
+        CreateChainErrorReturn::Composition(AdmitChainCompositionErrorReturn::Incompatible {
+            forms: expected_forms,
+        });
+    let proof_error = || {
+        CreateDeliveryProofErrorReturn::Composition(AdmitProofCompositionErrorReturn::Incompatible(
+            AdmitProofCompositionIncompatible::VerifierForm {
+                concrete: DeliveryProofConcrete::SchnorrFs,
+                supported: &[VerifierGroupArithmetic::FirstGroupOnly],
+                provided: VerifierGroupArithmetic::BothGroups,
+            },
+        ))
+    };
+
+    // Act
+    let pairing_result = EvmVerifierCaseErrorReturn::Pairing(pairing_error());
+    let forms_result = EvmVerifierCaseErrorReturn::ChainForms(forms_error());
+    let chain_result = EvmVerifierCaseErrorReturn::Chain(chain_error);
+    let proof_result = EvmVerifierCaseErrorReturn::DeliveryProof(proof_error());
+
+    // Assert
+    match pairing_result {
+        EvmVerifierCaseErrorReturn::Pairing(error) => assert_eq!(error, pairing_error()),
+        _ => panic!("expected a pairing error"),
+    }
+    match forms_result {
+        EvmVerifierCaseErrorReturn::ChainForms(error) => assert_eq!(error, forms_error()),
+        _ => panic!("expected a chain-forms error"),
+    }
+    match chain_result {
+        EvmVerifierCaseErrorReturn::Chain(CreateChainErrorReturn::Composition(
+            AdmitChainCompositionErrorReturn::Incompatible { forms },
+        )) => assert_eq!(forms, expected_forms),
+        _ => panic!("expected a chain-composition error"),
+    }
+    match proof_result {
+        EvmVerifierCaseErrorReturn::DeliveryProof(error) => assert_eq!(error, proof_error()),
+        _ => panic!("expected a delivery-proof error"),
+    }
+}
+// case_error_variants_carry_their_factory_errors_whole

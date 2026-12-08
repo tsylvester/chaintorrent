@@ -201,7 +201,7 @@ pub type MappingVectorsCaseReturn<O> =
     Result<MappingVectorsCaseSuccessReturn<O>, MappingVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunMappingVectorsCaseFn<C: IMappingVectorsCaseConsumer> =
+pub type RunMappingVectorsCaseFn<C> =
     fn(
         &MappingVectorsCaseDeps<C>,
         MappingVectorsCaseParams,

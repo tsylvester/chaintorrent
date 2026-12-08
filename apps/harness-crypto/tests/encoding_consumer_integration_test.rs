@@ -1304,7 +1304,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                                 )),
                         }) = &returned
                         else {
-                            panic!("expected entitlement hash-to-scalar refusal, got {returned:?}");
+                            panic!("expected entitlement hash-to-scalar refusal");
                         };
                         assert_eq!(*error, expected);
                     }
@@ -1332,7 +1332,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                                 )),
                         }) = &returned
                         else {
-                            panic!("expected asset hash-to-scalar refusal, got {returned:?}");
+                            panic!("expected asset hash-to-scalar refusal");
                         };
                         assert_eq!(*error, expected);
                     }
@@ -1616,7 +1616,7 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
                                     )),
                             }) = output
                             else {
-                                panic!("expected nonce draw refusal, got {output:?}");
+                                panic!("expected nonce draw refusal");
                             };
                             assert_eq!(
                                 error,
@@ -1752,7 +1752,7 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
                         )),
                 }) = &returned
                 else {
-                    panic!("expected missing deployment record refusal, got {returned:?}");
+                    panic!("expected missing deployment record refusal");
                 };
                 assert_eq!(*curve, expected_curve);
             }

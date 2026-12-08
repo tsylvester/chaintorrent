@@ -19,7 +19,6 @@ pub struct GenerateConsumerConstructorParams<'a, F: IChainForms> {
     pub proof_identity: AdmittedKemIdentity<'a>,
 }
 
-pub type GenerateConsumerTryNewReturn<'a, F: IChainForms> =
-    Result<GenerateConsumer<'a, F>, Infallible>;
+pub type GenerateConsumerTryNewReturn<'a, F> = Result<GenerateConsumer<'a, F>, Infallible>;
 
 pub type GenerateConsumerReturn = EmitReturn;

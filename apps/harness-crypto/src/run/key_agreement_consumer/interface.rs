@@ -205,7 +205,7 @@ pub type KeyAgreementConsumerCaseReturn<O> =
     Result<KeyAgreementConsumerCaseSuccessReturn<O>, KeyAgreementConsumerCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunKeyAgreementConsumerCaseFn<C: IKeyAgreementConsumerCaseConsumer> =
+pub type RunKeyAgreementConsumerCaseFn<C> =
     fn(
         &KeyAgreementConsumerCaseDeps<C>,
         KeyAgreementConsumerCaseParams,

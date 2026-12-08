@@ -62,10 +62,9 @@ use harness_crypto::{
     ConsumeDeliveryProofConsumerCasePayload, DeliveryProofConsumer,
     DeliveryProofConsumerCaseParamsOverrides, DeliveryProofConsumerChainFormsCaseParams,
     DeliveryProofConsumerConstructorParams, DeliveryProofConsumerErrorReturn,
-    DeliveryProofConsumerReturn, GenerateConcrete, GenerateSelection,
-    IDeliveryProofConsumerCaseConsumer, MeasureErrorReturn, MintErrorReturn,
-    MockIGenerateAdapterFailureMode, MockIVerifierAdapterFailureMode, VectorKind, VerifierConcrete,
-    VerifierConcreteKind, VerifyCost, build_create_generate_params,
+    DeliveryProofConsumerReturn, GenerateConcrete, IDeliveryProofConsumerCaseConsumer,
+    MeasureErrorReturn, MintErrorReturn, MockIVerifierAdapterFailureMode, VectorKind,
+    VerifierConcrete, VerifierConcreteKind, VerifyCost, build_create_generate_params,
     build_delivery_proof_consumer_case_deps, build_delivery_proof_consumer_case_params,
     build_delivery_proof_consumer_case_payload, run_delivery_proof_consumer_case,
 };

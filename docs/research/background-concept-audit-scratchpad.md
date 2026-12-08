@@ -1,6 +1,6 @@
 # Background-Concept Requirements Audit Scratch Pad
 
-Last updated: 2026-12-07 (`Stage 1` `23 / 23` complete; `Stage 2` Bucket 1 Chain consolidated — `34` unique `UC` nodes + `10` cross-layer segments; Network & Application next).
+Last updated: 2026-12-08 (`Stage 1` `23 / 23` complete; `Stage 2` all `3` active buckets complete — `54`-node `UC` Chain forest, `31`-node `UN` Network forest, & `51`-node `UA` Application forest with all cross-layer `SEG` inflows folded; `Stage 3` Blockchain Reconciliation next).
 
 ## Purpose and Three-Stage Workflow
 
@@ -46,224 +46,899 @@ This scratch pad records the document-by-document audit of every file under `doc
 
 ## Stage 2 Consolidated Unique Audit Products
 
-**Stage 2 Bucket Progress:**
-1. **Bucket 1 — Chain-level (`UC` Dependency Forest):** **Done** (`84` raw `Dxx-Cyy` entries deduplicated into `34` irreducible unique properties across `8` dependency trees, with `5` Layer-2 slices segmented to `SEG-C2N-01`..`05` and `5` Layer-3 slices segmented to `SEG-C2A-01`..`05`).
-2. **Bucket 2 — Network-level (`UN` Dependency Forest):** **Pending** (`53` raw `Dxx-Nyy` entries + `5` `SEG-C2N` segmented inflows queued for next turn).
-3. **Bucket 3 — Application-level (`UA` Dependency Forest):** **Pending** (`97` raw `Dxx-Ayy` entries + `5` `SEG-C2A` segmented inflows queued after Network).
+**Stage 2 Bucket Progress (`3 / 3` Active Buckets Complete — `136` Atomic Unique Properties Across `21` Dependency Trees):**
+1. **Bucket 1 — Chain-level (`UC` Dependency Forest):** **Done — Full Un-Summarized Detail** (`84` raw `Dxx-Cyy` entries + `3` folded `SEG-N2C-01`..`03` inflows + `3` folded `SEG-A2C-01`..`03` inflows deduplicated and decomposed into `54` atomic, individually dispositionable unique properties across `8` dependency trees, with `5` `SEG-C2N` outflows consolidated into `UN` and `5` `SEG-C2A` outflows consolidated into `UA`, retaining `100%` of source details, tuple fields, formulas, NFR bounds, section citations, and `User Decision` markers).
+2. **Bucket 2 — Network-level (`UN` Dependency Forest):** **Done — Full Un-Summarized Detail** (`53` raw `Dxx-Nyy` entries + `5` `SEG-C2N` inflows + `3` folded `SEG-A2N-01`..`03` inflows deduplicated and decomposed into `31` atomic, individually dispositionable unique properties across `5` dependency trees, with `3` `SEG-N2C` outflows folded into `UC` and `4` `SEG-N2A` outflows consolidated into `UA`, retaining `100%` of source details, formulas, NFR bounds, section citations, and `User Decision` markers).
+3. **Bucket 3 — Application-level (`UA` Dependency Forest):** **Done — Full Un-Summarized Detail** (`97` raw `Dxx-Ayy` entries + `5` `SEG-C2A` inflows + `4` `SEG-N2A` inflows = `106 / 106` inputs deduplicated and decomposed into `51` atomic, individually dispositionable unique properties across `8` dependency trees, with `3` `SEG-A2C` outflows folded into `UC` and `3` `SEG-A2N` outflows folded into `UN`, retaining `100%` of source details, identifiers, formulas, NFR bounds, section citations, and `User Decision` markers).
 4. **Bucket 4 — Discarded, obsolete, or incompatible:** **Skipped per user instruction** (`81` raw `Dxx-Xyy` items remain discarded as recorded in Stage 1, plus any Stage 3 unsupported additions).
 
-### Consolidated Bucket 1: Chain-Level Dependency Forest (`UC-01`–`UC-08`, `34` Unique Properties)
+### Consolidated Bucket 1: Chain-Level Dependency Forest (`UC-01`–`UC-08`, `54` Atomic Unique Properties)
 
-Each child node below depends on its parent concept (and any explicitly cited cross-tree prerequisite) being adopted, isolating only the unique incremental property that requires Stage 3 disposition.
-
-#### Tree 1 — Post-Quantum Cryptographic Authority, Account Custody, & Adapter Isolation
-
-- **`UC-01` [Root] — Post-Quantum Native Authority, 512-Bit Commitments, Canonical Wire Schemas, & Unsigned-Intent Replay Safety:**
-  - *Depends on:* None (foundational Layer-1 cryptographic & serialization root).
-  - *Unique property:* Exclusively `NIST`/`FIPS`/`RFC`-grounded post-quantum Layer-1 authority (`ML-DSA-87`), 64-byte (`512`-bit `cSHAKE256-512` / `KMAC256`) principals and commitments, deterministic canonical byte-level serialization/endianness for transactions, event logs, and settlement envelopes, and signature-byte-independent replay protection via explicit sequence nonces, interval counters, and expiry bounds (`X33`).
-  - *Stage 1 sources:* `D03-C03`, `D03-C04` *(L1 crypto)*, `D06-C02`, `D08-C01` *(512-bit PQ hashes/sigs)*, `D20-C03` *(L1 crypto/wire)*, `D21-C01` *(replay/non-repudiation)*, `D22-C04` *(PQ crypto)*, `D23-C01` *(replay safety)*.
-  - **`UC-01.1` — Programmable Account Key Custody: Multi-Device Signing, Rotation, Revocation, Recovery, & Multi-Sig/DAO Thresholds (`IKeyCustodyAdapter`):**
-    - *Depends on:* `UC-01`.
-    - *Unique property:* On-chain account key-commitment state supporting `DID` principal authorship, multi-device signing-key registration, key rotation, compromised-key revocation, device-loss recovery commitments, and multi-signature or DAO maintainer threshold verification without invalidating held entitlements.
-    - *Stage 1 sources:* `D03-C05` *(rotation/revocation/recovery)*, `D11-C02` *(`DID` & multi-sig/DAO maintainer authority)*, `D16-C03` *(multi-sig custody)*, `D17-C01` *(multi-device linking & recovery)*, `D22-C04` *(multi-party signatures)*.
-    - **`UC-01.1a` — On-Chain Human-Readable Namespace & Package Alias Discovery Registries (`ENS`-Analogous):**
-      - *Depends on:* `UC-01.1`, `UC-03`.
-      - *Unique property:* Optional on-chain human-readable namespace/alias registries mapping package or organization names to `DID`/64-byte principals and versioned `Hash-Card` pointers under multi-sig or DAO maintainer governance.
-      - *Stage 1 sources:* `D11-C02` *(`ENS`-style namespace registry)*.
-  - **`UC-01.2` — Capability-Only Chain Adapter Contract (`IChainForms` / `ISettlementAdapter` / `IEntitlementStateAdapter`):**
-    - *Depends on:* `UC-01`.
-    - *Unique property:* Encapsulate all ledger-specific transaction encodings, monotonic settlement-tier reporting (`INCLUDED -> SOFT -> HARD -> SETTLED`), registry/authorization reads, and verifiable event streams behind capability-isolated chain adapters portable across Stage-1 `Base` and Stage-2 `Chain_PQ`.
-    - *Stage 1 sources:* `D03-C07` *(L1 adapter surface)*, `D05-C02`, `D15-C03` *(settlement-tier/reorg safety contract)*, `D16-C02` *(multi-chain adapter & confirmation-depth contract)*.
-
-#### Tree 2 — Deterministic BFT Consensus, Validator Decentralization, Compact Pruned State, & Multi-VM/zkVM Execution
-
-- **`UC-02` [Root] — Single-Slot Deterministic Non-PoW/Non-PoS BFT Consensus, Quantified Finality/Throughput NFRs, & Equivocation Ejection:**
-  - *Depends on:* `UC-01`.
-  - *Unique property:* Non-PoW (`BX02`), non-capital-PoS (`BX11`) single-slot deterministic BFT consensus (`CometBFT` `ABCI 2.0`, launching with `N ≥ 21` geographically distributed multi-operator validators) meeting quantified NFR bounds for interactive `HARD` finality (`~1.5–2.0 s`), concurrent multi-MB block throughput, deterministic crash/fault recovery, and immediate `Misbehavior` double-sign/equivocation ejection.
-  - *Stage 1 sources:* `D02-C01` *(predictable finality)*, `D03-C02` *(finality/throughput/recovery NFRs)*, `D22-C03` *(`CometBFT` `~2 s` blocks, `N ≥ 21` launch floor, equivocation detection)*.
-  - **`UC-02.1` — Two-Era Validator Decentralization Trajectory (`Era-1 PoA -> Era-2 PoL + Seeder Retention` via `IValidatorPowerAdapter`):**
-    - *Depends on:* `UC-02`, `UC-05`.
-    - *Unique property:* Decouple BFT block voting from application-layer validator weight (`IValidatorPowerAdapter`) so `Chain_PQ` launches tokenlessly under federated/PoA validators in Era 1 and transitions without consensus-engine replacement to Era-2 `PoL` + `WindowPoSt` seeder-retention validator weighting (with immediate weight slashing on validator misbehavior).
-    - *Stage 1 sources:* `D18-C01` *(validator misbehavior loss & anti-whale weighting)*, `D22-C03` *(gradual validator decentralization trajectory)*.
-    - **`UC-02.1a` — Optional Anti-Whale / Logarithmically Capped `PoL` Consensus Delegation in Era 2:**
-      - *Depends on:* `UC-02.1`, `UC-05.1`, `UC-05.4`.
-      - *Unique property:* Allow verified `Alive` `PoL` humans who do not operate `24/7` validator servers to optionally delegate their `PoL` consensus representation to active Era-2 validator operators under strict per-validator logarithmic/saturation anti-whale caps, automatically expiring when the delegator's `PoL` liveness lapses (`NCA`).
-      - *Stage 1 sources:* `D17-C02`.
-  - **`UC-02.2` — Compact Root-Preserving Pruned State, Prefix-Sharded Selective Hosting, & Verifiable Multi-Operator Quorum/Event RPCs:**
-    - *Depends on:* `UC-02`, `UC-01.2`.
-    - *Unique property:* Bound Layer-1 storage on consumer hardware for `1 : 10,000 : 30,000` publication-to-mint-to-transfer workloads by offloading bulk/seeder/social churn to Layer 2, pruning historical witnesses while retaining cryptographic state, ancestry, and event-receipt roots (`CT-JMT-512` + `MMR` + `receipts_root_64B`), supporting selective subgraph / prefix-shard hosting and horizontal sharding, and serving verifiable state/event proofs across independent `2-of-3` quorum RPC nodes.
-    - *Stage 1 sources:* `D03-C01` *(transfer event logs)*, `D10-C01` *(verifiable receipt logs)*, `D15-C03` *(multi-operator quorum RPC resilience)*, `D18-C04` *(compact transaction-centric state & pruning)*, `D19-C01`, `D21-C01` *(L2 churn offload)*, `D22-C03` *(horizontal sharding + L2 offload)*, `D23-C01` *(compact L1 footprint & L2 churn offload)*.
-  - **`UC-02.3` — Deterministic Smart-Contract VM (`QRVM`), V2+ `WASM` / Multi-VM Co-Execution, & `0x0C` `pqStarkVerify` zkVM Verifier:**
-    - *Depends on:* `UC-02`, `UC-01`.
-    - *Unique property:* Metered deterministic smart-contract execution (`QRVM` 512-bit baseline) extensible in V2+ with deterministic `WASM` contract co-execution and native post-quantum STARK receipt verification (`0x0C` `pqStarkVerify`) for verifiable off-chain component/compute execution, reproducible-build proofs, and ZK identity/cohort predicates.
-    - *Stage 1 sources:* `D01-C04` *(ZK verifier precompile)*, `D08-C03` *(`0x0C` reproducible-build/test receipts)*, `D10-C01` *(`QRVM`/V2+ `WASM` execution)*, `D11-C03`, `D14-C02` *(ZK verifier substrate)*, `D17-C03` *(`0x0C` verifiable compute receipts)*, `D22-C04` *(scalable ZK proof verification)*.
-
-#### Tree 3 — Immutable Content, Component, & Metareference Anchoring
-
-- **`UC-03` [Root] — Domain-Agnostic Immutable `Hash-Card` / `ContentRegistry` Anchoring (`asset_root_64B` Binding):**
-  - *Depends on:* `UC-01`, `UC-02`.
-  - *Unique property:* Immutable, author-signed, unremovable on-chain publication commitments binding `(content_id / asset_root_64B, creator_principal_64B, entitlement_contract_64B, suite/chunk parameter digest, hierarchical schema_nsid, optional off-chain preview/manifest pointers)`—preventing retroactive mutation or unpublish breakage while keeping bulk bytes, large previews, and UI vertical schemas off Layer 1 (`BX08`).
-  - *Stage 1 sources:* `D01-C05` *(`Hash-Card` `NSID`)*, `D02-C01`, `D03-C01` *(Content Registry)*, `D03-C03` *(compact meta-hash vs off-chain manifest)*, `D05-C01` *(Content Registry)*, `D08-C01` *(L1 `Hash-Card` anchor)*, `D09-C01` *(L1 `Hash-Card` registration)*, `D11-C01` *(interface/implementation lineage anchor)*, `D12-C01` *(unremovable version anchor)*, `D15-C01` *(immutable content-to-entitlement binding)*, `D20-C01`, `D21-C01` *(content-card anchor)*, `D22-C01`, `D23-C01` *(compact `Hash-Card`)*.
-  - **`UC-03.1` — On-Chain Acyclic Dependency-Hash DAG & Commercial License Term Commitments:**
-    - *Depends on:* `UC-03`.
-    - *Unique property:* Optional immutable `dependency_hashes[]` pointers (structurally enforcing an acyclic DAG via cryptographic hash preimages) and machine-readable commercial license/split terms committed in `Hash-Card`s so settlement contracts can enforce and distribute transitive dependency payments on-chain.
-    - *Stage 1 sources:* `D08-C01` *(`dependency_hashes[]` & economic terms)*, `D08-C02` *(acyclic dependency DAG)*, `D09-C01` *(`dependency_hashes[]`)*, `D12-C02` *(on-chain commercial license commitment)*, `D22-C01` *(`dependency_hashes[]`)*.
-  - **`UC-03.2` — Generalized `CT-METAREF-V1` Backward-Metareference Anchoring for Advisories, Provenance, & Audit Trails:**
-    - *Depends on:* `UC-03`.
-    - *Unique property:* Domain-agnostic, author-signed, versioned backward-metareference envelopes (`CT-METAREF-V1` with hierarchical `NSID`s and typed `bytes64` target edges) anchoring high-stakes security advisories (`malware`, `deprecated`), timestamped TDD test-before-implementation provenance, reproducible-build/formal-verification attestations, and enterprise audit commitments without validator code compilation.
-    - *Stage 1 sources:* `D01-C05` *(`CT-METAREF-V1` `NSID`)*, `D08-C03` *(TDD/audit/verification anchors)*, `D08-C05` *(enterprise audit commitments)*, `D11-C01` *(build/test attestation anchors)*, `D12-C01` *(TDD provenance anchor)*, `D20-C02` *(malicious-content advisory anchors)*.
-  - **`UC-03.3` — Non-Publisher First-Finder Unclaimed Package Bootstrap & State-Locked Escrow:**
-    - *Depends on:* `UC-03`, `UC-04`.
-    - *Unique property:* Cold-start bootstrap registration allowing non-publisher "First Finders" to anchor and seed unclaimed public packages while locking accrued voluntary/commercial funds in on-chain escrow until the verified upstream publisher claims authorship (`LC08`).
-    - *Stage 1 sources:* `D21-C02` *(First-Finder bootstrap escrow)*.
-  - **`UC-03.4` — V2+ Creator-Signed Rolling Live-Stream Channel Root Anchoring Seam:**
-    - *Depends on:* `UC-03`.
-    - *Unique property:* V2+ contract/anchor seam allowing live-event broadcasters to anchor rolling signed stream/epoch roots on-chain without per-chunk ledger transactions.
-    - *Stage 1 sources:* `D04-C02` *(live-stream channel anchoring)*.
-  - **`UC-03.5` — Genesis & Governed-Upgrade Open-Source Node Software `Hash-Card` Anchoring:**
-    - *Depends on:* `UC-03`, `UC-07`.
-    - *Unique property:* Commit the canonical reproducible open-source headless Rust node/verifier release `Hash-Card` (`asset_root_64B`, `LC09`) in `Chain_PQ` genesis and governed upgrade proposals so operators cryptographically verify and self-seed protocol binaries via the swarm.
-    - *Stage 1 sources:* `D19-C05`.
-
-#### Tree 4 — Zero-Oracle Bearer Scarcity, Atomic Credential Delivery, & Zero-Cost Authorization Views
-
-- **`UC-04` [Root] — Zero-Oracle 1:1 Bearer `Entitlement` Scarcity, Dynamic Minting, Atomic `T1`–`T4` Delivery-Gated Transfers, & Exclusivity:**
-  - *Depends on:* `UC-01`, `UC-02`, `UC-03`.
-  - *Unique property:* Consensus-backed 1:1 transferable bearer `Entitlement` contracts (`No Decryption Oracles`, `No Key Escrow`) supporting dynamic post-registration `tokenId` minting without contract migration, buyer `T1` handshake-key binding (`0x09`), MEV/front-running-immune atomic `T2 -> T3` payment-vs-credential-delivery (`E_n + π` verified by `0x0A`) or `T4` timeout refund, immediate prior-holder on-chain de-authorization upon `HARD` transfer, and zero unilateral third-party confiscation.
-  - *Stage 1 sources:* `D02-C03`, `D03-C01` *(entitlement mint/transfer)*, `D03-C05` *(outbound de-authorization & no 3rd-party revocation)*, `D05-C01` *(transferable entitlement)*, `D05-C03` *(entitlement-linked settlement)*, `D06-C03` *(on-chain transfer exclusivity)*, `D15-C01` *(dynamic minting & `T1` key binding)*, `D16-C01`, `D16-C02` *(MEV/front-running resistance)*, `D20-C01` *(zero-oracle ownership)*, `D22-C01` *(zero-oracle bearer ownership)*, `D23-C01` *(zero-oracle bearer scarcity)*.
-  - **`UC-04.1` — Zero-Gas, Zero-Lock Single & Batched Authorization Read Views (`evaluateAuthorization` / `evaluateAuthorizationBatch`):**
-    - *Depends on:* `UC-04`, `UC-02.2`.
-    - *Unique property:* Pure read-only state views requiring zero on-chain lock/unlock transactions, zero gas, and zero per-slice RPC calls, confirming both active-wallet `tokenId` ownership and `(tokenId <-> content_id)` correspondence within quantified low-latency bounds under million-viewer concurrency.
-    - *Stage 1 sources:* `D03-C01` *(ownership/auth read views)*, `D03-C02` *(auth-read latency NFR)*, `D04-C01`, `D05-C01` *(`ownerOf`/auth queries)*, `D15-C02`, `D16-C02` *(single & batched gas-free ownership queries)*, `D18-C04` *(zero-cost ownership reads)*.
-  - **`UC-04.2` — Public-Chain Restricted Private Catalogs, Content-Update Continuity, & 1:1 Sub-Asset/Bundle/Token-Gated Entitlements:**
-    - *Depends on:* `UC-04`, `UC-03`.
-    - *Unique property:* Support restricted-grant encrypted private enterprise repositories on public `Chain_PQ` (zero separate private blockchains), asset-bound entitlement continuity across content updates/re-deployments, distinct 1:1 per-module sub-asset or multi-asset bundle entitlements (never fractionalizing one decryption key), and `NFTGated` prerequisite-entitlement checks.
-    - *Stage 1 sources:* `D08-C04` *(freemium upgrades & enterprise licenses)*, `D08-C05` *(public-chain private catalogs)*, `D16-C03` *(update continuity & 1:1 sub-asset entitlements)*, `D20-C02` *(`Free`, `Freemium`, `PayPerView`)*, `D22-C02` *(`BundlePricing`, `NFTGated`, cross-content licensing)*.
-  - **`UC-04.3` — Time-Boxed Event & Renewable Subscription Entitlement Expiry Predicates:**
-    - *Depends on:* `UC-04`, `UC-04.1`.
-    - *Unique property:* Optional duration-bounded / epoch-expiring and renewable subscription entitlement predicates evaluated in `evaluateAuthorizationBatch` alongside permanent bearer ownership (supporting timed broadcasts, rentals, and recurring ecosystem/creator subscriptions).
-    - *Stage 1 sources:* `D04-C02` *(time-boxed event entitlements)*, `D08-C04` *(recurring subscriptions)*, `D10-C01` *(recurring subscriptions & duration-bounded access)*, `D16-C03` *(time-boxed & subscription seams)*, `D20-C02` *(`Subscription`)*, `D22-C02` *(`TimeLimited` & subscription models)*.
-  - **`UC-04.4` — Atomic Secondary-Resale Creator Royalty Splits in `Locks` Escrows:**
-    - *Depends on:* `UC-04`, `UC-06.2`.
-    - *Unique property:* Optional publisher-configured creator royalty percentage settled atomically inside `Locks` `T2 -> T3` secondary `Entitlement` resale escrows with low-friction transfer overhead.
-    - *Stage 1 sources:* `D06-C04` *(atomic resale royalties)*, `D18-C04` *(low-friction secondary transfers)*, `D20-C02` *(resale royalties)*, `D21-C01` *(resale royalties)*, `D22-C02` *(resale royalties)*.
-  - **`UC-04.5` — Trustless Atomic `Entitlement` Swaps Across `Chain_PQ` Assets, V2+ Shards / PQ-IBC, & External Escrows:**
-    - *Depends on:* `UC-04`, `UC-06.1`, `UC-02.2`.
-    - *Unique property:* Atomic `Entitlement` swap settlements where `T3` credential delivery (`0x0A`) executes atomically on `Chain_PQ` against counter-assets on `Chain_PQ`, across V2+ `Chain_PQ` prefix shards / post-quantum IBC state proofs, or against `IExternalEscrowVerifier`-attested home-chain escrows (`BS28`, subject to `S31`).
-    - *Stage 1 sources:* `D16-C04`.
-
-#### Tree 5 — Proof-of-Life (`PoL`) Personhood, Unlinkable Nullifiers, Selective Disclosure, & Anti-Whale Reputation
-
-- **`UC-05` [Root] — Pluggable Self-Custodial `IPersonhoodCredentialAdapter` With Multi-Jurisdiction ZK-VC & Non-State Community-Vouching Issuers:**
-  - *Depends on:* `UC-01`, `UC-02`.
-  - *Unique property:* On-chain Sybil-resistance registry (`IPersonhoodCredentialAdapter`) verifying unique living humans under self-custodial, pseudonymous-by-default credentials across an open multi-issuer "Envelope" (simultaneous multi-jurisdiction ZK-VCs plus non-state community social-graph vouching so stateless/undocumented people are included and no single state captures bootstrap), maturing to network-native `PoL` with zero biometric root keys (`BX07`) or mandatory enclaves (`P09`).
-  - *Stage 1 sources:* `D02-C04` *(Sybil resistance)*, `D03-C06` *(Sybil resistance)*, `D07-C01` *(`PoL` identity substrate)*, `D14-C01`, `D17-C01` *(anti-Sybil/anti-AI `PoL` commitments)*, `D18-C01` *(`PoL` identity substrate)*, `D18-C02`, `D21-C02` *(PQ ZK identity verification)*.
-  - **`UC-05.1` — Three-State `PoL` Liveness Lifecycle (`Alive / NCA / Opt-In Estate CNA`) Preserving Bearer Entitlements:**
-    - *Depends on:* `UC-05`, `UC-04`.
-    - *Unique property:* Deterministic epochal liveness state machine transitioning missed renewals from `Alive` to reversible `NCA` (`Not Confirmed Alive`—pausing `PoL` consensus/governance weight, free-path `PoL` quotas, and UBI minting or bounding retroactive UBI to a short grace window, while **never** restricting bearer `Entitlement` ownership, decryption authorization, or `T3` transfers), and scoping irreversible `CNA` (`Confirmed Not Alive`) strictly to optional user-opted `Bonded Curve Estate` contracts.
-    - *Stage 1 sources:* `D07-C01` *(deterministic liveness-expiry signals)*, `D17-C01` *(periodic `verification_period` renewal)*, `D19-C04`.
-  - **`UC-05.2` — One-Way Unlinkable Multi-Persona & Context-Scoped `PoL` Nullifiers (`(context_id, action) -> bytes64`):**
-    - *Depends on:* `UC-05`, `UC-01`.
-    - *Unique property:* Verify 64-byte post-quantum ZK nullifiers scoped to `(context_id, action)` so one verified human credential authorizes mathematically one-way unlinkable personas (work, social, financial, zero protocol deanonymization backdoor) while smart contracts enforce `1-unique-human-per-payout/quota/vote` Sybil caps.
-    - *Stage 1 sources:* `D01-C03`, `D07-C03`, `D17-C01` *(ZK identity continuity without PII)*, `D18-C01` *(unlinkable personas)*.
-  - **`UC-05.3` — Post-Quantum ZK Selective Trait & Cohort-Eligibility Verification + Relying-Party Fee-Split Hooks:**
-    - *Depends on:* `UC-05`, `UC-02.3`.
-    - *Unique property:* Smart-contract verification (`0x0C` `pqStarkVerify` / `LNP22`) of post-quantum ZK selective-disclosure predicates proving bounded traits (e.g., `"over 18"`, role/licensure, jurisdiction, or `PublisherPays` audience-cohort eligibility) without learning raw PII, paired with optional relying-party verification fee-split hooks for internal contracts and external ecosystem gateways.
-    - *Stage 1 sources:* `D01-C04`, `D14-C02`, `D14-C03`, `D17-C01` *(selective disclosure)*, `D17-C03` *(market-settled verification fees)*.
-  - **`UC-05.4` — Hard-Capped, Epoch-Decaying Logarithmic Living-Member Organizational Reputation ($R_{org}$):**
-    - *Depends on:* `UC-05`, `UC-05.1`.
-    - *Unique property:* Bound collective/organizational protocol reputation and governance influence by $R_{org} = \min(C, D(E) \times \sum \log_2(R_{mem_i} + 1))$—enforcing diminishing marginal weight per verified living member, epochal inactivity decay $D(E)$, immediate removal upon member `NCA` expiry or validator misbehavior, and a hard single-entity saturation cap $C$ strictly below consensus/governance capture thresholds.
-    - *Stage 1 sources:* `D07-C02`, `D17-C04` *(logarithmic organizational caps)*, `D18-C01` *(logarithmic reputation with decay/expiry/slashing)*, `D19-C02`.
-
-#### Tree 6 — Resource Metering, Multi-Asset & Bi-Directional (`Pays`/`Paid`) Micro-Settlement, & Era-2 Tokenomics
-
-- **`UC-06` [Root] — 3D Vector Resource Metering, Dynamic Base-Fee Burn, Refundable Storage Quotas, & Anti-Abuse Relayer `QuotaAllowance`s:**
-  - *Depends on:* `UC-01`, `UC-02`.
-  - *Unique property:* Spam-resistant neutral Layer-1 metering (`EIP-7706` 3D `[exec_gas, transient_witness_bytes, archive_bytes]` exponential base-fee curves with congestion base-fee burning + high-rebate refundable `StateSlotQuota` deposits) meeting quantified publication/microtransaction fee-ceiling NFRs, paired with `PoL`/reputation-aware free-path relayer `QuotaAllowance`s and `Sponsorship Envelope`s (`LC07`).
-  - *Stage 1 sources:* `D02-C01` *(bounded publication cost)*, `D03-C02` *(max fee ceiling NFRs)*, `D18-C04` *(neutral 3D gas, refundable `StateSlotQuota`, anti-abuse `QuotaAllowance`)*, `D21-C01` *(spam-resistant metering)*, `D22-C04` *(dynamic base-fee burn)*.
-  - **`UC-06.1` — Multi-Asset / Stablecoin Commercial Settlement (`IPaymentAssetAdapter`) Across Tokenless Era 1 & Era 2:**
-    - *Depends on:* `UC-06`.
-    - *Unique property:* Denominate and atomically settle commercial locks, microtransactions, subscriptions, and enterprise licenses in publisher-named stablecoins or contract/external assets (`IPaymentAssetAdapter` + deferred Cross-Chain Forex conversion `BS28`) so creator/enterprise pricing is insulated from token price volatility.
-    - *Stage 1 sources:* `D08-C04` *(multi-asset payments)*, `D22-C04` *(stablecoin/external-asset pricing stability)*, `D23-C01` *(stablecoin/external-asset pricing)*.
-  - **`UC-06.2` — Sub-Cent Voucher-Channel (`mtx`) Settlement & Automated Multi-Party / Transitive-DAG Revenue-Split Primitives:**
-    - *Depends on:* `UC-06`, `UC-06.1`, `UC-03.1`.
-    - *Unique property:* Economically viable sub-cent (`0.01¢`-scale, `< 10%` fee overhead) microtransaction settlement via cumulative monotonic voucher channels (`BS32`, batch-foldable via `0x0C`) and composable on-chain multi-party revenue-split / milestone-escrow primitives routing payments atomically across direct creators, transitive `UC-03.1` dependency DAG authors, attributed contributors, referrers, seeders, and fee sinks.
-    - *Stage 1 sources:* `D01-C06` *(L1 milestone/split escrow primitives)*, `D02-C02`, `D03-C06` *(creator/seeder payment splits)*, `D05-C03`, `D08-C02` *(transitive DAG & contributor splits)*, `D08-C04` *(sub-cent voucher micropayments)*, `D10-C01` *(tips & escrow primitives)*, `D12-C01` *(dependency/contributor splits)*, `D12-C02` *(commercial dependency settlement)*, `D16-C03` *(creator revenue splits)*, `D18-C03` *(bandwidth voucher settlement)*, `D20-C02` *(creator/seeder `mtx`)*, `D21-C01` *(contributor/seeder splits)*, `D22-C02` *(revenue splits & batch micropayments)*.
-    - **`UC-06.2a` — Unified Bi-Directional (`ConsumerPays` / `Cross-Zero $0` / `PublisherPays`) Symmetry & Publisher-Funded Bandwidth/Fee Mirror:**
-      - *Depends on:* `UC-06.2`, `UC-05.2`, `UC-05.3`.
-      - *Unique property:* Operate consumer-paid access (`ConsumerPays`, `price > 0`), free grants (`Cross-Zero`, `$0.00`), and compensated promotional discovery (`PublisherPays`, `price < 0`) over one identical `mtx`/voucher/split structure—requiring zero separate ad-payment implementation—where in `PublisherPays` campaigns the publisher/advertiser funds viewer payouts, creator/referrer shares, protocol fees/quotas, and seeder egress bandwidth voucher pools at zero viewer cost, gated on-chain by `UC-05.2` campaign nullifiers and optional `UC-05.3` cohort-eligibility ZKPs.
-      - *Stage 1 sources:* `D01-C01`, `D01-C02` *(L1 publisher-funded fee/escrow/voucher-pool mirror)*.
-  - **`UC-06.3` — Era-2 Dual-Source Native Issuance: `PoL` Universal Basic Issuance + Scarcity-Weighted `WindowPoSt` Seeder Preservation Subsidies:**
-    - *Depends on:* `UC-06`, `UC-05.1`, `UC-02.1`.
-    - *Unique property:* Restrict Era-2 native token minting strictly to (a) periodic equal Universal Basic Issuance per `Alive` `PoL` human and (b) protocol **Preservation Rewards** inversely proportional to swarm seeder replication count (and weighted by preservation tier via `WindowPoSt` random-chunk audits) to sustain rare cultural, scientific, and niche open-source archives—decoupled from market `UC-06.2` bandwidth vouchers to defeat self-leech wash-trading while keeping content, dev-tool, identity-verification, and compute services market- or grant-settled.
-    - *Stage 1 sources:* `D02-C04` *(manipulation-resistant incentives)*, `D03-C06` *(Sybil/slashable seeding incentives)*, `D07-C01` *(Era-2 `PoL` UBI)*, `D17-C03` *(Era-2 `PoL` + seeder issuance vs market-settled services)*, `D18-C01` *(liveness-over-capital UBI)*, `D18-C03` *(scarcity-weighted preservation subsidies vs bandwidth rewards)*.
-
-#### Tree 7 — Constitutional Protocol Governance & Turnout-Adaptive Veto Firewall
-
-- **`UC-07` [Root] — Constitutional Non-Confiscatory Governance Scope Firewall Separated From Layer-3 Curation:**
-  - *Depends on:* `UC-01`, `UC-02`, `UC-04`.
-  - *Unique property:* Foundational protocol maintenance and upgrade governance restricted strictly to additive `AdapterRegistry` admissions, fee/quota parameter stewardship, Era-1/Era-2 transition scheduling, and open-source binary upgrade heights—constitutionally barred from seizing/revoking bearer `Entitlement`s, mutating `asset_root` anchors, or censoring content (leaving content curation and commercial arbitration to Layer-3 lenses and user-space contracts).
-  - *Stage 1 sources:* `D02-C05`, `D03-C05` *(no governance entitlement revocation)*, `D21-C03`, `D23-C02`.
-  - **`UC-07.1` — `1-PoL-Human-1-Vote` Open Proposals, Turnout-Adaptive Quadratic Thresholds, `PROVISIONAL` Veto Firewall, & Advisory-Only Council:**
-    - *Depends on:* `UC-07`, `UC-05`, `UC-05.4`.
-    - *Unique property:* Open community proposal submission by any verified `PoL` participant under `1-PoL-human-1-vote` weighting (with `UC-05.4` logarithmic organizational caps) and an advisory-only (zero-veto, zero-override) Technical Advisory Council, pairing turnout-adaptive quadratic approval thresholds ($T_{gov} = 50\% + K \cdot R^2$, from `~51%` low-turnout routine votes to `75%` high-turnout `1`-epoch emergency security fast-track) with an extended `PROVISIONAL` challenge timelock (`14` epochs / `~2 weeks` at low turnout) where `> 5%` active `PoL` objection freezes/reverts execution, broadcasts a max-visibility alert, extends voting (`+5` epochs), and escalates approval to `≥ 66%–67%`.
-    - *Stage 1 sources:* `D07-C04`, `D17-C04`, `D18-C05`, `D19-C03`.
-
-#### Tree 8 — Pre-Mainnet Benchmarking, Macroeconomic Simulation, & Formal Security Verification Gate
-
-- **`UC-08` [Root — `[Chain-TRD]` NFR & Launch-Readiness Gate] — Empirical PoC Benchmarking, Formal Verification, Fuzzing, Macroeconomic Stress-Testing, & Multi-Phase Audits:**
-  - *Depends on:* `UC-01`–`UC-07`.
-  - *Unique property:* Pre-mainnet chain engineering gate requiring (a) empirical PoC benchmarking of precompile/VM gas (`Q15`), block throughput, and high-concurrency `evaluateAuthorizationBatch` read load, (b) KATs, property tests, SAST, contract/parser/replay fuzzing, local-testnet integration & deployment/rollback tests, and formal verification of critical cryptographic/consensus modules, (c) iterative adversarial economic & "Game of Life" agent-based macroeconomic simulations (free-riding, Sybil attacks, gas sensitivity, demographic shifts, market crashes, Era-2 UBI inflation, death-settlement scenarios, governance capture), and (d) multi-phase external security audits, bug bounties, vulnerability disclosure, and consensus recovery playbooks.
-  - *Stage 1 sources:* `D02-C06`, `D03-C04` *(KATs/property/fuzzing)*, `D03-C06` *(iterative adversarial simulation)*, `D06-C01`, `D06-C02` *(replay fuzzing)*, `D06-C04` *(market/gas simulation & high-load read benchmarks)*, `D07-C05`, `D15-C03` *(PoC/threat-modeling/audit)*, `D16-C02` *(testnet/load/audit)*, `D18-C06`, `D20-C03` *(KATs/threat-modeling/vuln-reporting/audit)*, `D22-C05`, `D23-C03` *(L1 verifier/contract/consensus hardening)*.
+Every child node below explicitly declares its parent and cross-tree prerequisites (`Depends on`) and isolates a single atomic, individually dispositionable Chain property while preserving `100%` of the specification detail, schemas, mathematical formulas, parameter bounds, section citations, and `User Decision` notes from its contributing Stage 1 `Dxx-Cyy` entries and folded cross-layer `SEG-N2C` / `SEG-A2C` inflows.
 
 ---
 
-### Cross-Layer Sub-Items Segmented Out of Raw Bucket 1 (`Chain -> Network` & `Chain -> Application`)
+#### Tree 1 — Post-Quantum Cryptographic Authority, Canonical Schemas, Account Custody, & Chain Adapter Isolation (`6` Nodes)
 
-Inspection of all `84` raw `Dxx-Cyy` entries identified `10` sub-requirements that were bundled inside Stage 1 Chain items but structurally belong in Layer 2 (`[Network-TRD]`) or Layer 3 (`[App-PRD]`). They are segmented here for inclusion in the upcoming Network and Application bucket consolidations:
+- **Dependency Topology (`Tree 1`):**
+  - `UC-01` [Root: Post-Quantum Native Authority & 512-Bit Widths]
+    - `UC-01.1` [Canonical Byte-Level Wire, Event-Log, Meta-Hash, & Envelope Schemas]
+    - `UC-01.2` [Signature-Byte-Independent Replay, Nonce, Interval, & Expiry Bounds (`X33`)]
+    - `UC-01.3` [Programmable Account Key Custody: `DID`, Multi-Device, Rotation/Revocation/Recovery, & Multi-Sig/DAO (`IKeyCustodyAdapter`)]
+      - `UC-01.3a` [On-Chain Human-Readable Namespace & Package Alias Registries (`ENS`-Analogous)] *(also depends on `UC-03`)*
+    - `UC-01.4` [Capability-Isolated Multi-Chain Adapter Contract (`IChainForms` / `ISettlementAdapter` / `IEntitlementStateAdapter`)]
+
+- **`UC-01` [Root] — `NIST`/`FIPS`/`RFC`-Grounded Post-Quantum Native Authority & 512-Bit Commitment Widths:**
+  - *Depends on:* None (foundational Layer-1 cryptographic root).
+  - *Full un-summarized specification:*
+    - Select and enforce exclusively `NIST`/`FIPS`/`RFC`-grounded cryptographic primitives with post-quantum readiness and native post-quantum Layer-1 authority from genesis (`ML-DSA-87` signatures, `LC01`) across sender authentication, validator voting, and on-chain authorship commitments.
+    - Enforce 64-byte (`512`-bit `cSHAKE256-512` / `KMAC256`) collision-resistant widths across account principals, `Hash-Card` / `asset_root` commitments, contract addresses, and cryptographic digests (`S41`, `LC04`, `X32`).
+    - Require CSPRNG entropy generation and deterministic master-to-derived domain-separated key-derivation compatibility at the protocol boundary (with client mnemonic/keystore derivation segmented to `SEG-C2A-02` and KAT/fuzz verification gated in `UC-08.2`).
+  - *Stage 1 provenance:* `D03-C04` (`[0.2]`, `[0.3]`, `Phase 1`), `D08-C01` (`Technical Specifications — Content Hash Cards`, `Milestones 1.1`–`1.2`; `User Decision`), `D20-C03` (`Turns 1–3`), `D22-C04` (`§11.1`, `§12.4`, `§13.1`, `§13.3`).
+
+- **`UC-01.1` — Deterministic Canonical Byte-Level Schemas & Endianness for Ledger Payloads, Event Logs, Meta-Hashes, & Key Envelopes:**
+  - *Depends on:* `UC-01`.
+  - *Full un-summarized specification:*
+    - Define deterministic, canonical byte-level wire serialization formats and explicit endianness rules for: (1) blockchain transaction payloads and signed intents, (2) smart-contract event logs, (3) on-chain meta-hash / `Hash-Card` commitments (explicitly separating compact on-chain commitments from off-chain slice/component manifests segmented to `SEG-C2N-03`), and (4) transactable key delivery artifacts/envelopes (`E_n` and `π`).
+  - *Stage 1 provenance:* `D03-C03` (`[0.2]`), `D20-C03` (`Turns 1–3`).
+
+- **`UC-01.2` — Unsigned-Intent Replay, Nonce, Interval-Counter, & Timing/Expiry Enforcement (`X33`):**
+  - *Depends on:* `UC-01`, `UC-01.1`.
+  - *Full un-summarized specification:*
+    - Enforce non-repudiation and deterministic replay-attack resistance across all signed transaction, voucher, and intent surfaces by computing transaction/replay identifiers strictly over canonical unsigned intent fields (`X33`) and rejecting sequence-nonce reuse, entitlement interval-counter mismatches, timing/expiry-window violations, and malformed signature inputs (paired with replay fuzzing in `UC-08.2`).
+  - *Stage 1 provenance:* `D06-C02` (`§4 Challenge-Response Mechanism`), `D21-C01` (`§2a`, `§3`, `§4a`, `§4b`, `§5.3`, `§6`), `D23-C01` (`§2`, `§3`, `§4`, `§6`).
+
+- **`UC-01.3` — Programmable Account Key Custody: `DID` Authorship, Multi-Device Signing, Rotation, Compromised-Key Revocation, Recovery, & Multi-Sig/DAO Thresholds (`IKeyCustodyAdapter`):**
+  - *Depends on:* `UC-01`, `UC-01.2`.
+  - *Full un-summarized specification:*
+    - Support Decentralized Identifier (`DID`) authorship bindings and programmable on-chain account key-commitment state (`IKeyCustodyAdapter`) enabling: (1) cryptographic multi-device signing-key linking and registration, (2) operational signing-key rotation, (3) compromised-key revocation, (4) legitimate device-loss / account-recovery commitments, and (5) multi-party / multi-signature or DAO maintainer signature-consensus thresholds for high-value assets and authorized package/interface version updates—all without invalidating held bearer entitlements or requiring secret persistence inside consensus.
+  - *Stage 1 provenance:* `D03-C05` (`[0.2]`; `User Decision`), `D11-C02` (`Key Features §4`, `Whitepaper §5`), `D16-C03` (`§9.1`, `§9.2`; `User Decision`), `D17-C01` (`Proof of Life Consensus Mechanism`, `Identity and Social Layer`, `Security and Privacy`), `D22-C04` (`§11.1`, `§12.4`, `§13.1`, `§13.3`).
+
+- **`UC-01.3a` — On-Chain Human-Readable Namespace & Package Alias Discovery Registries (`ENS`-Analogous):**
+  - *Depends on:* `UC-01.3`, `UC-03`.
+  - *Full un-summarized specification:*
+    - Provide human-readable on-chain namespace and package-alias discovery registries (`ENS`-analogous) binding human-readable package/organization names to `DID` / 64-byte principals and versioned `Hash-Card` / interface lineage pointers under `UC-01.3` multi-signature or DAO maintainer governance.
+  - *Stage 1 provenance:* `D11-C02` (`Key Features §4`, `Whitepaper §5`).
+
+- **`UC-01.4` — Capability-Isolated Multi-Chain Adapter Abstraction (`IChainForms` / `ISettlementAdapter` / `IEntitlementStateAdapter`) & `CAIP-2` External-Wallet Signing Surface:**
+  - *Depends on:* `UC-01`, `UC-01.1`, `UC-01.2`.
+  - *Full un-summarized specification:*
+    - Encapsulate all ledger interactions behind an isolated, capability-only blockchain adapter boundary portable across supported networks (Stage-1 `Base` and Stage-2 `Chain_PQ`), covering: delegated-custody and chain-agnostic external/browser-wallet `SignedIntent` signing interfaces (`CAIP-2` / `CAIP-10` `chainpq:<chain_id>` namespace on `Chain_PQ` and `EIP-1193`/`EIP-712` on Stage-1 `Base`, `BS32`, with secret persistence strictly delegated to client `IKeyCustodyAdapter` in `SEG-C2A-02` / `UA-01.2`), transaction construction/signing/submission, monotonic confirmation-depth / settlement-tier reorg protection (`INCLUDED -> SOFT -> HARD -> SETTLED` via `ISettlementAdapter`), Content Registry metadata lookups, single and batched entitlement-ownership/authorization queries, and contract transfer/settlement event parsing and subscriptions (with daemon RPC failover/retry segmented to `SEG-C2N-01` / `UN-05`).
+  - *Stage 1 & `SEG` provenance:* `D03-C07` (`Phase 1`), `D05-C02` (`Guiding Architectural Principles`, `blockchain-adapter`), `D15-C03` (`§4.5`, `§7`), `D16-C02` (`§5.1`, `§6.3`, `§7.1`, `§7.2`, `§8.2`, `§8.3`), plus folded `SEG-A2C-02` (`D05-A02`: `storage-layer`, `Frontend`, `Interconnections` Steps 4 & 6).
+
+---
+
+#### Tree 2 — Deterministic BFT Consensus, Two-Era Validator Weighting, Pruned/Sharded State, & Multi-VM/zkVM Execution (`10` Nodes)
+
+- **Dependency Topology (`Tree 2`):**
+  - `UC-02` [Root: Single-Slot Non-PoW/Non-PoS BFT Consensus, `N ≥ 21` Launch Floor, Equivocation Ejection, & Finality/Throughput/Recovery NFRs] *(depends on `UC-01`)*
+    - `UC-02.1` [Two-Era Validator Decentralization Trajectory (`Era-1 PoA -> Era-2 PoL + WindowPoSt` via `IValidatorPowerAdapter`) & Misbehavior Slashing] *(also depends on `UC-05`)*
+      - `UC-02.1a` [Optional Anti-Whale / Logarithmically Capped `PoL` Consensus Delegation in Era 2] *(also depends on `UC-05.1`, `UC-05.4`)*
+    - `UC-02.2` [Consumer-Hardware Root-Preserving Historical/Witness Pruning & Layer-2 High-Churn Offload (`1 : 10,000 : 30,000` Ratio)]
+      - `UC-02.2a` [Prefix-Keyed Selective Subgraph Hosting & V2+ Horizontal Sharding]
+      - `UC-02.2b` [Verifiable Event Receipt Roots (`receipts_root_64B`) & Multi-Operator `2-of-3` Quorum State/Event Proof RPCs] *(also depends on `UC-01.4`)*
+      - `UC-02.2c` [Self-Verifiable Compact Light-Client Block Headers & Epoch `ValidatorRegistry` Checkpoints for Offline Physical-Mesh Relay (`BS19`, `BS24`)] *(also depends on `UC-02.1`, `UC-02.2b`)*
+    - `UC-02.3` [Deterministic 512-Bit Smart-Contract Execution (`QRVM`)]
+      - `UC-02.3a` [V2+ Deterministic `WASM` / Multi-VM Co-Execution for Modular Runtimes & Zero-Trust Plugins]
+      - `UC-02.3b` [Native Post-Quantum STARK / zkVM Verifier (`0x0C` `pqStarkVerify`) & `LNP22` Lattice Proof Verifiers]
+
+- **`UC-02` [Root] — Single-Slot Deterministic Non-PoW/Non-PoS BFT Consensus (`CometBFT`), `N ≥ 21` Distributed Launch Floor, Equivocation Ejection, & Quantified NFRs:**
+  - *Depends on:* `UC-01`.
+  - *Full un-summarized specification:*
+    - Operate a non-PoW (`BX02`), non-capital-PoS (`BX11`) single-slot deterministic BFT consensus engine (`CometBFT` `ABCI 2.0`, `~1.5–2.0 s` block target, multi-MB block capacity) launching with `N ≥ 21` geographically distributed, multi-operator validators and native equivocation/double-sign fork detection and ejection (`Misbehavior`).
+    - Enforce quantified Layer-1 NFR acceptance bounds across: (1) predictable interactive transaction `HARD` finality latency, (2) concurrent transaction and block byte throughput, and (3) deterministic state/consensus recovery across node crashes or chain reorganizations.
+  - *Stage 1 provenance:* `D02-C01` (`Phases 0, 1`), `D03-C02` (`[0.2]`, `Phase 4`), `D22-C03` (`§11.2`, `§12.2`, `§12.4`).
+
+- **`UC-02.1` — Two-Era Validator Decentralization Trajectory (`Era-1 Federated/PoA -> Era-2 PoL + Seeder Retention` via `IValidatorPowerAdapter`) & Misbehavior Slashing:**
+  - *Depends on:* `UC-02`, `UC-05`.
+  - *Full un-summarized specification:*
+    - Decouple BFT block-commit voting from application-layer validator-power assignment (`IValidatorPowerAdapter` via `ABCI 2.0` `ValidatorUpdate`) to execute a gradual, non-plutocratic validator decentralization trajectory: launching tokenlessly under governed federated/PoA multi-operator validators in Era 1 and transitioning cleanly in Era 2 to `PoL` human-uniqueness + `WindowPoSt` verified seeder-retention validator weighting (`BS19`), with immediate reputation/weight loss and slashing upon validator misbehavior.
+  - *Stage 1 provenance:* `D18-C01` (`Exec Summary`, `§0`, `§1`, `§2.1`, `§2.2`, `§3.4`, `§4.1`–`§4.2`), `D22-C03` (`§11.2`, `§12.2`, `§12.4`).
+
+- **`UC-02.1a` — Optional Anti-Whale / Logarithmically Capped `PoL` Consensus Delegation in Era 2:**
+  - *Depends on:* `UC-02.1`, `UC-05.1`, `UC-05.4`.
+  - *Full un-summarized specification:*
+    - Allow verified `Alive` `PoL` human participants who do not run `24/7` validator server infrastructure to optionally delegate their `PoL` consensus representation to active Era-2 validator operators under strict logarithmic / per-validator anti-whale saturation caps (`UC-05.4`, `BS19`), with delegated weight dynamically expiring whenever the delegator's periodic `PoL` liveness renewal lapses (`NCA`).
+  - *Stage 1 provenance:* `D17-C02` (`Technical Architecture — Consensus Algorithm`; `User Decision`).
+
+- **`UC-02.2` — Consumer-Hardware Root-Preserving Historical/Witness Pruning & Layer-2 High-Churn Offload (`1 : 10,000 : 30,000` Ratio):**
+  - *Depends on:* `UC-02`.
+  - *Full un-summarized specification:*
+    - Design compact, transaction-centric Layer-1 state and pruning around `1 : 10,000 : 30,000` publication-to-issuance-to-transfer workload ratios so full/selective nodes run sustainably on consumer hardware: (1) keep `Hash-Card`s compact and offload bulk content bytes, real-time seeder-availability maps, ratings, and high-frequency social updates strictly to Layer-2 overlays (`BS15`, `BS16`, `BS20`, `BS24`, `BX08`, `BX12`), and (2) enable nodes to prune historical blocks and transient settlement witnesses (`π` under segregated `witness_root_64B`) post-`HARD` while retaining cryptographic state and historical ancestry roots (`CT-JMT-512` `state_root_64B` + `MMR` `ancestry_mmr_root_64B`, `BS12`, `BS23`) and archive-recoverable `E_n` envelopes.
+  - *Stage 1 provenance:* `D18-C04` (`§3.4`, `§3.5`, `§4.3`; `User Decision`), `D19-C01` (`§2.1`), `D21-C01` (`§2a`, `§3`, `§4a`, `§4b`, `§5.3`, `§6`), `D22-C03` (`§11.2`, `§12.2`, `§12.4`), `D23-C01` (`§2`, `§3`, `§4`, `§6`).
+
+- **`UC-02.2a` — Prefix-Keyed Selective Subgraph Hosting & V2+ Horizontal Shard Splitting/Merging:**
+  - *Depends on:* `UC-02.2`.
+  - *Full un-summarized specification:*
+    - Support consumer-hardware local subgraph / shard-prefix selective hosting (`< 4 KiB` active root peaks + owned/subscribed `CT-JMT-512` branches) from Day 1 alongside horizontal execution/state sharding seams (`TON`-style `p ↔ p0, p1` dynamic prefix split/merge, `BS11`, `BS23`) to scale throughput linearly as global catalog and settlement volume grows.
+  - *Stage 1 provenance:* `D19-C01` (`§2.1`), `D22-C03` (`§11.2`, `§12.2`, `§12.4`).
+
+- **`UC-02.2b` — Verifiable Event Receipt Roots (`receipts_root_64B`) & Multi-Operator `2-of-3` Quorum State/Event Proof RPCs:**
+  - *Depends on:* `UC-02.2`, `UC-01.4`.
+  - *Full un-summarized specification:*
+    - Commit verifiable transaction receipt and contract transfer/settlement event logs (`receipts_root_64B`, `BS30`) alongside `CT-JMT-512` state roots so multiple independent node operators serve Merkle-proven state queries (`ct_getProof`) and filtered event streams (`ct_getEvents` / `ct_subscribeEvents`) supporting client `2-of-3` quorum verification (`LC06`, `XA-06`), quantified node-access resilience (`D03-C02`), client inventory cache sync, and user-space escrow auditability without single-RPC trust.
+  - *Stage 1 provenance:* `D03-C01` (`[0.2]`, `Phase 1`), `D03-C02` (`[0.2]`, `Phase 4`), `D10-C01` (`TransactionFramework`; `User Decision`), `D15-C03` (`§4.5`, `§7`).
+
+- **`UC-02.2c` — Self-Verifiable Compact Light-Client Block Headers & Epoch `ValidatorRegistry` Checkpoints for Offline Physical-Mesh Relay (`BS19`, `BS24`):**
+  - *Depends on:* `UC-02.2`, `UC-02.1`, `UC-02.2b`.
+  - *Full un-summarized specification:*
+    - Structure compact Layer-1 block headers (`state_root_64B`, `ancestry_mmr_root_64B`, `receipts_root_64B`, and `LastCommit` `ML-DSA-87` validator quorum signatures) paired with epoch-checkpointed `ValidatorRegistry` public-key commitments so offline or partitioned local physical-mesh nodes (`UN-02.3b` over `LoRaWAN`, `BLE`, `Wi-Fi Direct`, `Ethernet LAN`, and `Reticulum`/`Yggdrasil`) can cryptographically self-verify relayed block headers, historical `MMR` ancestry, and local CAS `Hash-Card` / state proofs during upstream ISP or internet outages without live internet RPC access.
+  - *Stage 1 & `SEG` provenance:* Folded from `SEG-N2C-03` (`D13-N05`: `Month 4`, `Use Cases — Emergency Response`).
+
+- **`UC-02.3` — Deterministic 512-Bit Smart-Contract Execution Substrate (`QRVM`):**
+  - *Depends on:* `UC-02`, `UC-01`.
+  - *Full un-summarized specification:*
+    - Provide deterministic, gas-metered 512-bit smart-contract execution (`QRVM` compiled from source via `Hyperion` / PQ-Solidity, `LC03`, `BS27`, `BX13`) expressive enough to run core protocol registries, bearer `Entitlement`s, `Locks`, `AdapterRegistry` verifiers, and unprivileged user-space multi-party milestone/dispute-arbitrated escrows and personal reserve contracts.
+  - *Stage 1 provenance:* `D10-C01` (`TransactionFramework`; `User Decision`).
+
+- **`UC-02.3a` — V2+ Deterministic `WASM` / Multi-VM Co-Execution for Modular Runtimes & Zero-Trust Plugins:**
+  - *Depends on:* `UC-02.3`.
+  - *Full un-summarized specification:*
+    - Extend the Layer-1 execution substrate in V2+ (`(vm_id: uint16, code_hash_64B)` account dispatch over `CT-JMT-512` + `Block-STM`, `BS27`) to co-execute deterministic user-space `WASM` (`CosmWasm`) smart contracts and modular zero-trust component plugins without permitting forkless Wasm replacement of the constitutional chain kernel (`BS26`).
+  - *Stage 1 provenance:* `D10-C01` (`TransactionFramework`; `User Decision`), `D11-C03` (`Key Features §5`, `Whitepaper §6`).
+
+- **`UC-02.3b` — Native Post-Quantum STARK / zkVM Receipt Verifier (`0x0C` `pqStarkVerify`) & `LNP22` Lattice Proof Verifiers:**
+  - *Depends on:* `UC-02.3`, `UC-01`.
+  - *Full un-summarized specification:*
+    - Provide native, metered post-quantum zero-knowledge proof verification precompiles—specifically `0x0C` `pqStarkVerify` (Category-5 hash-based FRI-STARK receipts over `cSHAKE256-512`, zero classical `Groth16` wrappers `P16`) alongside `LNP22` lattice verifiers (`0x09`/`0x0A` and `AdapterRegistry` extensions)—to verify off-chain `zkVM` component/compute execution receipts, reproducible-build/formal-test proofs, `PoL` selective-disclosure/cohort predicates, and batch-folded voucher settlements on-chain.
+  - *Stage 1 provenance:* `D01-C04` (`§2.3 zero_knowledge_matching`, `Critique #6`; `User Decision`), `D08-C03` (`Smart Contract Enforcement`, `Milestones 2.2, 2.5`, `Future Evolution — Formal Verification`; `User Decision`), `D11-C03` (`Key Features §5`, `Whitepaper §6`), `D14-C02` (`Core Insight`, `Why It's Possible Now`; `User Decision`), `D17-C03` (`Token Generation Mechanism`, `Economic Model`; `User Decision`), `D22-C04` (`§11.1`, `§12.4`, `§13.1`, `§13.3`).
+
+---
+
+#### Tree 3 — Immutable Content, Software Component, & Metareference Anchoring (`7` Nodes)
+
+- **Dependency Topology (`Tree 3`):**
+  - `UC-03` [Root: Domain-Agnostic Immutable, Unremovable `Hash-Card` / `ContentRegistry` Anchoring (`asset_root_64B`)] *(depends on `UC-01`, `UC-02`)*
+    - `UC-03.1` [Software Component `Hash-Card` Sub-Commitments (`interface`/`impl`/`test`/`doc` Hashes) & Branching Lineage]
+      - `UC-03.1a` [On-Chain Acyclic `dependency_hashes[]` DAG & Machine-Readable Commercial License Commitments]
+    - `UC-03.2` [Generalized `CT-METAREF-V1` Backward-Metareference Anchoring (Advisories, TDD Provenance, Formal/CI Audits)]
+    - `UC-03.3` [Non-Publisher First-Finder Unclaimed Package Bootstrap & State-Locked Escrow (`LC08`)] *(also depends on `UC-04`)*
+    - `UC-03.4` [V2+ Creator-Signed Rolling Live-Stream Channel Root Anchoring Seam]
+    - `UC-03.5` [Genesis & Governed-Upgrade Open-Source Headless Rust Node Software `Hash-Card` Anchoring (`LC09`)] *(also depends on `UC-07`)*
+
+- **`UC-03` [Root] — Domain-Agnostic Immutable, Author-Signed, Unremovable `Hash-Card` / `ContentRegistry` Anchoring (`asset_root_64B`, `(deployment_id, piece_group)` Suite, & `τ_soft` Binding):**
+  - *Depends on:* `UC-01`, `UC-02`.
+  - *Full un-summarized specification:*
+    - Anchor canonical content and software publications on-chain via immutable, author-signed, unremovable `Hash-Card` / `ContentRegistry` records binding `(content_id / asset_root_64B, creator_principal_64B, entitlement_contract_64B, chunk/encryption parameter_set_digest_64B [committing (deployment_id, piece_group) nonce-safety isolation parameters and the deployment's declared τ_soft authorization-cache freshness bound], created_at / timestamp, hierarchical schema_nsid [e.g., ucp.*, ads.*, component.*], optional off-chain preview/sample & manifest pointers)`.
+    - Guarantee that published versions cannot be retroactively mutated or unpublished (eliminating centralized registry unpublish breakage) while keeping bulk ciphertext bytes, large preview blobs, rich off-chain slice manifests (`SEG-C2N-03` / `UN-01.1`), and domain-specific UI vertical enums (`BX08`) strictly off Layer 1.
+  - *Stage 1 & `SEG` provenance:* `D01-C05` (`Tensions #1 & #3`, `Integration Model`; `User Decision`), `D02-C01` (`Phases 0, 1`), `D03-C01` (`[0.2]`, `Phase 1`), `D03-C03` (`[0.2]`), `D05-C01` (`Blockchain Components`), `D08-C01` (`Technical Specifications — Content Hash Cards`, `Milestones 1.1`–`1.2`; `User Decision`), `D09-C01` (`Steps 1.1, 2.1, 6.2`), `D11-C01` (`Key Features §2–§3`, `Design Spec §4`, `Blueprint §2 & §4`), `D12-C01` (`Blockchain-Based Contract Registry`, `UCP Integration`, `Economic Model`), `D15-C01` (`§1`, `§3`, `§7`), `D20-C01` (`Turns 1, 4–5, 7`), `D21-C01` (`§2a`, `§3`, `§4a`, `§4b`, `§5.3`, `§6`), `D22-C01` (`§1.3`, `§2.1`, `§3.2`, `§5.1`–`§5.2`, `§11.1`), `D23-C01` (`§2`, `§3`, `§4`, `§6`), plus folded `SEG-A2C-03` (`D15-A01`: `§2`; `D16-A02`: `§1.2`, `§6.2`, `§7.2`, `§7.3`, `User Decision`).
+
+- **`UC-03.1` — Software Component `Hash-Card` Sub-Commitment Schema & Branching `Interface -> Implementation -> Patch` Lineage:**
+  - *Depends on:* `UC-03`.
+  - *Full un-summarized specification:*
+    - Support `component.*` `Hash-Card` commitments (via committed sub-root tuple or typed `Hash-Card` payload digest) binding `(component_root, interface_hash / interface_definition, implementation_hash, test_suite_hash, documentation_hash, version_history_links[], economic_terms, creator_signature, created_at)` to enforce within-version interface immutability, supply-chain tamper detection, and branching interface-to-implementation version lineages (`Interface v1 -> Implementation A / B -> Patch B.1`, with client/CLI schema tooling segmented to `SEG-C2A-03`).
+  - *Stage 1 provenance:* `D08-C01` (`Technical Specifications — Content Hash Cards`, `Milestones 1.1`–`1.2`; `User Decision`), `D09-C01` (`Steps 1.1, 2.1, 6.2`), `D11-C01` (`Key Features §2–§3`, `Design Spec §4`, `Blueprint §2 & §4`), `D12-C01` (`Blockchain-Based Contract Registry`, `UCP Integration`, `Economic Model`).
+
+- **`UC-03.1a` — On-Chain Acyclic `dependency_hashes[]` DAG & Machine-Readable Commercial License Term Commitments:**
+  - *Depends on:* `UC-03.1`.
+  - *Full un-summarized specification:*
+    - Commit immutable content-hash dependency references (`dependency_hashes[]`, structurally preventing circular hash dependencies via cryptographic preimage ordering) alongside machine-readable commercial license and entitlement split terms on-chain so smart-contract settlements (`UC-06.3`) automatically enforce and distribute commercial license obligations across direct and transitive dependency DAGs (while legal OSS license-compatibility auditing runs in client/CI tooling `SEG-C2A-03`).
+  - *Stage 1 provenance:* `D08-C01` (`Technical Specifications — Content Hash Cards`, `Milestones 1.1`–`1.2`; `User Decision`), `D08-C02` (`Technical Specifications`, `Economic Model`; `User Decision`), `D09-C01` (`Steps 1.1, 2.1, 6.2`), `D12-C02` (`Cryptographic Dependency Management — Automatic License Compliance`), `D22-C01` (`§1.3`, `§2.1`, `§3.2`, `§5.1`–`§5.2`, `§11.1`).
+
+- **`UC-03.2` — Generalized `CT-METAREF-V1` Backward-Metareference Anchoring for Security Advisories, TDD Provenance, Reproducible-Build/Formal Attestations, & Enterprise Audit Trails:**
+  - *Depends on:* `UC-03`.
+  - *Full un-summarized specification:*
+    - Provide one domain-agnostic, author-signed, immutable/versioned backward-metareference record & bundle format (`CT-METAREF-V1` carrying unsigned-content ID `X33`, hierarchical `schema_nsid`, and typed `bytes64` target edges, `BS15`) to anchor high-stakes on-chain backlinks without running builds inside validators (`D08-X02`): (1) malicious-content / vulnerability / deprecation advisories (`malware`, `deprecated`, `superseded-by`), (2) timestamped TDD test-before-implementation provenance, (3) reproducible build-artifact hashes, coverage digests, signed CI/security-audit attestations, and `UC-02.3b` `0x0C` formal-verification receipts, and (4) verifiable enterprise repository audit-trail commitments (keeping routine peer reviews and social threads in Layer-2 `Merkle-CRDT` gossip `SEG-C2N-03`).
+  - *Stage 1 provenance:* `D01-C05` (`Tensions #1 & #3`, `Integration Model`; `User Decision`), `D08-C03` (`Smart Contract Enforcement`, `Milestones 2.2, 2.5`, `Future Evolution — Formal Verification`; `User Decision`), `D08-C05` (`Milestone 3.3`; `User Decision`), `D11-C01` (`Key Features §2–§3`, `Design Spec §4`, `Blueprint §2 & §4`), `D12-C01` (`Blockchain-Based Contract Registry`, `UCP Integration`, `Economic Model`), `D20-C02` (`Turns 1, 7, 8, 10`).
+
+- **`UC-03.3` — Non-Publisher First-Finder Unclaimed Public-Package Bootstrap & State-Locked Escrow Registration (`LC08`):**
+  - *Depends on:* `UC-03`, `UC-04`.
+  - *Full un-summarized specification:*
+    - Solve cold-start catalog/creator bootstrapping via **Non-Publisher First-Finder Bootstrap & State-Locked Escrow** ([cryptography.md](./cryptography.md)): allow swarm participants to register and seed unclaimed public packages on-chain while locking any accrued voluntary or commercial settlement funds in state-locked on-chain escrow until the cryptographically verified upstream publisher (`0x0B` / `0x0D` `LC08` ingest attestation or publisher key claim) claims authorship and economic rights.
+  - *Stage 1 provenance:* `D21-C02` (`§4c`, `§5.1`, `§8`).
+
+- **`UC-03.4` — V2+ Creator-Signed Rolling Live-Stream Channel Root Anchoring Seam:**
+  - *Depends on:* `UC-03`.
+  - *Full un-summarized specification:*
+    - Provide V2+ contract/anchor seams for live-event broadcast channels enabling creators to anchor signed rolling stream-epoch / chunk-window roots without submitting per-chunk ledger transactions during live streaming.
+  - *Stage 1 provenance:* `D04-C02` (`Initial Design & Challenge`, `Conclusion`; `User Decision`).
+
+- **`UC-03.5` — Genesis & Governed-Upgrade Reproducible Open-Source Node Software `Hash-Card` Anchoring (`LC09`, `BS26`):**
+  - *Depends on:* `UC-03`, `UC-07`.
+  - *Full un-summarized specification:*
+    - Anchor the canonical reproducible open-source headless Rust node and verifier TCB software `Hash-Card` (`asset_root_64B`, `LC09`) directly in `Chain_PQ` genesis and in governed binary-upgrade proposals (`UC-07`, `BS26`) so node operators cryptographically verify and self-seed official protocol releases across the ChainTorrent swarm.
+  - *Stage 1 provenance:* `D19-C05` (`§9`; `User Decision`).
+
+---
+
+#### Tree 4 — Zero-Oracle Bearer Scarcity, Atomic Credential Delivery, & Zero-Cost Authorization Views (`8` Nodes)
+
+- **Dependency Topology (`Tree 4`):**
+  - `UC-04` [Root: Zero-Oracle 1:1 Bearer `Entitlement` Scarcity, Dynamic Minting, `T1` Binding, MEV-Immune Atomic `T2 -> T3` / `T4`, Outbound `HARD` De-Authorization, & Non-Confiscation] *(depends on `UC-01`, `UC-02`, `UC-03`)*
+    - `UC-04.1` [Zero-Gas, Zero-Lock Single & Batched Authorization Read Views (`evaluateAuthorization` / `evaluateAuthorizationBatch`)] *(also depends on `UC-02.2b`)*
+    - `UC-04.2` [Public-Chain Encrypted Private Enterprise Catalogs With Restricted `Entitlement` Grants]
+      - `UC-04.2a` [Sponsored Ephemeral Per-Asset Principal Onboarding & PQ-ZK-Provable `CT-JMT-512` `Entitlement` Leaf Compatibility (`BS09`)] *(also depends on `UC-02.2`, `UC-02.3b`, `UC-06`)*
+    - `UC-04.3` [Content-Update Continuity, 1:1 Sub-Asset & Multi-Asset `BundlePricing` Entitlements, Freemium Upgrades, & `NFTGated` Access]
+    - `UC-04.4` [Time-Boxed Event (`TimeLimited`) & Renewable Subscription Entitlement Expiry Predicates] *(also depends on `UC-04.1`)*
+    - `UC-04.5` [Atomic Secondary-Resale Creator Royalty Splits in `Locks` `T2 -> T3` Escrows] *(also depends on `UC-06.3`)*
+    - `UC-04.6` [Trustless Atomic `Entitlement` Swaps Across `Chain_PQ` Counter-Assets, V2+ Shards / PQ-IBC, & External Escrows] *(also depends on `UC-06.1`, `UC-02.2a`)*
+
+- **`UC-04` [Root] — Zero-Oracle Consensus-Backed 1:1 Bearer `Entitlement` Scarcity, Dynamic Minting, `T1` Key Binding, MEV-Immune Atomic `T2 -> T3` Delivery / `T4` Refund, & Transfer Exclusivity:**
+  - *Depends on:* `UC-01`, `UC-02`, `UC-03`.
+  - *Full un-summarized specification:*
+    - Rely directly on Layer-1 consensus (`No Decryption Oracles`, `No Key Escrow`, zero seeder or extra validator read-path voting rounds, `BS01`) to enforce creator-authenticated, physical-like 1:1 transferable bearer `Entitlement` ("NFT Key") contracts with non-repudiable ownership history.
+    - Allow the publisher/authority to mint new bearer `tokenId`s dynamically at any time post-registration without contract migration (`D15-C01`), and register consumer `T1` handshake/delivery public-key commitments (`0x09` `ctMlwePopVerify`) on-chain for direct creator/seller-to-consumer credential delivery.
+    - Settle primary purchases, `$0.00` grants, and secondary resales via deterministic MEV/front-running-resistant payment locks (`T2`), atomic `T3` ownership-and-credential transfer (`E_n + π` verified in-transaction by `0x0A` `ctMlweDeliverVerify`, `LC02`, `X25`), or `T4` timeout refund.
+    - Guarantee the **Transfer Exclusivity Invariant**: upon `HARD`-finalized outbound transfer, on-chain authorization for the prior holder terminates automatically while the inbound buyer gains authorization (paired with mandatory client in-memory zeroization in `SEG-C2A-02`), with zero unilateral publisher, moderator, or governance revocation/confiscation of held bearer entitlements.
+  - *Stage 1 provenance:* `D02-C03` (`Phases 0, 1`), `D03-C01` (`[0.2]`, `Phase 1`), `D03-C05` (`[0.2]`; `User Decision`), `D05-C01` (`Blockchain Components`), `D05-C03` (`payment-protocol`), `D06-C03` (`§3 NFT Transfer`), `D15-C01` (`§1`, `§3`, `§7`), `D15-C02` (`§1`, `§4`, `§7`), `D16-C01` (`§1.1`, `§1.2`, `§2`, `§5.1`, `§5.2`, `§6.1`, `§6.2`, `§10`), `D16-C02` (`§5.1`, `§6.3`, `§7.1`, `§7.2`, `§8.2`, `§8.3`), `D20-C01` (`Turns 1, 4–5, 7`), `D22-C01` (`§1.3`, `§2.1`, `§3.2`, `§5.1`–`§5.2`, `§11.1`), `D23-C01` (`§2`, `§3`, `§4`, `§6`).
+
+- **`UC-04.1` — Zero-Gas, Zero-Lock Single & Batched Read-Only Authorization Views (`evaluateAuthorization` / `evaluateAuthorizationBatch`) & `τ_soft` Freshness Metadata:**
+  - *Depends on:* `UC-04`, `UC-02.2b`, `UC-03`.
+  - *Full un-summarized specification:*
+    - Expose pure read-only authorization state views (`ownerOf` / `evaluateAuthorization` and paginated/batched `evaluateAuthorizationBatch`) confirming both that the active wallet currently owns the candidate `tokenId` and that the `tokenId` corresponds to the target `content_id` / `asset_root_64B` (paired with the deployment's declared `τ_soft` authorization-cache freshness bound committed under `UC-03` for `UA-01.2c` client cache bounding)—requiring zero on-chain session NFT lock/unlock transactions, zero read-path gas spend, and zero per-slice RPC bottlenecks within quantified low-latency NFR bounds even when millions of viewers stream concurrently.
+  - *Stage 1 & `SEG` provenance:* `D03-C01` (`[0.2]`, `Phase 1`), `D03-C02` (`[0.2]`, `Phase 4`), `D04-C01` (`Initial Design & Challenge`, `Session-Based Access & NFT Locking`), `D05-C01` (`Blockchain Components`), `D15-C02` (`§1`, `§4`, `§7`), `D16-C02` (`§5.1`, `§6.3`, `§7.1`, `§7.2`, `§8.2`, `§8.3`), `D18-C04` (`§3.4`, `§3.5`, `§4.3`; `User Decision`), plus folded `SEG-A2C-03` (`D16-A02`: `§1.2`, `§6.2`, `§7.2`, `§7.3`, `User Decision`).
+
+- **`UC-04.2` — Public-Chain Encrypted Private Enterprise Catalogs With Restricted `Entitlement` Grants:**
+  - *Depends on:* `UC-04`, `UC-03`, `UC-03.2`.
+  - *Full un-summarized specification:*
+    - Support private enterprise component and content repositories directly on the public `Chain_PQ` ledger via encrypted swarm ciphertexts, policy-restricted `Entitlement` grants, and verifiable `UC-03.2` audit commitments—requiring zero separate private or permissioned enterprise blockchains (`D08-X03`, with overlay consumption privacy handled at Layer 2 `BS09`).
+  - *Stage 1 provenance:* `D08-C05` (`Milestone 3.3`; `User Decision`).
+
+- **`UC-04.2a` — Sponsored Ephemeral Per-Asset Principal Onboarding & PQ-ZK-Provable `CT-JMT-512` `Entitlement` Leaf Compatibility (`BS09`):**
+  - *Depends on:* `UC-04`, `UC-04.2`, `UC-02.2`, `UC-02.3b`, `UC-06`.
+  - *Full un-summarized specification:*
+    - Support the Layer-1 state and onboarding preconditions required for `UN-04` overlay consumption privacy across public and V2 private catalogs without opaque RingCT base-layer state (`BX03`): (1) permit sponsored/relayer-submitted `T1`/`T3` onboarding of fresh one-time 64-byte ephemeral per-asset principals without requiring gas funding from a linkable main wallet (`LC07`, `BS06`), and (2) keep `CT-JMT-512` `state_root_64B` `Entitlement` leaf layouts (`cSHAKE256-512`) directly provable inside post-quantum zero-knowledge Merkle-inclusion statements (`0x0C` `pqStarkVerify` / `LNP22`) demonstrating current authorized ownership for `asset_root_64B` without exposing private keys, `tokenId`, or `principal_64B`.
+  - *Stage 1 & `SEG` provenance:* Folded from `SEG-N2C-02` (`D07-N02`: `§3.2`; `D18-N03`: `§3.2`; `D21-N02`: `§4c`, `§8`).
+
+- **`UC-04.3` — Content-Update Continuity, 1:1 Sub-Asset & Multi-Asset `BundlePricing` Entitlements, Freemium Upgrades, & `NFTGated` Prerequisite Checks:**
+  - *Depends on:* `UC-04`, `UC-03`.
+  - *Full un-summarized specification:*
+    - Support programmable bearer catalog packaging and upgrade relationships without fractionalizing a single decryption key (`D16-X03`): (1) asset-bound entitlement continuity across authorized content updates/re-deployments ([cryptography.md](./cryptography.md)), (2) `$0.00` `Free`, `PayPerView` / fixed-price, `Freemium` tier upgrades, and enterprise commercial licenses, (3) distinct per-module 1:1 sub-asset entitlements and multi-asset `BundlePricing` / cross-content licensing settlements, and (4) `NFTGated` prerequisite-entitlement ownership checks gating community or expansion access.
+  - *Stage 1 provenance:* `D08-C04` (`Economic Model`, `Milestones 1.4, 3.1, 3.3`; `User Decision`), `D16-C03` (`§9.1`, `§9.2`; `User Decision`), `D20-C02` (`Turns 1, 7, 8, 10`), `D22-C02` (`§5.6`, `§6.7`, `§11.4`, `§13.1`).
+
+- **`UC-04.4` — Time-Boxed Event (`TimeLimited`) & Renewable Subscription Entitlement Expiry Predicates:**
+  - *Depends on:* `UC-04`, `UC-04.1`.
+  - *Full un-summarized specification:*
+    - Support optional duration-bounded / epoch-expiring (`TimeLimited` live broadcasts, timed screenings, rentals, early-access windows) and recurring renewable `Subscription` entitlement terms evaluated deterministically inside `evaluateAuthorization` / `evaluateAuthorizationBatch` alongside permanent bearer ownership.
+  - *Stage 1 provenance:* `D04-C02` (`Initial Design & Challenge`, `Conclusion`; `User Decision`), `D08-C04` (`Economic Model`, `Milestones 1.4, 3.1, 3.3`; `User Decision`), `D10-C01` (`TransactionFramework`; `User Decision`), `D16-C03` (`§9.1`, `§9.2`; `User Decision`), `D20-C02` (`Turns 1, 7, 8, 10`), `D22-C02` (`§5.6`, `§6.7`, `§11.4`, `§13.1`).
+
+- **`UC-04.5` — Atomic Secondary-Resale Creator Royalty Splits Inside `Locks` `T2 -> T3` Escrows:**
+  - *Depends on:* `UC-04`, `UC-06.3`.
+  - *Full un-summarized specification:*
+    - Enforce optional publisher-configured ongoing secondary-resale creator royalty splits settled atomically inside `Locks` `T2 -> T3` `Entitlement` resale escrows while keeping secondary transfer gas/fee friction minimal (`1 : 10,000 : 30,000` workload design).
+  - *Stage 1 provenance:* `D06-C04` (`Guiding Principles`, `§5`, `§6`; `User Decision`), `D18-C04` (`§3.4`, `§3.5`, `§4.3`; `User Decision`), `D20-C02` (`Turns 1, 7, 8, 10`), `D21-C01` (`§2a`, `§3`, `§4a`, `§4b`, `§5.3`, `§6`), `D22-C02` (`§5.6`, `§6.7`, `§11.4`, `§13.1`).
+
+- **`UC-04.6` — Trustless Atomic `Entitlement` Swaps Across `Chain_PQ` Counter-Assets, V2+ Shards / PQ-IBC, & External Escrows:**
+  - *Depends on:* `UC-04`, `UC-06.1`, `UC-02.2a`.
+  - *Full un-summarized specification:*
+    - Support trustless atomic `Entitlement` swap settlements where `T3` credential delivery (`E_n + π` verified by `0x0A`) settles atomically on `Chain_PQ` while counter-Entitlement or payment legs settle on `Chain_PQ`, across V2+ `Chain_PQ` prefix shards or post-quantum IBC state proofs, or via `IExternalEscrowVerifier`-attested home-chain escrows (`BS28`, strictly subject to `S31` post-quantum authority bounds).
+  - *Stage 1 provenance:* `D16-C04` (`§9.2`; `User Decision`).
+
+---
+
+#### Tree 5 — Proof-of-Life (`PoL`) Personhood, Unlinkable Nullifiers, Selective Disclosure, & Anti-Whale Reputation (`7` Nodes)
+
+- **Dependency Topology (`Tree 5`):**
+  - `UC-05` [Root: Pluggable Self-Custodial `IPersonhoodCredentialAdapter` With Multi-Jurisdiction ZK-VC & Non-State Community-Vouching "Envelope" Bootstrap] *(depends on `UC-01`, `UC-02`)*
+    - `UC-05.1` [Three-State Epochal `PoL` Lifecycle (`Alive / Reversible NCA / Opt-In Estate CNA`) Preserving Bearer Ownership] *(also depends on `UC-04`)*
+      - `UC-05.1a` [Contract-Callable Opt-In `CNA` Attestation & User-Authorized `UnivToken` Estate Reserve Routing Hook] *(also depends on `UC-02.3`, `UC-06.4`)*
+    - `UC-05.2` [One-Way Unlinkable Multi-Persona & Context-Scoped `PoL` Nullifiers (`(context_id, action) -> bytes64`)]
+    - `UC-05.3` [Post-Quantum ZK Selective Trait & Audience-Cohort Eligibility Verification Without PII Exposure] *(also depends on `UC-02.3b`)*
+      - `UC-05.3a` [On-Chain Relying-Party Verification & Fee-Split Settlement Hooks for Internal Contracts & External Gateways]
+    - `UC-05.4` [Hard-Capped, Epoch-Decaying Logarithmic Living-Member Organizational Reputation ($R_{org}$)] *(also depends on `UC-05.1`)*
+
+- **`UC-05` [Root] — Pluggable Self-Custodial, Pseudonymous-by-Default `IPersonhoodCredentialAdapter` With Multi-Jurisdiction ZK-VC & Non-State Community-Vouching "Envelope" Bootstrap:**
+  - *Depends on:* `UC-01`, `UC-02`.
+  - *Full un-summarized specification:*
+    - Anchor protocol Sybil resistance, anti-impersonation, and anti-AI personhood verification on a pluggable on-chain `IPersonhoodCredentialAdapter` substrate (replacing PoW `BX02` and capital-whale PoS `BX11`) under user-owned, self-custodial, pseudonymous-by-default credentials.
+    - Implement the multi-issuer **"Envelope" bootstrap** maturing toward network-native `PoL` sovereignty: simultaneously admit post-quantum zero-knowledge verifiable credentials across multiple independent jurisdictions alongside weighted anti-collusion community social-graph vouching and non-state issuers so no single nation-state can capture identity bootstrap and undocumented, stateless, or underbanked people are never excluded (`BS13`)—with zero raw biometric root-key derivation (`BX07`), zero mandatory hardware enclaves (`P09`), and zero PII exposure on-chain (with off-chain vouching-graph sync and liveness ceremonies segmented to `SEG-C2N-04` and `SEG-C2A-04`).
+  - *Stage 1 provenance:* `D02-C04` (`Guiding Principles`, `Phase 2`), `D03-C06` (`[0.5]`, `Phase 2`), `D07-C01` (`Exec Summary`, `§1`, `§2`, `§4.1`, `§7`; `User Decision`), `D14-C01` (`Core Insight`, `Strategic Design §1, §2, §4`), `D17-C01` (`Proof of Life Consensus Mechanism`, `Identity and Social Layer`, `Security and Privacy`), `D18-C01` (`Exec Summary`, `§0`, `§1`, `§2.1`, `§2.2`, `§3.4`, `§4.1`–`§4.2`), `D18-C02` (`§2.3`, `§7 Phase 1`; `User Decision`), `D21-C02` (`§4c`, `§5.1`, `§8`).
+
+- **`UC-05.1` — Three-State Epochal `PoL` Liveness Lifecycle (`Alive / Reversible NCA / Opt-In Estate CNA`) Preserving Bearer Ownership:**
+  - *Depends on:* `UC-05`, `UC-04`.
+  - *Full un-summarized specification:*
+    - Enforce periodic liveness renewal (`verification_period`) and expose deterministic liveness-expiry signals via a three-state lifecycle: (1) `Alive` (active verified human), (2) reversible `NCA` (`Not Confirmed Alive` upon missed epoch check-ins—pausing `PoL` consensus/delegation weight, governance voting weight, free-path `PoL` relayer quotas, and Era-2 UBI minting, or capping retroactive UBI accrual to a short bounded grace window, while **never** restricting bearer `Entitlement` ownership, decryption authorization, or `T3` transfers), and (3) irreversible `CNA` (`Confirmed Not Alive`), scoped strictly to optional user-opted `Bonded Curve Estate` smart contracts (`UA-07.3` via `UC-05.1a`).
+  - *Stage 1 provenance:* `D07-C01` (`Exec Summary`, `§1`, `§2`, `§4.1`, `§7`; `User Decision`), `D17-C01` (`Proof of Life Consensus Mechanism`, `Identity and Social Layer`, `Security and Privacy`), `D19-C04` (`§2.5`, `§7.1`; `User Decision`).
+
+- **`UC-05.1a` — Contract-Callable Opt-In `CNA` Attestation & User-Authorized `UnivToken` Estate Reserve Routing Hook:**
+  - *Depends on:* `UC-05.1`, `UC-02.3`, `UC-06.4`.
+  - *Full un-summarized specification:*
+    - Expose deterministic, read-only / contract-callable hooks on `IPersonhoodCredentialAdapter` and Era-2 `UnivToken` UBI issuance (`UC-06.4`) enabling an opt-in, user-designated unprivileged `QRVM` estate contract (`BC_user` / `CitizenShare` in `UA-07.3`) to: (1) enforce `1` non-transferable soulbound `CitizenShare` binding per opting-in `PoL` human commitment without leaking cross-persona links (`UC-05.2`), (2) receive user-authorized `UnivToken` UBI reserve allocations while `Alive`, and (3) query or verify an attested `CNA` (`Confirmed Not Alive`) transition signal to permanently cap `PersonalToken` minting and unlock `P_floor = Reserve / Supply` death-settlement floor buybacks—while conferring zero `CNA` authority over any bearer `Entitlement`.
+  - *Stage 1 & `SEG` provenance:* Folded from `SEG-A2C-01` (`D07-A03`: `§4.1`–`§4.2`, `§6.1`, `§6.4`, `User Decision`; `D18-A02`: `§4.1`, `§4.2`, `§4.4`, `§6.1`, `§6.5`; `D19-A02`: `§2.5`, `§8.1`–`§8.3`).
+
+- **`UC-05.2` — One-Way Unlinkable Multi-Persona & Context-Scoped `PoL` Nullifier Verification (`(context_id, action) -> bytes64 pq_nullifier`):**
+  - *Depends on:* `UC-05`, `UC-01`.
+  - *Full un-summarized specification:*
+    - Expose context/campaign-scoped post-quantum zero-knowledge nullifier and identity-continuity verification (`(context_id, action) -> bytes64 pq_nullifier`) via `IPersonhoodCredentialAdapter` so one verified living human credential authorizes distinct, externally unlinkable cryptographic personas (e.g., work, social, financial) with zero protocol deanonymization backdoor (`BS13`, rejecting `Glass Wallet` unmasking `D07-X02`/`D18-X02`), while allowing smart contracts, relayer quotas, governance votes, and `PublisherPays` promotional escrows (`UC-06.3a`) to enforce one-unique-human-per-action/payout Sybil resistance on-chain.
+  - *Stage 1 provenance:* `D01-C03` (`§2.1`, `Appendix`, `Critique #4`; `User Decision`), `D07-C03` (`§2.1 Personas`; `User Decision`), `D17-C01` (`Proof of Life Consensus Mechanism`, `Identity and Social Layer`, `Security and Privacy`), `D18-C01` (`Exec Summary`, `§0`, `§1`, `§2.1`, `§2.2`, `§3.4`, `§4.1`–`§4.2`).
+
+- **`UC-05.3` — Post-Quantum Zero-Knowledge Selective Trait & Audience-Cohort Eligibility Verification:**
+  - *Depends on:* `UC-05`, `UC-02.3b`.
+  - *Full un-summarized specification:*
+    - Support on-chain verification (via `0x0C` `pqStarkVerify` or `LNP22` verifiers) of portable post-quantum ZK selective-disclosure predicates proving bounded traits (such as age `"over 18"`, professional role or licensure, jurisdiction, or `PublisherPays` promotional audience/cohort targeting criteria) so contracts confirm eligibility without learning or storing raw consumer PII.
+  - *Stage 1 provenance:* `D01-C04` (`§2.3 zero_knowledge_matching`, `Critique #6`; `User Decision`), `D14-C02` (`Core Insight`, `Why It's Possible Now`; `User Decision`), `D17-C01` (`Proof of Life Consensus Mechanism`, `Identity and Social Layer`, `Security and Privacy`).
+
+- **`UC-05.3a` — Optional On-Chain Relying-Party Verification & Fee-Split Settlement Hooks:**
+  - *Depends on:* `UC-05.3`, `UC-06.3`.
+  - *Full un-summarized specification:*
+    - Provide optional smart-contract relying-party verification and market-settled fee-split hooks enabling internal ChainTorrent contracts and external Web2/Web3 ecosystem gateways to consume `Chain_PQ` `PoL` uniqueness and ZK selective-disclosure proofs (and settle third-party identity-verification service fees) without custodial identity databases.
+  - *Stage 1 provenance:* `D14-C03` (`Rational Economic Model`, `Complementarity`; `User Decision`), `D17-C03` (`Token Generation Mechanism`, `Economic Model`; `User Decision`).
+
+- **`UC-05.4` — Hard-Capped, Epoch-Decaying Logarithmic Living-Member Organizational Reputation ($R_{org}$):**
+  - *Depends on:* `UC-05`, `UC-05.1`.
+  - *Full un-summarized specification:*
+    - Bound collective/organizational protocol reputation, delegation capacity, and governance influence by the explicit anti-whale formula $R_{org} = \min(C, D(E) \times \sum \log_2(R_{mem_i} + 1))$—enforcing diminishing logarithmic marginal weight per verified active living human member, epochal inactivity decay $D(E)$, immediate zeroing/removal when a member's liveness lapses (`NCA` / death) or upon validator misbehavior, and a hard system-wide single-entity saturation cap $C$ strictly below consensus/governance capture thresholds so servers, botnets, and passive capital cannot purchase protocol capture.
+  - *Stage 1 provenance:* `D07-C02` (`§2.2`, `§6.2`, `§7 Phase 2`), `D17-C04` (`Governance and Evolution`; `User Decision`), `D18-C01` (`Exec Summary`, `§0`, `§1`, `§2.1`, `§2.2`, `§3.4`, `§4.1`–`§4.2`), `D19-C02` (`§2.4`, `§4.1`–`§4.3`).
+
+---
+
+#### Tree 6 — Resource Metering, Multi-Asset & Bi-Directional (`Pays`/`Paid`) Micro-Settlement, & Era-2 Tokenomics (`7` Nodes)
+
+- **Dependency Topology (`Tree 6`):**
+  - `UC-06` [Root: Neutral 3D Vector Resource Metering (`EIP-7706`), Base-Fee Burn, Refundable `StateSlotQuota`, Fee-Ceiling NFRs, & Anti-Abuse Relayer `QuotaAllowance`s] *(depends on `UC-01`, `UC-02`)*
+    - `UC-06.1` [Volatility-Insulated Multi-Asset & Stablecoin Commercial Settlement (`IPaymentAssetAdapter` + Deferred Forex `BS28`)]
+    - `UC-06.2` [Sub-Cent (`0.01¢`-Scale, `< 10%` Overhead) Cumulative Voucher-Channel (`mtx`) Settlement (`BS32`, `0x0C` Batch-Foldable)] *(also depends on `UC-06.1`)*
+      - `UC-06.2a` [On-Chain Bandwidth & Service Voucher-Channel Escrow State Machine (Consumer/`PublisherPays` Pool Funding, Latest-Nonce/`0x0C` Claim Verification, & Unilateral Challenge/Timeout Close)] *(also depends on `UC-01.2`, `UC-06.3a`)*
+    - `UC-06.3` [Composable Multi-Party Revenue-Split (`RevenueSplit`), Milestone/Bonus Escrow, & Automated Transitive `UC-03.1a` Dependency-DAG Distribution Primitives] *(also depends on `UC-06.1`, `UC-03.1a`)*
+      - `UC-06.3a` [Unified Bi-Directional (`ConsumerPays` / `Cross-Zero $0.00` / `PublisherPays`) Symmetry & End-to-End Publisher-Funded Bandwidth/Fee Mirror] *(also depends on `UC-06.2`, `UC-05.2`, `UC-05.3`)*
+    - `UC-06.4` [Era-2 Dual-Source Native Issuance: `Alive` `PoL` UBI (`UnivToken`) + Scarcity/Tier-Weighted `WindowPoSt` Seeder Preservation Subsidies With Slashable Obligation Accountability] *(also depends on `UC-05.1`, `UC-02.1`)*
+
+- **`UC-06` [Root] — Neutral 3D Vector Resource Metering (`EIP-7706`), Dynamic Base-Fee Burn, Refundable `StateSlotQuota` Deposits, Fee-Ceiling NFRs, & Anti-Abuse Relayer `QuotaAllowance`s:**
+  - *Depends on:* `UC-01`, `UC-02`.
+  - *Full un-summarized specification:*
+    - Enforce spam-resistant, neutral Layer-1 resource pricing via `EIP-7706` 3D vector gas (`[exec_gas, transient_witness_bytes, archive_bytes]` exponential base-fee curves with dynamic congestion base-fee burning `BS10`/`BS22`) paired with high-rebate refundable `StateSlotQuota` deposits (`BS07`) tuned for `1 : 10,000 : 30,000` publication-to-issuance-to-transfer workloads.
+    - Satisfy quantified NFR maximum fee ceilings per meta-hash/`Hash-Card` publication and per microtransaction settlement, and support gasless free-path onboarding via `Sponsorship Envelope`s and anti-abuse `PoL`/reputation-standing-aware relayer `QuotaAllowance`s (`PeriodicAllowance` + `AllowedMsgAllowance`, `LC07`, `BS06`).
+  - *Stage 1 provenance:* `D02-C01` (`Phases 0, 1`), `D03-C02` (`[0.2]`, `Phase 4`), `D18-C04` (`§3.4`, `§3.5`, `§4.3`; `User Decision`), `D21-C01` (`§2a`, `§3`, `§4a`, `§4b`, `§5.3`, `§6`), `D22-C04` (`§11.1`, `§12.4`, `§13.1`, `§13.3`).
+
+- **`UC-06.1` — Volatility-Insulated Multi-Asset & Stablecoin Commercial Settlement (`IPaymentAssetAdapter`) Across Tokenless Era 1 & Era 2:**
+  - *Depends on:* `UC-06`.
+  - *Full un-summarized specification:*
+    - Mitigate native-token price volatility and enable tokenless Era-1 commerce by allowing creators and enterprises to denominate and atomically settle `T2`–`T4` catalog purchases, microtransactions, recurring subscriptions, and enterprise licenses in publisher-named stablecoins or admitted contract/external payment assets (`IPaymentAssetAdapter` `CAIP-19` asset IDs + deferred `ERC-7683`-style Cross-Chain Forex conversion `BS22`, `BS28`).
+  - *Stage 1 provenance:* `D08-C04` (`Economic Model`, `Milestones 1.4, 3.1, 3.3`; `User Decision`), `D22-C04` (`§11.1`, `§12.4`, `§13.1`, `§13.3`), `D23-C01` (`§2`, `§3`, `§4`, `§6`).
+
+- **`UC-06.2` — Sub-Cent (`0.01¢`-Scale, `< 10%` Fee Overhead) Voucher-Channel (`mtx`) Settlement:**
+  - *Depends on:* `UC-06`, `UC-06.1`.
+  - *Full un-summarized specification:*
+    - Provide an economically viable sub-cent (`0.01¢`-scale, `< 10%` transaction-fee overhead) microtransaction (`mtx`) settlement mechanism on-chain via cumulative monotonic off-chain voucher/payment channels settled in batches on `Chain_PQ` (`BS32`, extensible to $K$-channel folding via `UC-02.3b` `0x0C` `pqStarkVerify`) to settle P2P seeder egress bandwidth vouchers, remote hosted component/API per-call usage, peer-to-peer creator tips, and community micro-contributions (with off-chain voucher streaming handshakes segmented to `SEG-C2N-02` / `UN-01.4`).
+  - *Stage 1 provenance:* `D02-C02` (`Phases 0, 1, 2`), `D05-C03` (`payment-protocol`), `D08-C04` (`Economic Model`, `Milestones 1.4, 3.1, 3.3`; `User Decision`), `D10-C01` (`TransactionFramework`; `User Decision`), `D18-C03` (`§3.3`, `§3.6`, `§6.3`, `§7 Phase 4`), `D20-C02` (`Turns 1, 7, 8, 10`), `D22-C02` (`§5.6`, `§6.7`, `§11.4`, `§13.1`).
+
+- **`UC-06.2a` — On-Chain Bandwidth & Service Voucher-Channel Escrow State Machine (Consumer/`PublisherPays` Pool Funding, Latest-Nonce/`0x0C` Claim Verification, & Unilateral Challenge/Timeout Close):**
+  - *Depends on:* `UC-06.2`, `UC-06.3a`, `UC-01.2`.
+  - *Full un-summarized specification:*
+    - Specify the deterministic Layer-1 smart-contract voucher-channel escrow lifecycle backing `UN-01.4` off-chain streaming vouchers: (1) fund and lock either consumer (`ConsumerPays`) or publisher/advertiser (`PublisherPays` `seeder_rewards` at zero viewer egress cost) bandwidth and hosted-service voucher pools in publisher-named `IPaymentAssetAdapter` or Era-2 native assets, (2) verify latest-nonce `ML-DSA-87` pairwise cumulative voucher claims (and V2+ `0x0C` `pqStarkVerify` $K$-channel batch-folded claims) with unsigned-intent replay nullifiers (`X33`), and (3) enforce unilateral challenge/dispute windows, expiry timeouts, and residual-deposit refund settlement upon channel close.
+  - *Stage 1 & `SEG` provenance:* Folded from `SEG-N2C-01` (`D01-N01`: `§3.2 seeder_rewards`, `User Decision`; `D22-N02`: `§8.3`, `§11.3`, `§11.4`; `SEG-C2N-02`).
+
+- **`UC-06.3` — Composable On-Chain Multi-Party Revenue-Split (`RevenueSplit`), Milestone/Bonus Escrow, & Automated Transitive `UC-03.1a` Dependency-DAG Distribution Primitives:**
+  - *Depends on:* `UC-06`, `UC-06.1`, `UC-03.1a`.
+  - *Full un-summarized specification:*
+    - Provide composable on-chain payment-splitting and unprivileged escrow primitives supporting: (1) automated atomic revenue distribution across direct creators, multi-creator collaborators (`RevenueSplit`), transitive `UC-03.1a` content-hash dependency DAG maintainers, attributed contributors, referrers, P2P seeders, and protocol fee sinks across primary purchases, subscriptions, and enterprise licenses, and (2) milestone schedules and performance-bonus escrow triggers (`SmartContractGenerator` / `BrandPartnershipEngine` sponsorships, collaborative launches, and dispute-arbitrated service escrows, with reusable user-space storefront/escrow templates segmented to `SEG-C2A-01`).
+  - *Stage 1 provenance:* `D01-C06` (`§6.2 SmartContractGenerator`, `BrandPartnershipEngine`), `D02-C02` (`Phases 0, 1, 2`), `D03-C06` (`[0.5]`, `Phase 2`), `D05-C03` (`payment-protocol`), `D08-C02` (`Technical Specifications`, `Economic Model`; `User Decision`), `D10-C01` (`TransactionFramework`; `User Decision`), `D12-C01` (`Blockchain-Based Contract Registry`, `UCP Integration`, `Economic Model`), `D12-C02` (`Cryptographic Dependency Management — Automatic License Compliance`), `D16-C03` (`§9.1`, `§9.2`; `User Decision`), `D21-C01` (`§2a`, `§3`, `§4a`, `§4b`, `§5.3`, `§6`), `D22-C02` (`§5.6`, `§6.7`, `§11.4`, `§13.1`).
+
+- **`UC-06.3a` — Unified Bi-Directional (`ConsumerPays` / `Cross-Zero $0.00` / `PublisherPays`) Settlement Symmetry & End-to-End Publisher-Funded Bandwidth/Fee Mirror:**
+  - *Depends on:* `UC-06.3`, `UC-06.2`, `UC-05.2`, `UC-05.3`.
+  - *Full un-summarized specification:*
+    - Use one symmetric microtransaction (`mtx`), batch-voucher/escrow, and multi-party split architecture across both consumer-paid social/content access (`ConsumerPays`, `price > 0`), free grants passing continuously through `$0.00` (`Cross-Zero`), and compensated promotional discovery (`PublisherPays`, `price < 0`), routing splits across consumer, creator, referrer, seeder, and fee sinks with zero separate ad-payment implementation or directional drift.
+    - Preserve the `Pays` vs. `Paid` directional mirror end to end in `PublisherPays` campaigns: the publisher/advertiser funds total transaction and media-delivery costs—including viewer compensation, creator/referrer shares, protocol fees/quotas, and seeder egress bandwidth voucher pools (`seeder_rewards`, paired with Layer-2 handshake `SEG-C2N-02`)—at zero cost to the viewer, enforcing one-unique-human-per-payout Sybil resistance via `UC-05.2` campaign-scoped `PoL` nullifiers and optional `UC-05.3` ZK cohort-eligibility proofs.
+  - *Stage 1 provenance:* `D01-C01` (`§1.2–1.3`, `§2.1`, `§3.2`, `§6.2`, `§7.2`, `§9.1`, `Tensions #2`; `User Decision`), `D01-C02` (`§3.2 seeder_rewards`; `User Decision`).
+
+- **`UC-06.4` — Era-2 Dual-Source Native Issuance: `Alive` `PoL` Universal Basic Issuance + Scarcity-Weighted `WindowPoSt` Seeder Preservation Subsidies With Slashable Obligation Accountability:**
+  - *Depends on:* `UC-06`, `UC-05.1`, `UC-02.1`.
+  - *Full un-summarized specification:*
+    - Restrict Era-2 native token minting strictly to two manipulation- and Sybil-resistant utility/humanity sources (`BS25`): (1) periodic equal human-existence issuance (`Universal Basic Issuance` / `Universal Basic Allocation` / `UnivToken`) per verified `Alive` `PoL` human without capital-whale dominance, and (2) protocol **Preservation Rewards** verified via `WindowPoSt` random-chunk storage audits (`5,256 B` proof packets, `BS14`, backed by reputation or slashable bonds/power penalties on obligated-retention faults `D03-C06`), weighted by preservation tier and inversely proportional to swarm seeder replication count so rare cultural, scientific, and niche open-source archives survive.
+    - Strictly decouple protocol Preservation Subsidies from market-priced `UC-06.2` egress **Bandwidth Rewards** (preventing self-leech wash-trading of protocol inflation), while keeping content access fees, developer tools/contributions, third-party identity-verification fees (`UC-05.3a`), and optional V2+ user-space verifiable compute/storage tasks (`UC-02.3b` / `SEG-C2A-01`) settled strictly via market fees and grants.
+  - *Stage 1 provenance:* `D02-C04` (`Guiding Principles`, `Phase 2`), `D03-C06` (`[0.5]`, `Phase 2`), `D07-C01` (`Exec Summary`, `§1`, `§2`, `§4.1`, `§7`; `User Decision`), `D17-C03` (`Token Generation Mechanism`, `Economic Model`; `User Decision`), `D18-C01` (`Exec Summary`, `§0`, `§1`, `§2.1`, `§2.2`, `§3.4`, `§4.1`–`§4.2`), `D18-C03` (`§3.3`, `§3.6`, `§6.3`, `§7 Phase 4`).
+
+---
+
+#### Tree 7 — Constitutional Protocol Governance & Turnout-Adaptive Veto Firewall (`4` Nodes)
+
+- **Dependency Topology (`Tree 7`):**
+  - `UC-07` [Root: Upfront Constitutional Non-Confiscatory Governance Scope Firewall Separated From Layer-3 Curation] *(depends on `UC-01`, `UC-02`, `UC-04`)*
+    - `UC-07.1` [`1-PoL-Human-1-Vote` Weighting, Open Community Proposals, & Advisory-Only Technical Advisory Council] *(also depends on `UC-05`, `UC-05.4`)*
+    - `UC-07.2` [Turnout-Adaptive Quadratic Approval Threshold ($T_{gov} = 50\% + K \cdot R^2$) & High-Turnout Emergency Fast-Track] *(also depends on `UC-07.1`)*
+      - `UC-07.2a` [`PROVISIONAL` Veto Firewall State Machine (`14`-Epoch Low-Turnout Window, `> 5%` `PoL` Objection Freeze/Revert, Alert, `+5`-Epoch Extension, & `≥ 66%–67%` Escalation)]
+
+- **`UC-07` [Root] — Upfront Constitutional Non-Confiscatory Protocol Governance Scope Firewall Separated From Layer-3 Curation:**
+  - *Depends on:* `UC-01`, `UC-02`, `UC-04`.
+  - *Full un-summarized specification:*
+    - Specify a concrete, fair, and adaptable foundational protocol maintenance and upgrade governance mechanism upfront rather than deferring governance design until post-launch scale (`D23-C02`).
+    - Enforce a strict **Constitutional Scope Firewall** (`BS26`): protocol governance is restricted exclusively to contract/runtime upgrade heights (open-source reproducible binaries `UC-03.5`), additive `AdapterRegistry` suite admissions, Era-1/Era-2 validator-power transition parameters, and neutral fee/quota parameter stewardship—holding **zero authority** to confiscate or revoke held bearer `Entitlement`s, rewrite `asset_root` anchors, insert read-path gatekeepers, or censor content (delegating community content curation and commercial dispute arbitration strictly to Layer-3 `AppView`/`Labeler` lenses and unprivileged user-space DAO/escrow contracts).
+  - *Stage 1 provenance:* `D02-C05` (`Phase 4`), `D03-C05` (`[0.2]`; `User Decision`), `D21-C03` (`§5.4`, `§6`, `§8`), `D23-C02` (`§4 Governance`).
+
+- **`UC-07.1` — `1-PoL-Human-1-Vote` Governance Representation, Open Community Proposals, & Advisory-Only Technical Advisory Council:**
+  - *Depends on:* `UC-07`, `UC-05`, `UC-05.4`.
+  - *Full un-summarized specification:*
+    - Govern non-constitutional protocol upgrades, feature additions, and parameter adjustments via `1-PoL-human-1-vote` electorate representation (bounded for collective entities by `UC-05.4` logarithmic living-member organizational caps, rejecting plutocratic token-weighted voting `D17-X04`), permitting open community proposal submission by any verified `Alive` `PoL` participant alongside a strictly non-binding, advisory-only (zero-veto, zero-override) Technical Advisory Council.
+  - *Stage 1 provenance:* `D17-C04` (`Governance and Evolution`; `User Decision`).
+
+- **`UC-07.2` — Turnout-Adaptive Quadratic Approval Threshold ($T_{gov} = 50\% + K \cdot R^2$) & High-Turnout Emergency Security Fast-Track:**
+  - *Depends on:* `UC-07.1`.
+  - *Full un-summarized specification:*
+    - Scale non-constitutional governance approval thresholds continuously with active `PoL` electorate turnout $R$ according to the quadratic curve $T_{gov} = 50\% + K \cdot R^2$ (ranging from `~51%` simple majority for low-turnout routine maintenance votes up toward `75%` supermajority at high turnout), enabling rapid accelerated execution (`1` epoch / `~48 hours`) when high-turnout supermajorities respond to urgent cryptographic or security emergencies.
+  - *Stage 1 provenance:* `D07-C04` (`Exec Summary`, `§5`), `D17-C04` (`Governance and Evolution`; `User Decision`), `D18-C05` (`Exec Summary`, `§5.1`, `§5.2`), `D19-C03` (`§6.1`, `§6.2`).
+
+- **`UC-07.2a` — `PROVISIONAL` Veto Firewall State Machine Against Low-Turnout Hostile Governance Capture ("Midnight Sneak Attacks"):**
+  - *Depends on:* `UC-07.2`.
+  - *Full un-summarized specification:*
+    - Route passed proposals into an adaptive `PROVISIONAL` / `Pending` challenge window (`14` epochs / `~2 weeks` for low-turnout routine votes vs. `1` epoch for high-turnout emergency supermajorities) to defeat low-turnout hostile capture ("Midnight Sneak Attacks").
+    - If active `PoL` voter objection exceeds `5%` during `PROVISIONAL`, immediately freeze/revert execution back to `VOTING` (`VetoSignalling`), broadcast a network-wide maximum-visibility alert, extend the voting window (e.g., `+5` epochs), and escalate the required approval threshold $T_{gov}$ to a `≥ 66%–67%` supermajority (`BS26`).
+  - *Stage 1 provenance:* `D07-C04` (`Exec Summary`, `§5`), `D18-C05` (`Exec Summary`, `§5.1`, `§5.2`), `D19-C03` (`§6.1`, `§6.2`).
+
+---
+
+#### Tree 8 — Pre-Mainnet Chain Benchmarking, Formal Verification, Economic Simulation, & Security Audit Gates (`5` Nodes)
+
+- **Dependency Topology (`Tree 8`):**
+  - `UC-08` [Root: Phased Cross-Seam Pre-Mainnet Chain Threat Modeling & Verification Gate] *(depends on `UC-01`–`UC-07`)*
+    - `UC-08.1` [Empirical PoC Precompile/VM Cost & Throughput Harnesses (`Q15`), Local-Testnet Integration/Rollback Tests, & High-Load Read Benchmarks]
+    - `UC-08.2` [Cryptographic KATs, Property Tests, Contract SAST (`Access Control`/`Reentrancy`/`Economic Exploits`), Replay/Parser Fuzzing, & Formal Verification]
+    - `UC-08.3` [Iterative Code-Tuning Adversarial Economic Simulations & "Game of Life" Macroeconomic Stress Tests]
+    - `UC-08.4` [Multi-Phase Independent External Security Audits, Bug Bounties, Vulnerability Disclosure, & Consensus Incident-Response Playbooks]
+
+- **`UC-08` [Root — `[Chain-TRD]` NFR & Launch-Readiness Gate] — Phased Cross-Seam Threat Modeling & Pre-Mainnet Chain Verification Gate:**
+  - *Depends on:* `UC-01`–`UC-07`.
+  - *Full un-summarized specification:*
+    - Gate every phased protocol rollout (`Stage 1 Base -> Stage 2 Chain_PQ Era 1 -> Era 2 PoL`) on structured threat modeling and end-to-end verification across all Layer-1 security seams—verifiable credential delivery (`C12-MP` + `LNP22`), on-chain key-custody bindings (`IKeyCustodyAdapter`), smart contracts (`ContentRegistry`, `Entitlement`, `Locks`, `AdapterRegistry`), and consensus/RPC interfaces (paired with P2P/daemon boundary hardening in `SEG-C2N-05` and client keystore hardening in `SEG-C2A-05`).
+  - *Stage 1 provenance:* `D02-C06` (`Guiding Principles`, `Phases 0, 2, 4`; `User Decision`), `D15-C03` (`Status`, `§4.5`, `§7`), `D20-C03` (`Turns 1–3`), `D22-C05` (`§12.4`), `D23-C03` (`§4 Security`, `§5`).
+
+- **`UC-08.1` — Empirical PoC Precompile/VM Cost Harnesses (`Q15`), Local-Testnet Integration/Rollback Tests, & High-Load Authorization-Read Benchmarks:**
+  - *Depends on:* `UC-08`.
+  - *Full un-summarized specification:*
+    - Validate ledger, VM, and native precompile gas costs and concurrent transaction throughput via empirical PoC benchmark harnesses (`Q15`) prior to freezing mainnet constants; verify `ContentRegistry`, `Entitlement`, `Locks`, and `UC-06.2a` bandwidth/seeder-reward voucher-channel settlement contracts through isolated unit tests, local-testnet chain-adapter integration tests (registration, minting, atomic `T3` transfers confirming outbound seller loss + inbound buyer gain of authorization, E2E seeder reward and bandwidth-voucher settlement, ownership queries, event parsing), and contract deployment/rollback procedures; and benchmark registry and `evaluateAuthorizationBatch` read latency under high-concurrency streaming load.
+  - *Stage 1 & `SEG` provenance:* `D02-C06` (`Guiding Principles`, `Phases 0, 2, 4`; `User Decision`), `D03-C01` (`[0.2]`, `Phase 1`), `D06-C01` (`Guiding Principles`, `§1`, `§2`, `§4`, `Phases 1 & 4`), `D06-C03` (`§3 NFT Transfer`), `D06-C04` (`Guiding Principles`, `§5`, `§6`; `User Decision`), `D15-C03` (`Status`, `§4.5`, `§7`), `D16-C02` (`§5.1`, `§6.3`, `§7.1`, `§7.2`, `§8.2`, `§8.3`), plus folded `SEG-N2C-01` (`D06-N01`: `§2`, `§3`, `§5`, `Phase 2`).
+
+- **`UC-08.2` — Cryptographic KATs, Property-Based Tests, Contract SAST (`Access Control`, `Reentrancy`, `Economic Exploits`), Fuzzing, & Formal Verification:**
+  - *Depends on:* `UC-08`.
+  - *Full un-summarized specification:*
+    - Verify all Layer-1 cryptographic derivations, serializations, and verifiers via Known-Answer Tests (`KATs`) and property-based tests; subject smart contracts to static security analysis (`SAST` specifically targeting access-control flaws, reentrancy, and economic exploits); fuzz-test contract inputs, wire/envelope parsers, signature validation, nonce-reuse rejection, and timing/expiry bounds; and perform formal verification / formal security analysis of critical cryptographic, consensus, and settlement modules.
+  - *Stage 1 provenance:* `D02-C06` (`Guiding Principles`, `Phases 0, 2, 4`; `User Decision`), `D03-C04` (`[0.2]`, `[0.3]`, `Phase 1`), `D06-C01` (`Guiding Principles`, `§1`, `§2`, `§4`, `Phases 1 & 4`), `D06-C02` (`§4 Challenge-Response Mechanism`), `D18-C06` (`§7 Phase 0`, `§7 Phase 3`), `D20-C03` (`Turns 1–3`), `D22-C05` (`§12.4`).
+
+- **`UC-08.3` — Iterative Adversarial Economic Simulations & "Game of Life" Agent-Based Macroeconomic Stress Testing:**
+  - *Depends on:* `UC-08`, `UC-06`, `UC-06.4`, `UC-07.2a`.
+  - *Full un-summarized specification:*
+    - Prove and iteratively tune payment-splitting, fee/gas sensitivity, entitlement resale-market dynamics, and Sybil/slashing parameters in code against adversarial economic simulations (including free-riding, wash-trading, spam, and Sybil attacks); prior to Era-2 mainnet activation, execute testnet **"Game of Life"** agent-based macroeconomic stress simulations evaluating Era-2 `PoL` UBI inflation, liveness-expiry (`NCA`) and `CNA` death-settlement reserve stability, demographic shifts, market crashes, and hostile governance-capture attempts.
+  - *Stage 1 provenance:* `D02-C06` (`Guiding Principles`, `Phases 0, 2, 4`; `User Decision`), `D03-C06` (`[0.5]`, `Phase 2`), `D06-C04` (`Guiding Principles`, `§5`, `§6`; `User Decision`), `D07-C05` (`§7 Phase 3`; `User Decision`), `D18-C06` (`§7 Phase 0`, `§7 Phase 3`).
+
+- **`UC-08.4` — Multi-Phase Independent External Security Audits, Bug Bounties, Vulnerability Disclosure, & Consensus Incident-Response Playbooks:**
+  - *Depends on:* `UC-08`.
+  - *Full un-summarized specification:*
+    - Require multiple independent external security audits prior to each deployment phase, operate an established vulnerability-reporting process and substantial bug bounty programs, and maintain predetermined consensus incident-response and recovery procedures (paired with live operator telemetry/alerting in `SEG-C2N-01`).
+  - *Stage 1 provenance:* `D02-C06` (`Guiding Principles`, `Phases 0, 2, 4`; `User Decision`), `D06-C01` (`Guiding Principles`, `§1`, `§2`, `§4`, `Phases 1 & 4`), `D15-C03` (`Status`, `§4.5`, `§7`), `D16-C02` (`§5.1`, `§6.3`, `§7.1`, `§7.2`, `§8.2`, `§8.3`), `D20-C03` (`Turns 1–3`), `D22-C05` (`§12.4`), `D23-C03` (`§4 Security`, `§5`).
+
+---
+
+### Cross-Layer Sub-Items Segmented Out of Raw Bucket 1 (`Chain -> Network` & `Chain -> Application`, Full Un-Summarized Detail)
+
+Clause-by-clause inspection of all `84` raw `Dxx-Cyy` entries identified `10` sub-requirements that were bundled inside Stage 1 Chain items but structurally belong in Layer 2 (`[Network-TRD]`) or Layer 3 (`[App-PRD]`). Each is recorded below with zero loss of specification detail or provenance so it merges cleanly during the Network and Application bucket consolidations:
 
 #### Segmented to Bucket 2 — Network-level (`[Network-TRD]` Inflows `SEG-C2N-01`–`SEG-C2N-05`)
 
-- **`SEG-C2N-01` — Daemon Multi-RPC `2-of-3` Quorum Failover, Reorg State-Sync Recovery, & Operator Consensus-Health Telemetry:** Client/daemon-side RPC failover/retry, confirmation-tier & reorg local cache resynchronization, transfer-event subscription handling, and live operator consensus/security health monitoring & alerting *(segmented from `D03-C02`, `D03-C07`, `D09-C01`, `D15-C03`, `D16-C02`, `D22-C05`; merges with `D02-N04`, `D09-N02`)*.
-- **`SEG-C2N-02` — Off-Chain Peer-to-Peer Bandwidth & Hosted-Service Micropayment Voucher Streaming Handshake:** Off-chain incremental voucher signing, streaming egress accounting, publisher-sponsored voucher presentation (`PublisherPays`), and remote hosted-component per-call channel framing *(segmented from `D01-C02`, `D08-C04`, `D18-C03`, `D20-C02`, `D22-C02`; merges with `D01-N01`, `D02-N01`, `D22-N02`)*.
-- **`SEG-C2N-03` — Off-Chain Swarm CAS Storage for Preview Blobs, Rich Slice/Component Manifests, & `Merkle-CRDT` Peer-Review Attestations:** Off-chain swarm storage of large preview/sample blobs and detailed manifest sidecars (`interface`/`test`/`doc`/`coverage` sub-hashes), plus Layer-2 `Merkle-CRDT` sync for routine community peer-review attestations *(segmented from `D03-C03`, `D08-C01`, `D08-C03`, `D20-C01`, `D22-C01`; merges with `D01-N03`, `D03-N01`, `D10-N05`)*.
-- **`SEG-C2N-04` — Off-Chain Anti-Collusion Social-Vouching Graph Sync & Trust-Edge Indexing for `PoL` Issuers:** Off-chain synchronization and graph-resistance scoring of social vouching edges feeding non-state `IPersonhoodCredentialAdapter` community issuers *(segmented from `D14-C01`, `D17-C01`; merges with `D14-N01`, `D17-N03`)*.
-- **`SEG-C2N-05` — P2P & Local-Daemon Boundary Attack-Surface Threat Modeling, Fuzzing, & Hardening:** Security threat modeling, wire-parser fuzzing, and boundary audits across P2P swarm/gossip and local daemon RPC interfaces *(segmented from `D23-C03`; merges with `D02-N04`, `D06-N01`, `D23-N02`)*.
+- **`SEG-C2N-01` — Daemon Multi-RPC `2-of-3` Quorum Failover, Crash/Reorg Cache Resynchronization, Event Listeners, & Operator Consensus-Health Telemetry:**
+  - *Full un-summarized specification:* Implement daemon/client-side multi-endpoint RPC failover, graceful RPC error/unreliability handling across `2-of-3` independent quorum operators (`LC06`, `XA-06`), deterministic local cache recovery across daemon crashes or chain reorganizations according to `ISettlementAdapter` confirmation tiers, live contract transfer-event listening for cache invalidation, and decentralized node-operator consensus/security health monitoring and alerting without centralized database intermediaries.
+  - *Segmented from Stage 1 Chain provenance:* `D03-C02` (`[0.2]`, `Phase 4`), `D03-C07` (`Phase 1`), `D09-C01` (`Step 6.2`), `D15-C03` (`§4.5`, `§7`), `D16-C02` (`§7.1`, `§7.2`), `D22-C05` (`§12.4`) *(merges in Bucket 2 with `D02-N04`, `D09-N02`)*.
+
+- **`SEG-C2N-02` — Off-Chain Peer-to-Peer Bandwidth & Remote Hosted-Service Micropayment Voucher Streaming Handshake:**
+  - *Full un-summarized specification:* Negotiate and exchange cumulative monotonic `ML-DSA-87` micropayment vouchers (`BS32`) off-chain over Layer-2 P2P / RPC transport channels for both progressive swarm chunk egress (`ConsumerPays` leecher-funded and symmetric `PublisherPays` advertiser-sponsored `seeder_rewards` bandwidth vouchers at zero viewer cost) and per-call remote hosted component/API service invocations, accumulating off-chain before batched `UC-06.2` on-chain settlement.
+  - *Segmented from Stage 1 Chain provenance:* `D01-C02` (`§3.2 seeder_rewards`; `User Decision`), `D08-C04` (`Economic Model`, `Milestones 1.4, 3.1`; `User Decision`), `D18-C03` (`§3.3`, `§3.6`), `D20-C02` (`Turns 1, 10`), `D22-C02` (`§5.6`, `§11.4`) *(merges in Bucket 2 with `D01-N01`, `D02-N01`, `D22-N02`)*.
+
+- **`SEG-C2N-03` — Off-Chain Swarm CAS Storage for Preview Blobs & Rich Slice/Component Manifests Plus Layer-2 `Merkle-CRDT` Peer-Review Sync:**
+  - *Full un-summarized specification:* Store and serve off-chain slice/component manifest sidecars (carrying detailed chunk tables, `interface`/`implementation`/`test`/`doc`/`coverage` artifact sub-manifests separated from compact `UC-03` on-chain `Hash-Card` roots) and large pre-purchase preview/sample blobs in content-addressed Layer-2 P2P swarm CAS, and synchronize routine community peer-review and quality attestations via Layer-2 `Merkle-CRDT` gossip rather than Layer-1 transactions.
+  - *Segmented from Stage 1 Chain provenance:* `D03-C03` (`[0.2]`), `D08-C01` (`Technical Specifications — Content Hash Cards`; `User Decision`), `D08-C03` (`Milestones 2.2, 2.5`; `User Decision`), `D20-C01` (`Turns 1, 4–5, 7`), `D22-C01` (`§5.1`–`§5.2`) *(merges in Bucket 2 with `D01-N03`, `D03-N01`, `D10-N05`)*.
+
+- **`SEG-C2N-04` — Off-Chain Anti-Collusion Social-Vouching Graph Sync & Sybil-Resistance Indexing for Community `PoL` Issuers:**
+  - *Full un-summarized specification:* Synchronize signed community vouching edges and compute weighted anti-collusion social-graph Sybil-resistance scores in Layer-2 P2P / indexer overlays to feed non-state community-verification `IPersonhoodCredentialAdapter` issuers (`UC-05`) without bloating Layer-1 consensus state.
+  - *Segmented from Stage 1 Chain provenance:* `D14-C01` (`Strategic Design §1, §2, §4`), `D17-C01` (`Proof of Life Consensus Mechanism`, `Identity and Social Layer`) *(merges in Bucket 2 with `D14-N01`, `D17-N03`)*.
+
+- **`SEG-C2N-05` — P2P Swarm, Gossip, & Local-Daemon Interface Attack-Surface Threat Modeling, Fuzzing, & Hardening:**
+  - *Full un-summarized specification:* Rigorously threat-model, fuzz-test, audit, and harden all Layer-2 P2P swarm/gossip wire protocols and local daemon HTTP/RPC/IPC boundary interfaces across iterative phased rollouts.
+  - *Segmented from Stage 1 Chain provenance:* `D23-C03` (`§4 Security`, `§5`) *(merges in Bucket 2 with `D02-N04`, `D06-N01`, `D23-N02`)*.
 
 #### Segmented to Bucket 3 — Application-level (`[App-PRD]` Inflows `SEG-C2A-01`–`SEG-C2A-05`)
 
-- **`SEG-C2A-01` — Unprivileged User-Space Commercial & Escrow Contract Templates (Brand Sponsorships, Service Arbitration, Compute Jobs, Auctions, PWYW):** Reusable user-space `QRVM`/`WASM` application contract templates for brand-creator milestone/bonus sponsorships (`SmartContractGenerator`), dispute-arbitrated service escrows, verifiable compute/storage job marketplaces, auctions, pay-what-you-want, and time-decaying storefront launches *(segmented from `D01-C06`, `D10-C01`, `D17-C03`, `D20-C02`, `D22-C02`; merges with `D01-A09`, `D07-A02`, `D10-A05`, `D17-A03`, `D21-A03`)*.
-- **`SEG-C2A-02` — Client CSPRNG/Mnemonic KDF Hierarchy, Delegated Keystore Wallet Loading, & Seller Outbound-Transfer Memory Zeroization:** Client-side master-to-derived domain-separated key hierarchy (`IKdfAdapter`), OS-keystore/hardware-wallet loading (`IKeyCustodyAdapter`), local entitlement-cache invalidation, and mandatory in-memory credential zeroization upon `HARD` outbound transfer *(segmented from `D03-C04`, `D03-C05`, `D03-C07`, `D06-C03`, `D20-C03`; merges with `D15-A01`–`D15-A03`, `D16-A01`–`D16-A02`, `D20-A04`)*.
-- **`SEG-C2A-03` — `component.*` Manifest Schema Semantics (`Interface -> Impl -> Patch` Lineage) & CLI Transitive OSS License-Compatibility Auditing:** Application/package-manager schema conventions for separate interface, implementation, test, and documentation sub-hashes, branching implementation lineages, and automated client/CI legal license-compatibility verification (e.g., MIT/Apache/GPL) across dependency trees *(segmented from `D08-C01`, `D11-C01`, `D12-C02`; merges with `D08-A02`, `D12-A01`)*.
-- **`SEG-C2A-04` — Enclave-Free Client Human-Liveness Ceremonies & Multi-Jurisdiction ZK-VC Wallet Proving UX:** Off-chain cognitive/human-liveness onboarding ceremonies and local wallet generation of multi-jurisdiction ZK-VC personhood and selective-disclosure proofs *(segmented from `D14-C01`, `D17-C01`, `D18-C02`; merges with `D01-A05`, `D14-A01`, `D14-A03`, `D17-A04`)*.
-- **`SEG-C2A-05` — Client Key-Custody (`IKeyCustodyAdapter`) & Application-Boundary Security Auditing:** Threat modeling, fuzzing, and external security auditing of client private-key custody stores and wallet/application signing boundaries *(segmented from `D23-C03`; merges with `D02-A06`, `D06-A02`, `D20-A04`)*.
+- **`SEG-C2A-01` — Unprivileged User-Space Commercial, Storefront, & Escrow Contract Templates (Brand Sponsorships, Service Arbitration, Verifiable Compute Jobs, Auctions, PWYW):**
+  - *Full un-summarized specification:* Deliver reusable, unprivileged user-space `QRVM`/`WASM` application contract templates and client generators (`SmartContractGenerator`, `BrandPartnershipEngine`) atop `UC-02.3` and `UC-06.3` for: (1) brand-creator milestone and performance-bonus sponsorships and collaborative launches, (2) local/remote professional service milestone and dispute-arbitrated escrows, (3) optional V2+ market-settled verifiable compute/storage task escrows verified via `0x0C` `pqStarkVerify`, and (4) creator `Auction`, `PayWhatYouWant` patron, and time-decaying storefront pricing flows.
+  - *Segmented from Stage 1 Chain provenance:* `D01-C06` (`§6.2 SmartContractGenerator`, `BrandPartnershipEngine`), `D10-C01` (`TransactionFramework`; `User Decision`), `D17-C03` (`Economic Model`; `User Decision`), `D20-C02` (`Turns 1, 7, 8`), `D22-C02` (`§5.6`) *(merges in Bucket 3 with `D01-A09`, `D07-A02`, `D10-A05`, `D17-A03`, `D21-A03`)*.
 
-#### Complete `84 / 84` Stage-1 Chain Provenance Disposition Matrix
+- **`SEG-C2A-02` — Client CSPRNG/Mnemonic Domain-Separated KDF Hierarchy, Delegated Keystore Wallet Loading, & Mandatory Seller Outbound-Transfer Memory Zeroization:**
+  - *Full un-summarized specification:* Generate high-entropy CSPRNG mnemonics/master seeds and execute deterministic domain-separated master-to-derived key hierarchies (`IKdfAdapter`) on the client; delegate secret persistence strictly to secure local OS keystores, password-encrypted (`Argon2id`) vaults, or optional user hardware/external wallets (`IKeyCustodyAdapter`, zero mandatory TEE enclaves `P09`); and enforce the client half of the **Transfer Exclusivity Invariant** by invalidating local ownership caches and zeroizing all in-memory decrypted credentials/piece-group keys immediately upon `HARD`-finalized outbound `Entitlement` transfer.
+  - *Segmented from Stage 1 Chain provenance:* `D03-C04` (`[0.2]`, `[0.3]`, `Phase 1`), `D03-C05` (`[0.2]`; `User Decision`), `D03-C07` (`Phase 1`), `D06-C03` (`§3 NFT Transfer`), `D20-C03` (`Turns 1–3`) *(merges in Bucket 3 with `D15-A01`–`D15-A03`, `D16-A01`–`D16-A02`, `D20-A04`)*.
 
-| Doc | Stage 1 Chain IDs & Consolidated `UC` / `SEG` Targets (`84 / 84` Accounted For) |
+- **`SEG-C2A-03` — `component.*` Manifest Tooling (`Interface -> Implementation -> Patch` Lineage) & Automated CLI/CI Transitive OSS License-Compatibility Auditing:**
+  - *Full un-summarized specification:* Provide package-manager CLI and build-pipeline tooling that constructs and verifies `component.*` sub-manifests (`interface`, `implementation`, `test_suite`, `documentation`, `coverage` digests, and branching `Interface v1 -> Implementation A / B -> Patch B.1` lineages) and automatically audits legal open-source and commercial license-policy compatibility (e.g., MIT/Apache/GPL/commercial conflicts) across the entire transitive `dependency_hashes[]` tree locally before build or publication.
+  - *Segmented from Stage 1 Chain provenance:* `D08-C01` (`Technical Specifications — Content Hash Cards`, `Milestones 1.1`–`1.2`; `User Decision`), `D11-C01` (`Key Features §2–§3`, `Design Spec §4`, `Blueprint §2 & §4`), `D12-C02` (`Cryptographic Dependency Management — Automatic License Compliance`) *(merges in Bucket 3 with `D08-A02`, `D12-A01`)*.
+
+- **`SEG-C2A-04` — Enclave-Free Client Human-Liveness Onboarding Ceremonies & Local Multi-Jurisdiction ZK-VC Proving UX:**
+  - *Full un-summarized specification:* Provide enclave-free (`P09`), biometric-key-free (`BX07`) off-chain cognitive/behavioral and community-vouching human-liveness verification ceremonies resistant to generative AI automation, paired with local self-custodial wallet proving workflows generating post-quantum multi-jurisdiction ZK-VC personhood nullifiers (`UC-05.2`) and selective-disclosure trait/cohort proofs (`UC-05.3`) on-device.
+  - *Segmented from Stage 1 Chain provenance:* `D14-C01` (`Strategic Design §1, §2, §4`), `D17-C01` (`Proof of Life Consensus Mechanism`, `Security and Privacy`), `D18-C02` (`§2.3`, `§7 Phase 1`; `User Decision`) *(merges in Bucket 3 with `D01-A05`, `D14-A01`, `D14-A03`, `D17-A04`)*.
+
+- **`SEG-C2A-05` — Client Key-Custody (`IKeyCustodyAdapter`) & Wallet Signing-Boundary Security Hardening & Audits:**
+  - *Full un-summarized specification:* Threat-model, fuzz-test, penetration-test, and externally audit user private-key custody implementations (`IKeyCustodyAdapter`), mnemonic/recovery flows, and wallet intent-signing boundaries across desktop, mobile, CLI, and external-wallet surfaces.
+  - *Segmented from Stage 1 Chain provenance:* `D23-C03` (`§4 Security`, `§5`) *(merges in Bucket 3 with `D02-A06`, `D06-A02`, `D20-A04`)*.
+
+#### Complete `84 + 6` Stage-1 Chain & Folded `SEG-N2C` / `SEG-A2C` Provenance Disposition Matrix
+
+| Doc / Inflow | Stage 1 Chain (`84`) & Folded `SEG-N2C` (`3`) / `SEG-A2C` (`3`) IDs -> Full-Detail `UC` (`54` Nodes) / `SEG` (`10` Outflows) Targets (`90 / 90` Accounted For) |
 | --- | --- |
-| `D01` | `D01-C01` -> `UC-06.2a`; `D01-C02` -> `UC-06.2a`, `SEG-C2N-02`; `D01-C03` -> `UC-05.2`; `D01-C04` -> `UC-02.3`, `UC-05.3`; `D01-C05` -> `UC-03`, `UC-03.2`; `D01-C06` -> `UC-06.2`, `SEG-C2A-01` |
-| `D02` | `D02-C01` -> `UC-02`, `UC-03`, `UC-06`; `D02-C02` -> `UC-06.2`; `D02-C03` -> `UC-04`; `D02-C04` -> `UC-05`, `UC-06.3`; `D02-C05` -> `UC-07`; `D02-C06` -> `UC-08` |
-| `D03` | `D03-C01` -> `UC-02.2`, `UC-03`, `UC-04`, `UC-04.1`, `UC-08`; `D03-C02` -> `UC-02`, `UC-04.1`, `UC-06`, `SEG-C2N-01`; `D03-C03` -> `UC-01`, `UC-03`, `SEG-C2N-03`; `D03-C04` -> `UC-01`, `UC-08`, `SEG-C2A-02`; `D03-C05` -> `UC-01.1`, `UC-04`, `UC-07`, `SEG-C2A-02`; `D03-C06` -> `UC-05`, `UC-06.2`, `UC-06.3`, `UC-08`; `D03-C07` -> `UC-01.2`, `SEG-C2N-01`, `SEG-C2A-02` |
-| `D04` | `D04-C01` -> `UC-04.1`; `D04-C02` -> `UC-03.4`, `UC-04.3` |
-| `D05` | `D05-C01` -> `UC-03`, `UC-04`, `UC-04.1`; `D05-C02` -> `UC-01.2`; `D05-C03` -> `UC-04`, `UC-06.2` |
-| `D06` | `D06-C01` -> `UC-08`; `D06-C02` -> `UC-01`, `UC-08`; `D06-C03` -> `UC-04`, `UC-08`, `SEG-C2A-02`; `D06-C04` -> `UC-04.4`, `UC-08` |
-| `D07` | `D07-C01` -> `UC-05`, `UC-05.1`, `UC-06.3`; `D07-C02` -> `UC-05.4`; `D07-C03` -> `UC-05.2`; `D07-C04` -> `UC-07.1`; `D07-C05` -> `UC-08` |
-| `D08` | `D08-C01` -> `UC-01`, `UC-03`, `UC-03.1`, `SEG-C2N-03`, `SEG-C2A-03`; `D08-C02` -> `UC-03.1`, `UC-06.2`; `D08-C03` -> `UC-02.3`, `UC-03.2`, `SEG-C2N-03`; `D08-C04` -> `UC-04.2`, `UC-04.3`, `UC-06.1`, `UC-06.2`, `SEG-C2N-02`; `D08-C05` -> `UC-03.2`, `UC-04.2` |
-| `D09` | `D09-C01` -> `UC-03`, `UC-03.1`, `SEG-C2N-01` |
-| `D10` | `D10-C01` -> `UC-02.2`, `UC-02.3`, `UC-04.3`, `UC-06.2`, `SEG-C2A-01` |
-| `D11` | `D11-C01` -> `UC-03`, `UC-03.2`, `SEG-C2A-03`; `D11-C02` -> `UC-01.1`, `UC-01.1a`; `D11-C03` -> `UC-02.3` |
-| `D12` | `D12-C01` -> `UC-03`, `UC-03.2`, `UC-06.2`; `D12-C02` -> `UC-03.1`, `UC-06.2`, `SEG-C2A-03` |
-| `D14` | `D14-C01` -> `UC-05`, `SEG-C2N-04`, `SEG-C2A-04`; `D14-C02` -> `UC-02.3`, `UC-05.3`; `D14-C03` -> `UC-05.3` |
-| `D15` | `D15-C01` -> `UC-03`, `UC-04`; `D15-C02` -> `UC-04`, `UC-04.1`; `D15-C03` -> `UC-01.2`, `UC-02.2`, `UC-08`, `SEG-C2N-01` |
-| `D16` | `D16-C01` -> `UC-04`; `D16-C02` -> `UC-01.2`, `UC-04`, `UC-04.1`, `UC-08`, `SEG-C2N-01`; `D16-C03` -> `UC-01.1`, `UC-04.2`, `UC-04.3`, `UC-06.2`; `D16-C04` -> `UC-04.5` |
-| `D17` | `D17-C01` -> `UC-01.1`, `UC-05`, `UC-05.1`, `UC-05.2`, `UC-05.3`, `SEG-C2N-04`, `SEG-C2A-04`; `D17-C02` -> `UC-02.1a`; `D17-C03` -> `UC-02.3`, `UC-05.3`, `UC-06.3`, `SEG-C2A-01`; `D17-C04` -> `UC-05.4`, `UC-07.1` |
-| `D18` | `D18-C01` -> `UC-02.1`, `UC-05`, `UC-05.2`, `UC-05.4`, `UC-06.3`; `D18-C02` -> `UC-05`, `SEG-C2A-04`; `D18-C03` -> `UC-06.2`, `UC-06.3`, `SEG-C2N-02`; `D18-C04` -> `UC-02.2`, `UC-04.1`, `UC-04.4`, `UC-06`; `D18-C05` -> `UC-07.1`; `D18-C06` -> `UC-08` |
-| `D19` | `D19-C01` -> `UC-02.2`; `D19-C02` -> `UC-05.4`; `D19-C03` -> `UC-07.1`; `D19-C04` -> `UC-05.1`; `D19-C05` -> `UC-03.5` |
-| `D20` | `D20-C01` -> `UC-03`, `UC-04`, `SEG-C2N-03`; `D20-C02` -> `UC-03.2`, `UC-04.2`, `UC-04.3`, `UC-04.4`, `UC-06.2`, `SEG-C2N-02`, `SEG-C2A-01`; `D20-C03` -> `UC-01`, `UC-08`, `SEG-C2A-02` |
-| `D21` | `D21-C01` -> `UC-01`, `UC-02.2`, `UC-03`, `UC-04.4`, `UC-06`, `UC-06.2`; `D21-C02` -> `UC-03.3`, `UC-05`; `D21-C03` -> `UC-07` |
-| `D22` | `D22-C01` -> `UC-03`, `UC-03.1`, `UC-04`, `SEG-C2N-03`; `D22-C02` -> `UC-04.2`, `UC-04.3`, `UC-04.4`, `UC-06.2`, `SEG-C2N-02`, `SEG-C2A-01`; `D22-C03` -> `UC-02`, `UC-02.1`, `UC-02.2`; `D22-C04` -> `UC-01`, `UC-01.1`, `UC-02.3`, `UC-06`, `UC-06.1`; `D22-C05` -> `UC-08`, `SEG-C2N-01` |
-| `D23` | `D23-C01` -> `UC-01`, `UC-02.2`, `UC-03`, `UC-04`, `UC-06.1`; `D23-C02` -> `UC-07`; `D23-C03` -> `UC-08`, `SEG-C2N-05`, `SEG-C2A-05` |
+| `D01` | `D01-C01` -> `UC-06.3a`; `D01-C02` -> `UC-06.3a`, `SEG-C2N-02`; `D01-C03` -> `UC-05.2`; `D01-C04` -> `UC-02.3b`, `UC-05.3`; `D01-C05` -> `UC-03`, `UC-03.2`; `D01-C06` -> `UC-06.3`, `SEG-C2A-01` |
+| `D02` | `D02-C01` -> `UC-02`, `UC-03`, `UC-06`; `D02-C02` -> `UC-06.2`, `UC-06.3`; `D02-C03` -> `UC-04`; `D02-C04` -> `UC-05`, `UC-06.4`; `D02-C05` -> `UC-07`; `D02-C06` -> `UC-08`, `UC-08.1`, `UC-08.2`, `UC-08.3`, `UC-08.4` |
+| `D03` | `D03-C01` -> `UC-02.2b`, `UC-03`, `UC-04`, `UC-04.1`, `UC-08.1`; `D03-C02` -> `UC-02`, `UC-02.2b`, `UC-04.1`, `UC-06`, `SEG-C2N-01`; `D03-C03` -> `UC-01.1`, `UC-03`, `SEG-C2N-03`; `D03-C04` -> `UC-01`, `UC-08.2`, `SEG-C2A-02`; `D03-C05` -> `UC-01.3`, `UC-04`, `UC-07`, `SEG-C2A-02`; `D03-C06` -> `UC-05`, `UC-06.3`, `UC-06.4`, `UC-08.3`; `D03-C07` -> `UC-01.4`, `SEG-C2N-01`, `SEG-C2A-02` |
+| `D04` | `D04-C01` -> `UC-04.1`; `D04-C02` -> `UC-03.4`, `UC-04.4` |
+| `D05` | `D05-C01` -> `UC-03`, `UC-04`, `UC-04.1`; `D05-C02` -> `UC-01.4`; `D05-C03` -> `UC-04`, `UC-06.2`, `UC-06.3` |
+| `D06` | `D06-C01` -> `UC-08.1`, `UC-08.2`, `UC-08.4`; `D06-C02` -> `UC-01.2`, `UC-08.2`; `D06-C03` -> `UC-04`, `UC-08.1`, `SEG-C2A-02`; `D06-C04` -> `UC-04.5`, `UC-08.1`, `UC-08.3` |
+| `D07` | `D07-C01` -> `UC-05`, `UC-05.1`, `UC-06.4`; `D07-C02` -> `UC-05.4`; `D07-C03` -> `UC-05.2`; `D07-C04` -> `UC-07.2`, `UC-07.2a`; `D07-C05` -> `UC-08.3` |
+| `D08` | `D08-C01` -> `UC-01`, `UC-03`, `UC-03.1`, `UC-03.1a`, `SEG-C2N-03`, `SEG-C2A-03`; `D08-C02` -> `UC-03.1a`, `UC-06.3`; `D08-C03` -> `UC-02.3b`, `UC-03.2`, `SEG-C2N-03`; `D08-C04` -> `UC-04.3`, `UC-04.4`, `UC-06.1`, `UC-06.2`, `SEG-C2N-02`; `D08-C05` -> `UC-03.2`, `UC-04.2` |
+| `D09` | `D09-C01` -> `UC-03`, `UC-03.1`, `UC-03.1a`, `SEG-C2N-01` |
+| `D10` | `D10-C01` -> `UC-02.2b`, `UC-02.3`, `UC-02.3a`, `UC-04.4`, `UC-06.2`, `UC-06.3`, `SEG-C2A-01` |
+| `D11` | `D11-C01` -> `UC-03`, `UC-03.1`, `UC-03.2`, `SEG-C2A-03`; `D11-C02` -> `UC-01.3`, `UC-01.3a`; `D11-C03` -> `UC-02.3a`, `UC-02.3b` |
+| `D12` | `D12-C01` -> `UC-03`, `UC-03.1`, `UC-03.2`, `UC-06.3`; `D12-C02` -> `UC-03.1a`, `UC-06.3`, `SEG-C2A-03` |
+| `D14` | `D14-C01` -> `UC-05`, `SEG-C2N-04`, `SEG-C2A-04`; `D14-C02` -> `UC-02.3b`, `UC-05.3`; `D14-C03` -> `UC-05.3a` |
+| `D15` | `D15-C01` -> `UC-03`, `UC-04`; `D15-C02` -> `UC-04`, `UC-04.1`; `D15-C03` -> `UC-01.4`, `UC-02.2b`, `UC-08`, `UC-08.1`, `UC-08.4`, `SEG-C2N-01` |
+| `D16` | `D16-C01` -> `UC-04`; `D16-C02` -> `UC-01.4`, `UC-04`, `UC-04.1`, `UC-08.1`, `UC-08.4`, `SEG-C2N-01`; `D16-C03` -> `UC-01.3`, `UC-04.3`, `UC-04.4`, `UC-06.3`; `D16-C04` -> `UC-04.6` |
+| `D17` | `D17-C01` -> `UC-01.3`, `UC-05`, `UC-05.1`, `UC-05.2`, `UC-05.3`, `SEG-C2N-04`, `SEG-C2A-04`; `D17-C02` -> `UC-02.1a`; `D17-C03` -> `UC-02.3b`, `UC-05.3a`, `UC-06.4`, `SEG-C2A-01`; `D17-C04` -> `UC-05.4`, `UC-07.1`, `UC-07.2` |
+| `D18` | `D18-C01` -> `UC-02.1`, `UC-05`, `UC-05.2`, `UC-05.4`, `UC-06.4`; `D18-C02` -> `UC-05`, `SEG-C2A-04`; `D18-C03` -> `UC-06.2`, `UC-06.4`, `SEG-C2N-02`; `D18-C04` -> `UC-02.2`, `UC-04.1`, `UC-04.5`, `UC-06`; `D18-C05` -> `UC-07.2`, `UC-07.2a`; `D18-C06` -> `UC-08.2`, `UC-08.3` |
+| `D19` | `D19-C01` -> `UC-02.2`, `UC-02.2a`; `D19-C02` -> `UC-05.4`; `D19-C03` -> `UC-07.2`, `UC-07.2a`; `D19-C04` -> `UC-05.1`; `D19-C05` -> `UC-03.5` |
+| `D20` | `D20-C01` -> `UC-03`, `UC-04`, `SEG-C2N-03`; `D20-C02` -> `UC-03.2`, `UC-04.3`, `UC-04.4`, `UC-04.5`, `UC-06.2`, `SEG-C2N-02`, `SEG-C2A-01`; `D20-C03` -> `UC-01`, `UC-01.1`, `UC-08`, `UC-08.2`, `UC-08.4`, `SEG-C2A-02` |
+| `D21` | `D21-C01` -> `UC-01.2`, `UC-02.2`, `UC-03`, `UC-04.5`, `UC-06`, `UC-06.3`; `D21-C02` -> `UC-03.3`, `UC-05`; `D21-C03` -> `UC-07` |
+| `D22` | `D22-C01` -> `UC-03`, `UC-03.1a`, `UC-04`, `SEG-C2N-03`; `D22-C02` -> `UC-04.3`, `UC-04.4`, `UC-04.5`, `UC-06.2`, `UC-06.3`, `SEG-C2N-02`, `SEG-C2A-01`; `D22-C03` -> `UC-02`, `UC-02.1`, `UC-02.2`, `UC-02.2a`; `D22-C04` -> `UC-01`, `UC-01.3`, `UC-02.3b`, `UC-06`, `UC-06.1`; `D22-C05` -> `UC-08`, `UC-08.2`, `UC-08.4`, `SEG-C2N-01` |
+| `D23` | `D23-C01` -> `UC-01.2`, `UC-02.2`, `UC-03`, `UC-04`, `UC-06.1`; `D23-C02` -> `UC-07`; `D23-C03` -> `UC-08`, `UC-08.4`, `SEG-C2N-05`, `SEG-C2A-05` |
+| `SEG-N2C` | `SEG-N2C-01` (`D01-N01`, `D06-N01`, `D22-N02`, `SEG-C2N-02`) -> `UC-06.2a`, `UC-08.1`; `SEG-N2C-02` (`D07-N02`, `D18-N03`, `D21-N02`) -> `UC-04.2a`; `SEG-N2C-03` (`D13-N05`) -> `UC-02.2c` |
+| `SEG-A2C` | `SEG-A2C-01` (`D07-A03`, `D18-A02`, `D19-A02`) -> `UC-05.1a`; `SEG-A2C-02` (`D05-A02`) -> `UC-01.4`; `SEG-A2C-03` (`D15-A01`, `D16-A02`) -> `UC-03`, `UC-04.1` |
+
+---
+
+### Consolidated Bucket 2: Network-Level Dependency Forest (`UN-01`–`UN-05`, `31` Atomic Unique Properties)
+
+Every child node below explicitly declares its intra-layer (`UN`) and cross-layer (`UC`) prerequisites (`Depends on`), states how overlapping raw Stage 1 Network (`Dxx-Nyy`) and `SEG-C2N` items were sorted and deduplicated into that atomic `[Network-TRD]` property (or split across layers into `UC` / `SEG-N2A`), and preserves `100%` of the specification detail, source module/type names, protocol formulas, NFR bounds, section citations, and `User Decision` notes from all `53` Stage 1 `Dxx-Nyy` entries and all `5` `SEG-C2N-01`..`05` inflows.
+
+---
+
+#### Tree 1 — Seeder-Agnostic Content-Addressed P2P Swarm Storage, Wire/Manifest Schemas, Ordered Streaming, & Voucher Channels (`7` Nodes)
+
+- **Dependency Topology (`Tree 1`):**
+  - `UN-01` [Root: Seeder-Agnostic, Cloud-Independent Encrypted CAS Swarm Storage & Mandatory Pre-Use Merkle Verification] *(depends on `UC-01`, `UC-03`)*
+    - `UN-01.1` [Deterministic Byte-Level P2P Wire & Off-Chain Slice/Component Manifest Sidecar Schemas + Preview Blob CAS] *(also depends on `UC-01.1`)*
+    - `UN-01.2` [Multi-Peer Swarm & Direct Encrypted P2P Transfer Modes With Automatic Chunk-Error Failover] *(depends on `UN-01.1`)*
+      - `UN-01.3` [Prioritized In-Order Progressive Streaming Pipeline With Pipelining, Buffer Management, & Startup/Jitter/Throughput NFRs]
+        - `UN-01.3a` [Million-Viewer High-Fanout Live P2P Broadcast Stream Dissemination] *(also depends on `UC-03.4`)*
+      - `UN-01.4` [Symmetric Off-Chain Cumulative Pairwise Bandwidth & Hosted-Service Voucher Streaming (`ConsumerPays` & `PublisherPays`)] *(also depends on `UN-01.3`, `UC-06.2`, `UC-06.2a`, `UC-06.3a`)*
+    - `UN-01.5` [Headless Rust Node Runtime, Self-Seeding Protocol/Developer Bootstrap, & Multi-Region Redundancy (`≥ 5` Seeders / `> 99.9%` Availability)] *(also depends on `UC-03.5`)*
+
+- **`UN-01` [Root] — Seeder-Agnostic, Cloud-Independent Content-Addressed Encrypted Swarm Storage & Mandatory Pre-Use Merkle Verification (`CT-MERKLE-512-4K-V1`):**
+  - *Depends on:* `UC-01`, `UC-03` (foundational Layer-2 ciphertext swarm root anchored to Layer-1 `asset_root_64B` / `Hash-Card` commitments).
+  - *Sorting & deduplication rationale:* Consolidates all nine baseline statements establishing keyless ciphertext hosting (**Seeder Agnosticism**), daemon seeder piece-serving, cloud-free P2P mesh replication (`"Chain-Torrent Distribution"`), and mandatory pre-use Merkle chunk verification (`D02-N02`, `D04-N01`, `D05-N01`, `D07-N01`, `D08-N01`, `D12-N01`, `D15-N01`, `D18-N01`, `D20-N01`), while separating wire/manifest schemas (`UN-01.1`), streaming order (`UN-01.3`), bandwidth vouchers (`UN-01.4`), proximity routing (`UN-02.1`), and voluntary pruning/caching (`UN-05.1`, `UN-05.2a`) into dependent child nodes.
+  - *Full un-summarized specification:*
+    - Enforce strict **Seeder Agnosticism** (`BS01`, `"seed but no key"`): P2P storage and seeder peers remain strictly untrusted ciphertext-transport nodes that never generate, custody, or receive plaintext symmetric content keys or threshold `SCK` key shares, keeping daemon/node seeder storage, peer discovery, connection management, slice transfer, and swarm piece-serving completely decoupled from content-access token or license-purchase gating.
+    - Distribute and replicate chunked encrypted content blobs and software component artifacts (including packages `≥ 100 MB` with high availability and fast retrieval, component source/binaries, test suites, and documentation) across a self-healing, censorship-resistant content-addressed P2P block/content mesh (`"Chain-Torrent Distribution"`, keyed by immutable `asset_root_64B` and incentivized by seeder rewards/reputation) surviving offline nodes with zero reliance on centralized cloud hosts (such as `AWS`) or centralized package-registry single points of failure.
+    - Verify every retrieved chunk's hash and `CT-MERKLE-512-4K-V1` Merkle proof against the immutable on-chain `Hash-Card` root prior to local decryption, execution, or build use.
+  - *Stage 1 & `SEG` provenance:* `D02-N02` (`Phase 2`), `D04-N01` (`Distributed Oracle Considerations`), `D05-N01` (`p2p-network`), `D07-N01` (`Exec Summary`, `§3.3`, `§7 Phase 4`), `D08-N01` (`Distributed Storage Architecture`, `Milestone 1.3`; `User Decision`), `D12-N01` (`Blockchain-Based Contract Registry`, `UCP Integration`, `Technical Implementation`), `D15-N01` (`§1`, `§4`), `D18-N01` (`§3.3`, `§3.5`, `§3.6`, `§8`), `D20-N01` (`Turns 1, 2`).
+
+- **`UN-01.1` — Deterministic Byte-Level P2P Wire & Off-Chain Slice/Component Manifest Sidecar Schemas + Preview Blob CAS:**
+  - *Depends on:* `UN-01`, `UC-01.1`, `UC-03`.
+  - *Sorting & deduplication rationale:* Unifies `D03-N01`'s byte-level P2P message and torrent-equivalent slice-manifest schema requirements with `SEG-C2N-03`'s off-chain component sub-manifest sidecars and pre-purchase preview blob CAS storage (keeping routine peer-review gossip from `SEG-C2N-03` in `UN-03`).
+  - *Full un-summarized specification:*
+    - Define deterministic, canonical byte-level formats for Layer-2 P2P protocol messages (available-slice advertisements, chunk request/transfer negotiation, and structured transport error handling) and off-chain torrent-equivalent slice/component manifest sidecars (carrying detailed chunk tables and `interface`/`implementation`/`test`/`doc`/`coverage` artifact sub-manifests separated from compact `UC-03` on-chain `Hash-Card` roots).
+    - Store and serve both off-chain manifest sidecars and large pre-purchase preview/sample blobs directly in Layer-2 content-addressed P2P swarm CAS.
+  - *Stage 1 & `SEG` provenance:* `D03-N01` (`[0.2]`, `Phase 1`, `Phase 2`), `SEG-C2N-03` (from `D03-C03`, `D08-C01`, `D20-C01`, `D22-C01`).
+
+- **`UN-01.2` — Multi-Peer Swarm & Direct Encrypted P2P Transfer Modes With Automatic Chunk-Error Failover:**
+  - *Depends on:* `UN-01`, `UN-01.1`.
+  - *Sorting & deduplication rationale:* Isolates the slice-exchange transport mechanics shared across `D03-N01`, `D17-N01`, and `D22-N01` (swarm vs. direct P2P transfer modes and chunk-level failover/reliability feedback), distinct from peer discovery (`UN-02`) and `LinkCost` ranking (`UN-02.1`).
+  - *Full un-summarized specification:*
+    - Support both BitTorrent-style multi-peer parallel swarm slice transfers and direct encrypted peer-to-peer transfers over post-quantum authenticated/encrypted transport channels (`RFC 10024` `SecP384r1MLKEM1024` + `ML-DSA-87`).
+    - Automatically fail over across candidate seeders upon per-chunk hash-verification failures, timeouts, or transfer errors while updating local peer-delivery reliability scores.
+  - *Stage 1 & `SEG` provenance:* `D03-N01` (`[0.2]`, `Phase 1`, `Phase 2`), `D17-N01` (`Multi-Access Content Distribution`, `Self-Bootstrapping Developer Network`), `D22-N01` (`§5.5`, `§11.1`, `§11.3`).
+
+- **`UN-01.3` — Prioritized In-Order Progressive Streaming Pipeline With Request Pipelining, Buffer Management, & Startup/Jitter/Throughput NFRs:**
+  - *Depends on:* `UN-01`, `UN-01.1`, `UN-01.2`.
+  - *Sorting & deduplication rationale:* Combines all sequential/ordered progressive piece-streaming, request-pipelining, buffer-management, and playback latency/jitter NFR requirements (`D02-N01`, `D03-N02`, `D20-N01`, `D23-N01`), separating incremental bandwidth-voucher exchange into `UN-01.4` and live million-viewer fanout into `UN-01.3a`.
+  - *Full un-summarized specification:*
+    - Support sequential/preferentially ordered P2P chunk delivery as close to real time as possible so consumers progressively verify, locally decrypt, and play or reassemble streamed media and packages without waiting for full-asset download.
+    - Combine request pipelining, adaptive buffer management, local caching, and low-latency peer selection to satisfy quantified Layer-2 NFR acceptance bounds on streaming start time (`< X ms`), playback jitter (`< Y ms`), maximum download throughput, fast consumer-expected content loading, and concurrent stream scalability under node churn.
+  - *Stage 1 & `SEG` provenance:* `D02-N01` (`Phases 0, 1`; `User Decision`), `D03-N02` (`[0.2]`, `[0.3]`, `Phase 4`), `D20-N01` (`Turns 1, 2`), `D23-N01` (`§3`, `§4 Technical Complexity`, `§4 UX — Performance`).
+
+- **`UN-01.3a` — Million-Viewer High-Fanout Live P2P Broadcast Stream Dissemination:**
+  - *Depends on:* `UN-01.3`, `UC-03.4`.
+  - *Sorting & deduplication rationale:* Captures `D04-N02` as a specialized live-broadcast fanout child of `UN-01.3` paired with `UC-03.4` rolling live-stream channel root anchors.
+  - *Full un-summarized specification:*
+    - Support low-latency, high-fanout P2P live-chunk relay and swarm tree/mesh distribution scaling to millions of concurrent live-video and live-event viewers without central origin servers or per-chunk Layer-1 ledger bottlenecks.
+  - *Stage 1 & `SEG` provenance:* `D04-N02` (`Initial Design & Challenge`, `Conclusion`; `User Decision`).
+
+- **`UN-01.4` — Symmetric Off-Chain Cumulative Pairwise Bandwidth & Hosted-Service Voucher Streaming (`ConsumerPays` & `PublisherPays`):**
+  - *Depends on:* `UN-01.2`, `UN-01.3`, `UC-06.2`, `UC-06.2a`, `UC-06.3a`.
+  - *Sorting & deduplication rationale:* Deduplicates all off-chain bandwidth/service micropayment voucher handshake, incremental streaming validation, QoS accounting, and `PublisherPays` `seeder_rewards` symmetry items (`D01-N01`, `D02-N01`, `D02-N02`, `D03-N01`, `D22-N02`, `SEG-C2N-02`), while folding the Layer-1 smart-contract voucher-channel escrow lifecycle into `UC-06.2a` (`SEG-N2C-01`) and segmenting client QoS/earnings UI views to `SEG-N2A-04`.
+  - *Full un-summarized specification:*
+    - Negotiate bandwidth serving terms and exchange incremental, cumulative monotonic `ML-DSA-87` micropayment vouchers (`BS25`, `BS32`) off-chain over Layer-2 `ISwarmTransportAdapter` / RPC channels during progressive chunk streaming and per-call remote hosted component/API invocations, validating incremental vouchers during streaming and accumulating off-chain prior to batched `UC-06.2` / `UC-06.2a` on-chain settlement.
+    - Enforce full `Pays` vs. `Paid` directional symmetry: accept publisher/advertiser-sponsored bandwidth vouchers (`PublisherPays` `seeder_rewards` for promotional trailers, demos, and previews at zero viewer egress charge) identically alongside leecher-funded bandwidth vouchers (`ConsumerPays`) so seeders receive full `LinkCost` egress compensation without acting as content-license gatekeepers, while recording per-chunk delivery QoS and seeder bandwidth tracking/reporting and earnings accounting (with client QoS/earnings dashboards segmented to `SEG-N2A-04`).
+  - *Stage 1 & `SEG` provenance:* `D01-N01` (`§3.2 seeder_rewards`; `User Decision`), `D02-N01` (`Phases 0, 1`; `User Decision`), `D02-N02` (`Phase 2`), `D03-N01` (`[0.2]`, `Phase 1`, `Phase 2`), `D22-N02` (`§8.3`, `§11.3`, `§11.4`), `SEG-C2N-02` (from `D01-C02`, `D08-C04`, `D18-C03`, `D20-C02`, `D22-C02`).
+
+- **`UN-01.5` — Headless Rust Node Runtime, Self-Seeding Protocol/Developer Bootstrap, & Multi-Region Redundancy (`≥ 5` Seeders / `> 99.9%` Availability):**
+  - *Depends on:* `UN-01`, `UC-03.5`.
+  - *Sorting & deduplication rationale:* Combines the headless Rust daemon swarm-hosting, developer self-seeding redundancy targets (`≥ 5` seeders, `> 99.9%` availability), and swarm-distributed protocol binary update requirements across `D09-N01`, `D09-N02`, `D18-N01`, and `D19-N01`.
+  - *Full un-summarized specification:*
+    - Deliver a headless Rust node/daemon runtime enabling developer and operator nodes to create, seed, and fetch encrypted package swarms directly, maintain multi-seeder geographic redundancy (`≥ 5` distributed seeders target for popular packages across regions and `> 99.9%` package chunk availability target), and automatically self-seed and cryptographically verify genesis- and governed-upgrade-anchored (`UC-03.5`) ChainTorrent node software releases across the swarm.
+  - *Stage 1 & `SEG` provenance:* `D09-N01` (`Steps 1.2, 2.1, 2.2`, `Risk Mitigation`), `D09-N02` (`Step 6.2`, `Success Metrics`), `D18-N01` (`§3.3`, `§3.5`, `§3.6`, `§8`), `D19-N01` (`§2.1`, `§9`; `User Decision`).
+
+---
+
+#### Tree 2 — Off-Chain Discovery, `LinkCost` Routing, Subnet/Eclipse Defense, & Multi-Medium Physical Meshes (`7` Nodes)
+
+- **Dependency Topology (`Tree 2`):**
+  - `UN-02` [Root: Off-Chain `Kademlia` DHT, `EndpointId -> Transport` Mutable Resolution (`Pkarr`/`Iroh`), & Resilient Multi-Operator Bootstrap (`IPeerDiscoveryAdapter`)] *(depends on `UN-01`)*
+    - `UN-02.1` [Composite `LinkCost` Seeder & Multi-Hop Route Selection With Dynamic Link-Quality Updates & Area-Invalidated LRU Route Caching]
+    - `UN-02.2` [Subnet-Diversity Sybil & Eclipse-Attack Mitigation (`BEP-40` Canonical Peer Priority & Outbound Mesh Quotas)] *(depends on `UN-02.1`)*
+    - `UN-02.3` [Pluggable Multi-Medium Self-Healing Physical & Local Mesh Transports (`ISwarmTransportAdapter`)]
+      - `UN-02.3a` [Lightweight Low-Latency Edge, Embedded Router, & Resource-Constrained IoT Transport Profile]
+      - `UN-02.3b` [ISP-Outage-Resilient Local Physical-Mesh Compact Block Header & `Merkle-CRDT` Emergency Relay] *(also depends on `UN-03`, `UC-02.2c`)*
+    - `UN-02.4` [E2EE Multi-Modal Real-Time P2P & Multi-Hop Mesh Media/Data Streaming Transport] *(depends on `UN-02.1`, `UN-02.3`)*
+
+- **`UN-02` [Root] — Off-Chain `Kademlia` DHT, `EndpointId -> Transport` Mutable Resolution (`Pkarr`/`Iroh`), & Resilient Multi-Operator Bootstrap (`IPeerDiscoveryAdapter`):**
+  - *Depends on:* `UN-01`.
+  - *Sorting & deduplication rationale:* Groups all peer-discovery, off-chain seeder-availability/capacity advertisement, multi-operator bootstrap, and post-partition reconnection items (`D02-N03`, `D03-N01`, `D09-N01`, `D17-N01`, `D22-N01`, `D23-N01`) at the discovery root, keeping routing cost scoring (`UN-02.1`), Sybil/eclipse slot defense (`UN-02.2`), and physical radio/LAN transports (`UN-02.3`) cleanly modular underneath.
+  - *Full un-summarized specification:*
+    - Isolate all continuous seeder-availability updates, available-slice bitfields, and peer bandwidth/storage-capacity advertisements strictly in Layer-2 `Kademlia` DHT (`BEP-5`), `GossipSub`, and signed mutable endpoint overlays (`Iroh`/`Pkarr` `asset_root_64B -> EndpointId -> live QUIC ip:port / relay / mesh_addr`, `BS16`, `BS20`) so high-churn routing metadata never touches Layer-1 blocks (`BX09`, `BX12`).
+    - Deploy resilient, multi-operator bootstrap node infrastructure and initial peer-bootstrapping strategies so new, developer, or returning nodes reliably join the P2P swarm and DHT, automatically synchronize chain and swarm availability state, and reconnect/resynchronize automatically after network partitions with zero single point of failure.
+  - *Stage 1 & `SEG` provenance:* `D02-N03` (`Phase 4`), `D03-N01` (`[0.2]`, `Phase 1`, `Phase 2`), `D09-N01` (`Steps 1.2, 2.1, 2.2`, `Risk Mitigation`), `D17-N01` (`Multi-Access Content Distribution`, `Self-Bootstrapping Developer Network`), `D22-N01` (`§5.5`, `§11.1`, `§11.3`), `D23-N01` (`§3`, `§4 Technical Complexity`, `§4 UX — Performance`).
+
+- **`UN-02.1` — Composite `LinkCost` Seeder & Multi-Hop Route Selection With Dynamic Link-Quality Updates & Area-Invalidated LRU Route Caching:**
+  - *Depends on:* `UN-02`.
+  - *Sorting & deduplication rationale:* Deduplicates the six overlapping proximity-caching, reliability-weighted, budget-aware, and topology/latency/capacity routing rules (`D03-N02`, `D08-N01`, `D13-N03` `GeospatialIndexingSystem`, `D18-N02`, `D22-N01`, `D23-N01`) into ChainTorrent's unified `BS20` `LinkCost` selector + dynamic LRU route cache.
+  - *Full un-summarized specification:*
+    - Select candidate swarm seeders and multi-hop mesh content routes (`GeospatialIndexingSystem`) within the leecher's budget by minimizing ChainTorrent's composite Layer-2 `LinkCost` function (`LinkCost(peer) = α·PricePerMiB + β·SmoothedRTT_ms + γ·MeshHopCount + δ·CoarseGeoPenalty(H3_dist)`, `BS20`), factoring in bandwidth price, measured smoothed RTT/latency and link bandwidth, network/mesh topology hop count, peer upload/storage capacity, sustained historical delivery reliability/reputation, and optional coarse `Uber H3` spatial proximity (naturally favoring nearby proximity-cached seeders for popular components and media).
+    - Maintain dynamic link-quality updates and area-invalidated LRU route caches for low-latency peer and multi-hop route switching under churn.
+  - *Stage 1 & `SEG` provenance:* `D03-N02` (`[0.2]`, `[0.3]`, `Phase 4`), `D08-N01` (`Distributed Storage Architecture`, `Milestone 1.3`; `User Decision`), `D13-N03` (`GeospatialIndexingSystem`), `D18-N02` (`§2.1.1`, `§3.4`; `User Decision`), `D22-N01` (`§5.5`, `§11.1`, `§11.3`), `D23-N01` (`§3`, `§4 Technical Complexity`, `§4 UX — Performance`).
+
+- **`UN-02.2` — Subnet-Diversity Sybil & Eclipse-Attack Mitigation (`BEP-40` Canonical Peer Priority & Outbound Mesh Quotas):**
+  - *Depends on:* `UN-02`, `UN-02.1`.
+  - *Sorting & deduplication rationale:* Separates `D17-N02`'s peer-diversity eclipse defense here under `UN-02.1` routing while pairing its live anomaly-monitoring half with `UN-05.4` daemon telemetry.
+  - *Full un-summarized specification:*
+    - Defend DHT lookups, swarm peer slots, and gossip meshes against single-subnet Sybil slot exhaustion, eclipse attacks, and network isolation via diverse peer-connection selection (`BEP-40` `CRC32-C` masked IP-subnet canonical peer priority, `BS20`, and `GossipSub v1.1` outbound mesh quotas, `BS24`).
+  - *Stage 1 & `SEG` provenance:* `D17-N02` (`Security and Privacy`, `Month 12`).
+
+- **`UN-02.3` — Pluggable Multi-Medium Self-Healing Physical & Local Mesh Transports (`ISwarmTransportAdapter`):**
+  - *Depends on:* `UN-01`, `UN-02`.
+  - *Sorting & deduplication rationale:* Captures `D13-N01` (`PhysicalMeshLayer`, `MeshTopologyManager`, `SecureMeshCommunication`) as the physical/local transport adapter branch below `UN-01`/`UN-02`, enabling `UN-02.3a` IoT/router profiles and `UN-02.3b` ISP-outage emergency relay.
+  - *Full un-summarized specification:*
+    - Support pluggable Layer-2 physical and local mesh transports (`PhysicalMeshLayer`, `MeshTopologyManager`, `SecureMeshCommunication`)—including `Ethernet LAN` discovery, `Wi-Fi Direct`, `Bluetooth/BLE Mesh`, `Yggdrasil`/`Reticulum`-class overlays, rural/emergency `LoRaWAN`, and future satellite/IoT links (`BS17`)—behind `ISwarmTransportAdapter` and `IPeerDiscoveryAdapter` with automatic link-capability negotiation, redundant backup routes, self-healing failover, and post-quantum authenticated/encrypted mesh channels (`ML-KEM-1024` + `ML-DSA-87`).
+  - *Stage 1 & `SEG` provenance:* `D13-N01` (`PhysicalMeshLayer`, `MeshTopologyManager`, `SecureMeshCommunication`).
+
+- **`UN-02.3a` — Lightweight Low-Latency Edge, Embedded Router, & Resource-Constrained IoT Transport Profile:**
+  - *Depends on:* `UN-02.3`, `UN-01`.
+  - *Sorting & deduplication rationale:* Combines `D08-N02`'s edge/IoT component-deployment transport with `D22-N03`'s embedded router/IoT node transport profile.
+  - *Full un-summarized specification:*
+    - Provide a lightweight P2P/daemon chunk-retrieval and low-latency messaging transport profile suitable for deploying verified software components and operating embedded node profiles on edge hardware, home routers, and resource-constrained IoT nodes.
+  - *Stage 1 & `SEG` provenance:* `D08-N02` (`Milestone 4.3`; `User Decision`), `D22-N03` (`§7.1`–`§7.4`, `§9.3`, `§12.2`, `§13.1`).
+
+- **`UN-02.3b` — ISP-Outage-Resilient Local Physical-Mesh Compact Block Header & `Merkle-CRDT` Emergency Relay:**
+  - *Depends on:* `UN-02.3`, `UN-03`, `UC-02.2c`.
+  - *Sorting & deduplication rationale:* Splits `D13-N05` cleanly at the Layer-1/Layer-2 seam: Layer-2 local physical-mesh relay lives here in `UN-02.3b`, while the Layer-1 requirement that relayed compact headers be offline self-verifiable against epoch `ValidatorRegistry` checkpoints is folded into `UC-02.2c` (`SEG-N2C-03`).
+  - *Full un-summarized specification:*
+    - Relay self-verifiable compact block headers (`UC-02.2c`) and offline-mergeable `Merkle-CRDT` community and emergency messages over local physical mesh links (`Wi-Fi Direct`, `BLE`, `LoRaWAN`, `Ethernet LAN`, `Reticulum`/`Yggdrasil`) so neighborhood communication and local CAS verification continue operating when upstream ISP or internet infrastructure fails (`BS11`, `BS24`).
+  - *Stage 1 & `SEG` provenance:* `D13-N05` (`Month 4`, `Use Cases — Emergency Response`).
+
+- **`UN-02.4` — E2EE Multi-Modal Real-Time P2P & Multi-Hop Mesh Media/Data Streaming Transport:**
+  - *Depends on:* `UN-02`, `UN-02.1`, `UN-02.3`.
+  - *Sorting & deduplication rationale:* Splits `D10-N03` (`MultiModalCommunicationSystem`, `VoiceVideoSystem`) across the Layer-2/Layer-3 boundary: Layer-2 owns the E2EE P2P/multi-hop real-time stream transport and congestion telemetry here in `UN-02.4`, while end-user call interfaces, adaptive codec bitrate control, and `Video -> Voice -> Text` UX fallback are segmented to `SEG-N2A-02`.
+  - *Full un-summarized specification:*
+    - Provide peer-to-peer and multi-hop mesh E2EE real-time media and data transport channels (`MultiModalCommunicationSystem`, `VoiceVideoSystem` supporting 1:1 and post-quantum `MLS`-encrypted group text, voice, video, screen-sharing, and file-sharing streams) optimized for mesh conditions via multi-hop mesh path routing and live link-quality/bandwidth degradation signaling (paired with adaptive codec selection and `Video -> Voice -> Text` UX fallback in `SEG-N2A-02`).
+  - *Stage 1 & `SEG` provenance:* `D10-N03` (`MultiModalCommunicationSystem`, `VoiceVideoSystem`).
+
+---
+
+#### Tree 3 — Layer-2 `Merkle-CRDT` Gossip Overlays & Pluggable Local / Federated `AppView` Indexers (`6` Nodes)
+
+- **Dependency Topology (`Tree 3`):**
+  - `UN-03` [Root: Asynchronous Layer-2 `Merkle-CRDT` Gossip Overlay (`/chaintorrent/meshsub/1.1.0`) for `CT-METAREF-V1` Posts & Backward-Mapped Interactions] *(depends on `UN-01`, `UN-02`, `UC-03.2`)*
+    - `UN-03.1` [Cross-Application Portable Identity Profile Cards, Follow/Block Lists, Endorsements, & Trust-Graph Repositories] *(also depends on `UC-01.3`)*
+    - `UN-03.2` [Anonymized-Cohort & Declared-Interest Promotional Offer Dissemination Topics]
+    - `UN-03.3` [Pluggable Local & Federated `AppView` Schema-Namespaced Search, Feed, & Underserved-Swarm Indexers]
+      - `UN-03.3a` [Layer-2 Reputation Input Indexing Combining Signed Review Metareferences With Verified On-Chain Escrow Receipts] *(also depends on `UN-05`, `UC-02.2b`, `UC-06.3`)*
+      - `UN-03.3b` [Off-Chain Anti-Collusion Social-Vouching Graph Sync & Sybil-Resistance Indexing for Community `PoL` Issuers] *(also depends on `UN-03.1`, `UC-05`)*
+
+- **`UN-03` [Root] — Asynchronous Layer-2 `Merkle-CRDT` Gossip Overlay (`/chaintorrent/meshsub/1.1.0`) for `CT-METAREF-V1` Posts & Backward-Mapped Interactions:**
+  - *Depends on:* `UN-01`, `UN-02`, `UC-03.2`.
+  - *Sorting & deduplication rationale:* Deduplicates all off-chain social post, reaction, follow, comment, review, and peer-review synchronization requirements (`D03-N03`, `D10-N01` `ContentPost`/`SocialInteraction`/`RealTimeSyncSystem`, `D18-N02`, `D23-N01`, and the peer-review half of `SEG-C2N-03`) into one domain-agnostic `GossipSub v1.1` + `Merkle-CRDT` root, with specialized profile/trust graphs (`UN-03.1`), ad-cohort topics (`UN-03.2`), and local/`AppView` indexers (`UN-03.3`–`UN-03.3b`) branching beneath it.
+  - *Full un-summarized specification:*
+    - Synchronize non-consensus author-signed `CT-METAREF-V1` posts (`ContentPost`, referencing off-chain swarm CAS media blobs) and all high-frequency backward-mapped interactions (`SocialInteraction`, `RealTimeSyncSystem`—covering `reactions`, `follows`, nested `comments`, `shares`, `quotes`, `remixes`, `RSVPs`, `service quotes/reviews`, routine community `peer-review`/quality attestations, and `reports`) in real time over Layer-2 `libp2p GossipSub v1.1` (`/chaintorrent/meshsub/1.1.0` with sustained peer-reliability and `P1–P7` topic scoring, `BS24`).
+    - Resolve concurrent and offline-partitioned updates deterministically via join-semilattice `Merkle-CRDT` DAGs (`BS11`, `BS15`) so social, rating, and community traffic never bloats Layer-1 consensus blocks (`BX08`).
+  - *Stage 1 & `SEG` provenance:* `D03-N03` (`[0.2]`, `Phase 2`; `User Decision`), `D10-N01` (`ContentPost`, `SocialInteraction`, `RealTimeSyncSystem`), `D18-N02` (`§2.1.1`, `§3.4`; `User Decision`), `D23-N01` (`§3`, `§4 Technical Complexity`, `§4 UX — Performance`), `SEG-C2N-03` (from `D08-C03`).
+
+- **`UN-03.1` — Cross-Application Portable Identity Profile Cards, Follow/Block Lists, Endorsements, & Trust-Graph Repositories:**
+  - *Depends on:* `UN-03`, `UC-01.3`.
+  - *Sorting & deduplication rationale:* Merges `D14-N01` (portable cross-application social relationships and signed reputation graphs) with `D17-N03` (mutable off-chain user profile cards, follow/block lists, endorsements, and explicit trust edges).
+  - *Full un-summarized specification:*
+    - Store and synchronize mutable user identity profile cards (`display_name`, `bio`, swarm avatar content hash, specializations, endorsements, visibility/contact preferences), `follow_list` and `block_list` edges, and cross-application portable user relationship and signed trust/reputation graphs over open Layer-2 `CT-METAREF-V1` / `Merkle-CRDT` repositories strictly outside Layer-1 consensus block headers (`BS13`, `BS15`, `BX08`).
+  - *Stage 1 & `SEG` provenance:* `D14-N01` (`Core Insight`, `Strategic Design §2`), `D17-N03` (`Identity and Social Layer`, `Month 2`).
+
+- **`UN-03.2` — Anonymized-Cohort & Declared-Interest Promotional Offer Dissemination Topics:**
+  - *Depends on:* `UN-03`.
+  - *Sorting & deduplication rationale:* Isolates the Layer-2 P2P gossip/topic routing mechanism of `D01-N02` (`anonymized_cohorts`, `interest_signal_matching`) while segmenting the user-facing local offer-matching UI into `SEG-N2A-04` (pairing with `D01-A05`).
+  - *Full un-summarized specification:*
+    - Route targeted `ads.*` (`PublisherPays`) promotional offers over Layer-2 gossip and discovery topics partitioned strictly by anonymized cohorts (`anonymized_cohorts`) and declared-interest channels (`interest_signal_matching`) so eligible clients discover offers locally without leaking per-user behavioral telemetry, clickstreams, or identity profiles to relays or advertisers (`BS09`, with local client offer-matching UX segmented to `SEG-N2A-04`).
+  - *Stage 1 & `SEG` provenance:* `D01-N02` (`§2.3 anonymized_cohorts`, `interest_signal_matching`, `Critique #6`; `User Decision`).
+
+- **`UN-03.3` — Pluggable Local & Federated `AppView` Schema-Namespaced Search, Feed, `Labeler`/Fact-Check, & Underserved-Swarm Indexers:**
+  - *Depends on:* `UN-03`, `UN-02`.
+  - *Sorting & deduplication rationale:* Unifies `D01-N03` (`ucp.*`, `ads.*`, `component.*` schema-namespaced `AppView` indexing), `D20-N04` (off-chain universal keyword search, ratings, multi-lens feed sorting, and underserved-swarm discovery), and `SEG-A2N-03` (propagation and `AppView` indexing of signed third-party `Labeler` moderation labels, takedown/delisting advisories, and citizen fact-check `CT-METAREF-V1` records feeding `UA-04.2` lenses), separating reputation/escrow-receipt correlation (`UN-03.3a`) and `PoL` social-vouching graph scoring (`UN-03.3b`) into dedicated children.
+  - *Full un-summarized specification:*
+    - Index immutable, versioned `ucp.*`, `ads.*`, and `component.*` schema-tagged records, signed third-party `Labeler` moderation labels, takedown/delisting notices, and community fact-checking `CT-METAREF-V1` metareferences, cross-format universal keyword/full-text search, creator/tag/price/community-rating filtering, trending/curated multi-lens feed sorting, voluntary engagement metrics, and underserved-swarm supply-gap discovery inside Layer-2 local (`redb`/SQLite) and federated `AppView` indexers completely outside Layer-1 consensus RPCs and `FinalizeBlock` execution (`BS15`, `BX08`).
+  - *Stage 1 & `SEG` provenance:* `D01-N03` (`Tensions #1 & #3`, `Integration Model`; `User Decision`), `D20-N04` (`Turns 7, 8`), plus folded `SEG-A2N-03` (`D03-A05`: `[0.2]`, `User Decision`; `D21-A03`: `§5.2`, `§5.4`, `§8`; `D22-A05`: `§13.1`, `§13.3`; `D23-A03`: `§4 Regulatory and Legal`, `§4 Content Moderation`).
+
+- **`UN-03.3a` — Layer-2 Reputation Input Indexing Combining Signed Review Metareferences With Verified On-Chain Escrow Receipts:**
+  - *Depends on:* `UN-03.3`, `UN-05`, `UC-02.2b`, `UC-06.3`.
+  - *Sorting & deduplication rationale:* Combines `D10-N05` (`ReputationSystem`) and `D01-N03`'s advertiser/creator reputation backlink indexing so Layer-2 indexers join off-chain `CT-METAREF-V1` reviews with verified Layer-1 `receipts_root_64B` settlement proofs for Layer-3 `AppView` reputation lenses.
+  - *Full un-summarized specification:*
+    - Index signed service, content, advertiser, creator, and community review `CT-METAREF-V1` metareferences and reputation backlinks (`ReputationSystem`) alongside cryptographically verified Layer-1 escrow-settlement receipts (`receipts_root_64B`) in Layer-2 local and federated `AppView` indexers to feed user-selected Layer-3 reputation lenses without storing any consensus-enforced global social-credit score on Layer 1 (`D10-X02`).
+  - *Stage 1 & `SEG` provenance:* `D01-N03` (`Tensions #1 & #3`, `Integration Model`; `User Decision`), `D10-N05` (`ReputationSystem`; `User Decision`).
+
+- **`UN-03.3b` — Off-Chain Anti-Collusion Social-Vouching Graph Sync & Sybil-Resistance Indexing for Community `PoL` Issuers:**
+  - *Depends on:* `UN-03.1`, `UN-03.3`, `UC-05`.
+  - *Sorting & deduplication rationale:* Incorporates `SEG-C2N-04` (segmented out of `D14-C01` and `D17-C01`) under `UN-03.1`/`UN-03.3` so community social-vouching edges and anti-collusion Sybil graph computations run in Layer-2 overlays feeding `UC-05` `IPersonhoodCredentialAdapter` issuers.
+  - *Full un-summarized specification:*
+    - Synchronize signed community vouching edges over Layer-2 repositories and compute weighted anti-collusion social-graph Sybil-resistance scores in Layer-2 `PoL` indexer overlays to feed non-state community-verification `IPersonhoodCredentialAdapter` issuers (`UC-05`, `BS13`) without bloating Layer-1 consensus state.
+  - *Stage 1 & `SEG` provenance:* `SEG-C2N-04` (from `D14-C01`, `D17-C01`).
+
+---
+
+#### Tree 4 — Layer-2 Consumption, Spatial, Subgroup Geo-ZKP, & Blinded Rendezvous Privacy Overlays (`4` Nodes)
+
+- **Dependency Topology (`Tree 4`):**
+  - `UN-04` [Root: Layer-2 Consumption & Read-Path Privacy Overlay (Ephemeral Per-Asset Identities, PQ-ZK Entitlement Proofs, & Relay/Query Privacy `BS09`)] *(depends on `UN-01`, `UN-02`, `UC-04`, `UC-04.2a`)*
+    - `UN-04.1` [Client-Side Spatial Privacy Filter (Privacy Zones, Planar Laplace `ε`-Geo-Indistinguishability, Coarse `Uber H3`, Temporal Cloaking, `k`-Anonymity, & Rotating Local IDs)] *(depends on `UN-02`, `UN-02.3`)*
+      - `UN-04.2` [Subgroup-Indecipherable Headerless Post-Quantum `MLS` + Spatial PQ-ZKP Geo-Tag Overlay (`BS21`)] *(also depends on `UN-03`, `UC-02.3b`)*
+    - `UN-04.3` [Serverless Post-Quantum Blinded Mutual-Interest Rendezvous / 2-Party Private Set Intersection (`PSI`) Protocol] *(depends on `UN-02`, `UN-04`)*
+
+- **`UN-04` [Root] — Layer-2 Consumption & Read-Path Privacy Overlay (Ephemeral Per-Asset Identities, PQ-ZK Entitlement Proofs, & Relay/Query Privacy `BS09`):**
+  - *Depends on:* `UN-01`, `UN-02`, `UC-04`, `UC-04.2a`.
+  - *Sorting & deduplication rationale:* Deduplicates all four consumption-privacy and private-catalog read-privacy items (`D07-N02`, `D10-N02` `PrivacyLevel::Anonymous`, `D18-N03`, `D21-N02`) at the Layer-2 privacy root, while folding the Layer-1 sponsored ephemeral-principal onboarding and ZK-provable `CT-JMT-512` `Entitlement` leaf requirements directly into `UC-04.2a` (`SEG-N2C-02`).
+  - *Full un-summarized specification:*
+    - Protect user reading, streaming, and package-consumption privacy across public and V2 private catalogs without centralized DRM servers or opaque RingCT base-layer state (`BX03`): combine off-chain/ephemeral per-asset overlay identities (`UC-04.2a`, plus `PrivacyLevel::Anonymous` unlinkable persona sessions `UC-05.2`), zero-knowledge entitlement-ownership proofs for private-catalog or peer interactions without exposing private keys or linking content consumption to real-world identities, and optional V2 Layer-2 relay/read transport privacy (`Dandelion++` stem-and-fluff relay and `2-of-3` quorum / PIR read queries, `BS09`).
+  - *Stage 1 & `SEG` provenance:* `D07-N02` (`§3.2`), `D10-N02` (`PrivacyLevel::Anonymous`), `D18-N03` (`§3.2`), `D21-N02` (`§4c`, `§8`).
+
+- **`UN-04.1` — Client-Side Spatial Discovery Privacy Filter (Privacy Zones, Planar Laplace `ε`-Geo-Indistinguishability, Coarse `Uber H3`, Temporal Cloaking, `k`-Anonymity, & Rotating Local IDs):**
+  - *Depends on:* `UN-02`, `UN-02.3`.
+  - *Sorting & deduplication rationale:* Combines `D13-N04` (`PrivacyPreservingLocation`, `LocationPrivacyManager`) with the `Public` and `Invisible` visibility tiers of `D10-N02` (`LocationMonitoringSystem`, `PrivacyLevel`, `StorageArchitecture`), separating subgroup-encrypted `Community`/`Friends`/`Private` `MLS` + PQ-ZKP geo-tags into child node `UN-04.2`.
+  - *Full un-summarized specification:*
+    - Protect spatial discovery at Layer 2 (`PrivacyPreservingLocation`, `LocationPrivacyManager`, `LocationMonitoringSystem`, `StorageArchitecture`) before emitting any `PrivacyLevel::Public` or local proximity query or location tag: enforce user-defined sensitive privacy zones, formal **Planar Laplace `ε`-geo-indistinguishability** perturbation + **`Uber H3` coarse cell truncation** (`BS18`, replacing naive uniform-circle fuzzing `D13-X01`), trajectory privacy-budget accounting, temporal cloaking, and `k`-anonymity thresholds; keep `PrivacyLevel::Invisible` subscriptions 100% passive and local-only; and rotate temporary ephemeral BLE/local-discovery peer IDs.
+  - *Stage 1 & `SEG` provenance:* `D10-N02` (`LocationMonitoringSystem`, `PrivacyLevel`, `StorageArchitecture`), `D13-N04` (`PrivacyPreservingLocation`, `LocationPrivacyManager`).
+
+- **`UN-04.2` — Subgroup-Indecipherable Headerless Post-Quantum `MLS` + Spatial PQ-ZKP Geo-Tag Overlay (`BS21`):**
+  - *Depends on:* `UN-03`, `UN-04.1`, `UC-02.3b`.
+  - *Sorting & deduplication rationale:* Isolates the `Community`, `Friends`, and `Private` subgroup cryptographic geo-tag overlay of `D10-N02` (`BQ06` Gate 4 / `BS21`) depending on both `UN-03` (`GossipSub`) and `UN-04.1` (`H3`/Planar Laplace inputs).
+  - *Full un-summarized specification:*
+    - Enforce cryptographic visibility and location privacy for `PrivacyLevel::Community`, `Friends`, and `Private` social tiers (`LocationMonitoringSystem`, `StorageArchitecture`) over public Layer-2 `GossipSub` feeds (`BS21`): derive per-epoch subgroup keys via post-quantum `MLS-Exporter` (`ML-KEM-1024` + `ML-DSA-87` with `RFC 9420` §11.3 subgroup branching), omit cleartext `GroupID`/`Epoch` headers in favor of blinded `KMAC256` rendezvous tags + fixed-size `AE1`-pseudorandom geo ciphertexts (indistinguishable from uniform random noise to non-members), and attach optional post-quantum spatial ZKPs (`LNP22` or hash-STARK over `C_geo`) proving containment or proximity predicates in zero knowledge.
+  - *Stage 1 & `SEG` provenance:* `D10-N02` (`LocationMonitoringSystem`, `PrivacyLevel`, `StorageArchitecture`).
+
+- **`UN-04.3` — Serverless Post-Quantum Blinded Mutual-Interest Rendezvous / 2-Party Private Set Intersection (`PSI`) Protocol:**
+  - *Depends on:* `UN-02`, `UN-04`.
+  - *Sorting & deduplication rationale:* Splits `D10-N04` (`DatingDiscoverySystem`) across the Layer-2/Layer-3 boundary: Layer-2 provides the domain-agnostic serverless PQ blinded `PSI` P2P rendezvous protocol here in `UN-04.3`, while Layer-3 dating/personal swipe and gradual-introduction UI workflows are segmented to `SEG-N2A-03`.
+  - *Full un-summarized specification:*
+    - Provide a domain-agnostic, serverless post-quantum blinded mutual-interest rendezvous / Private Set Intersection (`PSI`) protocol over Layer-2 P2P (`DatingDiscoverySystem`) so unilateral personal, social-introduction, or dating interest signals ("right-swipes") remain cryptographically hidden from peers, gossip relays, and indexers unless both parties mutually match (with Layer-3 dating/introduction UX segmented to `SEG-N2A-03`).
+  - *Stage 1 & `SEG` provenance:* `D10-N04` (`DatingDiscoverySystem`; `User Decision`).
+
+---
+
+#### Tree 5 — Daemon Autonomy, Resource/Power Governance, Quorum Chain Sync, Local Gateway, & Hardening (`7` Nodes)
+
+- **Dependency Topology (`Tree 5`):**
+  - `UN-05` [Root: Multi-Profile Daemon Runtime (`Personal`/`Community`/`Commercial`/`Edge-IoT`), Intermittent-Uptime Resilience, & `2-of-3` Quorum Chain-RPC Failover/Resync] *(depends on `UN-01`, `UN-02`, `UC-01.4`, `UC-02.2b`)*
+    - `UN-05.1` [Voluntary Operator Local Content-Pinning, Eviction, & Autonomous Hash-Denylist Policy]
+      - `UN-05.2` [Strict Opt-In Seeding Governance, Granular Resource/Battery/ISP-Cap Enforcement, & Dynamic Peer Role State Machine]
+        - `UN-05.2a` [Privacy-Safe Aggregate Supply-Gap / 24h-Demand Pre-Caching & TCO-Realistic Seeding Profitability Estimator] *(also depends on `UN-02.1`, `UN-03.3`)*
+    - `UN-05.3` [Optional Sandboxed Local Daemon HTTP/WebSocket & `blockchain://<asset_root>` Gateway With Web2 `https://` Origin Fallback Proxy]
+    - `UN-05.4` [Decentralized Operator Telemetry, Swarm/Consensus Health & Anomaly Alerting, & Incident-Response Readiness] *(also depends on `UN-02.2`)*
+    - `UN-05.5` [Large-Scale Adversarial Swarm/Economics Simulation, Stress/Partition Testing, & P2P/Daemon Boundary Fuzzing & Audits (`[Network-TRD]` NFR Gate)] *(depends on `UN-01`–`UN-05.4`)*
+
+- **`UN-05` [Root] — Multi-Profile Daemon Runtime (`Personal` / `Community` / `Commercial` / `Edge-IoT`), Intermittent-Uptime Resilience, & `2-of-3` Quorum Chain-RPC Failover/Resync:**
+  - *Depends on:* `UN-01`, `UN-02`, `UC-01.4`, `UC-02.2b`.
+  - *Sorting & deduplication rationale:* Combines the multi-profile daemon runtime and consumer-hardware intermittent-uptime resilience of `D21-N01` and `D22-N03` with the `2-of-3` quorum RPC failover, crash/reorg cache resync, and live contract event-listener slice of `SEG-C2N-01` (routing the operator telemetry half of `SEG-C2N-01` to `UN-05.4`).
+  - *Full un-summarized specification:*
+    - Support `Personal`-device, `Shared Community`, `High-Performance Commercial`, and `Embedded Router/IoT` daemon node profiles engineered for intermittent consumer-hardware uptime, bandwidth sharing, and collaborative local caching without requiring datacenter-grade single-node availability.
+    - Implement multi-endpoint RPC failover and `2-of-3` independent quorum state/event proof verification (`ct_getProof`, `ct_getEvents`, `LC06`, `XA-06`), graceful RPC error/unreliability handling, live contract transfer-event listeners for local cache invalidation, and deterministic local cache resynchronization across daemon crashes or chain reorganizations according to `ISettlementAdapter` confirmation tiers.
+  - *Stage 1 & `SEG` provenance:* `D21-N01` (`§2c`, `§3`, `§5.5`, `§6`), `D22-N03` (`§7.1`–`§7.4`, `§9.3`, `§12.2`, `§13.1`), `SEG-C2N-01` (from `D03-C02`, `D03-C07`, `D15-C03`, `D16-C02`).
+
+- **`UN-05.1` — Voluntary Operator Local Content-Pinning, Eviction, Public-Gateway Delisting, & Autonomous Hash-Denylist Policy:**
+  - *Depends on:* `UN-05`, `UN-01`.
+  - *Sorting & deduplication rationale:* Deduplicates all autonomous operator storage-policy, optional pruning, pinned-hash priority, voluntary local illegal-hash denylist, and jurisdictional public-gateway delisting items (`D03-N04`, `D18-N01`, `D18-N02`, `D20-N03`, `D22-N04`, plus folded `SEG-A2N-03`).
+  - *Full un-summarized specification:*
+    - Keep bulk content hosting optional and prunable across nodes: preserve autonomous local storage and serving policy for P2P seeders, relays, and public HTTP gateways so individual operators configure pinned priority hashes, retention/eviction rules, personal content-serving policies, optional jurisdictional takedown / `DMCA` public-gateway delisting, and voluntary local known-illegal-content hash denylists—enforcing operator-level storage and compliance boundaries locally without mutating Layer-1 `Hash-Card` state, seizing held bearer `Entitlement`s, or introducing any consensus-mandated global blocklist (`D18-X02`).
+  - *Stage 1 & `SEG` provenance:* `D03-N04` (`[0.2]`; `User Decision`), `D18-N01` (`§3.3`, `§3.5`, `§3.6`, `§8`), `D18-N02` (`§2.1.1`, `§3.4`; `User Decision`), `D20-N03` (`Turn 10`; `User Decision`), `D22-N04` (`§8.2`–`§8.7`, `§9.4`), plus folded `SEG-A2N-03` (`D03-A05`: `[0.2]`, `User Decision`; `D21-A03`: `§5.2`, `§5.4`, `§8`; `D23-A03`: `§4 Regulatory and Legal`, `§4 Content Moderation`).
+
+- **`UN-05.2` — Strict Opt-In Seeding Governance, Granular Resource/Battery/ISP-Cap Enforcement, & Dynamic Peer Role State Machine:**
+  - *Depends on:* `UN-05`, `UN-05.1`.
+  - *Sorting & deduplication rationale:* Merges `D13-N02` (`DynamicStateManager`), `D20-N03` (`UserResourceConfig`), `D22-N04` (including `§8.5` viral auto-seeding), and `D23-N02` (opt-in personal/mobile resource limits), while segmenting user-facing settings/dashboard views to `SEG-N2A-04`.
+  - *Full un-summarized specification:*
+    - Keep personal-device and mobile server/seeding modes—including opt-in auto-seeding of visited public packages that turns consenting viral-content viewers into instant swarm seeders (`§8.5`, unconditionally disabled on private catalogs `BS09`)—strictly **opt-in**, enforcing explicit daemon caps (`UserResourceConfig`) on storage quota, CPU/compute budget, upload bandwidth, peak-hour throttles, monthly ISP data caps, QoS/geo-serving range, and minimum bandwidth-voucher rates.
+    - Dynamically transition daemon peer state (`DynamicStateManager`) across `Seeding`, `Listening`, `Hybrid`, and `Offline` roles according to live device battery/power level, available bandwidth/storage headroom, and local swarm content scarcity (with user-facing budget controls segmented to `SEG-N2A-04`).
+  - *Stage 1 & `SEG` provenance:* `D13-N02` (`DynamicStateManager`), `D20-N03` (`Turn 10` `UserResourceConfig`; `User Decision`), `D22-N04` (`§8.2`–`§8.7`, `§9.4`), `D23-N02` (`§4 Economic Viability`, `§4 Security`, `§4 Resource Consumption`).
+
+- **`UN-05.2a` — Privacy-Safe Aggregate Supply-Gap / 24h-Demand Pre-Caching & TCO-Realistic Seeding Profitability Estimator:**
+  - *Depends on:* `UN-05.2`, `UN-02.1`, `UN-03.3`.
+  - *Sorting & deduplication rationale:* Combines `D18-N01` (market demand vs. rare-archive preservation), `D20-N03` (`IntelligentCaching` / `find_understored_content`), `D22-N04` (aggregate 24-hour demand pre-caching), and `D23-N02` (honest TCO modeling), segmenting client ROI charts to `SEG-N2A-04`.
+  - *Full un-summarized specification:*
+    - Optimize voluntary seeder cache allocation (`IntelligentCaching`) using privacy-safe **aggregate** swarm supply-gap discovery (`find_understored_content`), preservation-tier scarcity (sustaining rare archives alongside market-replicated popular swarms), and aggregate 24-hour demand signals (strictly forbidding per-friend viewing-habit surveillance `D20-X03` / `D22-X04`), while modeling electricity, bandwidth, ISP-cap, and hardware-wear Total Cost of Ownership (`TCO`) honestly inside local cache-profitability estimators (with user ROI dashboards segmented to `SEG-N2A-04`).
+  - *Stage 1 & `SEG` provenance:* `D18-N01` (`§3.3`, `§3.5`, `§3.6`, `§8`), `D20-N03` (`Turn 10` `IntelligentCaching`; `User Decision`), `D22-N04` (`§8.2`–`§8.7`, `§9.4`), `D23-N02` (`§4 Economic Viability`, `§4 Resource Consumption`).
+
+- **`UN-05.3` — Optional Sandboxed Local Daemon HTTP/WebSocket & `blockchain://<asset_root>` Gateway, `X-Distributed-Available` Origin-Upgrade Handshake, & Web2 `https://` Fallback Proxy:**
+  - *Depends on:* `UN-05`, `UN-01`.
+  - *Sorting & deduplication rationale:* Consolidates the local daemon protocol/gateway runtime, `X-Distributed-Available` Web2-to-P2P upgrade discovery handshake (`SEG-A2N-02`), gateway-level delisting boundary (`SEG-A2N-03`), and process-isolation boundary across `D20-N02` (`PersonalWebNode`), `D22-N03`, and `D23-N02`, while segmenting browser paid-checkout UI, `/my/*` vault application workflows, and client `WASM` web-app packaging/UX to `SEG-N2A-01` / `UA-02.4`.
+  - *Full un-summarized specification:*
+    - Expose an optional, process-sandboxed local daemon HTTP/WebSocket and `blockchain://<asset_root>` gateway (`PersonalWebNode`) serving locally cached or swarm-fetched verified decrypted packages (plus authenticated local `/my/*` encrypted personal-vault transport endpoints and isolated `WASM` execution sandboxes) to standard web browsers, supporting `X-Distributed-Available` HTTP response-header / origin-to-`asset_root` upgrade discovery (`DistributedWebEnhancer`), enforcing operator gateway-delisting policies (`UN-05.1`), gating unauthorized paid requests before serving plaintext, and proxying/falling back cleanly to traditional `https://` Web2 origins when no distributed version exists—hardening personal-node runtimes and vault boundaries against malware escape or local user-data exposure (with browser purchase-redirect UX, vault app workflows, and `WebsitePackage` `WASM` web-app hosting in `SEG-N2A-01` / `UA-02.4`).
+  - *Stage 1 & `SEG` provenance:* `D20-N02` (`Turn 9` `PersonalWebNode`; `User Decision`), `D22-N03` (`§7.1`–`§7.4`, `§9.3`, `§12.2`, `§13.1`), `D23-N02` (`§4 Security`), plus folded `SEG-A2N-02` (`D20-A02`: `Turn 9`, `User Decision`; `D22-A02`: `§7.3`, `§7.5`, `§12.1`, `§12.3`; `D23-A02`: `§3`, `§4 Adoption`, `§5`) and `SEG-A2N-03` (`D03-A05`).
+
+- **`UN-05.4` — Decentralized Operator Telemetry, Swarm/Consensus Health & Anomaly Alerting, & Incident-Response Readiness:**
+  - *Depends on:* `UN-05`, `UN-02.2`.
+  - *Sorting & deduplication rationale:* Deduplicates all daemon/operator health-monitoring, structured-logging, availability-metric (`> 99.9%`), eclipse-anomaly alerting, and node incident-response items (`D02-N04`, `D09-N02`, `D17-N02`, `SEG-C2N-01`).
+  - *Full un-summarized specification:*
+    - Provide decentralized daemon/operator health monitoring, structured logging, real-time anomaly/eclipse-attack detection, and alerting across active peer counts, package chunk availability (`> 99.9%` target), swarm throughput, and consensus/quorum RPC connectivity without centralized database intermediaries, paired with operational node incident-response procedures.
+  - *Stage 1 & `SEG` provenance:* `D02-N04` (`Guiding Principles, Phases 2, 4`; `User Decision`), `D09-N02` (`Step 6.2`, `Success Metrics`), `D17-N02` (`Security and Privacy`, `Month 12`), `SEG-C2N-01` (from `D09-C01`, `D22-C05`).
+
+- **`UN-05.5` [Root-Spanning `[Network-TRD]` NFR Gate] — Large-Scale Adversarial Swarm/Economics Simulation, Stress/Partition Testing, Daemon `SAST`/`DAST`/Dependency/Penetration Testing, & P2P/Daemon Boundary Fuzzing & Audits:**
+  - *Depends on:* `UN-01`–`UN-05.4`.
+  - *Sorting & deduplication rationale:* Combines `D02-N04`, `D06-N01`, `SEG-C2N-05`, and `SEG-A2N-01` (the Rust daemon `SAST`/`DAST`, dependency-vulnerability audit, and penetration-test half of `D06-A02`) into the pre-release Layer-2 verification and hardening gate (while folding `D06-N01`'s on-chain seeder reward settlement contract verification slice into `UC-08.1` via `SEG-N2C-01`).
+  - *Full un-summarized specification:*
+    - Validate Layer-2 P2P slice-transfer integration with local CAS storage and seeder voucher accounting; verify swarm routing, high-concurrency streaming throughput, and seeder economics under large-scale multi-node adversarial network simulations, stress/load tests, and partition/churn fault-tolerance scenarios; and subject the Rust daemon codebase and all P2P swarm/gossip wire protocols and local daemon HTTP/RPC/IPC boundary interfaces to threat modeling, automated `SAST`/`DAST`, parser/cryptographic input fuzzing, third-party dependency vulnerability auditing, penetration testing, and external security audits across iterative phased rollouts.
+  - *Stage 1 & `SEG` provenance:* `D02-N04` (`Guiding Principles, Phases 2, 4`; `User Decision`), `D06-N01` (`§2`, `§3`, `§5`, `Phase 2`), `SEG-C2N-05` (from `D23-C03`), plus folded `SEG-A2N-01` (`D06-A02`: `§4`, `Phase 4`).
+
+---
+
+### Cross-Layer Sub-Items Segmented Out of Raw Bucket 2 (`Network -> Chain` Folded Into `UC` & `Network -> Application` Queued for `UA`, Full Un-Summarized Detail)
+
+Clause-by-clause inspection of all `53` raw `Dxx-Nyy` entries and `5` `SEG-C2N` inflows identified `7` cross-layer sub-requirements: `3` Layer-1 `[Chain-TRD]` seams (`SEG-N2C-01`–`SEG-N2C-03`, now **folded directly into Consolidated Bucket 1** as `UC-06.2a` + `UC-08.1`, `UC-04.2a`, and `UC-02.2c` and retained below as a cross-reference ledger) and `4` Layer-3 `[App-PRD]` slices (`SEG-N2A-01`–`SEG-N2A-04`, queued for Bucket 3 consolidation):
+
+#### Segmented to Bucket 1 — Chain-level (`SEG-N2C-01`–`SEG-N2C-03` — Folded Into `UC` Trees `2`, `4`, `6`, & `8`)
+
+- **`SEG-N2C-01` [Folded into `UC-06.2a` (`Tree 6`) & `UC-08.1` (`Tree 8`)] — On-Chain Bandwidth & Service Voucher-Channel Escrow Lifecycle & Testnet Seeder Settlement Verification:**
+  - *Target `UC` attachment:* Contract state-machine slice folded as child node **`UC-06.2a`** under `UC-06.2`; E2E testnet seeder reward/voucher settlement verification slice folded into **`UC-08.1`** under `UC-08`.
+  - *Full un-summarized specification:* Specify the smart-contract voucher-channel escrow lifecycle—funding consumer or publisher/advertiser (`seeder_rewards`) bandwidth voucher pools, verifying latest-nonce `ML-DSA-87` (or V2+ `0x0C` `pqStarkVerify` $K$-channel folded) cumulative claims with unsigned-intent replay nullifiers (`X33`), enforcing unilateral challenge/expiry close windows, and executing E2E local-testnet contract verification of seeder reward and bandwidth-voucher settlement.
+  - *Segmented from Stage 1 Network provenance:* `D01-N01` (`§3.2 seeder_rewards`; `User Decision`), `D06-N01` (`§2`, `§3`, `§5`, `Phase 2`), `D22-N02` (`§8.3`, `§11.3`, `§11.4`), `SEG-C2N-02`.
+
+- **`SEG-N2C-02` [Folded into `UC-04.2a` (`Tree 4`)] — Layer-1 Ephemeral Per-Asset Principal Onboarding & PQ-ZK `CT-JMT-512` Entitlement Inclusion-Proof Compatibility (`BS09`):**
+  - *Target `UC` attachment:* Folded as child node **`UC-04.2a`** under `UC-04.2` / `UC-04` (also depending on `UC-02.2`, `UC-02.3b`, `UC-06`).
+  - *Full un-summarized specification:* Support `UN-04` overlay consumption privacy on Layer 1 without opaque RingCT base state (`BX03`): (1) permit sponsored/relayer-submitted `T1`/`T3` onboarding of fresh one-time 64-byte ephemeral per-asset principals without requiring gas funding from a linkable main wallet (`LC07`, `BS06`), and (2) keep `CT-JMT-512` `state_root_64B` `Entitlement` leaf layouts (`cSHAKE256-512`) directly provable inside post-quantum ZK Merkle-inclusion statements (`0x0C` `pqStarkVerify` / `LNP22`) demonstrating current authorized ownership for `asset_root_64B` without revealing `tokenId` or `principal_64B`.
+  - *Segmented from Stage 1 Network provenance:* `D07-N02` (`§3.2`), `D18-N03` (`§3.2`), `D21-N02` (`§4c`, `§8`).
+
+- **`SEG-N2C-03` [Folded into `UC-02.2c` (`Tree 2`)] — Self-Verifiable Compact Light-Client Block Header & Epoch Validator-Set Checkpoints for Offline Physical-Mesh Relay (`BS19`, `BS24`):**
+  - *Target `UC` attachment:* Folded as sibling child node **`UC-02.2c`** under `UC-02.2` (also depending on `UC-02.1`, `UC-02.2b`).
+  - *Full un-summarized specification:* Structure compact Layer-1 block headers (`state_root_64B`, `ancestry_mmr_root_64B`, `receipts_root_64B`, and `LastCommit` `ML-DSA-87` validator quorum signatures) and epoch-checkpointed `ValidatorRegistry` public-key commitments so `UN-02.3b` local physical-mesh nodes (`LoRaWAN`, `BLE`, `Wi-Fi Direct`, `Ethernet LAN`, `Reticulum`/`Yggdrasil`) can cryptographically self-verify relayed compact block headers, `MMR` ancestry, and local CAS proofs during upstream ISP outages without live internet RPC access.
+  - *Segmented from Stage 1 Network provenance:* `D13-N05` (`Month 4`, `Use Cases — Emergency Response`).
+
+#### Segmented to Bucket 3 — Application-level (`[App-PRD]` Inflows `SEG-N2A-01`–`SEG-N2A-04`)
+
+- **`SEG-N2A-01` — Browser-Gateway Paid-Content Checkout Redirect UX, Authenticated `/my/*` Personal Vault Workflows, & Client Sandboxed `WASM` Web-App Hosting:**
+  - *Full un-summarized specification:* Pair the `UN-05.3` local daemon HTTP/WebSocket/`blockchain://` gateway with Layer-3 application capabilities: (1) local browser redirect and low-friction purchase/entitlement-checkout UX when an unauthorized paid `blockchain://` asset is requested, (2) authenticated `/my/*` personal encrypted user-data vault application workflows, and (3) sandboxed user-space `WASM` dynamic web-application hosting for `WebsitePackage` / `DistributedWebApp` packages.
+  - *Segmented from Stage 1 Network provenance:* `D20-N02` (`Turn 9` `PersonalWebNode`; `User Decision`), `D22-N03` (`§7.1`–`§7.4`, `§9.3`, `§12.2`, `§13.1`), `D23-N02` (`§4 Security`) *(merges in Bucket 3 with `D10-A08`, `D17-A03`, `D20-A02`, `D22-A02`)*.
+
+- **`SEG-N2A-02` — Multi-Modal E2EE Voice, Video, Screen-Share, & Group-Call Client UX With Adaptive Codec & Graceful `Video -> Voice -> Text` UI Fallback:**
+  - *Full un-summarized specification:* Deliver end-user 1:1 and group E2EE text, voice, video, screen-sharing, and file-sharing call interfaces atop `UN-02.4` mesh transport streams, driving adaptive audio/video codec bitrate selection and seamless user-visible graceful call fallback (`Video -> Voice -> Text`) under mesh bandwidth degradation.
+  - *Segmented from Stage 1 Network provenance:* `D10-N03` (`MultiModalCommunicationSystem`, `VoiceVideoSystem`) *(merges in Bucket 3 with `D10-A08`, `D17-A01`)*.
+
+- **`SEG-N2A-03` — Mutual-Match-Gated Personal/Dating Interest ("Right-Swipe") & Gradual Introduction Client UX:**
+  - *Full un-summarized specification:* Consume the `UN-04.3` serverless post-quantum blinded `PSI` rendezvous protocol inside Layer-3 personal/dating discovery and gradual social-introduction workflows so unilateral "right-swipes" or interest selections remain hidden in UI and never unlock chat unless mutual cryptographic match succeeds.
+  - *Segmented from Stage 1 Network provenance:* `D10-N04` (`DatingDiscoverySystem`; `User Decision`) *(merges in Bucket 3 with `D10-A06`, `D13-A03`)*.
+
+- **`SEG-N2A-04` — Client Seeder Resource-Budget, Honest TCO/ROI Profitability, Per-Chunk QoS Earnings, & Local Cohort Offer-Matching UX:**
+  - *Full un-summarized specification:* Expose user-facing settings and analytics views for `UN-05.2` / `UN-05.2a` opt-in personal/mobile seeding budgets (battery, CPU/compute, storage, upload/peak-hour bandwidth, monthly ISP data caps, geo/QoS range, personal content-policy filters, honest electricity/bandwidth/wear TCO vs. seeding-revenue ROI estimators, and `UN-01.4` per-chunk QoS/earnings logs) alongside local client offer-matching UI over `UN-03.2` anonymized-cohort channels.
+  - *Segmented from Stage 1 Network provenance:* `D01-N02` (`§2.3`, `Critique #6`; `User Decision`), `D20-N03` (`Turn 10`; `User Decision`), `D22-N02` (`§8.3`, `§11.3`, `§11.4`), `D22-N04` (`§8.2`–`§8.7`, `§9.4`), `D23-N02` (`§4 Economic Viability`, `§4 Resource Consumption`) *(merges in Bucket 3 with `D01-A03`, `D01-A05`, `D09-A02`, `D20-A03`, `D22-A03`)*.
+
+#### Complete `53 + 8` Stage-1 Network, `SEG-C2N`, & Folded `SEG-A2N` Provenance Disposition Matrix
+
+| Source | Stage 1 Network (`53`), `SEG-C2N` (`5`), & Folded `SEG-A2N` (`3`) IDs -> Full-Detail `UN` (`31` Nodes) / Folded `UC` (`SEG-N2C`) / `SEG-N2A` (`4`) Targets (`61 / 61` Accounted For) |
+| --- | --- |
+| `D01` | `D01-N01` -> `UN-01.4`, `SEG-N2C-01 [-> UC-06.2a]`; `D01-N02` -> `UN-03.2`, `SEG-N2A-04`; `D01-N03` -> `UN-03.3`, `UN-03.3a` |
+| `D02` | `D02-N01` -> `UN-01.3`, `UN-01.4`; `D02-N02` -> `UN-01`, `UN-01.4`; `D02-N03` -> `UN-02`; `D02-N04` -> `UN-05.4`, `UN-05.5` |
+| `D03` | `D03-N01` -> `UN-01.1`, `UN-01.2`, `UN-01.4`, `UN-02`; `D03-N02` -> `UN-01.3`, `UN-02.1`; `D03-N03` -> `UN-03`; `D03-N04` -> `UN-05.1` |
+| `D04` | `D04-N01` -> `UN-01`; `D04-N02` -> `UN-01.3a` |
+| `D05` | `D05-N01` -> `UN-01` |
+| `D06` | `D06-N01` -> `UN-05.5`, `SEG-N2C-01 [-> UC-08.1]` |
+| `D07` | `D07-N01` -> `UN-01`; `D07-N02` -> `UN-04`, `SEG-N2C-02 [-> UC-04.2a]` |
+| `D08` | `D08-N01` -> `UN-01`, `UN-02.1`; `D08-N02` -> `UN-02.3a` |
+| `D09` | `D09-N01` -> `UN-01.5`, `UN-02`; `D09-N02` -> `UN-01.5`, `UN-05.4` |
+| `D10` | `D10-N01` -> `UN-03`; `D10-N02` -> `UN-04`, `UN-04.1`, `UN-04.2`; `D10-N03` -> `UN-02.4`, `SEG-N2A-02`; `D10-N04` -> `UN-04.3`, `SEG-N2A-03`; `D10-N05` -> `UN-03.3a` |
+| `D11` | *(0 Stage 1 Network entries)* |
+| `D12` | `D12-N01` -> `UN-01` |
+| `D13` | `D13-N01` -> `UN-02.3`; `D13-N02` -> `UN-05.2`; `D13-N03` -> `UN-02.1`; `D13-N04` -> `UN-04.1`; `D13-N05` -> `UN-02.3b`, `SEG-N2C-03 [-> UC-02.2c]` |
+| `D14` | `D14-N01` -> `UN-03.1` |
+| `D15` | `D15-N01` -> `UN-01` |
+| `D16` | *(0 Stage 1 Network entries)* |
+| `D17` | `D17-N01` -> `UN-01.2`, `UN-02`; `D17-N02` -> `UN-02.2`, `UN-05.4`; `D17-N03` -> `UN-03.1` |
+| `D18` | `D18-N01` -> `UN-01`, `UN-01.5`, `UN-05.1`, `UN-05.2a`; `D18-N02` -> `UN-02.1`, `UN-03`, `UN-05.1`; `D18-N03` -> `UN-04`, `SEG-N2C-02 [-> UC-04.2a]` |
+| `D19` | `D19-N01` -> `UN-01.5` |
+| `D20` | `D20-N01` -> `UN-01`, `UN-01.3`; `D20-N02` -> `UN-05.3`, `SEG-N2A-01`; `D20-N03` -> `UN-05.1`, `UN-05.2`, `UN-05.2a`, `SEG-N2A-04`; `D20-N04` -> `UN-03.3` |
+| `D21` | `D21-N01` -> `UN-05`; `D21-N02` -> `UN-04`, `SEG-N2C-02 [-> UC-04.2a]` |
+| `D22` | `D22-N01` -> `UN-01.2`, `UN-02`, `UN-02.1`; `D22-N02` -> `UN-01.4`, `SEG-N2C-01 [-> UC-06.2a]`, `SEG-N2A-04`; `D22-N03` -> `UN-02.3a`, `UN-05`, `UN-05.3`, `SEG-N2A-01`; `D22-N04` -> `UN-05.1`, `UN-05.2`, `UN-05.2a`, `SEG-N2A-04` |
+| `D23` | `D23-N01` -> `UN-01.3`, `UN-02`, `UN-02.1`, `UN-03`; `D23-N02` -> `UN-05.2`, `UN-05.2a`, `UN-05.3`, `SEG-N2A-01`, `SEG-N2A-04` |
+| `SEG-C2N` | `SEG-C2N-01` -> `UN-05`, `UN-05.4`; `SEG-C2N-02` -> `UN-01.4`, `SEG-N2C-01 [-> UC-06.2a]`; `SEG-C2N-03` -> `UN-01.1`, `UN-03`; `SEG-C2N-04` -> `UN-03.3b`; `SEG-C2N-05` -> `UN-05.5` |
+| `SEG-A2N` | `SEG-A2N-01` (`D06-A02` daemon slice) -> `UN-05.5`; `SEG-A2N-02` (`D20-A02`, `D22-A02`, `D23-A02` `X-Distributed-Available` handshake) -> `UN-05.3`; `SEG-A2N-03` (`D03-A05`, `D21-A03`, `D22-A05`, `D23-A03` `Labeler`/fact-check indexing & gateway delisting) -> `UN-03.3`, `UN-05.1`, `UN-05.3` |
 
 ---
 

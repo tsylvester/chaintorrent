@@ -139,7 +139,7 @@ pub type EncodingConsumerCaseReturn<O> =
     Result<EncodingConsumerCaseSuccessReturn<O>, EncodingConsumerCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunEncodingConsumerCaseFn<C: IEncodingConsumerCaseConsumer> =
+pub type RunEncodingConsumerCaseFn<C> =
     fn(
         &EncodingConsumerCaseDeps<C>,
         EncodingConsumerCaseParams,

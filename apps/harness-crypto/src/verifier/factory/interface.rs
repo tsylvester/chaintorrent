@@ -309,7 +309,7 @@ pub type CreateVerifierCaseReturn<O> =
     Result<CreateVerifierCaseSuccessReturn<O>, CreateVerifierCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunCreateVerifierCaseFn<C: ICreateVerifierCaseConsumer> =
+pub type RunCreateVerifierCaseFn<C> =
     fn(
         &CreateVerifierCaseDeps<C>,
         CreateVerifierCaseParams,

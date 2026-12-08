@@ -225,7 +225,7 @@ pub type ChallengeVectorsCaseReturn<O> =
     Result<ChallengeVectorsCaseSuccessReturn<O>, ChallengeVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunChallengeVectorsCaseFn<C: IChallengeVectorsCaseConsumer> =
+pub type RunChallengeVectorsCaseFn<C> =
     fn(
         &ChallengeVectorsCaseDeps<C>,
         ChallengeVectorsCaseParams,

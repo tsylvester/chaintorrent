@@ -190,7 +190,7 @@ pub type KemConsumerCaseReturn<O> =
     Result<KemConsumerCaseSuccessReturn<O>, KemConsumerCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunKemConsumerCaseFn<C: IKemConsumerCaseConsumer> =
+pub type RunKemConsumerCaseFn<C> =
     fn(
         &KemConsumerCaseDeps<C>,
         KemConsumerCaseParams,

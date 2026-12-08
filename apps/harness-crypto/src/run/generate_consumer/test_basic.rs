@@ -42,22 +42,27 @@ fn consume_generate_returns_the_files_the_concrete_emits() {
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("G1Addition")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
             path: Some(PathBuf::from("G1MultiScalarMultiplication")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::HashToScalar)),
             path: Some(PathBuf::from("HashToScalar")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::DecodeRejection)),
             path: Some(PathBuf::from("DecodeRejection")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::IdentityMapping)),
             path: Some(PathBuf::from("IdentityMapping")),
+            purposes: Some(Vec::new()),
         }),
     ];
 

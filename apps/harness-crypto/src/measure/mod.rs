@@ -107,7 +107,7 @@ where
             },
         ) {
             Ok(draw) => draw,
-            Err(error) => return Err(MeasureErrorReturn::FillBytes(error)),
+            Err(error) => return Err(MeasureErrorReturn::RandomSource(error)),
         };
         let encapsulated = match deps.kem.encapsulate(
             EncapsulateParams,
@@ -117,7 +117,7 @@ where
             },
         ) {
             Ok(encapsulated) => encapsulated,
-            Err(error) => return Err(MeasureErrorReturn::Encapsulate(error)),
+            Err(error) => return Err(MeasureErrorReturn::Kem(error)),
         };
         let Ok(master_scalar) = Secret::try_new(SecretConstructorParams {
             value: minted
@@ -160,7 +160,7 @@ where
         prove_mint_total = prove_mint_total.saturating_add(prove_mint_start.elapsed());
         match proved_mint {
             Ok(_proof) => {}
-            Err(error) => return Err(MeasureErrorReturn::ProveMint(error)),
+            Err(error) => return Err(MeasureErrorReturn::MintProof(error)),
         }
         let Ok(seller_x) = Secret::try_new(SecretConstructorParams {
             value: transferred
@@ -208,7 +208,7 @@ where
         prove_transfer_total = prove_transfer_total.saturating_add(prove_transfer_start.elapsed());
         match proved_transfer {
             Ok(_proof) => {}
-            Err(error) => return Err(MeasureErrorReturn::ProveTransfer(error)),
+            Err(error) => return Err(MeasureErrorReturn::TransferProof(error)),
         }
         let verify_mint_payload = VerifyPayload {
             statement: AlgebraicStatement::Mint(&minted.delivery.statement),
@@ -222,7 +222,7 @@ where
         match verified_mint {
             Ok(_verdict) => {}
             Err(error) => {
-                return Err(MeasureErrorReturn::Verify {
+                return Err(MeasureErrorReturn::Verification {
                     relation: DeliveryRelation::Mint,
                     error,
                 });
@@ -241,7 +241,7 @@ where
         match verified_transfer {
             Ok(_verdict) => {}
             Err(error) => {
-                return Err(MeasureErrorReturn::Verify {
+                return Err(MeasureErrorReturn::Verification {
                     relation: DeliveryRelation::Transfer,
                     error,
                 });
@@ -305,7 +305,7 @@ where
         },
     ) {
         Ok(draw) => draw,
-        Err(error) => return Err(MeasureErrorReturn::FillBytes(error)),
+        Err(error) => return Err(MeasureErrorReturn::RandomSource(error)),
     };
     let encapsulated = match deps.kem.encapsulate(
         EncapsulateParams,
@@ -315,7 +315,7 @@ where
         },
     ) {
         Ok(encapsulated) => encapsulated,
-        Err(error) => return Err(MeasureErrorReturn::Encapsulate(error)),
+        Err(error) => return Err(MeasureErrorReturn::Kem(error)),
     };
     let onchain_mint_payload = VerifyPayload {
         statement: AlgebraicStatement::Mint(&minted.delivery.statement),
@@ -332,14 +332,8 @@ where
                 verdict: RejectedDelivery::Rejected,
             });
         }
-        Ok(VerifyOnChainSuccessReturn::Reverted { data }) => {
-            return Err(MeasureErrorReturn::NotAccepted {
-                relation: DeliveryRelation::Mint,
-                verdict: RejectedDelivery::Reverted { data },
-            });
-        }
         Err(error) => {
-            return Err(MeasureErrorReturn::OnChain {
+            return Err(MeasureErrorReturn::Verifier {
                 relation: DeliveryRelation::Mint,
                 error,
             });
@@ -360,14 +354,8 @@ where
                 verdict: RejectedDelivery::Rejected,
             });
         }
-        Ok(VerifyOnChainSuccessReturn::Reverted { data }) => {
-            return Err(MeasureErrorReturn::NotAccepted {
-                relation: DeliveryRelation::Transfer,
-                verdict: RejectedDelivery::Reverted { data },
-            });
-        }
         Err(error) => {
-            return Err(MeasureErrorReturn::OnChain {
+            return Err(MeasureErrorReturn::Verifier {
                 relation: DeliveryRelation::Transfer,
                 error,
             });

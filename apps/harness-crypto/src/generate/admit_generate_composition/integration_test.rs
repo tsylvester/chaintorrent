@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use chain_forms::{ChainFormsDeclarationOverrides, build_chain_forms_declaration};
-use encoding::{EncodingDeclarationOverrides, build_encoding_declaration};
+use encoding::{EncodingDeclarationOverrides, build_encoding_declaration, mock_type_name};
 
 use super::super::factory::provides::GENERATE_CONCRETES;
 use super::super::lookup_generate_declaration::provides::{
@@ -48,10 +48,13 @@ fn every_declared_member_is_admitted_against_the_identifiers_it_requires() {
             identifier: Some(looked_up.declaration.chain_forms_identifier),
             ..Default::default()
         });
-        let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-            identifier: Some(looked_up.declaration.encoding_identifier),
-            ..Default::default()
-        });
+        let encoder = build_encoding_declaration(
+            mock_type_name,
+            EncodingDeclarationOverrides {
+                identifier: Some(looked_up.declaration.encoding_identifier),
+                ..Default::default()
+            },
+        );
         let payload =
             build_admit_generate_composition_payload(&chain_forms, &encoder, Default::default());
 

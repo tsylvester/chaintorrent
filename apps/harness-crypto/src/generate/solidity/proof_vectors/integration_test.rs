@@ -21,9 +21,10 @@ use encoding::{
     build_encoding_concrete, build_from_field_params, lookup_encoding_declaration,
 };
 use envelope::{
-    CreateKeyAgreementParams, DECLARED_KEY_AGREEMENT_SELECTIONS, EnvelopeComponents,
-    GenerateKeysParams, GenerateKeysPayload, IKeyAgreementAdapter, KeyPairPublicKeysParams,
-    KeyPairPublicKeysPayload, PublicKeysComponents,
+    CreateKeyAgreementParams, CreateKeyAgreementParamsOverrides, DECLARED_KEY_AGREEMENT_SELECTIONS,
+    EnvelopeComponents, GenerateKeysParams, GenerateKeysPayload, IKeyAgreementAdapter,
+    KeyPairPublicKeysParams, KeyPairPublicKeysPayload, PublicKeysComponents,
+    build_create_key_agreement_params,
 };
 use hash_to_scalar::{
     CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
@@ -196,7 +197,11 @@ fn run_case(kind: RandomSourceKind, run: &dyn Fn(ProofVectorsCaseParams) -> bool
                                     encoding_concrete,
                                     *forms_concrete,
                                     *kem_selection,
-                                    *key_agreement,
+                                    build_create_key_agreement_params(
+                                        CreateKeyAgreementParamsOverrides {
+                                            concrete: Some(key_agreement.concrete),
+                                        },
+                                    ),
                                     *delivery_proof,
                                     kind,
                                 )));

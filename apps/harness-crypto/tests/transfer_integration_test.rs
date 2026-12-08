@@ -1,7 +1,8 @@
 #![cfg(feature = "mocks")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::{CHAIN_FORMS_CONCRETES, IChainForms};
+use chain::IChainForms;
+use chain_forms::CHAIN_FORMS_CONCRETES;
 use domain::build_secret;
 use encoding::{
     CreateEncodingParamsOverrides, ENCODING_CONCRETES, EncodingConcrete, EncodingIdentifier,
@@ -165,7 +166,6 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -178,7 +178,7 @@ fn every_transfer_delivery_is_a_statement_and_proof_the_delivery_proof_verifies(
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    key_agreement,
+                    transfer_key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -629,7 +629,6 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -642,7 +641,7 @@ fn the_buyer_opens_its_envelope_to_a_credential_valid_for_the_identity() {
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    key_agreement,
+                    transfer_key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -1155,7 +1154,6 @@ fn the_witnesses_prove_the_statement_again() {
             D2: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
             let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -1168,7 +1166,7 @@ fn the_witnesses_prove_the_statement_again() {
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    key_agreement,
+                    transfer_key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -1435,7 +1433,6 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -1448,7 +1445,7 @@ fn a_transfer_from_a_transfers_buyer_is_a_transfer_the_delivery_proof_verifies()
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    key_agreement,
+                    transfer_key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -1751,7 +1748,6 @@ fn every_draw_replays_to_the_objects_it_produced() {
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -1764,7 +1760,7 @@ fn every_draw_replays_to_the_objects_it_produced() {
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    key_agreement,
+                    transfer_key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),
@@ -2106,7 +2102,6 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
             let transfer_key_agreement = payload.transfer_key_agreement;
             let delivery_proof = payload.delivery_proof;
             let transfer_delivery_proof = payload.transfer_delivery_proof;
@@ -2127,7 +2122,7 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
             let minted = mint(
                 &build_mint_deps(
                     kem,
-                    key_agreement,
+                    transfer_key_agreement,
                     delivery_proof,
                     mint_source,
                     Default::default(),

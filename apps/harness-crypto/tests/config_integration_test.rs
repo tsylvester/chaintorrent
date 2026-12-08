@@ -31,18 +31,16 @@ use harness_crypto::{
     AdmittedSelectionsOverrides, AdmittedVerifierOverrides, CanonicalValueRefusal, ConfigDeps,
     ConfigErrorReturn, ConfigParams, ConfigPayload, ConfigReturn, ContractSuiteIdentifier,
     DESTINATION_KINDS, DestinationKind, GENERATE_CONCRETES, GenerateConcrete, HarnessConfiguration,
-    LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams,
-    LookupGenerateDeclarationPayload, MeasurementSettingsOverrides,
-    MsmTermCountConstructorParamsOverrides, OutputDestination, ReportDestination,
-    ReportTextConstructorParamsOverrides, ReportTextTryNewErrorReturn, SHIPPED_DEFAULTS,
-    VECTOR_KINDS, VectorCountConstructorParamsOverrides, VectorKind,
+    MeasurementSettingsOverrides, MsmTermCountConstructorParamsOverrides, OutputDestination,
+    ReportDestination, ReportTextConstructorParamsOverrides, ReportTextTryNewErrorReturn,
+    SHIPPED_DEFAULTS, VECTOR_KINDS, VectorCountConstructorParamsOverrides, VectorKind,
     VectorKindConfigurationOverrides, VectorKindQuantitiesOverrides, admit_generate, admit_output,
     admit_selections, admit_statements, build_admitted_encoding, build_admitted_generate,
     build_admitted_identities, build_admitted_output, build_admitted_selections,
     build_admitted_verifier, build_generate_concrete, build_measurement_settings,
     build_msm_term_count, build_report_settings, build_report_text, build_vector_count,
     build_vector_kind_configuration, build_vector_kind_quantities, config, layers,
-    lookup_generate_declaration, representative_canonical_value,
+    representative_canonical_value,
 };
 
 fn real_deps() -> ConfigDeps {
@@ -196,26 +194,16 @@ fn the_shipped_defaults_configure_the_harness() {
         arguments: vec![OsString::from("harness-crypto")],
     };
     let expected_selections = build_admitted_selections(Default::default());
-    let declaration = lookup_generate_declaration(
-        &LookupGenerateDeclarationDeps,
-        LookupGenerateDeclarationParams {
-            identifier: GenerateConcrete::Solidity,
-        },
-        LookupGenerateDeclarationPayload,
-    )
-    .expect("the Solidity declaration exists")
-    .declaration;
     let count = Some(build_vector_count(VectorCountConstructorParamsOverrides {
         count: Some(16),
     }));
     let terms = Some(build_msm_term_count(
         MsmTermCountConstructorParamsOverrides { count: Some(4) },
     ));
-    let mut kinds = declaration
-        .kinds
+    let mut kinds = VECTOR_KINDS
         .iter()
-        .map(|declared| {
-            let quantities = match declared.kind {
+        .map(|&kind| {
+            let quantities = match kind {
                 VectorKind::G1Addition
                 | VectorKind::G1Multiplication
                 | VectorKind::PairingCheck
@@ -256,7 +244,7 @@ fn the_shipped_defaults_configure_the_harness() {
                 }
             };
             build_vector_kind_configuration(VectorKindConfigurationOverrides {
-                kind: Some(declared.kind),
+                kind: Some(kind),
                 quantities: Some(quantities),
             })
         })

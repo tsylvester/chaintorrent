@@ -32,10 +32,10 @@ pub enum AdmitContextsErrorReturn {
     },
 }
 
-pub type AdmitContextsReturn<F: IChainForms, Purpose> =
+pub type AdmitContextsReturn<F, Purpose> =
     Result<AdmitContextsSuccessReturn<F, Purpose>, AdmitContextsErrorReturn>;
 
-pub type AdmitContextsFn<F: IChainForms, Purpose> = for<'a> fn(
+pub type AdmitContextsFn<F, Purpose> = for<'a> fn(
     &AdmitContextsDeps,
     AdmitContextsParams,
     AdmitContextsPayload<'a, Purpose>,

@@ -2,7 +2,8 @@
 
 use chain::IChainForms;
 use encoding::{
-    CanonicalFieldKind, IDecoderAdapter, IEncoderAdapter, IEncodingContract, build_decode_params,
+    CanonicalFieldKind, EncodingTypeName, IDecoderAdapter, IEncoderAdapter, IEncodingContract,
+    build_decode_params,
 };
 use envelope::IKeyAgreementAdapter;
 use kem::ICredentialKemAdapter;
@@ -2310,16 +2311,16 @@ fn each_record_member_carries_the_encoders_type_name_for_its_kind() {
                 _params: RenderParams,
                 payload: RenderPayload,
             ) -> RenderReturn {
-                fn abi_text(kind: CanonicalFieldKind) -> &'static str {
+                fn abi_text(kind: CanonicalFieldKind) -> EncodingTypeName {
                     match kind {
-                        CanonicalFieldKind::FixedBytes32 => "mockFixedBytes32",
-                        CanonicalFieldKind::Unsigned16 => "mockUnsigned16",
-                        CanonicalFieldKind::Unsigned32 => "mockUnsigned32",
-                        CanonicalFieldKind::Unsigned64 => "mockUnsigned64",
-                        CanonicalFieldKind::Text => "mockText",
-                        CanonicalFieldKind::Bytes => "mockBytes",
-                        CanonicalFieldKind::FixedBytes20 => "mockFixedBytes20",
-                        CanonicalFieldKind::Unsigned256 => "mockUnsigned256",
+                        CanonicalFieldKind::FixedBytes32 => EncodingTypeName::Bytes32,
+                        CanonicalFieldKind::Unsigned16 => EncodingTypeName::Uint16,
+                        CanonicalFieldKind::Unsigned32 => EncodingTypeName::Uint32,
+                        CanonicalFieldKind::Unsigned64 => EncodingTypeName::Uint64,
+                        CanonicalFieldKind::Text => EncodingTypeName::String,
+                        CanonicalFieldKind::Bytes => EncodingTypeName::Bytes,
+                        CanonicalFieldKind::FixedBytes20 => EncodingTypeName::Bytes20,
+                        CanonicalFieldKind::Unsigned256 => EncodingTypeName::Uint256,
                     }
                 }
 
@@ -2336,7 +2337,7 @@ fn each_record_member_carries_the_encoders_type_name_for_its_kind() {
                                 kind: Some(*kind),
                                 abi_type: Some(build_solidity_abi_type(
                                     SolidityAbiTypeConstructorParamsOverrides {
-                                        name: Some(abi_text(*kind).to_string()),
+                                        name: Some(abi_text(*kind)),
                                     },
                                 )),
                             })

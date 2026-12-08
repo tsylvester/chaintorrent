@@ -4,7 +4,9 @@ use chain::{ChainDeclarationOverrides, ChainMemberIdentifier, build_chain_declar
 use chain_forms::{
     ChainFormsDeclarationOverrides, ChainFormsIdentifier, build_chain_forms_declaration,
 };
-use encoding::{EncodingDeclarationOverrides, EncodingIdentifier, build_encoding_declaration};
+use encoding::{
+    EncodingDeclarationOverrides, EncodingIdentifier, build_encoding_declaration, mock_type_name,
+};
 use pairing::{PairingDeclarationOverrides, VerifierGroupArithmetic, build_pairing_declaration};
 
 use crate::generate::provides::{
@@ -48,10 +50,13 @@ fn declarations_at_every_required_value_are_admitted() {
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides::default());
     let chain = build_chain_declaration(Default::default());
-    let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-        identifier: Some(EncodingIdentifier::EthereumAbiV1),
-        ..Default::default()
-    });
+    let encoder = build_encoding_declaration(
+        mock_type_name,
+        EncodingDeclarationOverrides {
+            identifier: Some(EncodingIdentifier::EthereumAbiV1),
+            ..Default::default()
+        },
+    );
     let pairing = build_pairing_declaration(Default::default());
     let generate = build_generate_declaration(Default::default());
     let payload = build_admit_verifier_composition_payload(
@@ -105,10 +110,13 @@ fn a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers
         identifier: Some(ChainMemberIdentifier::Mock),
         ..Default::default()
     });
-    let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-        identifier: Some(EncodingIdentifier::EthereumAbiV1),
-        ..Default::default()
-    });
+    let encoder = build_encoding_declaration(
+        mock_type_name,
+        EncodingDeclarationOverrides {
+            identifier: Some(EncodingIdentifier::EthereumAbiV1),
+            ..Default::default()
+        },
+    );
     let pairing = build_pairing_declaration(Default::default());
     let generate = build_generate_declaration(Default::default());
     let payload = build_admit_verifier_composition_payload(
@@ -189,10 +197,13 @@ fn a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_a
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(Default::default());
     let chain = build_chain_declaration(Default::default());
-    let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-        identifier: Some(EncodingIdentifier::EthereumAbiV1),
-        ..Default::default()
-    });
+    let encoder = build_encoding_declaration(
+        mock_type_name,
+        EncodingDeclarationOverrides {
+            identifier: Some(EncodingIdentifier::EthereumAbiV1),
+            ..Default::default()
+        },
+    );
     let pairing = build_pairing_declaration(PairingDeclarationOverrides {
         verifier_group_arithmetic: Some(VerifierGroupArithmetic::BothGroups),
         ..Default::default()
@@ -279,10 +290,13 @@ fn the_mock_member_is_admitted_against_the_values_it_requires() {
         identifier: Some(ChainMemberIdentifier::Base),
         ..Default::default()
     });
-    let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-        identifier: Some(EncodingIdentifier::EthereumAbiV1),
-        ..Default::default()
-    });
+    let encoder = build_encoding_declaration(
+        mock_type_name,
+        EncodingDeclarationOverrides {
+            identifier: Some(EncodingIdentifier::EthereumAbiV1),
+            ..Default::default()
+        },
+    );
     let pairing = build_pairing_declaration(PairingDeclarationOverrides {
         verifier_group_arithmetic: Some(VerifierGroupArithmetic::FirstGroupOnly),
         ..Default::default()
@@ -366,10 +380,13 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
         identifier: Some(ChainMemberIdentifier::Mock),
         ..Default::default()
     });
-    let encoder = build_encoding_declaration(EncodingDeclarationOverrides {
-        identifier: Some(EncodingIdentifier::EthereumAbiV1),
-        ..Default::default()
-    });
+    let encoder = build_encoding_declaration(
+        mock_type_name,
+        EncodingDeclarationOverrides {
+            identifier: Some(EncodingIdentifier::EthereumAbiV1),
+            ..Default::default()
+        },
+    );
     let pairing = build_pairing_declaration(PairingDeclarationOverrides {
         verifier_group_arithmetic: Some(VerifierGroupArithmetic::BothGroups),
         ..Default::default()

@@ -865,12 +865,12 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
         let result = run_one_case(&arrangement, &members, members.hash_to_scalar);
 
         // Assert
-        assert_eq!(
-            expect_delivery_error(result),
-            DeliveryProofConsumerErrorReturn::MissingDeploymentRecord {
-                curve: expected_curve
+        match expect_delivery_error(result) {
+            DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve } => {
+                assert_eq!(curve, expected_curve);
             }
-        );
+            other => panic!("expected missing deployment record refusal, got {other:?}"),
+        }
     }
     // a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_the_emission
 }

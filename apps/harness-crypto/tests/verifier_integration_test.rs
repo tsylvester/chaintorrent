@@ -31,8 +31,9 @@ use random::{
 };
 
 use harness_crypto::{
-    ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionErrorReturn,
-    AdmitVerifierCompositionFn, AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
+    ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionDeps,
+    AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
+    AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
     AdmitVerifierCompositionReturn, ChainMemberIdentifierDisagreementOverrides,
     ConsumeCreateVerifierCaseParams, ConsumeCreateVerifierCasePayload, ConsumeVerifierParams,
     ConsumeVerifierPayload, ContractSuiteIdentifier, CreateVerifierCaseParamsOverrides,

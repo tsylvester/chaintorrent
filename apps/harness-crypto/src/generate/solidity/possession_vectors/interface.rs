@@ -170,7 +170,7 @@ pub type PossessionVectorsCaseReturn<O> =
     Result<PossessionVectorsCaseSuccessReturn<O>, PossessionVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunPossessionVectorsCaseFn<C: IPossessionVectorsCaseConsumer> =
+pub type RunPossessionVectorsCaseFn<C> =
     fn(
         &PossessionVectorsCaseDeps<C>,
         PossessionVectorsCaseParams,

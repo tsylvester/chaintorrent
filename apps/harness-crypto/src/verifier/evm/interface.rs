@@ -4,27 +4,27 @@ use alloy::transports::TransportError;
 use chain::{
     ChainMemberIdentifier, EstimateFeeErrorReturn, IChainAdapter, IEntitlementStateAdapter,
 };
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use chain::{CreateChainErrorReturn, CreateChainParams};
 use chain_forms::{ChainFormsIdentifier, IChainForms};
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use chain_forms::{CreateChainFormsErrorReturn, CreateChainFormsParams};
 use encoding::{CanonicalFieldKind, CanonicalFieldValue, EncodingIdentifier, FromFieldErrorReturn};
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams};
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use pairing::{
     CreatePairingErrorReturn, CreatePairingParams, IPairingArithmetic, IPairingReference,
 };
 use pairing::{IPairingAdapter, VerifierGroupArithmetic};
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use proof::{CreateDeliveryProofErrorReturn, CreateDeliveryProofParams};
 use proof::{
     DELIVERY_STATEMENT_VERSION_ONE, DeliveryStatementVersionIdentifier, IDeliveryProofAdapter,
 };
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use tokio::runtime::Runtime;
 use url::ParseError;
@@ -120,7 +120,7 @@ pub(crate) const EVM_VERIFIER_DECLARATION: VerifierDeclaration = VerifierDeclara
     settings: &[],
 };
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub trait IEvmVerifierCaseConsumer {
     type Output;
 
@@ -135,10 +135,10 @@ pub trait IEvmVerifierCaseConsumer {
         D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>;
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct ConsumeEvmVerifierCaseParams;
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct ConsumeEvmVerifierCasePayload<
     'a,
     P: IPairingArithmetic + IPairingReference,
@@ -151,12 +151,12 @@ pub struct ConsumeEvmVerifierCasePayload<
     pub delivery_proof: &'a D,
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct EvmVerifierCaseDeps<C: IEvmVerifierCaseConsumer> {
     pub consumer: C,
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct EvmVerifierCaseParams {
     pub pairing: CreatePairingParams,
     pub hash_to_scalar: CreateHashToScalarParams,
@@ -167,15 +167,15 @@ pub struct EvmVerifierCaseParams {
     pub random_source: CreateRandomSourceParams,
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct EvmVerifierCasePayload;
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub struct EvmVerifierCaseSuccessReturn<O> {
     pub output: O,
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 #[derive(Debug)]
 pub enum EvmVerifierCaseErrorReturn {
     Pairing(CreatePairingErrorReturn),
@@ -187,12 +187,12 @@ pub enum EvmVerifierCaseErrorReturn {
     RandomSource(CreateRandomSourceErrorReturn),
 }
 
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 pub type EvmVerifierCaseReturn<O> =
     Result<EvmVerifierCaseSuccessReturn<O>, EvmVerifierCaseErrorReturn>;
 
-#[cfg(any(test, feature = "mocks"))]
-pub type RunEvmVerifierCaseFn<C: IEvmVerifierCaseConsumer> =
+#[cfg(test)]
+pub type RunEvmVerifierCaseFn<C> =
     fn(
         &EvmVerifierCaseDeps<C>,
         EvmVerifierCaseParams,

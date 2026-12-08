@@ -8,7 +8,8 @@ use encoding::{
     lookup_encoding_declaration,
 };
 use envelope::{
-    DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter, lookup_envelope_declaration,
+    CreateKeyAgreementParamsOverrides, DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter,
+    build_create_key_agreement_params, lookup_envelope_declaration,
 };
 use hash_to_scalar::{CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES};
 use hashing::{RootConstructorParamsOverrides, build_root};
@@ -466,7 +467,11 @@ fn a_refused_write_returns_the_mock_concretes_own_error() {
                                         ),
                                     ),
                                     kem: Some(*kem),
-                                    key_agreement: Some(*key_agreement),
+                                    key_agreement: Some(build_create_key_agreement_params(
+                                        CreateKeyAgreementParamsOverrides {
+                                            concrete: Some(key_agreement.concrete),
+                                        },
+                                    )),
                                     delivery_proof: Some(build_create_delivery_proof_params(
                                         CreateDeliveryProofParamsOverrides {
                                             concrete: Some(*delivery_proof),

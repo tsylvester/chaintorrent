@@ -47,11 +47,11 @@ use kem::{
 };
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, ConsumePairingParams, ConsumePairingPayload,
-    CreatePairingParams, IPairingAdapter, IPairingArithmetic, IPairingConsumer, IPairingReference,
-    ISampleUniformScalar, PairingDeclaration, SampleUniformScalarParams,
-    SampleUniformScalarPayload, admit_pairing_composition, build_create_pairing_deps,
-    build_create_pairing_params, build_create_pairing_payload, create_pairing,
-    lookup_pairing_declaration,
+    CreatePairingParams, CreatePairingParamsOverrides, IPairingAdapter, IPairingArithmetic,
+    IPairingConsumer, IPairingReference, ISampleUniformScalar, PairingDeclaration,
+    SampleUniformScalarParams, SampleUniformScalarPayload, admit_pairing_composition,
+    build_create_pairing_deps, build_create_pairing_params, build_create_pairing_payload,
+    create_pairing, lookup_pairing_declaration,
 };
 use proof::{
     ADMIT_PROOF_COMPOSITION_DEPS, AlgebraicMintStatement, ConsumeDeliveryProofParams,
@@ -59,7 +59,7 @@ use proof::{
     CreateDeliveryProofPayload, DeliveryContext, DeliveryProofDeclaration, IDeliveryProofAdapter,
     IDeliveryProofConsumer, MintPurpose, ProveMintParams, ProveMintPayload,
     admit_proof_composition, build_create_delivery_proof_deps, build_create_delivery_proof_params,
-    build_create_delivery_proof_payload, create_delivery_proof, lookup_proof_declaration,
+    create_delivery_proof, lookup_proof_declaration,
 };
 use random::{
     ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
@@ -1070,7 +1070,17 @@ pub fn run_mint_case<C: IMintCaseConsumer>(
             ADMIT_PAIRING_COMPOSITION_DEPS,
             Default::default(),
         ),
-        params.pairing,
+        build_create_pairing_params(CreatePairingParamsOverrides {
+            concrete: Some(params.pairing.concrete),
+            required_curve: Some(params.pairing.required_curve),
+            required_verifier_group_arithmetic: Some(
+                params.pairing.required_verifier_group_arithmetic,
+            ),
+            required_precompile_encodings: Some(
+                params.pairing.required_precompile_encodings.clone(),
+            ),
+            required_target_group_encoding: Some(params.pairing.required_target_group_encoding),
+        }),
         build_create_pairing_payload(Default::default()),
     ) {
         Ok(success) => success.output,

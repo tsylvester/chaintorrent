@@ -50,12 +50,11 @@ use random::{
 };
 
 use harness_crypto::{
-    AdmittedKemIdentity, AdmittedKemIdentityOverrides, ConsumeMintCaseParams,
-    ConsumeMintCasePayload, IMintCaseConsumer, MintCaseParamsOverrides,
-    MintChainFormsCaseParamsOverrides, MintErrorReturn, MintPayloadOverrides,
-    build_admitted_kem_identity, build_mint_case_deps, build_mint_case_params,
-    build_mint_case_payload, build_mint_chain_forms_case_params, build_mint_deps,
-    build_mint_params, build_mint_payload, mint, run_mint_case,
+    AdmittedKemIdentityOverrides, ConsumeMintCaseParams, ConsumeMintCasePayload, IMintCaseConsumer,
+    MintCaseParamsOverrides, MintChainFormsCaseParamsOverrides, MintErrorReturn,
+    MintPayloadOverrides, build_admitted_kem_identity, build_mint_case_deps,
+    build_mint_case_params, build_mint_case_payload, build_mint_chain_forms_case_params,
+    build_mint_deps, build_mint_params, build_mint_payload, mint, run_mint_case,
 };
 
 fn hash_selection_declares_keccak(concrete: &&HashToScalarConcrete) -> bool {
@@ -1133,7 +1132,7 @@ fn a_refused_draw_reaches_the_caller_whole() {
 ///   for it, and under the entitlement scope its `scalar` encodes to the
 ///   encoding of the scalar the pairing's scalar type samples from
 ///   `expected_uniform_bytes` over the tag built from
-///   `K::DECLARATION.identity_tag` and the identity's canonical bytes.
+///   `payload.kem_declaration.identity_tag` and the identity's canonical bytes.
 /// Arrange: every member of `PAIRING_CONCRETES` crossed with each member
 ///   of `HASH_TO_SCALAR_CONCRETES` declaring
 ///   `HashToScalarIdentifier::Keccak256V1`, each selection of
@@ -1185,7 +1184,7 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                 return;
             };
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
-                bytes: Some(K::DECLARATION.identity_tag.to_vec()),
+                bytes: Some(payload.kem_declaration.identity_tag.to_vec()),
             });
             // Act
             let returned = mint(

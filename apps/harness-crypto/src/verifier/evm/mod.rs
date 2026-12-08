@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod integration_test;
 mod interface;
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 mod mock;
 pub mod provides;
 #[cfg(test)]
@@ -20,7 +20,7 @@ use alloy::rpc::types::TransactionRequest;
 use alloy::sol;
 use alloy::sol_types::{SolCall, SolValue};
 use alloy::transports::TransportError;
-#[cfg(any(test, feature = "mocks"))]
+#[cfg(test)]
 use alloy::transports::mock::Asserter;
 use chain::{
     EndpointParams, EndpointPayload, EstimateFeeParams, EstimateFeePayload, FeeRequest,
@@ -82,7 +82,7 @@ where
         Self::with_provider(params, verifier, verifier_address, provider)
     }
 
-    #[cfg(any(test, feature = "mocks"))]
+    #[cfg(test)]
     pub(crate) fn try_new_mocked(
         params: EvmVerifierConstructorParams<'a, P, C, D>,
         asserter: Asserter,

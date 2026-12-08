@@ -779,7 +779,7 @@ fn the_members_settings_and_the_record_map_reach_the_configuration_as_their_func
     };
     let base_settings = |configuration: &HarnessConfiguration| {
         match &configuration.selections.chain.selection {
-            ChainSelection::Base { settings } => Some(settings),
+            ChainSelection::Base { settings } => Some(settings.clone()),
             _ => None,
         }
         .expect("the chain selection is Base")
@@ -791,7 +791,10 @@ fn the_members_settings_and_the_record_map_reach_the_configuration_as_their_func
         configuration.selections.chain.identifier,
         ChainMemberIdentifier::Base
     );
-    assert_eq!(base_settings(&configuration).text, "http://localhost:8545");
+    assert_eq!(
+        base_settings(&configuration).endpoint.text,
+        "http://localhost:8545"
+    );
 
     let configuration = run(&["chain.members.base.settlement_endpoint=\"http://settlement.test\""]);
     let settings = base_settings(&configuration);

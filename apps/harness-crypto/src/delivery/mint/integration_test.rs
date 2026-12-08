@@ -46,7 +46,7 @@ use pairing::{
 };
 use proof::{
     AlgebraicStatement, CreateDeliveryProofParamsOverrides, DELIVERY_PROOF_CONCRETES,
-    DeliveryProofConcrete, IDeliveryProofAdapter, MintPurpose,
+    DeliveryProofConcrete, DeliveryStatementVersionIdentifier, IDeliveryProofAdapter, MintPurpose,
     MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveMintErrorReturn,
     ProveMintErrorReturn, VerifyParams, VerifyPayload, build_create_delivery_proof_params,
     build_delivery_context,
@@ -1210,7 +1210,7 @@ fn every_concrete_returns_the_randomness_its_credential_was_formed_with() {
 ///   delivery's identity element holds a `scalar` that encodes to the
 ///   encoding of the scalar the received scalar type samples from
 ///   `expected_uniform_bytes` over the tag built from
-///   `K::DECLARATION.identity_tag`, the identity's canonical bytes, and
+///   `payload.kem_declaration.identity_tag`, the identity's canonical bytes, and
 ///   `UNIFORM_BYTES_LENGTH`, and an `element` that encodes, through
 ///   `encode_g1`, equal to `add_g1` of the parameter set's `u0` and `mul_g1`
 ///   of its `u1` by that scalar.
@@ -1262,7 +1262,7 @@ fn every_concrete_maps_an_identity_under_its_declared_tag() {
                 return;
             };
             let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
-                bytes: Some(K::DECLARATION.identity_tag.to_vec()),
+                bytes: Some(payload.kem_declaration.identity_tag.to_vec()),
             });
             // Act
             let returned = mint(
@@ -3598,8 +3598,8 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
 
 /// Contract: `proof/factory` entry
 ///   `an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version`,
-///   absorbed: the `D::DECLARATION.algebras` of the delivery-proof adapter
-///   the consumer is handed holds `A::DECLARATION.algebra`, its
+///   absorbed: the `payload.proof_declaration.algebras` of the delivery-proof adapter
+///   the consumer is handed holds `payload.envelope_declaration.algebra`, its
 ///   `verifier_forms` holds the verifier form the case's pairing declares,
 ///   and its `statement_versions` holds the version the case's selection
 ///   names, and `mint` returns a delivery `verify` accepts.
@@ -3616,7 +3616,7 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
 #[test]
 fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_version() {
     struct Consumer {
-        statement_version: u16,
+        statement_version: DeliveryStatementVersionIdentifier,
     }
 
     impl IMintCaseConsumer for Consumer {
@@ -3666,14 +3666,21 @@ fn an_adapter_handed_to_the_consumer_declares_the_required_algebra_form_and_vers
             let success = returned.expect("the subject's calls succeed");
             let delivery = success.delivery;
             // Assert
-            assert!(D::DECLARATION.algebras.contains(&A::DECLARATION.algebra));
             assert!(
-                D::DECLARATION
-                    .verifier_forms
-                    .contains(&P::DECLARATION.verifier_group_arithmetic)
+                payload
+                    .proof_declaration
+                    .algebras
+                    .contains(&payload.envelope_declaration.algebra)
             );
             assert!(
-                D::DECLARATION
+                payload
+                    .proof_declaration
+                    .verifier_forms
+                    .contains(&payload.pairing_declaration.verifier_group_arithmetic)
+            );
+            assert!(
+                payload
+                    .proof_declaration
                     .statement_versions
                     .contains(&self.statement_version)
             );

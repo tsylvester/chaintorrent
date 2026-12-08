@@ -356,7 +356,7 @@ pub type ProofVectorsCaseReturn<O> =
     Result<ProofVectorsCaseSuccessReturn<O>, ProofVectorsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunProofVectorsCaseFn<C: IProofVectorsCaseConsumer> =
+pub type RunProofVectorsCaseFn<C> =
     fn(
         &ProofVectorsCaseDeps<C>,
         ProofVectorsCaseParams,

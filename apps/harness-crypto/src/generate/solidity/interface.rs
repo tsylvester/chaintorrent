@@ -273,7 +273,7 @@ pub type SolidityGenerateCaseReturn<O> =
     Result<SolidityGenerateCaseSuccessReturn<O>, SolidityGenerateCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunSolidityGenerateCaseFn<C: ISolidityGenerateCaseConsumer> =
+pub type RunSolidityGenerateCaseFn<C> =
     fn(
         &SolidityGenerateCaseDeps<C>,
         SolidityGenerateCaseParams,

@@ -228,7 +228,7 @@ pub type DeliveryProofConsumerCaseReturn<O> =
     Result<DeliveryProofConsumerCaseSuccessReturn<O>, DeliveryProofConsumerCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunDeliveryProofConsumerCaseFn<C: IDeliveryProofConsumerCaseConsumer> =
+pub type RunDeliveryProofConsumerCaseFn<C> =
     fn(
         &DeliveryProofConsumerCaseDeps<C>,
         DeliveryProofConsumerCaseParams,

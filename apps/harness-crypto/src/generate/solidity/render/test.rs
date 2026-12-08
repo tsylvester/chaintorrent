@@ -1001,9 +1001,7 @@ fn solidity_abi_type_holds_the_identifier_and_renders_its_spelling() {
     let result = SolidityAbiType::try_new(params);
 
     // Assert
-    let Ok(abi_type) = result else {
-        panic!("the identifier admits")
-    };
+    let Ok(abi_type) = result;
     assert_eq!(abi_type.name, EncodingTypeName::Bytes32);
     assert_eq!(abi_type.as_str(), "bytes32");
 }

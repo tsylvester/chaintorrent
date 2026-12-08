@@ -66,22 +66,27 @@ fn consume_key_agreement_returns_the_files_and_the_measurement_both_steps_comput
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("g1_addition")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
             path: Some(PathBuf::from("g1_multi_scalar_multiplication")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::HashToScalar)),
             path: Some(PathBuf::from("hash_to_scalar")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::DecodeRejection)),
             path: Some(PathBuf::from("decode_rejection")),
+            purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::IdentityMapping)),
             path: Some(PathBuf::from("identity_mapping")),
+            purposes: Some(Vec::new()),
         }),
     ];
     let entries: Vec<FeeEntry> = vec![

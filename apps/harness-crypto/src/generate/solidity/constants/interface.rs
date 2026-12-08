@@ -175,9 +175,8 @@ pub enum ConstantsCaseErrorReturn {
 pub type ConstantsCaseReturn<O> = Result<ConstantsCaseSuccessReturn<O>, ConstantsCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunConstantsCaseFn<C: IConstantsCaseConsumer> =
-    fn(
-        &ConstantsCaseDeps<C>,
-        ConstantsCaseParams,
-        ConstantsCasePayload,
-    ) -> ConstantsCaseReturn<<C as IConstantsCaseConsumer>::Output>;
+pub type RunConstantsCaseFn<C> = fn(
+    &ConstantsCaseDeps<C>,
+    ConstantsCaseParams,
+    ConstantsCasePayload,
+) -> ConstantsCaseReturn<<C as IConstantsCaseConsumer>::Output>;

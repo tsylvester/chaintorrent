@@ -877,7 +877,7 @@ pub type CreateGenerateCaseReturn<O> =
     Result<CreateGenerateCaseSuccessReturn<O>, CreateGenerateCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunCreateGenerateCaseFn<C: ICreateGenerateCaseConsumer> =
+pub type RunCreateGenerateCaseFn<C> =
     fn(
         &CreateGenerateCaseDeps<C>,
         CreateGenerateCaseParams,
