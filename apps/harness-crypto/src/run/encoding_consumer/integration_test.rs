@@ -9,8 +9,8 @@ use chain::{
     build_fee_description, build_fee_entry,
 };
 use chain_forms::{
-    CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete, ChainFormsConcreteOverrides,
-    build_chain_forms_concrete,
+    CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete,
+    ChainFormsConcreteOverrides, build_chain_forms_concrete,
 };
 use core::num::NonZeroU32;
 use encoding::{
@@ -680,10 +680,7 @@ fn the_encoder_the_factory_hands_the_consumer_is_the_encoder_the_files_are_encod
 
     let hash_to_scalars = keccak256_concretes();
     let forms = AdmittedChainForms {
-        concrete: build_chain_forms_concrete(
-            CHAIN_FORMS_CONCRETES[0],
-            ChainFormsConcreteOverrides,
-        ),
+        concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
 
@@ -871,8 +868,8 @@ fn the_kem_selection_the_consumer_carries_is_the_concrete_the_factory_constructs
                         kem: *kem,
                         identities_scope,
                     };
-                    let case_params = build_encoding_consumer_case_params(
-                        EncodingConsumerCaseParamsOverrides {
+                    let case_params =
+                        build_encoding_consumer_case_params(EncodingConsumerCaseParamsOverrides {
                             pairing: Some(build_create_pairing_params(
                                 CreatePairingParamsOverrides {
                                     concrete: Some(build_pairing_concrete(
@@ -896,8 +893,7 @@ fn the_kem_selection_the_consumer_carries_is_the_concrete_the_factory_constructs
                                     )),
                                 },
                             )),
-                        },
-                    );
+                        });
 
                     // Act
                     let result = run_encoding_consumer_case(
@@ -1041,8 +1037,8 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
                 let consumer = Consumer {
                     chain: chain.clone(),
                 };
-                let case_params = build_encoding_consumer_case_params(
-                    EncodingConsumerCaseParamsOverrides {
+                let case_params =
+                    build_encoding_consumer_case_params(EncodingConsumerCaseParamsOverrides {
                         pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
                             concrete: Some(build_pairing_concrete(
                                 *pairing_concrete,
@@ -1064,8 +1060,7 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
                                 )),
                             },
                         )),
-                    },
-                );
+                    });
 
                 // Act
                 let result = run_encoding_consumer_case(

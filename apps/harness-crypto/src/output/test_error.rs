@@ -1,12 +1,17 @@
-#![allow(clippy::expect_used)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use chain::{
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides, build_fee_description,
+    build_fee_entry, build_fee_quantity,
+};
 use core::num::NonZeroU32;
 use core::time::Duration;
-use pairing::PairingConcrete;
+use pairing::{MockIPairingAdapterFailureMode, PairingConcrete, TargetGroupEncodingIdentifier};
 use serde_json::{Value, json};
 use std::env::temp_dir;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::id;
 
 use super::interface::OutputErrorReturn;
 use super::mock::{
@@ -18,102 +23,42 @@ use crate::benchmark::provides::{
     PairingBenchmarkSuccessReturnOverrides, PairingOperationTimingsOverrides,
     build_pairing_benchmark_success_return, build_pairing_operation_timings,
 };
-use crate::config::provides::OutputDestination;
+use crate::config::provides::{OutputDestination, build_admitted_encoding};
 use crate::generate::provides::{EmittedFileOverrides, VectorKind, build_emitted_file};
 use crate::measure::provides::{
     DeliveryCostsOverrides, DeliveryMeasurementOverrides, DeliveryOperationTimingsOverrides,
     DeliverySizesOverrides, build_delivery_costs, build_delivery_measurement,
     build_delivery_operation_timings, build_delivery_sizes,
 };
-use crate::report::provides::{
-    ReportErrorReturn, ReportSuccessReturnOverrides, ReportTextConstructorParamsOverrides,
-    build_report_success_return, build_report_text,
-};
+use crate::report::provides::{ReportSuccessReturnOverrides, build_report_success_return};
 use crate::run::provides::{
-    RunCurveOutcomeOverrides, RunErrorReturn, RunSuccessReturnOverrides, build_run_curve_outcome,
+    CellOutcome, PairOutcome, RunCellOutcomeOverrides, RunErrorReturn, RunPairOutcomeOverrides,
+    RunSuccessReturnOverrides, build_run_cell_outcome, build_run_pair_outcome,
     build_run_success_return,
 };
-use crate::verifier::provides::{L1DataFee, VerifyCostOverrides, build_verify_cost};
+use crate::verifier::provides::{VerifyCostOverrides, build_verify_cost};
 
 /// Contract: Destination file → a refused write is
-///   `Err(OutputErrorReturn::WriteFile { path, error })`, the error
-///   unchanged.
+///   `Err(OutputErrorReturn::File { path, error })`, the error unchanged.
 /// Arrange: the block's directory created, and its own path as the
 ///   destination, a path `std::fs::write` refuses because it names a
 ///   directory.
 /// Act:     `output`, once.
-/// Assert:  the result matches `Err(OutputErrorReturn::WriteFile {
-///   path, .. })` with `path` equal to the directory's path.
+/// Assert:  the result's path, error kind, and error text equal the
+///   independently obtained `std::fs::write` error on that directory.
 #[test]
 fn output_returns_a_refused_file_write_with_its_path() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_returns_a_refused_file_write_with_its_path",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
-        )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
+    let expected_error =
+        fs::write(&directory, b"expected").expect_err("writing a directory independently refuses");
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
-        }))),
+        outcome: Some(Ok(build_run_success_return(Default::default()))),
     });
     // Act
     let result = output(
@@ -126,10 +71,12 @@ fn output_returns_a_refused_file_write_with_its_path() {
         payload,
     );
     // Assert
-    assert!(matches!(
-        &result,
-        Err(OutputErrorReturn::WriteFile { path, .. }) if *path == directory
-    ));
+    let Err(OutputErrorReturn::File { path, error }) = result else {
+        panic!("the file write refuses");
+    };
+    assert_eq!(path, directory);
+    assert_eq!(error.kind(), expected_error.kind());
+    assert_eq!(error.to_string(), expected_error.to_string());
     // output_returns_a_refused_file_write_with_its_path
 }
 
@@ -138,80 +85,23 @@ fn output_returns_a_refused_file_write_with_its_path() {
 /// Arrange: the block's directory removed and not created, and a file path
 ///   beneath it as the destination.
 /// Act:     `output`, once.
-/// Assert:  the result matches `Err(OutputErrorReturn::WriteFile {
-///   path, .. })` with `path` equal to that file path, and the directory
-///   does not exist.
+/// Assert:  the result's path, error kind, and error text equal the
+///   independently obtained `std::fs::write` error, and the directory does
+///   not exist.
 #[test]
 fn output_returns_a_refused_write_of_a_file_beneath_a_missing_directory() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_returns_a_refused_write_of_a_file_beneath_a_missing_directory",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     let file = directory.join("outcome.json");
     let path: &Path = file.as_path();
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
-        )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
+    let expected_error = fs::write(path, b"expected")
+        .expect_err("writing beneath a missing directory independently refuses");
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
-        }))),
+        outcome: Some(Ok(build_run_success_return(Default::default()))),
     });
     // Act
     let result = output(
@@ -224,10 +114,12 @@ fn output_returns_a_refused_write_of_a_file_beneath_a_missing_directory() {
         payload,
     );
     // Assert
-    assert!(matches!(
-        &result,
-        Err(OutputErrorReturn::WriteFile { path: refused, .. }) if *refused == file
-    ));
+    let Err(OutputErrorReturn::File { path, error }) = result else {
+        panic!("the file write refuses");
+    };
+    assert_eq!(path, file);
+    assert_eq!(error.kind(), expected_error.kind());
+    assert_eq!(error.to_string(), expected_error.to_string());
     assert!(!directory.exists());
     // output_returns_a_refused_write_of_a_file_beneath_a_missing_directory
 }
@@ -237,81 +129,24 @@ fn output_returns_a_refused_write_of_a_file_beneath_a_missing_directory() {
 /// Arrange: the destinations the directory's own path, then a file beneath
 ///   the directory.
 /// Act:     `output`, once.
-/// Assert:  the result matches `Err(OutputErrorReturn::WriteFile {
-///   path, .. })` with `path` equal to the directory's path, and the later
-///   file does not exist.
+/// Assert:  the result's path, error kind, and error text equal the
+///   independently obtained `std::fs::write` error, and the later file does
+///   not exist.
 #[test]
 fn output_stops_at_the_first_refused_destination() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_stops_at_the_first_refused_destination",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
     let later_file = directory.join("later.json");
     let later: &Path = later_file.as_path();
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
-        )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
+    let expected_error =
+        fs::write(&directory, b"expected").expect_err("writing a directory independently refuses");
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
-        }))),
+        outcome: Some(Ok(build_run_success_return(Default::default()))),
     });
     // Act
     let result = output(
@@ -329,10 +164,12 @@ fn output_stops_at_the_first_refused_destination() {
         payload,
     );
     // Assert
-    assert!(matches!(
-        &result,
-        Err(OutputErrorReturn::WriteFile { path, .. }) if *path == directory
-    ));
+    let Err(OutputErrorReturn::File { path, error }) = result else {
+        panic!("the file write refuses");
+    };
+    assert_eq!(path, directory);
+    assert_eq!(error.kind(), expected_error.kind());
+    assert_eq!(error.to_string(), expected_error.to_string());
     assert!(!later.exists());
     // output_stops_at_the_first_refused_destination
 }
@@ -342,35 +179,45 @@ fn output_stops_at_the_first_refused_destination() {
 /// Arrange: the destinations a file beneath the directory, then the
 ///   directory's own path.
 /// Act:     `output`, once.
-/// Assert:  the result matches `Err(OutputErrorReturn::WriteFile {
-///   path, .. })` with `path` equal to the directory's path, and the file
-///   read back equals the text the default outcome renders to.
+/// Assert:  the result's path, error kind, and error text equal the
+///   independently obtained `std::fs::write` error, and the earlier file
+///   holds the expected default rendered text.
 #[test]
 fn output_keeps_the_destinations_written_before_a_refused_one() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_keeps_the_destinations_written_before_a_refused_one",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
     let file = directory.join("outcome.json");
     let path: &Path = file.as_path();
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+    let expected_error =
+        fs::write(&directory, b"expected").expect_err("writing a directory independently refuses");
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PairingConcrete::Mock(
+                    MockIPairingAdapterFailureMode::Succeeds,
+                )),
+                iterations: Some(NonZeroU32::MIN.saturating_add(2)),
+                timings: Some(build_pairing_operation_timings(
+                    PairingOperationTimingsOverrides {
+                        mul_g1: Some(Duration::from_secs(1)),
+                        mul_g2: Some(Duration::from_millis(2)),
+                        msm_g1: Some(Duration::from_nanos(3)),
+                        msm_g2: Some(Duration::from_secs(4)),
+                        pairing_product: Some(Duration::from_millis(5)),
+                    },
+                )),
+            },
+        )),
+    }));
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
         iterations: Some(NonZeroU32::MIN.saturating_add(2)),
         timings: Some(build_delivery_operation_timings(
@@ -390,76 +237,116 @@ fn output_keeps_the_destinations_written_before_a_refused_one() {
         })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(100),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
             transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(200),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
         })),
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        encoding: Some(build_admitted_encoding(Default::default())),
         files: Some(vec![build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("g1_add.vectors")),
+            ..Default::default()
         })]),
         measurement: Some(measurement),
         report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
+            document: Some("report".to_string()),
         })),
-    });
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     let expected = json!({
         "outcome": "succeeded",
-        "benchmarks": [
-            {
-                "concrete": "Bn254Arkworks",
+        "benchmarks": [ {
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "outcome": "completed",
+            "iterations": 3,
+            "timings": {
+                "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
+                "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
+                "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
+                "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
+                "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
+            }
+        } ],
+        "cells": [ {
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "encoding": "abi",
+            "outcome": "completed",
+            "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
+            "measurement": {
                 "iterations": 3,
                 "timings": {
-                    "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
-                    "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
-                    "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
-                    "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
-                    "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
-                }
-            }
-        ],
-        "curves": [
-            {
-                "label": "curve-a",
-                "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
-                "measurement": {
-                    "iterations": 3,
-                    "timings": {
-                        "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
-                        "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
-                        "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
-                        "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
-                        "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
-                    },
-                    "sizes_bytes": {
-                        "capsule": 11,
-                        "envelope": 22,
-                        "mint_proof": 33,
-                        "transfer_proof": 44
-                    },
-                    "costs": {
-                        "mint": { "l2_execution_gas": 100, "l1_data_fee": { "state": "charged", "wei": "7" } },
-                        "transfer": { "l2_execution_gas": 200, "l1_data_fee": { "state": "charged", "wei": "8" } }
-                    }
+                    "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
+                    "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
+                    "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
+                    "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
+                    "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
                 },
-                "report": "{\n  \"curve\": \"curve-a\"\n}"
-            }
-        ]
+                "sizes_bytes": {
+                    "capsule": 11,
+                    "envelope": 22,
+                    "mint_proof": 33,
+                    "transfer_proof": 44
+                },
+                "costs": {
+                    "mint": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+                    ] } },
+                    "transfer": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+                    ] } }
+                }
+            },
+            "report": "report"
+        } ]
     });
     // Act
     let result = output(
@@ -477,10 +364,16 @@ fn output_keeps_the_destinations_written_before_a_refused_one() {
         payload,
     );
     // Assert
-    assert!(matches!(
-        &result,
-        Err(OutputErrorReturn::WriteFile { path: refused, .. }) if *refused == directory
-    ));
+    let Err(OutputErrorReturn::File {
+        path: refused,
+        error,
+    }) = result
+    else {
+        panic!("the second destination refuses");
+    };
+    assert_eq!(refused, directory);
+    assert_eq!(error.kind(), expected_error.kind());
+    assert_eq!(error.to_string(), expected_error.to_string());
     assert_eq!(
         fs::read_to_string(path).expect("the file reads"),
         format!("{expected:#}")
@@ -491,27 +384,27 @@ fn output_keeps_the_destinations_written_before_a_refused_one() {
 
 /// Contract: Computed → a run's refusal is written like any outcome, and a
 ///   refused write of it is the write error.
-/// Arrange: the outcome
-///   `Err(RunErrorReturn::Report(ReportErrorReturn::WriteStandardOutput(
-///   std::io::Error::other("refused"))))` and the directory's own path as
-///   the destination.
+/// Arrange: the outcome `Err(RunErrorReturn::Cells { benchmarks: Vec::new(),
+///   cells: Vec::new() })` and the directory's own path as the destination.
 /// Act:     `output`, once.
-/// Assert:  the result matches `Err(OutputErrorReturn::WriteFile {
-///   path, .. })` with `path` equal to the directory's path.
+/// Assert:  the result's path, error kind, and error text equal the
+///   independently obtained `std::fs::write` error on that directory.
 #[test]
 fn output_returns_the_refusal_of_a_write_for_a_refused_run_as_a_write_error() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_returns_the_refusal_of_a_write_for_a_refused_run_as_a_write_error",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
+    let expected_error =
+        fs::write(&directory, b"expected").expect_err("writing a directory independently refuses");
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Err(RunErrorReturn::Report(
-            ReportErrorReturn::WriteStandardOutput(std::io::Error::other("refused")),
-        ))),
+        outcome: Some(Err(RunErrorReturn::Cells {
+            benchmarks: Vec::new(),
+            cells: Vec::new(),
+        })),
     });
     // Act
     let result = output(
@@ -524,9 +417,11 @@ fn output_returns_the_refusal_of_a_write_for_a_refused_run_as_a_write_error() {
         payload,
     );
     // Assert
-    assert!(matches!(
-        &result,
-        Err(OutputErrorReturn::WriteFile { path, .. }) if *path == directory
-    ));
+    let Err(OutputErrorReturn::File { path, error }) = result else {
+        panic!("the refused run's file write refuses");
+    };
+    assert_eq!(path, directory);
+    assert_eq!(error.kind(), expected_error.kind());
+    assert_eq!(error.to_string(), expected_error.to_string());
     // output_returns_the_refusal_of_a_write_for_a_refused_run_as_a_write_error
 }

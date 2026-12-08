@@ -6,10 +6,10 @@ use chain::{
 use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier};
 use core::num::NonZeroU32;
 use encoding::{
-    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDepsOverrides,
-    CreateEncodingParams, EncodingDeclaration, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
-    build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
-    create_encoding, lookup_encoding_declaration,
+    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload,
+    CreateEncodingDepsOverrides, CreateEncodingParams, EncodingDeclaration, IDecoderAdapter,
+    IEncoderAdapter, IEncodingConsumer, build_create_encoding_deps, build_create_encoding_params,
+    build_create_encoding_payload, create_encoding, lookup_encoding_declaration,
 };
 use envelope::{EnvelopeAlgebra, KeyAgreementConcrete, MockIKeyAgreementAdapterFailureMode};
 use hash_to_scalar::{
@@ -95,7 +95,10 @@ pub fn build_encoding_consumer_constructor_params<'a, P: IPairingArithmetic + IP
             })
         }),
         chain: overrides.chain.unwrap_or_else(|| {
-            build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides::default())
+            build_chain_selection(
+                DECLARED_CHAIN_MEMBERS[0],
+                ChainSelectionOverrides::default(),
+            )
         }),
         kem: overrides.kem.unwrap_or_else(|| {
             build_admitted_kem(AdmittedKemOverrides {
@@ -111,9 +114,11 @@ pub fn build_encoding_consumer_constructor_params<'a, P: IPairingArithmetic + IP
                 algebra: Some(EnvelopeAlgebra::PairingElGamal),
             })
         }),
-        delivery_proof: overrides.delivery_proof.unwrap_or(
-            DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
-        ),
+        delivery_proof: overrides
+            .delivery_proof
+            .unwrap_or(DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )),
         generate: overrides.generate.unwrap_or_else(|| AdmittedGenerate {
             concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure),
             identifier: GenerateConcrete::Mock,

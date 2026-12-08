@@ -181,9 +181,14 @@ fn deployment_records_for(verifier_identifier: VerifierConcreteKind) -> Admitted
         LookupVerifierDeclarationPayload,
     );
     let mut curve_records = BTreeMap::new();
-    for concrete in PAIRING_CONCRETES.iter().copied().chain(core::iter::once(
-        PairingConcrete::Mock(MockIPairingAdapterFailureMode::Succeeds),
-    )) {
+    for concrete in
+        PAIRING_CONCRETES
+            .iter()
+            .copied()
+            .chain(core::iter::once(PairingConcrete::Mock(
+                MockIPairingAdapterFailureMode::Succeeds,
+            )))
+    {
         curve_records.insert(
             pairing_declaration_of(concrete).curve,
             CanonicalFieldValue::FixedBytes20([0x22; 20]),

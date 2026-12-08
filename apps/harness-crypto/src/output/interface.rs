@@ -11,6 +11,7 @@ pub struct OutputParams {
     pub destinations: Vec<OutputDestination>,
 }
 
+#[derive(Debug)]
 pub struct OutputPayload {
     pub outcome: RunReturn,
 }
@@ -22,11 +23,11 @@ pub struct OutputSuccessReturn {
 
 #[derive(Debug)]
 pub enum OutputErrorReturn {
-    WriteFile {
+    File {
         path: PathBuf,
         error: std::io::Error,
     },
-    WriteStandardOutput(std::io::Error),
+    StandardOutput(std::io::Error),
 }
 
 pub type OutputReturn = Result<OutputSuccessReturn, OutputErrorReturn>;

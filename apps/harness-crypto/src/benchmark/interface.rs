@@ -23,6 +23,7 @@ pub struct PairingBenchmarkConstructorParams<'a> {
 
 pub type PairingBenchmarkTryNewReturn<'a> = Result<PairingBenchmark<'a>, Infallible>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PairingOperationTimings {
     pub mul_g1: Duration,
     pub mul_g2: Duration,
@@ -31,6 +32,7 @@ pub struct PairingOperationTimings {
     pub pairing_product: Duration,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PairingBenchmarkSuccessReturn {
     pub concrete: PairingConcrete,
     pub iterations: NonZeroU32,

@@ -24,9 +24,9 @@ use hash_to_scalar::{
 };
 use kem::{IdentityScope, KemConcrete};
 use pairing::{
-    ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingPayload, CreatePairingSuccessReturn,
-    PairingCurve, admit_pairing_composition, build_create_pairing_deps,
-    build_create_pairing_params, create_pairing, lookup_pairing_declaration,
+    ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingPayload, CreatePairingSuccessReturn, PairingCurve,
+    admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
+    create_pairing, lookup_pairing_declaration,
 };
 use proof::{
     DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, DeliveryStatementVersionIdentifier,

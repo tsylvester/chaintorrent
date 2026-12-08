@@ -2,157 +2,168 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 // Public-surface enumeration:
-//   Own entries —
+//   Own entries, each proven by the block of the same name —
 //     a_successful_runs_outcome_is_written_with_every_value_it_holds
-//     a_refused_runs_outcome_is_written_as_its_refusal
-//   Carried, `harness-crypto/run` —
-//     the_run_returns_a_measurement_per_benchmark_concrete_and_an_outcome_per_curve_in_configuration_order
-//     each_curve_is_reported_under_its_own_label_with_the_configured_defaults
-//     the_first_refusal_is_returned_in_the_stated_order
-//   Carried, `harness-crypto/config/admit_output` —
+//     a_run_refused_at_any_cell_is_written_with_every_cells_outcome
+//   Carried, `harness-crypto/run`, each proven by the block of the same name —
+//     the_run_returns_a_measurement_per_pair_and_an_outcome_per_cell
+//     each_completed_cell_is_reported_under_its_names_with_the_configured_defaults
+//     every_refused_cell_is_its_outcome_once_in_iteration_order
+//   Carried, `harness-crypto/config/admit_output`, each proven by the block of the same name —
 //     every_declared_destination_kind_is_admitted_to_its_own_variant
 //     a_destination_list_keeps_the_order_the_document_holds
 
 use core::num::NonZeroU32;
+use core::time::Duration;
+use encoding::{CanonicalFieldValue, ENCODING_CONCRETES};
 use harness_crypto::{
-    AdmitOutputPayloadOverrides, AdmittedCurve, AdmittedGenerate, AdmittedOutput, AdmittedPairing,
-    AdmittedPairingOverrides, AdmittedSelectionsOverrides, DESTINATION_KINDS, DestinationKind,
-    DestinationTableOverrides, GenerateConcrete, GenerateConcreteKind, HarnessConfiguration,
-    HarnessConfigurationOverrides, L1DataFee, MeasurementSettings, MockIVerifierAdapterFailureMode,
-    OutputDestination, OutputErrorReturn, OutputParamsOverrides, OutputPayloadOverrides,
-    OutputTableOverrides, ReportAdjustment, ReportDefaults, ReportDestination, ReportSettings,
-    ReportTextConstructorParamsOverrides, RunDeps, RunParams, RunPayload, RunSuccessReturn,
-    SolidityGenerateSettingsOverrides, VerifierConcrete, admit_output, build_admit_output_deps,
-    build_admit_output_params, build_admit_output_payload, build_admitted_pairing,
-    build_admitted_selections, build_destination_table, build_generate_kind_configurations,
-    build_harness_configuration, build_output_deps, build_output_params, build_output_payload,
-    build_output_table, build_report_text, build_solidity_generate_settings, declared_name, output,
-    run,
+    AdmitOutputPayloadOverrides, AdmittedEncoding, AdmittedGenerate, AdmittedGenerateOverrides,
+    AdmittedOutputOverrides, AdmittedSelections, AdmittedSelectionsOverrides,
+    AdmittedVerifierOverrides, CellOutcome, ContractSuiteIdentifier, DESTINATION_KINDS,
+    DeliveryMeasurement, DestinationKind, DestinationTableOverrides, GENERATE_CONCRETES,
+    HarnessConfiguration, HarnessConfigurationOverrides, LookupVerifierDeclarationDeps,
+    LookupVerifierDeclarationParams, LookupVerifierDeclarationPayload, MeasurementSettings,
+    MockIVerifierAdapterFailureMode, OutputDestination, OutputErrorReturn, OutputParamsOverrides,
+    OutputPayloadOverrides, OutputTableOverrides, PairOutcome, ReportAdjustmentOverrides,
+    ReportDefaultsOverrides, ReportDestination, ReportSettings,
+    ReportTextConstructorParamsOverrides, RunDeps, RunErrorReturn, RunParams, RunPayload,
+    RunSuccessReturn, VerifierConcrete, VerifierConcreteKind, VerifyCost, admit_output,
+    build_admit_output_deps, build_admit_output_params, build_admit_output_payload,
+    build_admitted_chain, build_admitted_generate, build_admitted_output,
+    build_admitted_selections, build_admitted_verifier, build_destination_table,
+    build_generate_concrete, build_generate_kind_configurations, build_harness_configuration,
+    build_output_deps, build_output_params, build_output_payload, build_output_table,
+    build_report_adjustment, build_report_defaults, build_report_text, lookup_verifier_declaration,
+    output, run,
 };
 use pairing::{
-    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PRECOMPILE_ENCODINGS, PairingConcrete,
-    TargetGroupEncodingIdentifier,
+    LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
+    PAIRING_CONCRETES, PairingConcrete, PairingCurve, TARGET_GROUP_ENCODING_IDENTIFIERS,
+    TargetGroupEncodingIdentifier, lookup_pairing_declaration,
 };
+use random::RandomSourceKind;
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use std::env::temp_dir;
 use std::path::{Path, PathBuf};
 
-/// The real members of `PAIRING_CONCRETES`, in declared order.
-fn real_pairing_concretes() -> Vec<PairingConcrete> {
-    PAIRING_CONCRETES
-        .iter()
-        .copied()
-        .filter(|concrete| {
-            !matches!(
-                concrete,
-                PairingConcrete::Mock(_) | PairingConcrete::MockShortUniform(_)
-            )
-        })
-        .collect()
-}
-
-/// An admitted pairing whose target-group encoding follows its concrete.
-fn admitted_pairing_of(concrete: PairingConcrete) -> AdmittedPairing {
-    build_admitted_pairing(AdmittedPairingOverrides {
-        concrete: Some(concrete),
-        target_group_encoding: Some(match concrete {
-            PairingConcrete::Bn254Arkworks | PairingConcrete::Bn254Halo2curves => {
-                TargetGroupEncodingIdentifier::Bn254V1
-            }
-            PairingConcrete::Bls12381Arkworks | PairingConcrete::Bls12381Halo2curves => {
-                TargetGroupEncodingIdentifier::Bls12381V1
-            }
-            PairingConcrete::Mock(_) | PairingConcrete::MockShortUniform(_) => {
-                TargetGroupEncodingIdentifier::Mock
-            }
-        }),
-    })
-}
-
-/// A curve of `label` over the admitted pairing of `concrete`.
-fn curve_of(label: &str, concrete: PairingConcrete) -> AdmittedCurve {
-    AdmittedCurve {
-        label: label.to_string(),
-        pairing: admitted_pairing_of(concrete),
-    }
-}
-
-/// A directory beneath the operating system's temporary directory named
-/// `chaintorrent-output-`, the process id, `-`, and the current thread's
-/// id as its `Debug` text, removed before the act and created fresh.
-fn work_directory() -> PathBuf {
+fn work_directory(name: &str) -> PathBuf {
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-public-output-{name}-{}",
+        std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("the work directory is created");
     directory
 }
 
-/// The configuration the public surface's cases share: every family's
-/// first declared real member, two `Mock(NoFailure)` verifiers, the real
-/// generate concrete rooted at the work directory, and one file report
-/// destination beneath it.
+fn declaration(concrete: PairingConcrete) -> pairing::PairingDeclaration {
+    let Ok(lookup) = lookup_pairing_declaration(
+        &LookupPairingDeclarationDeps,
+        LookupPairingDeclarationParams { concrete },
+        LookupPairingDeclarationPayload,
+    );
+    lookup.declaration
+}
+
+fn selections(
+    pairing_concretes: Vec<PairingConcrete>,
+    target_group_encodings: Vec<TargetGroupEncodingIdentifier>,
+) -> AdmittedSelections {
+    build_admitted_selections(AdmittedSelectionsOverrides {
+        random_source: Some(RandomSourceKind::OperatingSystem),
+        chain: Some(build_admitted_chain(Default::default())),
+        verifier: Some(build_admitted_verifier(AdmittedVerifierOverrides {
+            concrete: Some(VerifierConcrete::Mock(
+                MockIVerifierAdapterFailureMode::NoFailure,
+            )),
+            identifier: Some(VerifierConcreteKind::Mock),
+        })),
+        pairing_concretes: Some(pairing_concretes),
+        target_group_encodings: Some(target_group_encodings),
+        encodings: Some(
+            ENCODING_CONCRETES
+                .iter()
+                .map(|concrete| AdmittedEncoding {
+                    concrete: *concrete,
+                })
+                .collect(),
+        ),
+        ..Default::default()
+    })
+}
+
+fn default_generate() -> AdmittedGenerate {
+    build_admitted_generate(AdmittedGenerateOverrides {
+        concrete: Some(build_generate_concrete(
+            GENERATE_CONCRETES[0],
+            harness_crypto::GenerateConcreteOverrides,
+        )),
+        identifier: Some(GENERATE_CONCRETES[0]),
+        kinds: Some(build_generate_kind_configurations(
+            GENERATE_CONCRETES[0],
+            harness_crypto::GenerateKindConfigurationsOverrides,
+        )),
+    })
+}
+
+fn deployment_records_for(
+    concretes: &[PairingConcrete],
+) -> harness_crypto::AdmittedDeploymentRecords {
+    let records = concretes
+        .iter()
+        .map(|concrete| {
+            (
+                declaration(*concrete).curve,
+                CanonicalFieldValue::FixedBytes20([0x11; 20]),
+            )
+        })
+        .collect();
+    BTreeMap::from([(ContractSuiteIdentifier::Evm, records)])
+}
+
+fn verifier_contract_suite() -> ContractSuiteIdentifier {
+    let Ok(lookup) = lookup_verifier_declaration(
+        &LookupVerifierDeclarationDeps,
+        LookupVerifierDeclarationParams {
+            identifier: VerifierConcreteKind::Mock,
+        },
+        LookupVerifierDeclarationPayload,
+    );
+    lookup.declaration.contract_suite
+}
+
 fn configuration(
     directory: &Path,
-    benchmark_concretes: Vec<AdmittedPairing>,
-    curves: Vec<AdmittedCurve>,
     overrides: HarnessConfigurationOverrides,
 ) -> HarnessConfiguration {
-    build_harness_configuration(HarnessConfigurationOverrides {
-        selections: Some(overrides.selections.unwrap_or_else(|| {
-            build_admitted_selections(AdmittedSelectionsOverrides {
-                random_source: Some(random::RandomSourceKind::OperatingSystem),
-                curves: Some(curves),
-                benchmark_concretes: Some(benchmark_concretes),
-                precompile_encodings: Some(PRECOMPILE_ENCODINGS.to_vec()),
-                ..Default::default()
-            })
-        })),
-        verifiers: overrides.verifiers.or(Some(vec![
-            VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
-            VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
-        ])),
-        curve_labels: overrides.curve_labels.or(Some(vec![
-            build_report_text(ReportTextConstructorParamsOverrides {
-                text: Some("curve-a".to_string()),
-            }),
-            build_report_text(ReportTextConstructorParamsOverrides {
-                text: Some("curve-b".to_string()),
-            }),
-        ])),
-        generate: overrides.generate.or(Some(AdmittedGenerate {
-            concrete: GenerateConcrete::Solidity {
-                settings: Box::new(build_solidity_generate_settings(
-                    SolidityGenerateSettingsOverrides {
-                        foundry_root: Some(directory.to_path_buf()),
-                        ..Default::default()
-                    },
-                )),
-            },
-            kinds: build_generate_kind_configurations(
-                GenerateConcreteKind::Solidity,
-                Default::default(),
-            ),
-        })),
-        output: overrides.output.or(Some(AdmittedOutput {
-            destinations: vec![OutputDestination::StandardOutput],
-            report_destinations: vec![ReportDestination::File {
+    let selections = overrides.selections.unwrap_or_else(|| {
+        selections(
+            PAIRING_CONCRETES.to_vec(),
+            TARGET_GROUP_ENCODING_IDENTIFIERS.to_vec(),
+        )
+    });
+    let deployment_records = overrides
+        .deployment_records
+        .unwrap_or_else(|| deployment_records_for(&selections.pairing_concretes));
+    let generate = overrides.generate.or_else(|| Some(default_generate()));
+    let output = overrides.output.or_else(|| {
+        Some(build_admitted_output(AdmittedOutputOverrides {
+            report_destinations: Some(vec![ReportDestination::File {
                 path: directory.join("report.txt"),
-            }],
-        })),
-        benchmark_iterations: overrides.benchmark_iterations,
-        measurement: overrides.measurement,
-        report: overrides.report,
+            }]),
+            ..Default::default()
+        }))
+    });
+    build_harness_configuration(HarnessConfigurationOverrides {
+        selections: Some(selections),
+        deployment_records: Some(deployment_records),
+        generate,
+        output,
         ..overrides
     })
 }
 
-/// The destinations `entries` declare — a `DestinationKind` and an
-/// optional path each — admitted by the public `admit_output` over a
-/// payload whose `output` is `build_output_table`.
 fn admit_output_entries(entries: &[(DestinationKind, Option<PathBuf>)]) -> Vec<OutputDestination> {
     admit_output(
         &build_admit_output_deps(Default::default()),
@@ -164,7 +175,7 @@ fn admit_output_entries(entries: &[(DestinationKind, Option<PathBuf>)]) -> Vec<O
                         .iter()
                         .map(|(kind, path)| {
                             build_destination_table(DestinationTableOverrides {
-                                kind: Some(declared_name(kind)),
+                                kind: Some(kind.name().to_string()),
                                 path: Some(path.clone()),
                             })
                         })
@@ -179,8 +190,6 @@ fn admit_output_entries(entries: &[(DestinationKind, Option<PathBuf>)]) -> Vec<O
     .destinations
 }
 
-/// `count` file destinations beneath `directory`, admitted by the public
-/// `admit_output`, and their paths.
 fn file_destinations(directory: &Path, count: usize) -> (Vec<OutputDestination>, Vec<PathBuf>) {
     let paths: Vec<PathBuf> = (0..count)
         .map(|index| directory.join(format!("outcome-{index}.json")))
@@ -194,102 +203,159 @@ fn file_destinations(directory: &Path, count: usize) -> (Vec<OutputDestination>,
     (destinations, paths)
 }
 
-/// The `json!` value an `L1DataFee` renders to.
-fn fee_json(fee: L1DataFee) -> Value {
-    match fee {
-        L1DataFee::Charged { wei } => json!({ "state": "charged", "wei": wei.to_string() }),
-        L1DataFee::NotApplicable => json!({ "state": "not_applicable" }),
+fn duration_json(value: Duration) -> Value {
+    json!({ "seconds": value.as_secs(), "subsec_nanos": value.subsec_nanos() })
+}
+
+fn cost_json(cost: &VerifyCost) -> Value {
+    json!({
+        "description": {
+            "entries": cost
+                .description
+                .entries
+                .iter()
+                .map(|entry| {
+                    json!({
+                        "name": entry.name,
+                        "unit": entry.unit,
+                        "quantity": entry.quantity.value.to_string()
+                    })
+                })
+                .collect::<Vec<Value>>()
+        }
+    })
+}
+
+fn measurement_json(measurement: &DeliveryMeasurement) -> Value {
+    let timings = &measurement.timings;
+    let sizes = &measurement.sizes;
+    json!({
+        "iterations": measurement.iterations.get(),
+        "timings": {
+            "prove_mint": duration_json(timings.prove_mint),
+            "prove_transfer": duration_json(timings.prove_transfer),
+            "verify_mint": duration_json(timings.verify_mint),
+            "verify_transfer": duration_json(timings.verify_transfer),
+            "decapsulate": duration_json(timings.decapsulate)
+        },
+        "sizes_bytes": {
+            "capsule": sizes.capsule,
+            "envelope": sizes.envelope,
+            "mint_proof": sizes.mint_proof,
+            "transfer_proof": sizes.transfer_proof
+        },
+        "costs": {
+            "mint": cost_json(&measurement.costs.mint),
+            "transfer": cost_json(&measurement.costs.transfer)
+        }
+    })
+}
+
+fn pair_json(pair: &PairOutcome) -> Value {
+    match pair {
+        PairOutcome::Completed(entry) => {
+            let timings = &entry.measurement.timings;
+            json!({
+                "concrete": entry.concrete.name(),
+                "target_group_encoding": entry.target_group_encoding.name(),
+                "outcome": "completed",
+                "iterations": entry.measurement.iterations.get(),
+                "timings": {
+                    "mul_g1": duration_json(timings.mul_g1),
+                    "mul_g2": duration_json(timings.mul_g2),
+                    "msm_g1": duration_json(timings.msm_g1),
+                    "msm_g2": duration_json(timings.msm_g2),
+                    "pairing_product": duration_json(timings.pairing_product)
+                }
+            })
+        }
+        PairOutcome::Incompatible {
+            concrete,
+            target_group_encoding,
+            refusal,
+        } => json!({
+            "concrete": concrete.name(),
+            "target_group_encoding": target_group_encoding.name(),
+            "outcome": "incompatible",
+            "refusal": format!("{:?}", refusal)
+        }),
+        PairOutcome::Refused {
+            concrete,
+            target_group_encoding,
+            refusal,
+        } => json!({
+            "concrete": concrete.name(),
+            "target_group_encoding": target_group_encoding.name(),
+            "outcome": "refused",
+            "refusal": format!("{:?}", refusal)
+        }),
     }
 }
 
-/// The `json!` literal built field by field from the values a successful
-/// outcome holds, the document an outside caller expects the text to hold.
+fn cell_json(cell: &CellOutcome) -> Value {
+    match cell {
+        CellOutcome::Completed(entry) => json!({
+            "concrete": entry.concrete.name(),
+            "target_group_encoding": entry.target_group_encoding.name(),
+            "encoding": entry.encoding.concrete.name(),
+            "outcome": "completed",
+            "files": entry
+                .files
+                .iter()
+                .map(|file| {
+                    json!({
+                        "kind": match file.kind {
+                            Some(kind) => Value::from(kind.name()),
+                            None => Value::Null,
+                        },
+                        "path": file.path.to_string_lossy().into_owned()
+                    })
+                })
+                .collect::<Vec<Value>>(),
+            "measurement": measurement_json(&entry.measurement),
+            "report": entry.report.document.as_str()
+        }),
+        CellOutcome::Incompatible {
+            concrete,
+            target_group_encoding,
+            encoding,
+            refusal,
+        } => json!({
+            "concrete": concrete.name(),
+            "target_group_encoding": target_group_encoding.name(),
+            "encoding": encoding.concrete.name(),
+            "outcome": "incompatible",
+            "refusal": format!("{:?}", refusal)
+        }),
+        CellOutcome::Refused {
+            concrete,
+            target_group_encoding,
+            encoding,
+            refusal,
+        } => json!({
+            "concrete": concrete.name(),
+            "target_group_encoding": target_group_encoding.name(),
+            "encoding": encoding.concrete.name(),
+            "outcome": "refused",
+            "refusal": format!("{:?}", refusal)
+        }),
+    }
+}
+
 fn expected_document(success: &RunSuccessReturn) -> Value {
     json!({
         "outcome": "succeeded",
-        "benchmarks": success
-            .benchmarks
-            .iter()
-            .map(|benchmark| {
-                let timings = &benchmark.timings;
-                json!({
-                    "concrete": format!("{:?}", benchmark.concrete),
-                    "iterations": benchmark.iterations.get(),
-                    "timings": {
-                        "mul_g1": { "seconds": timings.mul_g1.as_secs(), "subsec_nanos": timings.mul_g1.subsec_nanos() },
-                        "mul_g2": { "seconds": timings.mul_g2.as_secs(), "subsec_nanos": timings.mul_g2.subsec_nanos() },
-                        "msm_g1": { "seconds": timings.msm_g1.as_secs(), "subsec_nanos": timings.msm_g1.subsec_nanos() },
-                        "msm_g2": { "seconds": timings.msm_g2.as_secs(), "subsec_nanos": timings.msm_g2.subsec_nanos() },
-                        "pairing_product": { "seconds": timings.pairing_product.as_secs(), "subsec_nanos": timings.pairing_product.subsec_nanos() }
-                    }
-                })
-            })
-            .collect::<Vec<Value>>(),
-        "curves": success
-            .curves
-            .iter()
-            .map(|curve| {
-                let measurement = &curve.measurement;
-                let timings = &measurement.timings;
-                let sizes = &measurement.sizes;
-                let costs = &measurement.costs;
-                json!({
-                    "label": curve.label.as_str(),
-                    "files": curve
-                        .files
-                        .iter()
-                        .map(|file| {
-                            json!({
-                                "kind": match file.kind {
-                                    Some(kind) => Value::from(format!("{kind:?}")),
-                                    None => Value::Null,
-                                },
-                                "path": file.path.to_string_lossy().into_owned()
-                            })
-                        })
-                        .collect::<Vec<Value>>(),
-                    "measurement": {
-                        "iterations": measurement.iterations.get(),
-                        "timings": {
-                            "prove_mint": { "seconds": timings.prove_mint.as_secs(), "subsec_nanos": timings.prove_mint.subsec_nanos() },
-                            "prove_transfer": { "seconds": timings.prove_transfer.as_secs(), "subsec_nanos": timings.prove_transfer.subsec_nanos() },
-                            "verify_mint": { "seconds": timings.verify_mint.as_secs(), "subsec_nanos": timings.verify_mint.subsec_nanos() },
-                            "verify_transfer": { "seconds": timings.verify_transfer.as_secs(), "subsec_nanos": timings.verify_transfer.subsec_nanos() },
-                            "decapsulate": { "seconds": timings.decapsulate.as_secs(), "subsec_nanos": timings.decapsulate.subsec_nanos() }
-                        },
-                        "sizes_bytes": {
-                            "capsule": sizes.capsule,
-                            "envelope": sizes.envelope,
-                            "mint_proof": sizes.mint_proof,
-                            "transfer_proof": sizes.transfer_proof
-                        },
-                        "costs": {
-                            "mint": {
-                                "l2_execution_gas": costs.mint.l2_execution_gas,
-                                "l1_data_fee": fee_json(costs.mint.l1_data_fee)
-                            },
-                            "transfer": {
-                                "l2_execution_gas": costs.transfer.l2_execution_gas,
-                                "l1_data_fee": fee_json(costs.transfer.l1_data_fee)
-                            }
-                        }
-                    },
-                    "report": curve.report.document.as_str()
-                })
-            })
-            .collect::<Vec<Value>>()
+        "benchmarks": success.benchmarks.iter().map(pair_json).collect::<Vec<Value>>(),
+        "cells": success.cells.iter().map(cell_json).collect::<Vec<Value>>()
     })
 }
 
 /// Contract: a successful run's outcome is written with every value it
-///   holds — `benchmarks` an object per configured concrete in
-///   configuration order and `curves` an object per curve in curve order,
-///   the same text reaching every admitted destination.
-/// Arrange: the configuration the run entry arranges — the real members
-///   of `PAIRING_CONCRETES` as `benchmark_concretes` in a configured order
-///   and in the reverse order, two curves of distinct labels and pairing
-///   concretes — and file destinations admitted by `admit_output`, one
-///   and two.
+///   holds — every pair and cell appears once in iteration order with
+///   canonical member names, compatible outcomes completed and cross-curve
+///   outcomes incompatible, and every destination receives the same text.
+/// Arrange: the three declared lists in configured and reverse order, with
+///   one and two admitted file destinations.
 /// Act:     `run`, then `output`, through the crate root, once per case.
 /// Assert:  `Ok`, the `text` parsed equals the `json!` literal built in
 ///   Arrange field by field from the outcome's values, and each file read
@@ -301,45 +367,38 @@ fn expected_document(success: &RunSuccessReturn) -> Value {
 ///   real directory.
 #[test]
 fn a_successful_runs_outcome_is_written_with_every_value_it_holds() {
-    for (name, concretes, destination_count) in [
-        (
-            "declared order, one destination",
-            real_pairing_concretes(),
-            1,
-        ),
-        (
-            "declared order, two destinations",
-            real_pairing_concretes(),
-            2,
-        ),
-        (
-            "reverse order, one destination",
-            real_pairing_concretes().into_iter().rev().collect(),
-            1,
-        ),
-        (
-            "reverse order, two destinations",
-            real_pairing_concretes().into_iter().rev().collect(),
-            2,
-        ),
-    ] {
+    for (reversed, destination_count) in [(false, 1), (false, 2), (true, 1), (true, 2)] {
         // Arrange
-        let directory = work_directory();
-        let real = real_pairing_concretes();
-        let (destinations, paths) = file_destinations(&directory, destination_count);
+        let name = if reversed { "reverse" } else { "configured" };
+        let directory = work_directory(&format!("own-success-{name}-{destination_count}"));
+        let mut concretes = PAIRING_CONCRETES.to_vec();
+        let mut target_group_encodings = TARGET_GROUP_ENCODING_IDENTIFIERS.to_vec();
+        let mut encodings = ENCODING_CONCRETES.to_vec();
+        if reversed {
+            concretes.reverse();
+            target_group_encodings.reverse();
+            encodings.reverse();
+        }
+        let mut admitted_selections = selections(concretes, target_group_encodings);
+        admitted_selections.encodings = encodings
+            .iter()
+            .map(|concrete| AdmittedEncoding {
+                concrete: *concrete,
+            })
+            .collect();
         let outcome = run(
             &RunDeps,
             RunParams,
             RunPayload {
                 configuration: configuration(
                     &directory,
-                    concretes
-                        .iter()
-                        .map(|concrete| admitted_pairing_of(*concrete))
-                        .collect(),
-                    vec![curve_of("curve-a", real[0]), curve_of("curve-b", real[1])],
                     HarnessConfigurationOverrides {
+                        selections: Some(admitted_selections),
                         benchmark_iterations: NonZeroU32::new(3),
+                        measurement: Some(MeasurementSettings {
+                            iterations: NonZeroU32::new(5).unwrap(),
+                            conditions: build_report_text(Default::default()),
+                        }),
                         ..Default::default()
                     },
                 ),
@@ -349,6 +408,7 @@ fn a_successful_runs_outcome_is_written_with_every_value_it_holds() {
             .as_ref()
             .unwrap_or_else(|_| panic!("{name}: the run over real concretes succeeds"));
         let expected = expected_document(success);
+        let (destinations, paths) = file_destinations(&directory, destination_count);
 
         // Act
         let returned = output(
@@ -378,148 +438,151 @@ fn a_successful_runs_outcome_is_written_with_every_value_it_holds() {
     }
 }
 
-/// Contract: a refused run's outcome is written as its refusal — the
-///   document `{ "outcome": "refused", "refusal": <Debug text> }` reaching
-///   every admitted destination.
-/// Arrange: the configuration whose benchmark concrete is
-///   `PairingConcrete::Mock(MockIPairingAdapterFailureMode
-///   ::SampleScalarWrongLength)`, the `Debug` text of the refusal the run
-///   returned taken before the outcome is handed, and file destinations
-///   admitted by `admit_output`, one and two.
+/// Contract: a run refused at any cell is written with every cell's outcome
+///   — every pair and cell appears once in iteration order with canonical
+///   member names, completed recorded cells, refused unrecorded cells, and
+///   incompatible cross-curve outcomes, and every destination receives the
+///   same text.
+/// Arrange: each distinct typed `PairingCurve` the selected concretes'
+///   declarations supply as the sole deployment-record curve, with one and
+///   two admitted file destinations.
 /// Act:     `run`, then `output`, through the crate root, once per case.
-/// Assert:  `Ok`, the `text` parsed equals
-///   `json!({ "outcome": "refused", "refusal": <that text> })`, and each
-///   file read back equals the returned text.
+/// Assert:  `Ok`, the `text` parsed equals the `json!` literal built in
+///   Arrange with each refusal's `Debug` text taken before the outcome is
+///   handed, and each file read back equals the returned text.
 /// Boundary: the public call `output` over the `RunReturn` the public call
 ///   `run` returned and the destinations the public call `admit_output`
 ///   admitted.
-/// Mocked:   the pairing family's mock concrete and the filesystem, a
+/// Mocked:   the verifier family's mock concrete and the filesystem, a
 ///   real directory.
 #[test]
-fn a_refused_runs_outcome_is_written_as_its_refusal() {
-    for (name, destination_count) in [("one destination", 1), ("two destinations", 2)] {
-        // Arrange
-        let directory = work_directory();
-        let real = real_pairing_concretes();
-        let (destinations, paths) = file_destinations(&directory, destination_count);
-        let outcome = run(
-            &RunDeps,
-            RunParams,
-            RunPayload {
-                configuration: configuration(
-                    &directory,
-                    vec![admitted_pairing_of(PairingConcrete::Mock(
-                        MockIPairingAdapterFailureMode::SampleScalarWrongLength,
-                    ))],
-                    vec![curve_of("curve-a", real[0]), curve_of("curve-b", real[1])],
-                    HarnessConfigurationOverrides::default(),
-                ),
-            },
-        );
-        let refusal = format!(
-            "{:?}",
-            outcome
-                .as_ref()
-                .err()
-                .unwrap_or_else(|| panic!("{name}: the run refuses"))
-        );
-
-        // Act
-        let returned = output(
-            &build_output_deps(Default::default()),
-            build_output_params(OutputParamsOverrides {
-                destinations: Some(destinations),
-            }),
-            build_output_payload(OutputPayloadOverrides {
-                outcome: Some(outcome),
-            }),
-        )
-        .unwrap_or_else(|_| panic!("{name}: the writes succeed"));
-
-        // Assert
-        let parsed: Value = serde_json::from_str(&returned.text)
-            .unwrap_or_else(|_| panic!("{name}: the text parses"));
-        assert_eq!(
-            parsed,
-            json!({ "outcome": "refused", "refusal": refusal }),
-            "{name}"
-        );
-        for path in &paths {
-            assert_eq!(
-                std::fs::read_to_string(path)
-                    .unwrap_or_else(|_| { panic!("{name}: the file {} reads", path.display()) }),
-                returned.text,
-                "{name}"
+fn a_run_refused_at_any_cell_is_written_with_every_cells_outcome() {
+    let recorded_curves = PAIRING_CONCRETES
+        .iter()
+        .map(|concrete| declaration(*concrete).curve)
+        .collect::<BTreeSet<_>>();
+    for (case_index, recorded_curve) in recorded_curves.into_iter().enumerate() {
+        for destination_count in [1, 2] {
+            // Arrange
+            let directory =
+                work_directory(&format!("own-refusal-{case_index}-{destination_count}"));
+            let deployment_records = BTreeMap::from([(
+                verifier_contract_suite(),
+                BTreeMap::from([(
+                    recorded_curve,
+                    CanonicalFieldValue::FixedBytes20([0x11; 20]),
+                )]),
+            )]);
+            let outcome = run(
+                &RunDeps,
+                RunParams,
+                RunPayload {
+                    configuration: configuration(
+                        &directory,
+                        HarnessConfigurationOverrides {
+                            deployment_records: Some(deployment_records),
+                            ..Default::default()
+                        },
+                    ),
+                },
             );
+            let expected = match &outcome {
+                Err(RunErrorReturn::Cells { benchmarks, cells }) => json!({
+                    "outcome": "refused",
+                    "benchmarks": benchmarks.iter().map(pair_json).collect::<Vec<Value>>(),
+                    "cells": cells.iter().map(cell_json).collect::<Vec<Value>>()
+                }),
+                _ => panic!("case {case_index}: the unrecorded curve's cells refuse"),
+            };
+            let (destinations, paths) = file_destinations(&directory, destination_count);
+
+            // Act
+            let returned = output(
+                &build_output_deps(Default::default()),
+                build_output_params(OutputParamsOverrides {
+                    destinations: Some(destinations),
+                }),
+                build_output_payload(OutputPayloadOverrides {
+                    outcome: Some(outcome),
+                }),
+            )
+            .unwrap_or_else(|_| panic!("case {case_index}: the writes succeed"));
+
+            // Assert
+            let parsed: Value = serde_json::from_str(&returned.text)
+                .unwrap_or_else(|_| panic!("case {case_index}: the text parses"));
+            assert_eq!(parsed, expected, "case {case_index}");
+            for path in &paths {
+                assert_eq!(
+                    std::fs::read_to_string(path).unwrap_or_else(|_| {
+                        panic!("case {case_index}: the file {} reads", path.display())
+                    }),
+                    returned.text,
+                    "case {case_index}"
+                );
+            }
+            // a_run_refused_at_any_cell_is_written_with_every_cells_outcome
         }
-        // a_refused_runs_outcome_is_written_as_its_refusal
     }
 }
 
-/// Contract, carried: the document's `benchmarks` array holds an object
-///   for each configured benchmark concrete in configuration order, each
-///   naming its concrete, and its `curves` array holds an object for each
-///   curve in curve order, each holding its own label, its own files, and
-///   its own measurement.
-/// Arrange: the configuration the block of the same name of
-///   `harness-crypto/run`'s public integration test arranges — the real
-///   members of `PAIRING_CONCRETES` as `benchmark_concretes` in a
-///   configured order and in the reverse order, and two curves of
-///   distinct labels and pairing concretes — and one file destination
-///   beneath the work directory, admitted by `admit_output`.
+/// Contract, carried: the document's `benchmarks` array holds one object
+///   per pair in iteration order and its `cells` array one per cell, each
+///   naming its members by canonical `name()` spellings and its outcome —
+///   completed values on compatible entries and refusals on cross-curve
+///   entries.
+/// Arrange: the three declared lists in configured and reverse order and
+///   one admitted file destination.
 /// Act:     `run`, then `output`, through the crate root, once per case.
-/// Assert:  `Ok`, the parsed document's `benchmarks` naming the
-///   configured concretes in configuration order and its `curves` holding
-///   each label with its own files and measurement in curve order.
+/// Assert:  `Ok`, the parsed arrays equal the objects built from the
+///   outcome's pairs and cells in their held order.
 /// Boundary: the public calls `run` and `output`.
 /// Mocked:   the verifier family's mock concrete and the filesystem, a
 ///   real directory.
 #[test]
-fn the_run_returns_a_measurement_per_benchmark_concrete_and_an_outcome_per_curve_in_configuration_order()
- {
-    for (name, concretes, curve_concretes) in [
-        (
-            "declared order",
-            real_pairing_concretes(),
-            vec![real_pairing_concretes()[0], real_pairing_concretes()[1]],
-        ),
-        (
-            "reverse order",
-            real_pairing_concretes().into_iter().rev().collect(),
-            vec![real_pairing_concretes()[1], real_pairing_concretes()[0]],
-        ),
-    ] {
+fn the_run_returns_a_measurement_per_pair_and_an_outcome_per_cell() {
+    for reversed in [false, true] {
         // Arrange
-        let directory = work_directory();
-        let (destinations, _) = file_destinations(&directory, 1);
+        let name = if reversed { "reverse" } else { "configured" };
+        let directory = work_directory(&format!("carried-matrix-{name}"));
+        let mut concretes = PAIRING_CONCRETES.to_vec();
+        let mut target_group_encodings = TARGET_GROUP_ENCODING_IDENTIFIERS.to_vec();
+        let mut encodings = ENCODING_CONCRETES.to_vec();
+        if reversed {
+            concretes.reverse();
+            target_group_encodings.reverse();
+            encodings.reverse();
+        }
+        let mut admitted_selections = selections(concretes, target_group_encodings);
+        admitted_selections.encodings = encodings
+            .iter()
+            .map(|concrete| AdmittedEncoding {
+                concrete: *concrete,
+            })
+            .collect();
         let outcome = run(
             &RunDeps,
             RunParams,
             RunPayload {
                 configuration: configuration(
                     &directory,
-                    concretes
-                        .iter()
-                        .map(|concrete| admitted_pairing_of(*concrete))
-                        .collect(),
-                    vec![
-                        curve_of("curve-a", curve_concretes[0]),
-                        curve_of("curve-b", curve_concretes[1]),
-                    ],
                     HarnessConfigurationOverrides {
+                        selections: Some(admitted_selections),
                         benchmark_iterations: NonZeroU32::new(3),
+                        measurement: Some(MeasurementSettings {
+                            iterations: NonZeroU32::new(5).unwrap(),
+                            conditions: build_report_text(Default::default()),
+                        }),
                         ..Default::default()
                     },
                 ),
             },
         );
-        outcome
+        let success = outcome
             .as_ref()
             .unwrap_or_else(|_| panic!("{name}: the run over real concretes succeeds"));
-        let expected_concretes: Vec<String> = concretes
-            .iter()
-            .map(|concrete| format!("{concrete:?}"))
-            .collect();
+        let expected = expected_document(success);
+        let (destinations, paths) = file_destinations(&directory, 1);
 
         // Act
         let returned = output(
@@ -536,73 +599,53 @@ fn the_run_returns_a_measurement_per_benchmark_concrete_and_an_outcome_per_curve
         // Assert
         let parsed: Value = serde_json::from_str(&returned.text)
             .unwrap_or_else(|_| panic!("{name}: the text parses"));
-        let benchmarks = parsed["benchmarks"]
-            .as_array()
-            .unwrap_or_else(|| panic!("{name}: `benchmarks` is an array"));
-        assert_eq!(benchmarks.len(), expected_concretes.len(), "{name}");
-        for (benchmark, concrete) in benchmarks.iter().zip(&expected_concretes) {
-            assert_eq!(benchmark["concrete"], json!(concrete), "{name}");
-        }
-        let curves = parsed["curves"]
-            .as_array()
-            .unwrap_or_else(|| panic!("{name}: `curves` is an array"));
-        assert_eq!(curves.len(), 2, "{name}");
-        for (curve, label) in curves.iter().zip(["curve-a", "curve-b"]) {
-            assert_eq!(curve["label"], json!(label), "{name}");
-            assert!(
-                curve["files"]
-                    .as_array()
-                    .is_some_and(|files| !files.is_empty()),
-                "{name}: the curve holds its own files"
-            );
-            assert_eq!(curve["measurement"]["iterations"], json!(1), "{name}");
-        }
-        // the_run_returns_a_measurement_per_benchmark_concrete_and_an_outcome_per_curve_in_configuration_order
+        assert_eq!(parsed["benchmarks"], expected["benchmarks"], "{name}");
+        assert_eq!(parsed["cells"], expected["cells"], "{name}");
+        assert_eq!(
+            std::fs::read_to_string(&paths[0]).expect("the output file reads"),
+            returned.text,
+            "{name}"
+        );
+        // the_run_returns_a_measurement_per_pair_and_an_outcome_per_cell
     }
 }
 
-/// Contract, carried: the `report` member of each curve's object holds
-///   that curve's report document verbatim as one string, the document
-///   the file written to the configured report destination holds.
-/// Arrange: the configuration the block of the same name of
-///   `harness-crypto/run`'s public integration test arranges — conditions
-///   `"conditions-a"`, defaults of a piece-group size of `16384` and the
-///   primary curve `"curve-b"`, over an absent adjustment and an
-///   adjustment holding a piece-group size alone — and one file
-///   destination beneath the work directory, admitted by `admit_output`.
+/// Contract, carried: the `report` member of each completed cell's object
+///   holds that cell's report document verbatim as one string, the document
+///   the configured report destination holds.
+/// Arrange: all real concretes and an absent adjustment, then an adjustment
+///   holding a piece-group size alone, and one admitted file destination.
 /// Act:     `run`, then `output`, through the crate root, once per case.
-/// Assert:  `Ok`, each curve's `report` member equal to that curve's
-///   `report.document` and the last curve's equal to the file the
-///   configured report destination holds.
+/// Assert:  `Ok`, each completed cell's `report` member equals that cell's
+///   `report.document`, and the report file equals the final completed
+///   cell's document.
 /// Boundary: the public calls `run` and `output`.
 /// Mocked:   the verifier family's mock concrete and the filesystem, a
 ///   real directory.
 #[test]
-fn each_curve_is_reported_under_its_own_label_with_the_configured_defaults() {
+fn each_completed_cell_is_reported_under_its_names_with_the_configured_defaults() {
     for (name, adjustment) in [
         ("absent adjustment", None),
         (
             "adjustment of a piece-group size alone",
-            Some(ReportAdjustment {
-                piece_group_size: NonZeroU32::new(32_768),
-                primary_curve: None,
-            }),
+            Some(build_report_adjustment(ReportAdjustmentOverrides {
+                piece_group_size: Some(NonZeroU32::new(32_768)),
+                ..Default::default()
+            })),
         ),
     ] {
         // Arrange
-        let directory = work_directory();
-        let real = real_pairing_concretes();
-        let (destinations, _) = file_destinations(&directory, 1);
+        let directory = work_directory(&format!("carried-report-{name}"));
+        let defaults = build_report_defaults(ReportDefaultsOverrides {
+            piece_group_size: NonZeroU32::new(16_384),
+            primary_curve: Some(PairingCurve::Bn254),
+        });
         let outcome = run(
             &RunDeps,
             RunParams,
             RunPayload {
                 configuration: configuration(
                     &directory,
-                    real.iter()
-                        .map(|concrete| admitted_pairing_of(*concrete))
-                        .collect(),
-                    vec![curve_of("curve-a", real[0]), curve_of("curve-b", real[1])],
                     HarnessConfigurationOverrides {
                         measurement: Some(MeasurementSettings {
                             iterations: NonZeroU32::new(5).unwrap(),
@@ -611,14 +654,7 @@ fn each_curve_is_reported_under_its_own_label_with_the_configured_defaults() {
                             }),
                         }),
                         report: Some(ReportSettings {
-                            defaults: ReportDefaults {
-                                piece_group_size: NonZeroU32::new(16_384).unwrap(),
-                                primary_curve: build_report_text(
-                                    ReportTextConstructorParamsOverrides {
-                                        text: Some("curve-b".to_string()),
-                                    },
-                                ),
-                            },
+                            defaults,
                             adjustment,
                         }),
                         ..Default::default()
@@ -629,11 +665,21 @@ fn each_curve_is_reported_under_its_own_label_with_the_configured_defaults() {
         let success = outcome
             .as_ref()
             .unwrap_or_else(|_| panic!("{name}: the run over real concretes succeeds"));
-        let expected_documents: Vec<String> = success
-            .curves
+        let expected_documents: Vec<Option<String>> = success
+            .cells
             .iter()
-            .map(|curve| curve.report.document.clone())
+            .map(|cell| match cell {
+                CellOutcome::Completed(entry) => Some(entry.report.document.clone()),
+                _ => None,
+            })
             .collect();
+        let final_document = expected_documents
+            .iter()
+            .flatten()
+            .last()
+            .expect("a compatible cell is reported")
+            .clone();
+        let (destinations, paths) = file_destinations(&directory, 1);
 
         // Act
         let returned = output(
@@ -650,146 +696,103 @@ fn each_curve_is_reported_under_its_own_label_with_the_configured_defaults() {
         // Assert
         let parsed: Value = serde_json::from_str(&returned.text)
             .unwrap_or_else(|_| panic!("{name}: the text parses"));
-        let curves = parsed["curves"]
+        let cells = parsed["cells"]
             .as_array()
-            .unwrap_or_else(|| panic!("{name}: `curves` is an array"));
-        assert_eq!(curves.len(), expected_documents.len(), "{name}");
-        for (curve, document) in curves.iter().zip(&expected_documents) {
-            assert_eq!(curve["report"], json!(document), "{name}");
+            .unwrap_or_else(|| panic!("{name}: `cells` is an array"));
+        assert_eq!(cells.len(), expected_documents.len(), "{name}");
+        for (cell, document) in cells.iter().zip(&expected_documents) {
+            if let Some(document) = document {
+                assert_eq!(cell["report"], json!(document), "{name}");
+            }
         }
         assert_eq!(
             std::fs::read_to_string(directory.join("report.txt"))
                 .unwrap_or_else(|_| panic!("{name}: the report file reads")),
-            *expected_documents.last().expect("a last curve exists"),
-            "{name}: the configured report destination holds the last curve's document"
+            final_document,
+            "{name}: the configured report destination holds the final document"
         );
-        // each_curve_is_reported_under_its_own_label_with_the_configured_defaults
+        assert_eq!(
+            std::fs::read_to_string(&paths[0]).expect("the output file reads"),
+            returned.text,
+            "{name}"
+        );
+        // each_completed_cell_is_reported_under_its_names_with_the_configured_defaults
     }
 }
 
-/// Contract, carried: the refusal the run returned, whole inside the
-///   variant of the stage that refused, is the `refusal` member's `Debug`
-///   text — a benchmark stage's refusal rendered in place of a curve
-///   consumer's when both would refuse.
-/// Arrange: the configuration the block of the same name of
-///   `harness-crypto/run`'s public integration test arranges — a
-///   `SampleScalarWrongLength` benchmark concrete with a verifier
-///   refusing at the first index, then real benchmark concretes with the
-///   same verifier and a report destination beneath a missing directory —
-///   and one file destination beneath the work directory, admitted by
-///   `admit_output`.
+/// Contract, carried: the document's `cells` array holds one object per
+///   cell in iteration order, each naming its members by canonical `name()`
+///   spellings and its outcome, refused and incompatible cells carrying
+///   their refusal's diagnostic `Debug` text, and `outcome` is `refused`.
+/// Arrange: each distinct typed deployment-record curve the selected
+///   concretes supply and one admitted file destination.
 /// Act:     `run`, then `output`, through the crate root, once per case.
-/// Assert:  `Ok`, the parsed document's `refusal` equal to the `Debug`
-///   text of the earlier stage's refusal.
+/// Assert:  `Ok`, the parsed `cells` equals the objects built from every
+///   cell in held order, and the file holds the same text.
 /// Boundary: the public calls `run` and `output`.
-/// Mocked:   the verifier family's mock concrete, the pairing family's
-///   mock concrete, and the filesystem, a real directory.
+/// Mocked:   the verifier family's mock concrete and the filesystem, a
+///   real directory.
 #[test]
-fn the_first_refusal_is_returned_in_the_stated_order() {
-    // Arrange, shared
-    let directory = work_directory();
-    let real = real_pairing_concretes();
-    let (destinations, paths) = file_destinations(&directory, 1);
-    let mut first = configuration(
-        &directory,
-        vec![admitted_pairing_of(PairingConcrete::Mock(
-            MockIPairingAdapterFailureMode::SampleScalarWrongLength,
-        ))],
-        vec![curve_of("curve-a", real[0]), curve_of("curve-b", real[1])],
-        HarnessConfigurationOverrides {
-            verifiers: Some(vec![
-                VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
-                VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
-            ]),
-            ..Default::default()
-        },
-    );
-    let refusal = format!(
-        "{:?}",
-        run(
+fn every_refused_cell_is_its_outcome_once_in_iteration_order() {
+    let recorded_curves = PAIRING_CONCRETES
+        .iter()
+        .map(|concrete| declaration(*concrete).curve)
+        .collect::<BTreeSet<_>>();
+    for (case_index, recorded_curve) in recorded_curves.into_iter().enumerate() {
+        // Arrange
+        let directory = work_directory(&format!("carried-refusal-{case_index}"));
+        let deployment_records = BTreeMap::from([(
+            verifier_contract_suite(),
+            BTreeMap::from([(
+                recorded_curve,
+                CanonicalFieldValue::FixedBytes20([0x11; 20]),
+            )]),
+        )]);
+        let outcome = run(
             &RunDeps,
             RunParams,
             RunPayload {
-                configuration: first.clone(),
+                configuration: configuration(
+                    &directory,
+                    HarnessConfigurationOverrides {
+                        deployment_records: Some(deployment_records),
+                        ..Default::default()
+                    },
+                ),
             },
+        );
+        let expected = match &outcome {
+            Err(RunErrorReturn::Cells { cells, .. }) => {
+                json!(cells.iter().map(cell_json).collect::<Vec<Value>>())
+            }
+            _ => panic!("case {case_index}: the unrecorded curve's cells refuse"),
+        };
+        let (destinations, paths) = file_destinations(&directory, 1);
+
+        // Act
+        let returned = output(
+            &build_output_deps(Default::default()),
+            build_output_params(OutputParamsOverrides {
+                destinations: Some(destinations),
+            }),
+            build_output_payload(OutputPayloadOverrides {
+                outcome: Some(outcome),
+            }),
         )
-        .err()
-        .expect("the benchmark stage refuses before the curve consumer")
-    );
+        .unwrap_or_else(|_| panic!("case {case_index}: the writes succeed"));
 
-    // Act, first case: a benchmark refusal before a curve refusal.
-    let returned = output(
-        &build_output_deps(Default::default()),
-        build_output_params(OutputParamsOverrides {
-            destinations: Some(destinations.clone()),
-        }),
-        build_output_payload(OutputPayloadOverrides {
-            outcome: Some(run(
-                &RunDeps,
-                RunParams,
-                RunPayload {
-                    configuration: first.clone(),
-                },
-            )),
-        }),
-    )
-    .expect("the writes succeed");
-
-    // Assert, first case
-    let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
-    assert_eq!(parsed, json!({ "outcome": "refused", "refusal": refusal }));
-    assert_eq!(
-        std::fs::read_to_string(&paths[0]).expect("the file reads"),
-        returned.text
-    );
-
-    // Arrange, second case: a curve-consumer refusal before a report
-    // refusal.
-    let missing = directory.join("missing");
-    let _ = std::fs::remove_dir_all(&missing);
-    first.output.report_destinations = vec![ReportDestination::File {
-        path: missing.join("report.txt"),
-    }];
-    first.selections.benchmark_concretes = real.iter().map(|c| admitted_pairing_of(*c)).collect();
-    let refusal = format!(
-        "{:?}",
-        run(
-            &RunDeps,
-            RunParams,
-            RunPayload {
-                configuration: first.clone(),
-            },
-        )
-        .err()
-        .expect("the curve consumer refuses before the report")
-    );
-
-    // Act, second case
-    let returned = output(
-        &build_output_deps(Default::default()),
-        build_output_params(OutputParamsOverrides {
-            destinations: Some(destinations),
-        }),
-        build_output_payload(OutputPayloadOverrides {
-            outcome: Some(run(
-                &RunDeps,
-                RunParams,
-                RunPayload {
-                    configuration: first,
-                },
-            )),
-        }),
-    )
-    .expect("the writes succeed");
-
-    // Assert, second case
-    let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
-    assert_eq!(parsed, json!({ "outcome": "refused", "refusal": refusal }));
-    assert_eq!(
-        std::fs::read_to_string(&paths[0]).expect("the file reads"),
-        returned.text
-    );
-    // the_first_refusal_is_returned_in_the_stated_order
+        // Assert
+        let parsed: Value = serde_json::from_str(&returned.text)
+            .unwrap_or_else(|_| panic!("case {case_index}: the text parses"));
+        assert_eq!(parsed["outcome"], json!("refused"), "case {case_index}");
+        assert_eq!(parsed["cells"], expected, "case {case_index}");
+        assert_eq!(
+            std::fs::read_to_string(&paths[0]).expect("the output file reads"),
+            returned.text,
+            "case {case_index}"
+        );
+        // every_refused_cell_is_its_outcome_once_in_iteration_order
+    }
 }
 
 /// Contract, carried: a destination admitted for each member of
@@ -809,9 +812,9 @@ fn the_first_refusal_is_returned_in_the_stated_order() {
 /// Mocked:   none; the filesystem is a real directory.
 #[test]
 fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
-    for member in DESTINATION_KINDS {
+    for (index, member) in DESTINATION_KINDS.iter().enumerate() {
         // Arrange
-        let directory = work_directory();
+        let directory = work_directory(&format!("destination-kind-{index}"));
         let file_path = directory.join("outcome.json");
         let entry = match member {
             DestinationKind::StandardOutput => (*member, None),
@@ -829,7 +832,7 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
         let returned = output(
             &build_output_deps(Default::default()),
             build_output_params(OutputParamsOverrides {
-                destinations: Some(destinations),
+                destinations: Some(destinations.clone()),
             }),
             payload,
         )
@@ -837,16 +840,18 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
 
         // Assert
         let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
-        assert_eq!(
-            parsed, expected,
-            "{member:?}: the text reaches the destination"
-        );
-        if let DestinationKind::File = member {
-            assert_eq!(
-                std::fs::read_to_string(&file_path).expect("the file reads"),
-                returned.text,
-                "{member:?}: the file holds the text"
-            );
+        assert_eq!(parsed, expected, "the text reaches the destination");
+        match (member, &destinations[0]) {
+            (DestinationKind::StandardOutput, OutputDestination::StandardOutput) => {}
+            (DestinationKind::File, OutputDestination::File { path }) => {
+                assert_eq!(path, &file_path);
+                assert_eq!(
+                    std::fs::read_to_string(path).expect("the file reads"),
+                    returned.text,
+                    "the file holds the text"
+                );
+            }
+            _ => panic!("the admitted destination is the member's variant"),
         }
         // every_declared_destination_kind_is_admitted_to_its_own_variant
     }
@@ -860,18 +865,20 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
 ///   default successful outcome.
 /// Act:     `admit_output`, then `output`, through the crate root, once
 ///   per case.
-/// Assert:  `Err(OutputErrorReturn::WriteFile { path, .. })` with `path`
-///   equal to the directory's path; the first case leaving the file after
-///   it unwritten and the second leaving the file before it holding the
-///   returned text.
+/// Assert:  `Err(OutputErrorReturn::File { path, error })` with the
+///   independently obtained path, kind, and text; the first case leaving
+///   the later file unwritten and the second leaving the earlier file
+///   holding the returned text.
 /// Boundary: the public calls `admit_output` and `output`.
 /// Mocked:   none; the filesystem is a real directory.
 #[test]
 fn a_destination_list_keeps_the_order_the_document_holds() {
-    for (name, refuse_first) in [("refusal first", true), ("refusal last", false)] {
+    for (name, refuse_first) in [("refusal-first", true), ("refusal-last", false)] {
         // Arrange
-        let directory = work_directory();
+        let directory = work_directory(&format!("destination-order-{name}"));
         let file = directory.join("outcome.json");
+        let expected_error = std::fs::write(&directory, b"expected")
+            .expect_err("writing a directory independently refuses");
         let mut entries = vec![
             (DestinationKind::File, Some(file.clone())),
             (DestinationKind::File, Some(directory.clone())),
@@ -897,13 +904,12 @@ fn a_destination_list_keeps_the_order_the_document_holds() {
         );
 
         // Assert
-        assert!(
-            matches!(
-                &result,
-                Err(OutputErrorReturn::WriteFile { path, .. }) if *path == directory
-            ),
-            "{name}: the refused write is returned with its path"
-        );
+        let Err(OutputErrorReturn::File { path, error }) = result else {
+            panic!("{name}: the refused write is returned");
+        };
+        assert_eq!(path, directory, "{name}");
+        assert_eq!(error.kind(), expected_error.kind(), "{name}");
+        assert_eq!(error.to_string(), expected_error.to_string(), "{name}");
         if refuse_first {
             assert!(!file.exists(), "{name}: the later file is unwritten");
         } else {

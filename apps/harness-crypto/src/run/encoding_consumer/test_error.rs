@@ -5,9 +5,9 @@ use std::path::Path;
 use chain::{ChainMemberIdentifier, ChainSelectionOverrides, build_chain_selection};
 use encoding::{
     CanonicalFieldKind, CanonicalFieldValue, CreateEncodingDepsOverrides, CreateEncodingReturn,
-    CreateEncodingSuccessReturn, FromFieldErrorReturn, IDecoderAdapter,
-    build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
-    create_encoding, lookup_encoding_declaration,
+    CreateEncodingSuccessReturn, FromFieldErrorReturn, IDecoderAdapter, build_create_encoding_deps,
+    build_create_encoding_params, build_create_encoding_payload, create_encoding,
+    lookup_encoding_declaration,
 };
 use pairing::{IPairingArithmetic, IPairingReference, PairingCurve};
 use proof::DeliveryRelation;
@@ -33,8 +33,9 @@ use crate::run::provides::{
 };
 use crate::verifier::provides::{
     AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
-    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete,
-    VerifierConcreteKind, VerifyOnChainErrorReturn, build_chain_member_identifier_disagreement,
+    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
+    VerifierConcrete, VerifierConcreteKind, VerifyOnChainErrorReturn,
+    build_chain_member_identifier_disagreement,
 };
 
 /// Contract: Forms consumer refused → the refusal the `ChainFormsConsumer`

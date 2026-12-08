@@ -184,9 +184,14 @@ fn deployment_records_for(verifier_identifier: VerifierConcreteKind) -> Admitted
         LookupVerifierDeclarationPayload,
     );
     let mut curve_records = BTreeMap::new();
-    for concrete in PAIRING_CONCRETES.iter().copied().chain(core::iter::once(
-        PairingConcrete::Mock(MockIPairingAdapterFailureMode::Succeeds),
-    )) {
+    for concrete in
+        PAIRING_CONCRETES
+            .iter()
+            .copied()
+            .chain(core::iter::once(PairingConcrete::Mock(
+                MockIPairingAdapterFailureMode::Succeeds,
+            )))
+    {
         curve_records.insert(
             pairing_declaration_of(concrete).curve,
             CanonicalFieldValue::FixedBytes20([0x22; 20]),
@@ -1310,24 +1315,23 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                 .copied()
                 .flat_map(admitted_kems_of)
                 .collect();
-            let hash_to_scalar_cases: Vec<(AdmittedHashToScalar, bool)> =
-                core::iter::once((
+            let hash_to_scalar_cases: Vec<(AdmittedHashToScalar, bool)> = core::iter::once((
+                AdmittedHashToScalar {
+                    concrete: HashToScalarConcrete::Mock(
+                        MockIHashToScalarAdapterFailureMode::SamplingRefused,
+                    ),
+                },
+                true,
+            ))
+            .chain(HASH_TO_SCALAR_CONCRETES.iter().map(|concrete| {
+                (
                     AdmittedHashToScalar {
-                        concrete: HashToScalarConcrete::Mock(
-                            MockIHashToScalarAdapterFailureMode::SamplingRefused,
-                        ),
+                        concrete: build_hash_to_scalar_concrete(*concrete, Default::default()),
                     },
-                    true,
-                ))
-                .chain(HASH_TO_SCALAR_CONCRETES.iter().map(|concrete| {
-                    (
-                        AdmittedHashToScalar {
-                            concrete: build_hash_to_scalar_concrete(*concrete, Default::default()),
-                        },
-                        false,
-                    )
-                }))
-                .collect();
+                    false,
+                )
+            }))
+            .collect();
 
             for (hash_to_scalar, is_refused) in &hash_to_scalar_cases {
                 for chain_member in DECLARED_CHAIN_MEMBERS {
@@ -1512,20 +1516,17 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
                 .copied()
                 .flat_map(admitted_kems_of)
                 .collect();
-            let delivery_proof_cases: Vec<(DeliveryProofConcrete, bool)> =
-                core::iter::once((
-                    DeliveryProofConcrete::Mock(
-                        MockIDeliveryProofAdapterFailureMode::NonceDrawRefused,
-                    ),
-                    true,
-                ))
-                .chain(DELIVERY_PROOF_CONCRETES.iter().map(|concrete| {
-                    (
-                        build_delivery_proof_concrete(*concrete, Default::default()),
-                        false,
-                    )
-                }))
-                .collect();
+            let delivery_proof_cases: Vec<(DeliveryProofConcrete, bool)> = core::iter::once((
+                DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NonceDrawRefused),
+                true,
+            ))
+            .chain(DELIVERY_PROOF_CONCRETES.iter().map(|concrete| {
+                (
+                    build_delivery_proof_concrete(*concrete, Default::default()),
+                    false,
+                )
+            }))
+            .collect();
 
             for (delivery_proof, is_refused) in &delivery_proof_cases {
                 for chain_member in DECLARED_CHAIN_MEMBERS {
@@ -1688,26 +1689,30 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
             let declared_delivery_proof =
                 build_delivery_proof_concrete(DELIVERY_PROOF_CONCRETES[0], Default::default());
             let admitted_identities = admitted_identities_of(declared_kem.scope, 2);
-            let generate_cases: Vec<(AdmittedGenerate, AdmittedEncoding, AdmittedChainForms, bool)> =
-                GENERATE_CONCRETES
-                    .iter()
-                    .map(|kind| {
-                        (
-                            admitted_generate_of(*kind),
-                            declared_encoding,
-                            declared_forms,
-                            true,
-                        )
-                    })
-                    .chain(core::iter::once((
-                        mock_admitted_generate(),
-                        AdmittedEncoding {
-                            concrete: EncodingConcrete::Mock,
-                        },
-                        mock_forms,
-                        false,
-                    )))
-                    .collect();
+            let generate_cases: Vec<(
+                AdmittedGenerate,
+                AdmittedEncoding,
+                AdmittedChainForms,
+                bool,
+            )> = GENERATE_CONCRETES
+                .iter()
+                .map(|kind| {
+                    (
+                        admitted_generate_of(*kind),
+                        declared_encoding,
+                        declared_forms,
+                        true,
+                    )
+                })
+                .chain(core::iter::once((
+                    mock_admitted_generate(),
+                    AdmittedEncoding {
+                        concrete: EncodingConcrete::Mock,
+                    },
+                    mock_forms,
+                    false,
+                )))
+                .collect();
 
             for (generate, encoding, forms, real_generate) in &generate_cases {
                 for chain_member in DECLARED_CHAIN_MEMBERS {

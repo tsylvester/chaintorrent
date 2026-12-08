@@ -3,7 +3,7 @@
 // Public-surface enumeration:
 //   Own entries —
 //     a_configuration_refusal_is_written_to_standard_error_and_the_process_fails
-//     a_refused_run_is_written_as_its_refusal_and_the_process_fails
+//     a_refused_run_is_written_as_every_cells_outcome_and_the_process_fails
 //     a_refused_destination_write_is_written_to_standard_error_and_the_process_fails
 //   Carried, `harness-crypto/config` —
 //     an_unadmissible_value_is_refused_by_the_function_that_admits_it
@@ -13,13 +13,14 @@
 //   Carried, `harness-crypto/run` —
 //     the_shipped_defaults_reach_no_deployed_verifier
 //   Carried, `harness-crypto/output` —
-//     a_refused_runs_outcome_is_written_as_its_refusal
+//     a_run_refused_at_any_cell_is_written_with_every_cells_outcome
 //   Carried, `harness-crypto/config/admit_output` —
 //     every_declared_destination_kind_is_admitted_to_its_own_variant
 //     a_destination_list_keeps_the_order_the_document_holds
-//   End-to-end, proven after `contracts/evm/deploy` executes —
+//   End-to-end after `contracts/evm/deploy`, not proven by this element —
 //     a_successful_run_exits_with_success_after_every_destination_is_written
 //     a_deployment_record_layer_and_a_flag_each_replace_a_shipped_default
+//   Proven at `harness-crypto/output`'s own tests, not carried here —
 //     a_successful_runs_outcome_is_written_with_every_value_it_holds
 
 use harness_crypto::{DESTINATION_KINDS, DestinationKind};
@@ -27,99 +28,6 @@ use serde_json::Value;
 use std::env::temp_dir;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-
-/// A directory beneath the operating system's temporary directory named
-/// `chaintorrent-main-`, the process id, `-`, and the current thread's
-/// id as its `Debug` text, removed before the act and created fresh.
-fn work_directory() -> PathBuf {
-    let directory = temp_dir().join(format!(
-        "chaintorrent-main-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
-    ));
-    let _ = std::fs::remove_dir_all(&directory);
-    std::fs::create_dir_all(&directory).expect("the work directory is created");
-    directory
-}
-
-/// `path` rendered as a TOML literal string.
-fn toml_path(path: &Path) -> String {
-    format!("'{}'", path.display())
-}
-
-/// The `output.destinations` list of `entries` written as the shipped
-/// defaults write it — `StandardOutput` ignoring its path, `File` at
-/// its path.
-fn toml_destinations(entries: &[(DestinationKind, PathBuf)]) -> String {
-    let rendered: Vec<String> = entries
-        .iter()
-        .map(|(kind, path)| match kind {
-            DestinationKind::StandardOutput => "{ kind = \"StandardOutput\" }".to_string(),
-            DestinationKind::File => format!("{{ kind = \"File\", path = {} }}", toml_path(path)),
-        })
-        .collect();
-    format!("[{}]", rendered.join(", "))
-}
-
-/// The `--set` assignments every block that runs the harness makes: the
-/// arranged directory as the generate root and the report's file
-/// destination, the lowest admitted value of each iteration count, and
-/// the `output.destinations` list `destinations` renders.
-fn harness_arguments(directory: &Path, destinations: String) -> Vec<String> {
-    vec![
-        "--set".to_string(),
-        format!("generate.foundry_root={}", toml_path(directory)),
-        "--set".to_string(),
-        "benchmark.iterations=1".to_string(),
-        "--set".to_string(),
-        "measurement.iterations=1".to_string(),
-        "--set".to_string(),
-        format!(
-            "report.destinations=[{{ kind = \"File\", path = {} }}]",
-            toml_path(&directory.join("report.json"))
-        ),
-        "--set".to_string(),
-        format!("output.destinations={destinations}"),
-    ]
-}
-
-/// The binary run once with `arguments` in the package directory.
-fn run_harness(arguments: &[String]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .args(arguments)
-        .output()
-        .expect("the process runs")
-}
-
-/// The captured standard output of `output` as text.
-fn stdout_text(output: &Output) -> String {
-    String::from_utf8(output.stdout.clone()).expect("standard output is text")
-}
-
-/// The captured standard error of `output` as text.
-fn stderr_text(output: &Output) -> String {
-    String::from_utf8(output.stderr.clone()).expect("standard error is text")
-}
-
-/// The content of the file destination `path` as text.
-fn file_text(path: &Path) -> String {
-    std::fs::read_to_string(path).expect("the destination file reads")
-}
-
-/// Asserts `text` is the refused document of the run — `outcome`
-/// `"refused"` and `refusal` a string beginning `PairingConsumer(`.
-fn assert_refused(text: &str, name: &str) {
-    let document: Value = serde_json::from_str(text).expect("the destination text parses");
-    assert_eq!(document["outcome"], "refused", "{name}");
-    assert!(
-        document["refusal"]
-            .as_str()
-            .expect("the refusal is a string")
-            .starts_with("PairingConsumer("),
-        "{name}"
-    );
-}
 
 /// Contract: entry `a_configuration_refusal_is_written_to_standard_error
 ///   _and_the_process_fails`; a refused command line fails the process,
@@ -153,7 +61,62 @@ fn a_configuration_refusal_is_written_to_standard_error_and_the_process_fails() 
         ),
     ] {
         // Arrange
-        let directory = work_directory();
+        let directory = {
+            let directory = temp_dir().join(format!(
+                "chaintorrent-main-{}-{}",
+                std::process::id(),
+                std::thread::current()
+                    .name()
+                    .expect("the test thread is named")
+            ));
+            let _ = std::fs::remove_dir_all(&directory);
+            std::fs::create_dir_all(&directory).expect("the work directory is created");
+            directory
+        };
+        let run_harness = |arguments: &[String]| -> Output {
+            Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .args(arguments)
+                .output()
+                .expect("the process runs")
+        };
+        let toml_destinations = |entries: &[(DestinationKind, PathBuf)]| {
+            let rendered: Vec<String> = entries
+                .iter()
+                .map(|(kind, path)| match kind {
+                    DestinationKind::StandardOutput => {
+                        format!("{{ kind = \"{}\" }}", kind.name())
+                    }
+                    DestinationKind::File => format!(
+                        "{{ kind = \"{}\", path = '{}' }}",
+                        kind.name(),
+                        path.display()
+                    ),
+                })
+                .collect();
+            format!("[{}]", rendered.join(", "))
+        };
+        let harness_arguments = |directory: &Path, destinations: String| {
+            vec![
+                "--set".to_string(),
+                format!(
+                    "generate.members.solidity.foundry_root='{}'",
+                    directory.display()
+                ),
+                "--set".to_string(),
+                format!(
+                    "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                    DestinationKind::File.name(),
+                    directory.join("report.json").display()
+                ),
+                "--set".to_string(),
+                "benchmark.iterations=1".to_string(),
+                "--set".to_string(),
+                "measurement.iterations=1".to_string(),
+                "--set".to_string(),
+                format!("output.destinations={destinations}"),
+            ]
+        };
         let mut arguments = harness_arguments(
             &directory,
             toml_destinations(&[(DestinationKind::File, directory.join("outcome.json"))]),
@@ -165,13 +128,18 @@ fn a_configuration_refusal_is_written_to_standard_error_and_the_process_fails() 
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        let stderr = stderr_text(&output);
+        let stderr = String::from_utf8(output.stderr.clone()).expect("standard error is text");
         if whole {
             assert_eq!(stderr.trim_end(), expected, "{name}");
         } else {
             assert!(stderr.starts_with(expected), "{name}: {stderr}");
         }
-        assert!(stdout_text(&output).is_empty(), "{name}");
+        assert!(
+            String::from_utf8(output.stdout.clone())
+                .expect("standard output is text")
+                .is_empty(),
+            "{name}"
+        );
         assert_eq!(
             std::fs::read_dir(&directory)
                 .expect("the directory reads")
@@ -183,26 +151,31 @@ fn a_configuration_refusal_is_written_to_standard_error_and_the_process_fails() 
     }
 }
 
-/// Contract: entry `a_refused_run_is_written_as_its_refusal_and_the_
+/// Contract: entry `a_refused_run_is_written_as_every_cells_outcome_and_the_
 ///   process_fails`; a refused run is written to every configured
-///   destination as its refusal and fails the process.
-/// Arrange: the shipped defaults with the standard assignments and
+///   destination as every cell's outcome and fails the process.
+/// Arrange: the shipped defaults with the assignments above and
 ///   `output.destinations` as standard output alone, a file alone, and
 ///   both, against the success entry, so a binary that writes only a
 ///   success fails.
 /// Act:     the binary, once per variation.
-/// Assert:  `!status.success()`; the text of each configured destination
-///   parses to a document whose `outcome` equals `"refused"` and whose
-///   `refusal` is a string beginning `PairingConsumer(`; where both
-///   destinations are configured the two texts are equal; standard error
-///   is empty.
+/// Assert:  `!status.success()`; each destination parses with
+///   `serde_json::from_str::<Value>` to a refused document whose cells match
+///   the declared sets in iteration order, with canonical member names,
+///   compatible cells refused and cross-curve cells incompatible; compatible
+///   vector files exist, configured texts are equal, and standard error is
+///   empty.
 /// Boundary: the process call; the real chain is `layers`, the admission
-///   functions, `config`, `run`, the benchmark and the pairing consumer
-///   beneath it, `render_outcome`, `output`, then `main`.
-/// Mocked:   none; the filesystem is a real directory and the network is
-///   the verifier family's endpoint.
+///   functions, `config`, `run`, `consume_random_source`,
+///   `lookup_chain_declaration`, `lookup_pairing_declaration`,
+///   `admit_pairing_composition`, the benchmark, `PairingConsumer`, and the
+///   consumers and factories beneath `PairingConsumer`, `render_outcome`,
+///   `output`, then `main`.
+/// Mocked:   none; the filesystem is a real directory and the operating
+///   system's generator and monotonic clock are real, with no network endpoint
+///   reached because `deployment_records` is empty.
 #[test]
-fn a_refused_run_is_written_as_its_refusal_and_the_process_fails() {
+fn a_refused_run_is_written_as_every_cells_outcome_and_the_process_fails() {
     for (name, kinds) in [
         (
             "standard output alone",
@@ -215,7 +188,62 @@ fn a_refused_run_is_written_as_its_refusal_and_the_process_fails() {
         ),
     ] {
         // Arrange
-        let directory = work_directory();
+        let directory = {
+            let directory = temp_dir().join(format!(
+                "chaintorrent-main-{}-{}",
+                std::process::id(),
+                std::thread::current()
+                    .name()
+                    .expect("the test thread is named")
+            ));
+            let _ = std::fs::remove_dir_all(&directory);
+            std::fs::create_dir_all(&directory).expect("the work directory is created");
+            directory
+        };
+        let run_harness = |arguments: &[String]| -> Output {
+            Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .args(arguments)
+                .output()
+                .expect("the process runs")
+        };
+        let toml_destinations = |entries: &[(DestinationKind, PathBuf)]| {
+            let rendered: Vec<String> = entries
+                .iter()
+                .map(|(kind, path)| match kind {
+                    DestinationKind::StandardOutput => {
+                        format!("{{ kind = \"{}\" }}", kind.name())
+                    }
+                    DestinationKind::File => format!(
+                        "{{ kind = \"{}\", path = '{}' }}",
+                        kind.name(),
+                        path.display()
+                    ),
+                })
+                .collect();
+            format!("[{}]", rendered.join(", "))
+        };
+        let harness_arguments = |directory: &Path, destinations: String| {
+            vec![
+                "--set".to_string(),
+                format!(
+                    "generate.members.solidity.foundry_root='{}'",
+                    directory.display()
+                ),
+                "--set".to_string(),
+                format!(
+                    "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                    DestinationKind::File.name(),
+                    directory.join("report.json").display()
+                ),
+                "--set".to_string(),
+                "benchmark.iterations=1".to_string(),
+                "--set".to_string(),
+                "measurement.iterations=1".to_string(),
+                "--set".to_string(),
+                format!("output.destinations={destinations}"),
+            ]
+        };
         let outcome_file = directory.join("outcome.json");
         let entries: Vec<(DestinationKind, PathBuf)> = kinds
             .iter()
@@ -228,25 +256,92 @@ fn a_refused_run_is_written_as_its_refusal_and_the_process_fails() {
 
         // Assert
         assert!(!output.status.success(), "{name}");
+        let expected_cells: Vec<_> = pairing::PAIRING_CONCRETES
+            .iter()
+            .copied()
+            .flat_map(|concrete| {
+                let declaration = pairing::lookup_pairing_declaration(
+                    &pairing::LookupPairingDeclarationDeps,
+                    pairing::LookupPairingDeclarationParams { concrete },
+                    pairing::LookupPairingDeclarationPayload,
+                )
+                .expect("a declared pairing has a declaration")
+                .declaration;
+                pairing::TARGET_GROUP_ENCODING_IDENTIFIERS
+                    .iter()
+                    .copied()
+                    .flat_map(move |target_group_encoding| {
+                        encoding::ENCODING_CONCRETES
+                            .iter()
+                            .copied()
+                            .map(move |encoding_concrete| {
+                                (
+                                    concrete,
+                                    target_group_encoding,
+                                    encoding_concrete,
+                                    declaration.target_group_encoding == target_group_encoding,
+                                )
+                            })
+                    })
+            })
+            .collect();
+        let stdout = String::from_utf8(output.stdout.clone()).expect("standard output is text");
         let mut texts = Vec::new();
         if kinds.contains(&DestinationKind::StandardOutput) {
-            texts.push(stdout_text(&output));
+            texts.push(stdout.clone());
         } else {
-            assert!(stdout_text(&output).is_empty(), "{name}");
+            assert!(stdout.is_empty(), "{name}");
         }
         if kinds.contains(&DestinationKind::File) {
-            texts.push(file_text(&outcome_file));
+            texts.push(std::fs::read_to_string(&outcome_file).expect("the destination file reads"));
         } else {
             assert!(!outcome_file.exists(), "{name}");
         }
         for text in &texts {
-            assert_refused(text, name);
+            let document: Value = serde_json::from_str(text).expect("the destination text parses");
+            assert_eq!(document["outcome"], "refused", "{name}");
+            let cells = document["cells"].as_array().expect("cells is an array");
+            assert_eq!(cells.len(), expected_cells.len(), "{name}");
+            for (cell, (concrete, target_group_encoding, encoding_concrete, compatible)) in
+                cells.iter().zip(expected_cells.iter())
+            {
+                assert_eq!(cell["concrete"], concrete.name(), "{name}");
+                assert_eq!(
+                    cell["target_group_encoding"],
+                    target_group_encoding.name(),
+                    "{name}"
+                );
+                assert_eq!(cell["encoding"], encoding_concrete.name(), "{name}");
+                let refusal = cell["refusal"].as_str().expect("the refusal is a string");
+                if *compatible {
+                    assert_eq!(cell["outcome"], "refused", "{name}");
+                    assert!(refusal.starts_with("PairingConsumer("), "{name}");
+                    let cell_directory = directory
+                        .join("generated")
+                        .join(concrete.name())
+                        .join(encoding_concrete.name());
+                    assert!(
+                        std::fs::read_dir(&cell_directory)
+                            .expect("the compatible cell directory reads")
+                            .any(|entry| entry.expect("the cell entry reads").path().is_file()),
+                        "{name}: a compatible cell's vector files exist"
+                    );
+                } else {
+                    assert_eq!(cell["outcome"], "incompatible", "{name}");
+                    assert!(refusal.starts_with("Composition("), "{name}");
+                }
+            }
         }
         if texts.len() > 1 {
             assert_eq!(texts[0], texts[1], "{name}");
         }
-        assert!(stderr_text(&output).is_empty(), "{name}");
-        // a_refused_run_is_written_as_its_refusal_and_the_process_fails
+        assert!(
+            String::from_utf8(output.stderr.clone())
+                .expect("standard error is text")
+                .is_empty(),
+            "{name}"
+        );
+        // a_refused_run_is_written_as_every_cells_outcome_and_the_process_fails
     }
 }
 
@@ -258,7 +353,7 @@ fn a_refused_run_is_written_as_its_refusal_and_the_process_fails() {
 ///   the arranged directory, in that order and in the reverse order.
 /// Act:     the binary, once per variation.
 /// Assert:  `!status.success()`; standard error begins
-///   `WriteFile { path: `; in the first order the second file does not
+///   `File { path: `; in the first order the second file does not
 ///   exist, and in the reverse order the second file exists and holds a
 ///   document whose `outcome` equals `"refused"`; standard output is
 ///   empty.
@@ -272,7 +367,62 @@ fn a_refused_destination_write_is_written_to_standard_error_and_the_process_fail
         ("the refused destination last", false),
     ] {
         // Arrange
-        let directory = work_directory();
+        let directory = {
+            let directory = temp_dir().join(format!(
+                "chaintorrent-main-{}-{}",
+                std::process::id(),
+                std::thread::current()
+                    .name()
+                    .expect("the test thread is named")
+            ));
+            let _ = std::fs::remove_dir_all(&directory);
+            std::fs::create_dir_all(&directory).expect("the work directory is created");
+            directory
+        };
+        let run_harness = |arguments: &[String]| -> Output {
+            Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .args(arguments)
+                .output()
+                .expect("the process runs")
+        };
+        let toml_destinations = |entries: &[(DestinationKind, PathBuf)]| {
+            let rendered: Vec<String> = entries
+                .iter()
+                .map(|(kind, path)| match kind {
+                    DestinationKind::StandardOutput => {
+                        format!("{{ kind = \"{}\" }}", kind.name())
+                    }
+                    DestinationKind::File => format!(
+                        "{{ kind = \"{}\", path = '{}' }}",
+                        kind.name(),
+                        path.display()
+                    ),
+                })
+                .collect();
+            format!("[{}]", rendered.join(", "))
+        };
+        let harness_arguments = |directory: &Path, destinations: String| {
+            vec![
+                "--set".to_string(),
+                format!(
+                    "generate.members.solidity.foundry_root='{}'",
+                    directory.display()
+                ),
+                "--set".to_string(),
+                format!(
+                    "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                    DestinationKind::File.name(),
+                    directory.join("report.json").display()
+                ),
+                "--set".to_string(),
+                "benchmark.iterations=1".to_string(),
+                "--set".to_string(),
+                "measurement.iterations=1".to_string(),
+                "--set".to_string(),
+                format!("output.destinations={destinations}"),
+            ]
+        };
         let refused = directory.join("missing").join("outcome.json");
         let written = directory.join("outcome.json");
         let entries = if refused_first {
@@ -293,16 +443,21 @@ fn a_refused_destination_write_is_written_to_standard_error_and_the_process_fail
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        assert!(
-            stderr_text(&output).starts_with("WriteFile { path: "),
-            "{name}"
-        );
+        let stderr = String::from_utf8(output.stderr.clone()).expect("standard error is text");
+        assert!(stderr.starts_with("File { path: "), "{name}");
         if refused_first {
             assert!(!written.exists(), "{name}");
         } else {
-            assert_refused(&file_text(&written), name);
+            let text = std::fs::read_to_string(&written).expect("the destination file reads");
+            let document: Value = serde_json::from_str(&text).expect("the destination text parses");
+            assert_eq!(document["outcome"], "refused", "{name}");
         }
-        assert!(stdout_text(&output).is_empty(), "{name}");
+        assert!(
+            String::from_utf8(output.stdout.clone())
+                .expect("standard output is text")
+                .is_empty(),
+            "{name}"
+        );
         // a_refused_destination_write_is_written_to_standard_error_and_the_process_fails
     }
 }
@@ -311,11 +466,10 @@ fn a_refused_destination_write_is_written_to_standard_error_and_the_process_fail
 ///   function_that_admits_it` of `harness-crypto/config`; a refusal
 ///   reaches standard error whole inside the variant of the function
 ///   that returned it, and the process fails.
-/// Arrange: the arguments of an unknown flag, the `Debug` text of a
-///   family's mock selection in `selections.kem`, an unknown kind in
-///   `network_profile.chain_identifier`, an unknown `generate.concrete`,
-///   and an empty `output.destinations`, each beside the standard
-///   assignments.
+/// Arrange: an unknown flag, canonical `mock` in `selections.kem`, an
+///   unknown `deployment_records.evm.bn254` kind, an unknown
+///   `selections.generate`, and empty `output.destinations`, beside the
+///   assignments above.
 /// Act:     the binary, once per variation.
 /// Assert:  `!status.success()`; standard error begins `Layers(`,
 ///   `Selections(`, `Statements(`, `Generate(`, and `Output(` in turn;
@@ -332,23 +486,23 @@ fn an_unadmissible_value_is_refused_by_the_function_that_admits_it() {
             "Layers(",
         ),
         (
-            "a mock selection's name",
-            vec!["--set".to_string(), r#"selections.kem="Mock""#.to_string()],
+            "a mock selection's canonical name",
+            vec!["--set".to_string(), r#"selections.kem="mock""#.to_string()],
             "Selections(",
         ),
         (
-            "an unknown canonical kind",
+            "an unknown deployment record kind",
             vec![
                 "--set".to_string(),
-                r#"network_profile.chain_identifier.kind="Unknown""#.to_string(),
+                r#"deployment_records.evm.bn254={ kind = "unknown", value = "0x00" }"#.to_string(),
             ],
             "Statements(",
         ),
         (
-            "an unknown generate concrete",
+            "an unknown generate selection",
             vec![
                 "--set".to_string(),
-                r#"generate.concrete="unknown""#.to_string(),
+                r#"selections.generate="unknown""#.to_string(),
             ],
             "Generate(",
         ),
@@ -359,21 +513,58 @@ fn an_unadmissible_value_is_refused_by_the_function_that_admits_it() {
         ),
     ] {
         // Arrange
-        let directory = work_directory();
-        let mut arguments = harness_arguments(
-            &directory,
-            toml_destinations(&[(DestinationKind::File, directory.join("outcome.json"))]),
-        );
+        let directory = temp_dir().join(format!(
+            "chaintorrent-main-{}-{}-{name}",
+            std::process::id(),
+            std::thread::current()
+                .name()
+                .expect("the test thread is named")
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("the work directory is created");
+        let outcome_file = directory.join("outcome.json");
+        let mut arguments = vec![
+            "--set".to_string(),
+            format!(
+                "generate.members.solidity.foundry_root='{}'",
+                directory.display()
+            ),
+            "--set".to_string(),
+            format!(
+                "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                directory.join("report.json").display()
+            ),
+            "--set".to_string(),
+            "benchmark.iterations=1".to_string(),
+            "--set".to_string(),
+            "measurement.iterations=1".to_string(),
+            "--set".to_string(),
+            format!(
+                "output.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                outcome_file.display()
+            ),
+        ];
         arguments.extend(refusing);
 
         // Act
-        let output = run_harness(&arguments);
+        let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .output()
+            .expect("the process runs");
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        let stderr = stderr_text(&output);
+        let stderr = String::from_utf8(output.stderr.clone()).expect("standard error is text");
         assert!(stderr.starts_with(expected), "{name}: {stderr}");
-        assert!(stdout_text(&output).is_empty(), "{name}");
+        assert!(
+            String::from_utf8(output.stdout.clone())
+                .expect("standard output is text")
+                .is_empty(),
+            "{name}"
+        );
         // an_unadmissible_value_is_refused_by_the_function_that_admits_it
     }
 }
@@ -407,20 +598,59 @@ fn a_value_this_function_admits_is_refused_with_its_own_variant() {
         ),
     ] {
         // Arrange
-        let directory = work_directory();
-        let mut arguments = harness_arguments(
-            &directory,
-            toml_destinations(&[(DestinationKind::File, directory.join("outcome.json"))]),
-        );
-        arguments.extend(["--set".to_string(), refusing.to_string()]);
+        let directory = temp_dir().join(format!(
+            "chaintorrent-main-{}-{}-{name}",
+            std::process::id(),
+            std::thread::current()
+                .name()
+                .expect("the test thread is named")
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("the work directory is created");
+        let outcome_file = directory.join("outcome.json");
+        let arguments = vec![
+            "--set".to_string(),
+            format!(
+                "generate.members.solidity.foundry_root='{}'",
+                directory.display()
+            ),
+            "--set".to_string(),
+            format!(
+                "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                directory.join("report.json").display()
+            ),
+            "--set".to_string(),
+            "benchmark.iterations=1".to_string(),
+            "--set".to_string(),
+            "measurement.iterations=1".to_string(),
+            "--set".to_string(),
+            format!(
+                "output.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                outcome_file.display()
+            ),
+            "--set".to_string(),
+            refusing.to_string(),
+        ];
 
         // Act
-        let output = run_harness(&arguments);
+        let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .output()
+            .expect("the process runs");
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        assert_eq!(stderr_text(&output).trim_end(), expected, "{name}");
-        assert!(stdout_text(&output).is_empty(), "{name}");
+        let stderr = String::from_utf8(output.stderr.clone()).expect("standard error is text");
+        assert_eq!(stderr.trim_end(), expected, "{name}");
+        assert!(
+            String::from_utf8(output.stdout.clone())
+                .expect("standard output is text")
+                .is_empty(),
+            "{name}"
+        );
         // a_value_this_function_admits_is_refused_with_its_own_variant
     }
 }
@@ -444,7 +674,7 @@ fn the_first_refusal_is_returned_in_the_stated_order() {
             "a selections value before a count",
             vec![
                 "--set".to_string(),
-                r#"selections.kem="Mock""#.to_string(),
+                r#"selections.kem="mock""#.to_string(),
                 "--set".to_string(),
                 "benchmark.iterations=0".to_string(),
             ],
@@ -461,21 +691,58 @@ fn the_first_refusal_is_returned_in_the_stated_order() {
         ),
     ] {
         // Arrange
-        let directory = work_directory();
-        let mut arguments = harness_arguments(
-            &directory,
-            toml_destinations(&[(DestinationKind::File, directory.join("outcome.json"))]),
-        );
+        let directory = temp_dir().join(format!(
+            "chaintorrent-main-{}-{}-{name}",
+            std::process::id(),
+            std::thread::current()
+                .name()
+                .expect("the test thread is named")
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("the work directory is created");
+        let outcome_file = directory.join("outcome.json");
+        let mut arguments = vec![
+            "--set".to_string(),
+            format!(
+                "generate.members.solidity.foundry_root='{}'",
+                directory.display()
+            ),
+            "--set".to_string(),
+            format!(
+                "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                directory.join("report.json").display()
+            ),
+            "--set".to_string(),
+            "benchmark.iterations=1".to_string(),
+            "--set".to_string(),
+            "measurement.iterations=1".to_string(),
+            "--set".to_string(),
+            format!(
+                "output.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                outcome_file.display()
+            ),
+        ];
         arguments.extend(refusing);
 
         // Act
-        let output = run_harness(&arguments);
+        let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .output()
+            .expect("the process runs");
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        let stderr = stderr_text(&output);
+        let stderr = String::from_utf8(output.stderr.clone()).expect("standard error is text");
         assert!(stderr.starts_with(expected), "{name}: {stderr}");
-        assert!(stdout_text(&output).is_empty(), "{name}");
+        assert!(
+            String::from_utf8(output.stdout.clone())
+                .expect("standard output is text")
+                .is_empty(),
+            "{name}"
+        );
         // the_first_refusal_is_returned_in_the_stated_order
     }
 }
@@ -485,17 +752,17 @@ fn the_first_refusal_is_returned_in_the_stated_order() {
 ///   layer that named `output.destinations` holds are the destinations
 ///   written, observed by which of standard output and a file holds the
 ///   outcome.
-/// Arrange: a `--config` file written beneath the arranged directory
-///   assigning `output.destinations` to a file, and a `--set` assignment
-///   assigning it to standard output, in each order.
+/// Arrange: a `--config` file assigning `output.destinations` to `"file"`
+///   and a `--set` assignment assigning it to `"standard_output"`, in each
+///   order.
 /// Act:     the binary, once per order.
 /// Assert:  `!status.success()`; the destination the later layer names
 ///   holds the refused document and the other holds none; standard error
 ///   is empty.
 /// Boundary: the process call; the real chain is `layers`, the admission
 ///   functions, `config`, `run`, `output`, then `main`.
-/// Mocked:   none; the filesystem is a real directory and the verifier
-///   family's endpoint answers the refusal.
+/// Mocked:   none; the filesystem, generator, and monotonic clock are real,
+///   with no network endpoint reached.
 #[test]
 fn a_file_and_a_flag_each_replace_a_shipped_default() {
     for (name, flag_first) in [
@@ -503,26 +770,58 @@ fn a_file_and_a_flag_each_replace_a_shipped_default() {
         ("the file before the flag", false),
     ] {
         // Arrange
-        let directory = work_directory();
+        let directory = temp_dir().join(format!(
+            "chaintorrent-main-{}-{}-{name}",
+            std::process::id(),
+            std::thread::current()
+                .name()
+                .expect("the test thread is named")
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("the work directory is created");
         let outcome_file = directory.join("outcome.json");
         let layer = directory.join("layer.toml");
         std::fs::write(
             &layer,
             format!(
-                "[output]\ndestinations = [{{ kind = \"File\", path = {} }}]\n",
-                toml_path(&outcome_file)
+                "[output]\ndestinations = [{{ kind = \"{}\", path = '{}' }}]\n",
+                DestinationKind::File.name(),
+                outcome_file.display()
             ),
         )
         .expect("the layer file is written");
         let flag = vec![
             "--set".to_string(),
-            "output.destinations=[{ kind = \"StandardOutput\" }]".to_string(),
+            format!(
+                "output.destinations=[{{ kind = \"{}\" }}]",
+                DestinationKind::StandardOutput.name()
+            ),
         ];
         let file = vec!["--config".to_string(), layer.display().to_string()];
-        let mut arguments = harness_arguments(
-            &directory,
-            toml_destinations(&[(DestinationKind::File, directory.join("shadowed.json"))]),
-        );
+        let shadowed = directory.join("shadowed.json");
+        let mut arguments = vec![
+            "--set".to_string(),
+            format!(
+                "generate.members.solidity.foundry_root='{}'",
+                directory.display()
+            ),
+            "--set".to_string(),
+            format!(
+                "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                directory.join("report.json").display()
+            ),
+            "--set".to_string(),
+            "benchmark.iterations=1".to_string(),
+            "--set".to_string(),
+            "measurement.iterations=1".to_string(),
+            "--set".to_string(),
+            format!(
+                "output.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                shadowed.display()
+            ),
+        ];
         if flag_first {
             arguments.extend(flag);
             arguments.extend(file);
@@ -532,102 +831,300 @@ fn a_file_and_a_flag_each_replace_a_shipped_default() {
         }
 
         // Act
-        let output = run_harness(&arguments);
+        let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .output()
+            .expect("the process runs");
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        if flag_first {
-            assert_refused(&file_text(&outcome_file), name);
-            assert!(stdout_text(&output).is_empty(), "{name}");
+        let stdout = String::from_utf8(output.stdout.clone()).expect("standard output is text");
+        let text = if flag_first {
+            assert!(stdout.is_empty(), "{name}");
+            std::fs::read_to_string(&outcome_file).expect("the destination file reads")
         } else {
-            assert_refused(&stdout_text(&output), name);
             assert!(!outcome_file.exists(), "{name}");
-        }
-        assert!(stderr_text(&output).is_empty(), "{name}");
+            stdout
+        };
+        let document: Value = serde_json::from_str(&text).expect("the destination text parses");
+        assert_eq!(document["outcome"], "refused", "{name}");
+        assert!(!shadowed.exists(), "{name}");
+        assert!(
+            String::from_utf8(output.stderr.clone())
+                .expect("standard error is text")
+                .is_empty(),
+            "{name}"
+        );
         // a_file_and_a_flag_each_replace_a_shipped_default
     }
 }
 
 /// Contract, carried: entry `the_shipped_defaults_reach_no_deployed_
-///   verifier` of `harness-crypto/run`; a refused run the process
-///   reports as a failure status and writes as its refusal, the vector
-///   files its generate step wrote existing beneath the arranged
-///   directory.
-/// Arrange: the shipped defaults with the standard assignments.
+///   verifier` of `harness-crypto/run`; a refused run fails the process and
+///   writes every cell's outcome in declared iteration order, with compatible
+///   vector files emitted and cross-curve cells incompatible.
+/// Arrange: the shipped defaults with the assignments above and one file.
 /// Act:     the binary, once.
-/// Assert:  `!status.success()`; the destination file holds the refused
-///   document; the vector files the generate step wrote exist beneath
-///   the arranged directory; standard error is empty.
+/// Assert:  `!status.success()`; the file holds every cell with canonical
+///   member names, compatible cells refused with vector files present and
+///   cross-curve cells incompatible; standard error is empty.
 /// Boundary: the process call; the real chain is `config`, `run`,
 ///   `output`, then `main`.
-/// Mocked:   none; the filesystem is a real directory and the verifier
-///   family's endpoint answers the refusal.
+/// Mocked:   none; the filesystem, generator, and monotonic clock are real,
+///   with no network endpoint reached because `deployment_records` is empty.
 #[test]
 fn the_shipped_defaults_reach_no_deployed_verifier() {
     // Arrange
-    let directory = work_directory();
+    let directory = temp_dir().join(format!(
+        "chaintorrent-main-{}-{}",
+        std::process::id(),
+        std::thread::current()
+            .name()
+            .expect("the test thread is named")
+    ));
+    let _ = std::fs::remove_dir_all(&directory);
+    std::fs::create_dir_all(&directory).expect("the work directory is created");
     let outcome_file = directory.join("outcome.json");
-    let arguments = harness_arguments(
-        &directory,
-        toml_destinations(&[(DestinationKind::File, outcome_file.clone())]),
-    );
+    let arguments = vec![
+        "--set".to_string(),
+        format!(
+            "generate.members.solidity.foundry_root='{}'",
+            directory.display()
+        ),
+        "--set".to_string(),
+        format!(
+            "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+            DestinationKind::File.name(),
+            directory.join("report.json").display()
+        ),
+        "--set".to_string(),
+        "benchmark.iterations=1".to_string(),
+        "--set".to_string(),
+        "measurement.iterations=1".to_string(),
+        "--set".to_string(),
+        format!(
+            "output.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+            DestinationKind::File.name(),
+            outcome_file.display()
+        ),
+    ];
 
     // Act
-    let output = run_harness(&arguments);
+    let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(&arguments)
+        .output()
+        .expect("the process runs");
 
     // Assert
     assert!(!output.status.success());
-    assert_refused(&file_text(&outcome_file), "the refused document");
+    let expected_cells: Vec<_> = pairing::PAIRING_CONCRETES
+        .iter()
+        .copied()
+        .flat_map(|concrete| {
+            let declaration = pairing::lookup_pairing_declaration(
+                &pairing::LookupPairingDeclarationDeps,
+                pairing::LookupPairingDeclarationParams { concrete },
+                pairing::LookupPairingDeclarationPayload,
+            )
+            .expect("a declared pairing has a declaration")
+            .declaration;
+            pairing::TARGET_GROUP_ENCODING_IDENTIFIERS
+                .iter()
+                .copied()
+                .flat_map(move |target_group_encoding| {
+                    encoding::ENCODING_CONCRETES
+                        .iter()
+                        .copied()
+                        .map(move |encoding_concrete| {
+                            (
+                                concrete,
+                                target_group_encoding,
+                                encoding_concrete,
+                                declaration.target_group_encoding == target_group_encoding,
+                            )
+                        })
+                })
+        })
+        .collect();
+    let text = std::fs::read_to_string(&outcome_file).expect("the destination file reads");
+    let document: Value = serde_json::from_str(&text).expect("the destination text parses");
+    assert_eq!(document["outcome"], "refused");
+    let cells = document["cells"].as_array().expect("cells is an array");
+    assert_eq!(cells.len(), expected_cells.len());
+    for (cell, (concrete, target_group_encoding, encoding_concrete, compatible)) in
+        cells.iter().zip(expected_cells.iter())
+    {
+        assert_eq!(cell["concrete"], concrete.name());
+        assert_eq!(cell["target_group_encoding"], target_group_encoding.name());
+        assert_eq!(cell["encoding"], encoding_concrete.name());
+        let refusal = cell["refusal"].as_str().expect("the refusal is a string");
+        if *compatible {
+            assert_eq!(cell["outcome"], "refused");
+            assert!(refusal.starts_with("PairingConsumer("));
+            let cell_directory = directory
+                .join("generated")
+                .join(concrete.name())
+                .join(encoding_concrete.name());
+            assert!(
+                std::fs::read_dir(&cell_directory)
+                    .expect("the compatible cell directory reads")
+                    .any(|entry| entry.expect("the cell entry reads").path().is_file()),
+                "the compatible cell's vector files exist"
+            );
+        } else {
+            assert_eq!(cell["outcome"], "incompatible");
+            assert!(refusal.starts_with("Composition("));
+        }
+    }
     assert!(
-        std::fs::read_dir(directory.join("generated"))
-            .map(|entries| entries.count() > 0)
-            .unwrap_or(false),
-        "the generate step wrote vector files beneath the foundry root"
+        String::from_utf8(output.stderr.clone())
+            .expect("standard error is text")
+            .is_empty()
     );
-    assert!(stderr_text(&output).is_empty());
     // the_shipped_defaults_reach_no_deployed_verifier
 }
 
-/// Contract, carried: entry `a_refused_runs_outcome_is_written_as_its_
-///   refusal` of `harness-crypto/output`; the document reaches every
-///   configured destination as the text of the run's refusal.
-/// Arrange: the shipped defaults with the standard assignments and one
-///   file destination and two.
+/// Contract, carried: entry
+///   `a_run_refused_at_any_cell_is_written_with_every_cells_outcome` of
+///   `harness-crypto/output`; every destination receives every cell's outcome.
+/// Arrange: the shipped defaults with the assignments above and one file
+///   destination and two.
 /// Act:     the binary, once per variation.
-/// Assert:  `!status.success()`; each file holds the refused document,
-///   the texts equal; standard error is empty.
+/// Assert:  `!status.success()`; each file holds every declared cell in order
+///   with canonical member names, compatible cells refused and cross-curve
+///   cells incompatible; the texts equal and standard error is empty.
 /// Boundary: the process call; the real chain is `run`, `render_outcome`,
 ///   `output`, then `main`.
-/// Mocked:   none; the filesystem is a real directory and the verifier
-///   family's endpoint answers the refusal.
+/// Mocked:   none; the filesystem, generator, and monotonic clock are real,
+///   with no network endpoint reached.
 #[test]
-fn a_refused_runs_outcome_is_written_as_its_refusal() {
+fn a_run_refused_at_any_cell_is_written_with_every_cells_outcome() {
     for (name, count) in [("one destination", 1), ("two destinations", 2)] {
         // Arrange
-        let directory = work_directory();
+        let directory = temp_dir().join(format!(
+            "chaintorrent-main-{}-{}-{name}",
+            std::process::id(),
+            std::thread::current()
+                .name()
+                .expect("the test thread is named")
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("the work directory is created");
         let files: Vec<PathBuf> = (0..count)
             .map(|index| directory.join(format!("outcome-{index}.json")))
             .collect();
-        let entries: Vec<(DestinationKind, PathBuf)> = files
-            .iter()
-            .map(|file| (DestinationKind::File, file.clone()))
-            .collect();
-        let arguments = harness_arguments(&directory, toml_destinations(&entries));
+        let destinations = format!(
+            "[{}]",
+            files
+                .iter()
+                .map(|file| format!(
+                    "{{ kind = \"{}\", path = '{}' }}",
+                    DestinationKind::File.name(),
+                    file.display()
+                ))
+                .collect::<Vec<String>>()
+                .join(", ")
+        );
+        let arguments = vec![
+            "--set".to_string(),
+            format!(
+                "generate.members.solidity.foundry_root='{}'",
+                directory.display()
+            ),
+            "--set".to_string(),
+            format!(
+                "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                directory.join("report.json").display()
+            ),
+            "--set".to_string(),
+            "benchmark.iterations=1".to_string(),
+            "--set".to_string(),
+            "measurement.iterations=1".to_string(),
+            "--set".to_string(),
+            format!("output.destinations={destinations}"),
+        ];
 
         // Act
-        let output = run_harness(&arguments);
+        let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .output()
+            .expect("the process runs");
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        let texts: Vec<String> = files.iter().map(|file| file_text(file)).collect();
+        let expected_cells: Vec<_> = pairing::PAIRING_CONCRETES
+            .iter()
+            .copied()
+            .flat_map(|concrete| {
+                let declaration = pairing::lookup_pairing_declaration(
+                    &pairing::LookupPairingDeclarationDeps,
+                    pairing::LookupPairingDeclarationParams { concrete },
+                    pairing::LookupPairingDeclarationPayload,
+                )
+                .expect("a declared pairing has a declaration")
+                .declaration;
+                pairing::TARGET_GROUP_ENCODING_IDENTIFIERS
+                    .iter()
+                    .copied()
+                    .flat_map(move |target_group_encoding| {
+                        encoding::ENCODING_CONCRETES
+                            .iter()
+                            .copied()
+                            .map(move |encoding_concrete| {
+                                (
+                                    concrete,
+                                    target_group_encoding,
+                                    encoding_concrete,
+                                    declaration.target_group_encoding == target_group_encoding,
+                                )
+                            })
+                    })
+            })
+            .collect();
+        let texts: Vec<String> = files
+            .iter()
+            .map(|file| std::fs::read_to_string(file).expect("the destination file reads"))
+            .collect();
         for text in &texts {
-            assert_refused(text, name);
+            let document: Value = serde_json::from_str(text).expect("the destination text parses");
+            assert_eq!(document["outcome"], "refused", "{name}");
+            let cells = document["cells"].as_array().expect("cells is an array");
+            assert_eq!(cells.len(), expected_cells.len(), "{name}");
+            for (cell, (concrete, target_group_encoding, encoding_concrete, compatible)) in
+                cells.iter().zip(expected_cells.iter())
+            {
+                assert_eq!(cell["concrete"], concrete.name(), "{name}");
+                assert_eq!(
+                    cell["target_group_encoding"],
+                    target_group_encoding.name(),
+                    "{name}"
+                );
+                assert_eq!(cell["encoding"], encoding_concrete.name(), "{name}");
+                assert_eq!(
+                    cell["outcome"],
+                    if *compatible {
+                        "refused"
+                    } else {
+                        "incompatible"
+                    },
+                    "{name}"
+                );
+            }
         }
         for pair in texts.windows(2) {
             assert_eq!(pair[0], pair[1], "{name}");
         }
-        assert!(stderr_text(&output).is_empty(), "{name}");
-        // a_refused_runs_outcome_is_written_as_its_refusal
+        assert!(
+            String::from_utf8(output.stderr.clone())
+                .expect("standard error is text")
+                .is_empty(),
+            "{name}"
+        );
+        // a_run_refused_at_any_cell_is_written_with_every_cells_outcome
     }
 }
 
@@ -635,10 +1132,9 @@ fn a_refused_runs_outcome_is_written_as_its_refusal() {
 ///   admitted_to_its_own_variant` of `harness-crypto/config/admit_output`;
 ///   a standard output destination and a file destination each receive
 ///   the document.
-/// Arrange: `output.destinations` of one entry whose `kind` is the
-///   `Debug` text of the member under test, the file entry's `path`
-///   beneath the arranged directory, over each member of the public
-///   `DESTINATION_KINDS` named through `--set`.
+/// Arrange: `output.destinations` of one entry named by `member.name()`, the
+///   file entry's `path` beneath the arranged directory, over each member of
+///   the public `DESTINATION_KINDS` named through `--set`.
 /// Act:     the binary, once per member.
 /// Assert:  `!status.success()`; the destination the member names holds
 ///   the refused document, standard output for `StandardOutput` and the
@@ -650,28 +1146,75 @@ fn a_refused_runs_outcome_is_written_as_its_refusal() {
 fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
     for member in DESTINATION_KINDS {
         // Arrange
-        let name = format!("{member:?}");
-        let directory = work_directory();
+        let name = member.name();
+        let directory = temp_dir().join(format!(
+            "chaintorrent-main-{}-{}-{name}",
+            std::process::id(),
+            std::thread::current()
+                .name()
+                .expect("the test thread is named")
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("the work directory is created");
         let outcome_file = directory.join("outcome.json");
-        let entries = vec![(*member, outcome_file.clone())];
-        let arguments = harness_arguments(&directory, toml_destinations(&entries));
+        let destinations = match member {
+            DestinationKind::StandardOutput => {
+                format!("[{{ kind = \"{}\" }}]", member.name())
+            }
+            DestinationKind::File => format!(
+                "[{{ kind = \"{}\", path = '{}' }}]",
+                member.name(),
+                outcome_file.display()
+            ),
+        };
+        let arguments = vec![
+            "--set".to_string(),
+            format!(
+                "generate.members.solidity.foundry_root='{}'",
+                directory.display()
+            ),
+            "--set".to_string(),
+            format!(
+                "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                directory.join("report.json").display()
+            ),
+            "--set".to_string(),
+            "benchmark.iterations=1".to_string(),
+            "--set".to_string(),
+            "measurement.iterations=1".to_string(),
+            "--set".to_string(),
+            format!("output.destinations={destinations}"),
+        ];
 
         // Act
-        let output = run_harness(&arguments);
+        let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .output()
+            .expect("the process runs");
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        match member {
+        let stdout = String::from_utf8(output.stdout.clone()).expect("standard output is text");
+        let text = match member {
             DestinationKind::StandardOutput => {
-                assert_refused(&stdout_text(&output), &name);
                 assert!(!outcome_file.exists(), "{name}");
+                stdout
             }
             DestinationKind::File => {
-                assert_refused(&file_text(&outcome_file), &name);
-                assert!(stdout_text(&output).is_empty(), "{name}");
+                assert!(stdout.is_empty(), "{name}");
+                std::fs::read_to_string(&outcome_file).expect("the destination file reads")
             }
-        }
-        assert!(stderr_text(&output).is_empty(), "{name}");
+        };
+        let document: Value = serde_json::from_str(&text).expect("the destination text parses");
+        assert_eq!(document["outcome"], "refused", "{name}");
+        assert!(
+            String::from_utf8(output.stderr.clone())
+                .expect("standard error is text")
+                .is_empty(),
+            "{name}"
+        );
         // every_declared_destination_kind_is_admitted_to_its_own_variant
     }
 }
@@ -686,7 +1229,7 @@ fn every_declared_destination_kind_is_admitted_to_its_own_variant() {
 ///   path.
 /// Act:     the binary, once per variation.
 /// Assert:  `!status.success()`; standard error begins
-///   `WriteFile { path: `; the first order leaves the later file absent
+///   `File { path: `; the first order leaves the later file absent
 ///   and the reverse leaves the earlier file holding the refused
 ///   document; standard output is empty.
 /// Boundary: the process call; the real chain is `layers`, `admit_output`,
@@ -699,38 +1242,77 @@ fn a_destination_list_keeps_the_order_the_document_holds() {
         ("the path of a directory last", false),
     ] {
         // Arrange
-        let directory = work_directory();
+        let directory = temp_dir().join(format!(
+            "chaintorrent-main-{}-{}-{name}",
+            std::process::id(),
+            std::thread::current()
+                .name()
+                .expect("the test thread is named")
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("the work directory is created");
         let refused = directory.join("a-directory");
         std::fs::create_dir(&refused).expect("the refused path is a directory");
         let written = directory.join("outcome.json");
-        let entries = if refused_first {
-            vec![
-                (DestinationKind::File, refused.clone()),
-                (DestinationKind::File, written.clone()),
-            ]
+        let refused_entry = format!(
+            "{{ kind = \"{}\", path = '{}' }}",
+            DestinationKind::File.name(),
+            refused.display()
+        );
+        let written_entry = format!(
+            "{{ kind = \"{}\", path = '{}' }}",
+            DestinationKind::File.name(),
+            written.display()
+        );
+        let destinations = if refused_first {
+            format!("[{refused_entry}, {written_entry}]")
         } else {
-            vec![
-                (DestinationKind::File, written.clone()),
-                (DestinationKind::File, refused.clone()),
-            ]
+            format!("[{written_entry}, {refused_entry}]")
         };
-        let arguments = harness_arguments(&directory, toml_destinations(&entries));
+        let arguments = vec![
+            "--set".to_string(),
+            format!(
+                "generate.members.solidity.foundry_root='{}'",
+                directory.display()
+            ),
+            "--set".to_string(),
+            format!(
+                "report.destinations=[{{ kind = \"{}\", path = '{}' }}]",
+                DestinationKind::File.name(),
+                directory.join("report.json").display()
+            ),
+            "--set".to_string(),
+            "benchmark.iterations=1".to_string(),
+            "--set".to_string(),
+            "measurement.iterations=1".to_string(),
+            "--set".to_string(),
+            format!("output.destinations={destinations}"),
+        ];
 
         // Act
-        let output = run_harness(&arguments);
+        let output = Command::new(env!("CARGO_BIN_EXE_harness-crypto"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args(&arguments)
+            .output()
+            .expect("the process runs");
 
         // Assert
         assert!(!output.status.success(), "{name}");
-        assert!(
-            stderr_text(&output).starts_with("WriteFile { path: "),
-            "{name}"
-        );
+        let stderr = String::from_utf8(output.stderr.clone()).expect("standard error is text");
+        assert!(stderr.starts_with("File { path: "), "{name}");
         if refused_first {
             assert!(!written.exists(), "{name}");
         } else {
-            assert_refused(&file_text(&written), name);
+            let text = std::fs::read_to_string(&written).expect("the destination file reads");
+            let document: Value = serde_json::from_str(&text).expect("the destination text parses");
+            assert_eq!(document["outcome"], "refused", "{name}");
         }
-        assert!(stdout_text(&output).is_empty(), "{name}");
+        assert!(
+            String::from_utf8(output.stdout.clone())
+                .expect("standard output is text")
+                .is_empty(),
+            "{name}"
+        );
         // a_destination_list_keeps_the_order_the_document_holds
     }
 }

@@ -2,18 +2,15 @@
 
 use std::collections::BTreeMap;
 
-use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, FromFieldErrorReturn, IDecoderAdapter,
-};
+use encoding::{CanonicalFieldKind, CanonicalFieldValue, FromFieldErrorReturn, IDecoderAdapter};
 use hash_to_scalar::{
     HashToScalarConcrete, HashToScalarErrorReturn, MockIHashToScalarAdapterFailureMode,
 };
 use kem::DeriveIdentityErrorReturn;
 use pairing::{
-    ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingPayload, CreatePairingSuccessReturn,
-    PairingCurve, SampleUniformScalarErrorReturn, admit_pairing_composition,
-    build_create_pairing_deps, build_create_pairing_params, create_pairing,
-    lookup_pairing_declaration,
+    ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingPayload, CreatePairingSuccessReturn, PairingCurve,
+    SampleUniformScalarErrorReturn, admit_pairing_composition, build_create_pairing_deps,
+    build_create_pairing_params, create_pairing, lookup_pairing_declaration,
 };
 use proof::DeliveryRelation;
 

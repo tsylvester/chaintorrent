@@ -4,20 +4,6 @@ help: Check that the patched package version and available features are compatib
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
     Checking harness-crypto v0.0.0 (C:\Users\Tim\ChainTorrent\apps\harness-crypto)
-error[E0432]: unresolved import `chain::build_create_chain_forms_params`
- --> apps\harness-crypto\src\run\mock.rs:3:5
-  |
-3 | use chain::build_create_chain_forms_params;
-  |     ^^^^^^^-------------------------------
-  |            |
-  |            no `build_create_chain_forms_params` in the root
-  |
-help: a similar name exists in the module
-  |
-3 - use chain::build_create_chain_forms_params;
-3 + use chain::build_create_chain_params;
-  |
-
 error[E0432]: unresolved import `crate::verifier::provides::L1DataFee`
   --> apps\harness-crypto\src\output\mod.rs:22:5
    |
@@ -25,78 +11,6 @@ error[E0432]: unresolved import `crate::verifier::provides::L1DataFee`
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^---------
    |                                |
    |                                no `L1DataFee` in `verifier::provides`
-
-error[E0423]: expected value, found struct `CreateHashToScalarDeps`
-   --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:60:14
-    |
- 60 |             &CreateHashToScalarDeps,
-    |              ^^^^^^^^^^^^^^^^^^^^^^
-    |
-   ::: adapters\hash-to-scalar\src\factory\interface.rs:111:1
-    |
-111 | pub struct CreateHashToScalarDeps<C> {
-    | ------------------------------------ `CreateHashToScalarDeps` defined here
-...
-121 | pub struct CreateHashToScalarPayload;
-    | ------------------------------------ similarly named unit struct `CreateHashToScalarPayload` defined here
-    |
-help: use struct literal syntax instead
-    |
- 60 |             &CreateHashToScalarDeps { consumer: val, lookup: val },
-    |                                     ++++++++++++++++++++++++++++++
-help: a unit struct with a similar name exists
-    |
- 60 -             &CreateHashToScalarDeps,
- 60 +             &CreateHashToScalarPayload,
-    |
-
-error[E0423]: expected value, found struct `CreateRandomSourceDeps`
-  --> apps\harness-crypto\src\run\mod.rs:40:10
-   |
-40 |         &CreateRandomSourceDeps,
-   |          ^^^^^^^^^^^^^^^^^^^^^^
-   |
-  ::: adapters\random\src\factory\interface.rs:79:1
-   |
-79 | pub struct CreateRandomSourceDeps<C: IRandomSourceConsumer> {
-   | ----------------------------------------------------------- `CreateRandomSourceDeps` defined here
-...
-87 | pub struct CreateRandomSourcePayload;
-   | ------------------------------------ similarly named unit struct `CreateRandomSourcePayload` defined here
-   |
-help: use struct literal syntax instead
-   |
-40 |         &CreateRandomSourceDeps { consumer: val },
-   |                                 +++++++++++++++++
-help: a unit struct with a similar name exists
-   |
-40 -         &CreateRandomSourceDeps,
-40 +         &CreateRandomSourcePayload,
-   |
-
-error[E0423]: expected value, found struct `CreateRandomSourceDeps`
-  --> apps\harness-crypto\src\run\mod.rs:52:14
-   |
-52 |             &CreateRandomSourceDeps,
-   |              ^^^^^^^^^^^^^^^^^^^^^^
-   |
-  ::: adapters\random\src\factory\interface.rs:79:1
-   |
-79 | pub struct CreateRandomSourceDeps<C: IRandomSourceConsumer> {
-   | ----------------------------------------------------------- `CreateRandomSourceDeps` defined here
-...
-87 | pub struct CreateRandomSourcePayload;
-   | ------------------------------------ similarly named unit struct `CreateRandomSourcePayload` defined here
-   |
-help: use struct literal syntax instead
-   |
-52 |             &CreateRandomSourceDeps { consumer: val },
-   |                                     +++++++++++++++++
-help: a unit struct with a similar name exists
-   |
-52 -             &CreateRandomSourceDeps,
-52 +             &CreateRandomSourcePayload,
-   |
 
 warning: unused import: `build_create_delivery_proof_payload`
   --> apps\harness-crypto\src\delivery\mint\mock.rs:62:5
@@ -123,54 +37,6 @@ warning: unused import: `super::mock::*`
    |
 10 | pub(crate) use super::mock::*;
    |                ^^^^^^^^^^^^^^
-
-error[E0432]: unresolved imports `chain::ChainFormsConcrete`, `chain::CreateChainFormsParams`, `chain::DECLARED_CHAIN_FORMS_SELECTIONS`, `chain::build_create_chain_forms_params`
- --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:6:5
-  |
-6 |     ChainFormsConcrete, CreateChainFormsParams, DECLARED_CHAIN_FORMS_SELECTIONS,
-  |     ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_CHAIN_FORMS_SELECTIONS` in the root
-  |     |                   |
-  |     |                   no `CreateChainFormsParams` in the root
-  |     no `ChainFormsConcrete` in the root
-7 |     build_create_chain_forms_params,
-  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `build_create_chain_forms_params` in the root
-  |
-help: a similar name exists in the module
-  |
-6 -     ChainFormsConcrete, CreateChainFormsParams, DECLARED_CHAIN_FORMS_SELECTIONS,
-6 +     ChainFormsConcrete, CreateChainParams, DECLARED_CHAIN_FORMS_SELECTIONS,
-  |
-help: a similar name exists in the module
-  |
-7 -     build_create_chain_forms_params,
-7 +     build_create_chain_params,
-  |
-
-error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
-  --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:20:62
-   |
-20 |     CreateHashToScalarErrorReturn, CreateHashToScalarParams, DECLARED_HASH_TO_SCALAR_SELECTIONS,
-   |                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
-
-error[E0432]: unresolved import `chain::CreateChainFormsErrorReturn`
- --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:3:5
-  |
-3 | use chain::CreateChainFormsErrorReturn;
-  |     ^^^^^^^---------------------------
-  |            |
-  |            no `CreateChainFormsErrorReturn` in the root
-  |
-help: a similar name exists in the module
-  |
-3 - use chain::CreateChainFormsErrorReturn;
-3 + use chain::CreateChainErrorReturn;
-  |
-
-error[E0432]: unresolved import `hash_to_scalar::DECLARED_HASH_TO_SCALAR_SELECTIONS`
- --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:9:36
-  |
-9 |     CreateHashToScalarErrorReturn, DECLARED_HASH_TO_SCALAR_SELECTIONS,
-  |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DECLARED_HASH_TO_SCALAR_SELECTIONS` in the root
 
 error[E0432]: unresolved import `crate::config::provides::declared_name`
   --> apps\harness-crypto\src\output\integration_test.rs:31:25
@@ -207,24 +73,6 @@ error[E0432]: unresolved import `crate::verifier::provides::L1DataFee`
    |
 36 | use crate::verifier::provides::{L1DataFee, VerifyCostOverrides, build_verify_cost};
    |                                 ^^^^^^^^^ no `L1DataFee` in `verifier::provides`
-
-error[E0432]: unresolved import `crate::generate::provides::GenerateConcreteKind`
-  --> apps\harness-crypto\src\run\integration_test.rs:49:23
-   |
-49 |     GenerateConcrete, GenerateConcreteKind, SolidityGenerateSettingsOverrides,
-   |                       ^^^^^^^^^^^^^^^^^^^^ no `GenerateConcreteKind` in `generate::provides`
-   |
-help: a similar name exists in the module
-   |
-49 -     GenerateConcrete, GenerateConcreteKind, SolidityGenerateSettingsOverrides,
-49 +     GenerateConcrete, GenerateConcrete, SolidityGenerateSettingsOverrides,
-   |
-
-error[E0432]: unresolved import `crate::verifier::provides::L1DataFee`
-  --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:51:5
-   |
-51 |     L1DataFee, MockIVerifierAdapterFailureMode, VerifierConcrete, VerifyCost,
-   |     ^^^^^^^^^ no `L1DataFee` in `verifier::provides`
 
 warning: unused import: `super::interface::*`
  --> apps\harness-crypto\src\generate\admit_generate_composition\test.rs:7:5
@@ -410,489 +258,31 @@ error[E0599]: no variant named `OnChain` found for enum `measure::interface::Mea
 114 | pub enum MeasureErrorReturn {
     | --------------------------- variant `OnChain` not found here
 
-error[E0609]: no field `l2_execution_gas` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\mod.rs:115:68
-    |
-115 | ...                   "l2_execution_gas": costs.mint.l2_execution_gas,
-    |                                                      ^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `description`
+error[E0609]: no field `timings` on type `&PairOutcome`
+  --> apps\harness-crypto\src\output\mod.rs:61:46
+   |
+61 |                     let timings = &benchmark.timings;
+   |                                              ^^^^^^^ unknown field
 
-error[E0609]: no field `l1_data_fee` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\mod.rs:116:75
-    |
-116 | ...                   "l1_data_fee": l1_data_fee(costs.mint.l1_data_fee)
-    |                                                             ^^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `description`
+error[E0609]: no field `concrete` on type `&PairOutcome`
+  --> apps\harness-crypto\src\output\mod.rs:63:63
+   |
+63 |                         "concrete": format!("{:?}", benchmark.concrete),
+   |                                                               ^^^^^^^^ unknown field
 
-error[E0609]: no field `l2_execution_gas` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\mod.rs:119:72
-    |
-119 | ...                   "l2_execution_gas": costs.transfer.l2_execution_gas,
-    |                                                          ^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `description`
-
-error[E0609]: no field `l1_data_fee` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\mod.rs:120:79
-    |
-120 | ...                   "l1_data_fee": l1_data_fee(costs.transfer.l1_data_fee)
-    |                                                                 ^^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `description`
-
-error[E0609]: no field `target_group_encoding` on type `CreatePairingParams`
-  --> apps\harness-crypto\src\run\mock.rs:67:48
+error[E0609]: no field `iterations` on type `&PairOutcome`
+  --> apps\harness-crypto\src\output\mod.rs:64:49
    |
-67 |                 target_group_encoding: pairing.target_group_encoding,
-   |                                                ^^^^^^^^^^^^^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `concrete`, `required_curve`, `required_verifier_group_arithmetic`, `required_precompile_encodings`, `required_target_group_encoding`
-
-error[E0560]: struct `admit_selections::mock::AdmittedSelectionsOverrides` has no field named `encoding`
-  --> apps\harness-crypto\src\run\mock.rs:82:21
-   |
-82 |                     encoding: Some(AdmittedEncoding {
-   |                     ^^^^^^^^ unknown field
-   |
-help: a field with a similar name exists
-   |
-82 |                     encodings: Some(AdmittedEncoding {
-   |                             +
-
-error[E0609]: no field `concrete` on type `CreateEncodingParams`
-  --> apps\harness-crypto\src\run\mock.rs:83:44
-   |
-83 |                         concrete: encoding.concrete,
-   |                                            ^^^^^^^^ unknown field
-   |
-   = note: available field is: `selection`
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-  --> apps\harness-crypto\src\run\mock.rs:84:25
-   |
-84 |                         identifier: encoding.identifier,
-   |                         ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-   |
-   = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateEncodingParams`
-  --> apps\harness-crypto\src\run\mock.rs:84:46
-   |
-84 |                         identifier: encoding.identifier,
-   |                                              ^^^^^^^^^^ unknown field
-   |
-   = note: available field is: `selection`
-
-error[E0560]: struct `admit_selections::interface::AdmittedHashToScalar` has no field named `identifier`
-  --> apps\harness-crypto\src\run\mock.rs:88:25
-   |
-88 |                         identifier: hash_to_scalar.identifier,
-   |                         ^^^^^^^^^^ `admit_selections::interface::AdmittedHashToScalar` does not have this field
-   |
-   = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateHashToScalarParams`
-  --> apps\harness-crypto\src\run\mock.rs:88:52
-   |
-88 |                         identifier: hash_to_scalar.identifier,
-   |                                                    ^^^^^^^^^^ unknown field
-   |
-   = note: available field is: `concrete`
-
-error[E0560]: struct `admit_selections::interface::AdmittedKem` has no field named `identifier`
-  --> apps\harness-crypto\src\run\mock.rs:96:25
-   |
-96 |                         identifier: kem.identifier,
-   |                         ^^^^^^^^^^ `admit_selections::interface::AdmittedKem` does not have this field
-   |
-   = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateKemParams`
-  --> apps\harness-crypto\src\run\mock.rs:96:41
-   |
-96 |                         identifier: kem.identifier,
-   |                                         ^^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `concrete`, `scope`
-
-error[E0560]: struct `admit_selections::interface::AdmittedKeyAgreement` has no field named `identifier`
-   --> apps\harness-crypto\src\run\mock.rs:101:25
-    |
-101 |                         identifier: key_agreement.identifier,
-    |                         ^^^^^^^^^^ `admit_selections::interface::AdmittedKeyAgreement` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateKeyAgreementParams`
-   --> apps\harness-crypto\src\run\mock.rs:101:51
-    |
-101 |                         identifier: key_agreement.identifier,
-    |                                                   ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `concrete`
-
-error[E0609]: no field `algebra` on type `CreateKeyAgreementParams`
-   --> apps\harness-crypto\src\run\mock.rs:102:48
-    |
-102 |                         algebra: key_agreement.algebra,
-    |                                                ^^^^^^^ unknown field
-    |
-    = note: available field is: `concrete`
-
-error[E0609]: no field `algebra` on type `CreateKeyAgreementParams`
-   --> apps\harness-crypto\src\run\mock.rs:106:48
-    |
-106 |                         algebra: key_agreement.algebra,
-    |                                                ^^^^^^^ unknown field
-    |
-    = note: available field is: `concrete`
-
-error[E0560]: struct `admit_selections::mock::AdmittedSelectionsOverrides` has no field named `curves`
-   --> apps\harness-crypto\src\run\mock.rs:109:21
-    |
-109 |                     curves: Some(curves.clone()),
-    |                     ^^^^^^ `admit_selections::mock::AdmittedSelectionsOverrides` does not have this field
-    |
-    = note: available fields are: `chain`, `verifier`, `pairing_concretes`, `target_group_encodings`, `encodings`
-
-error[E0560]: struct `admit_selections::mock::AdmittedSelectionsOverrides` has no field named `benchmark_concretes`
-   --> apps\harness-crypto\src\run\mock.rs:110:21
-    |
-110 |                     benchmark_concretes: Some(vec![pairing_selection]),
-    |                     ^^^^^^^^^^^^^^^^^^^ `admit_selections::mock::AdmittedSelectionsOverrides` does not have this field
-    |
-    = note: available fields are: `chain`, `verifier`, `pairing_concretes`, `target_group_encodings`, `encodings`
-
-error[E0560]: struct `admit_selections::mock::AdmittedSelectionsOverrides` has no field named `precompile_encodings`
-   --> apps\harness-crypto\src\run\mock.rs:111:21
-    |
-111 |                     precompile_encodings: Some(pairing.supported_encodings),
-    |                     ^^^^^^^^^^^^^^^^^^^^ `admit_selections::mock::AdmittedSelectionsOverrides` does not have this field
-    |
-    = note: available fields are: `chain`, `verifier`, `pairing_concretes`, `target_group_encodings`, `encodings`
-
-error[E0609]: no field `supported_encodings` on type `CreatePairingParams`
-   --> apps\harness-crypto\src\run\mock.rs:111:56
-    |
-111 |                     precompile_encodings: Some(pairing.supported_encodings),
-    |                                                        ^^^^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `concrete`, `required_curve`, `required_verifier_group_arithmetic`, `required_precompile_encodings`, `required_target_group_encoding`
-
-error[E0560]: struct `config::mock::HarnessConfigurationOverrides` has no field named `verifiers`
-   --> apps\harness-crypto\src\run\mock.rs:114:17
-    |
-114 |                 verifiers: Some(
-    |                 ^^^^^^^^^ `config::mock::HarnessConfigurationOverrides` does not have this field
-    |
-    = note: available fields are: `deployment_records`, `output`, `benchmark_iterations`, `measurement`, `report`
-
-error[E0560]: struct `config::mock::HarnessConfigurationOverrides` has no field named `curve_labels`
-   --> apps\harness-crypto\src\run\mock.rs:120:17
-    |
-120 |                 curve_labels: Some(
-    |                 ^^^^^^^^^^^^ `config::mock::HarnessConfigurationOverrides` does not have this field
-    |
-    = note: available fields are: `deployment_records`, `output`, `benchmark_iterations`, `measurement`, `report`
-
-error[E0063]: missing field `identifier` in initializer of `admit_generate::mock::AdmittedGenerateOverrides`
-   --> apps\harness-crypto\src\run\mock.rs:132:56
-    |
-132 |                 generate: Some(build_admitted_generate(AdmittedGenerateOverrides {
-    |                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^ missing `identifier`
-
-error[E0560]: struct `pairing_consumer::interface::PairingConsumer<'_>` has no field named `kinds`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:43:13
-   |
-43 |             kinds: params.kinds,
-   |             ^^^^^ `pairing_consumer::interface::PairingConsumer<'_>` does not have this field
-   |
-   = note: available fields are: `chain`, `deployment_records`
-
-error[E0609]: no field `kinds` on type `pairing_consumer::interface::PairingConsumerConstructorParams<'a>`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:43:27
-   |
-43 |             kinds: params.kinds,
-   |                           ^^^^^ unknown field
-   |
-help: one of the expressions' fields has a field of the same name
-   |
-43 |             kinds: params.generate.kinds,
-   |                           +++++++++
-
-error[E0107]: function takes 2 generic arguments but 1 generic argument was supplied
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:59:29
-   |
-59 |         let adapter = match create_hash_to_scalar::<P::Scalar>(
-   |                             ^^^^^^^^^^^^^^^^^^^^^   --------- supplied 1 generic argument
-   |                             |
-   |                             expected 2 generic arguments
-   |
-note: function defined here, with 2 generic parameters: `S`, `C`
-  --> adapters\hash-to-scalar\src\factory\mod.rs:25:8
-   |
-25 | pub fn create_hash_to_scalar<S: ISampleUniformScalar + Clone, C: IHashToScalarConsumer<S>>(
-   |        ^^^^^^^^^^^^^^^^^^^^^ -                                -
-help: add missing generic argument
-   |
-59 |         let adapter = match create_hash_to_scalar::<P::Scalar, C>(
-   |                                                              +++
-
-error[E0560]: struct `CreateHashToScalarParams` has no field named `identifier`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:63:17
-   |
-63 |                 identifier: self.hash_to_scalar.identifier,
-   |                 ^^^^^^^^^^ `CreateHashToScalarParams` does not have this field
-   |
-   = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `admit_selections::interface::AdmittedHashToScalar`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:63:49
-   |
-63 |                 identifier: self.hash_to_scalar.identifier,
+64 |                         "iterations": benchmark.iterations.get(),
    |                                                 ^^^^^^^^^^ unknown field
-   |
-   = note: available field is: `concrete`
 
-error[E0599]: no variant, associated function, or constant named `CreateHashToScalar` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:67:66
-    |
- 67 |             Err(error) => return Err(PairingConsumerErrorReturn::CreateHashToScalar(error)),
-    |                                                                  ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateHashToScalar` not found for this enum
-    |
-help: there is a variant with a similar name
-    |
- 67 -             Err(error) => return Err(PairingConsumerErrorReturn::CreateHashToScalar(error)),
- 67 +             Err(error) => return Err(PairingConsumerErrorReturn::HashToScalar(error)),
-    |
-
-error[E0609]: no field `adapter` on type `CreateHashToScalarSuccessReturn<_>`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:68:36
+error[E0609]: no field `curves` on type `&RunSuccessReturn`
+  --> apps\harness-crypto\src\output\mod.rs:76:18
    |
-68 |             Ok(success) => success.adapter,
-   |                                    ^^^^^^^ unknown field
+76 |                 .curves
+   |                  ^^^^^^ unknown field
    |
-   = note: available field is: `output`
-
-error[E0560]: struct `encoding_consumer::interface::EncodingConsumerConstructorParams<'_, P>` has no field named `kinds`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:81:13
-   |
-81 |             kinds: self.kinds.clone(),
-   |             ^^^^^ `encoding_consumer::interface::EncodingConsumerConstructorParams<'_, _>` does not have this field
-   |
-   = note: available fields are: `pairing_declaration`, `chain`, `deployment_record`
-
-error[E0609]: no field `kinds` on type `&pairing_consumer::interface::PairingConsumer<'a>`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:81:25
-   |
-81 |             kinds: self.kinds.clone(),
-   |                         ^^^^^ unknown field
-   |
-help: one of the expressions' fields has a field of the same name
-   |
-81 |             kinds: self.generate.kinds.clone(),
-   |                         +++++++++
-
-error[E0063]: missing field `lookup` in initializer of `CreateEncodingDeps<_>`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:87:14
-   |
-87 |             &CreateEncodingDeps { consumer },
-   |              ^^^^^^^^^^^^^^^^^^ missing `lookup`
-
-error[E0560]: struct `CreateEncodingParams` has no field named `concrete`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:89:17
-   |
-89 |                 concrete: self.encoding.concrete,
-   |                 ^^^^^^^^ `CreateEncodingParams` does not have this field
-   |
-   = note: available fields are: `selection`
-
-error[E0560]: struct `CreateEncodingParams` has no field named `identifier`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:90:17
-   |
-90 |                 identifier: self.encoding.identifier,
-   |                 ^^^^^^^^^^ `CreateEncodingParams` does not have this field
-   |
-   = note: available fields are: `selection`
-
-error[E0609]: no field `identifier` on type `admit_selections::interface::AdmittedEncoding`
-  --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:90:43
-   |
-90 |                 identifier: self.encoding.identifier,
-   |                                           ^^^^^^^^^^ unknown field
-   |
-   = note: available field is: `concrete`
-
-error[E0599]: no variant, associated function, or constant named `CreateEncoding` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:94:66
-    |
- 94 |             Err(error) => return Err(PairingConsumerErrorReturn::CreateEncoding(error)),
-    |                                                                  ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateEncoding` not found for this enum
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\mod.rs:98:68
-    |
- 98 |             Err(error) => Err(PairingConsumerErrorReturn::Encoding(error)),
-    |                               ------------------------------------ ^^^^^ expected `CreateEncodingErrorReturn`, found `EncodingConsumerErrorReturn`
-    |                               |
-    |                               arguments to this enum variant are incorrect
-    |
-note: tuple variant defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\interface.rs:130:5
-    |
-130 |     Encoding(CreateEncodingErrorReturn),
-    |     ^^^^^^^^
-
-error[E0609]: no field `benchmark_concretes` on type `admit_selections::interface::AdmittedSelections`
-  --> apps\harness-crypto\src\run\mod.rs:50:46
-   |
-50 |     for pairing in &configuration.selections.benchmark_concretes {
-   |                                              ^^^^^^^^^^^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-  --> apps\harness-crypto\src\run\mod.rs:62:28
-   |
-62 |             random: source.adapter,
-   |                            ^^^^^^^ unknown field
-   |
-   = note: available field is: `output`
-
-error[E0063]: missing fields `admit_pairing_composition`, `admit_pairing_composition_deps` and `lookup_pairing_declaration` in initializer of `CreatePairingDeps<_>`
-  --> apps\harness-crypto\src\run\mod.rs:66:14
-   |
-66 |             &CreatePairingDeps { consumer },
-   |              ^^^^^^^^^^^^^^^^^ missing `admit_pairing_composition`, `admit_pairing_composition_deps` and `lookup_pairing_declaration`
-
-error[E0560]: struct `CreatePairingParams` has no field named `supported_encodings`
-  --> apps\harness-crypto\src\run\mod.rs:69:17
-   |
-69 |                 supported_encodings: configuration.selections.precompile_encodings.clone(),
-   |                 ^^^^^^^^^^^^^^^^^^^ `CreatePairingParams` does not have this field
-   |
-   = note: available fields are: `required_curve`, `required_verifier_group_arithmetic`, `required_precompile_encodings`, `required_target_group_encoding`
-
-error[E0609]: no field `precompile_encodings` on type `admit_selections::interface::AdmittedSelections`
-  --> apps\harness-crypto\src\run\mod.rs:69:63
-   |
-69 |                 supported_encodings: configuration.selections.precompile_encodings.clone(),
-   |                                                               ^^^^^^^^^^^^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0560]: struct `CreatePairingParams` has no field named `target_group_encoding`
-  --> apps\harness-crypto\src\run\mod.rs:70:17
-   |
-70 |                 target_group_encoding: pairing.target_group_encoding,
-   |                 ^^^^^^^^^^^^^^^^^^^^^ `CreatePairingParams` does not have this field
-   |
-   = note: available fields are: `required_curve`, `required_verifier_group_arithmetic`, `required_precompile_encodings`, `required_target_group_encoding`
-
-error[E0609]: no field `curves` on type `admit_selections::interface::AdmittedSelections`
-  --> apps\harness-crypto\src\run\mod.rs:85:10
-   |
-85 |         .curves
-   |          ^^^^^^ unknown field
-   |
-   = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0609]: no field `verifiers` on type `config::interface::HarnessConfiguration`
-  --> apps\harness-crypto\src\run\mod.rs:87:28
-   |
-87 |         .zip(configuration.verifiers.iter())
-   |                            ^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0609]: no field `curve_labels` on type `config::interface::HarnessConfiguration`
-  --> apps\harness-crypto\src\run\mod.rs:88:28
-   |
-88 |         .zip(configuration.curve_labels.iter())
-   |                            ^^^^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-  --> apps\harness-crypto\src\run\mod.rs:91:31
-   |
-91 |             random: &*created.adapter,
-   |                               ^^^^^^^ unknown field
-   |
-   = note: available field is: `output`
-
-error[E0609]: no field `encoding` on type `admit_selections::interface::AdmittedSelections`
-  --> apps\harness-crypto\src\run\mod.rs:95:48
-   |
-95 |             encoding: configuration.selections.encoding,
-   |                                                ^^^^^^^^ unknown field
-   |
-help: a field with a similar name exists
-   |
-95 |             encoding: configuration.selections.encodings,
-   |                                                        +
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\mod.rs:100:23
-    |
-100 |             generate: configuration.generate.concrete.clone(),
-    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `AdmittedGenerate`, found `GenerateSelection`
-
-error[E0560]: struct `pairing_consumer::interface::PairingConsumerConstructorParams<'_>` has no field named `kinds`
-   --> apps\harness-crypto\src\run\mod.rs:101:13
-    |
-101 |             kinds: configuration.generate.kinds.clone(),
-    |             ^^^^^ `pairing_consumer::interface::PairingConsumerConstructorParams<'_>` does not have this field
-    |
-    = note: available fields are: `chain`, `deployment_records`
-
-error[E0063]: missing fields `admit_pairing_composition`, `admit_pairing_composition_deps` and `lookup_pairing_declaration` in initializer of `CreatePairingDeps<_>`
-   --> apps\harness-crypto\src\run\mod.rs:107:14
-    |
-107 |             &CreatePairingDeps { consumer },
-    |              ^^^^^^^^^^^^^^^^^ missing `admit_pairing_composition`, `admit_pairing_composition_deps` and `lookup_pairing_declaration`
-
-error[E0560]: struct `CreatePairingParams` has no field named `supported_encodings`
-   --> apps\harness-crypto\src\run\mod.rs:110:17
-    |
-110 |                 supported_encodings: configuration.selections.precompile_encodings.clone(),
-    |                 ^^^^^^^^^^^^^^^^^^^ `CreatePairingParams` does not have this field
-    |
-    = note: available fields are: `required_curve`, `required_verifier_group_arithmetic`, `required_precompile_encodings`, `required_target_group_encoding`
-
-error[E0609]: no field `precompile_encodings` on type `admit_selections::interface::AdmittedSelections`
-   --> apps\harness-crypto\src\run\mod.rs:110:63
-    |
-110 |                 supported_encodings: configuration.selections.precompile_encodings.clone(),
-    |                                                               ^^^^^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0560]: struct `CreatePairingParams` has no field named `target_group_encoding`
-   --> apps\harness-crypto\src\run\mod.rs:111:17
-    |
-111 |                 target_group_encoding: curve.pairing.target_group_encoding,
-    |                 ^^^^^^^^^^^^^^^^^^^^^ `CreatePairingParams` does not have this field
-    |
-    = note: available fields are: `required_curve`, `required_verifier_group_arithmetic`, `required_precompile_encodings`, `required_target_group_encoding`
-
-error[E0063]: missing fields `encoding` and `pairing_concrete` in initializer of `report::interface::ReportPayload`
-   --> apps\harness-crypto\src\run\mod.rs:127:13
-    |
-127 |             ReportPayload {
-    |             ^^^^^^^^^^^^^ missing `encoding` and `pairing_concrete`
+   = note: available fields are: `benchmarks`, `cells`
 
 error[E0505]: cannot move out of `params.pairing` because it is borrowed
     --> apps\harness-crypto\src\delivery\mint\mock.rs:1073:9
@@ -933,11 +323,6 @@ help: some of the expressions' fields have a field of the same name
 794 |     assert_eq!(base_settings(&configuration).settlement_endpoint.text, "http://localhost:8545");
     |                                              ++++++++++++++++++++
 
-Some errors have detailed explanations: E0063, E0107, E0308, E0423, E0432, E0505, E0560, E0599, E0609.
-For more information about an error, try `rustc --explain E0063`.
-warning: `harness-crypto` (lib) generated 4 warnings
-error: could not compile `harness-crypto` (lib) due to 77 previous errors; 4 warnings emitted
-warning: build failed, waiting for other jobs to finish...
 error[E0599]: no associated function or constant named `DECLARATION` found for type parameter `K` in the current scope
     --> apps\harness-crypto\src\delivery\mint\integration_test.rs:1265:32
      |
@@ -1004,6 +389,8 @@ help: the following trait defines an item `DECLARATION`, perhaps you need to res
 3631 |             P: IPairingArithmetic + IPairingReference + IKeyAgreementAdapter,
      |                                                       ++++++++++++++++++++++
 
+Some errors have detailed explanations: E0432, E0505, E0599, E0609.
+For more information about an error, try `rustc --explain E0432`.
 error[E0599]: no associated function or constant named `DECLARATION` found for type parameter `D` in the current scope
     --> apps\harness-crypto\src\delivery\mint\integration_test.rs:3676:20
      |
@@ -1019,6 +406,9 @@ help: the following trait defines an item `DECLARATION`, perhaps you need to res
 3634 |             D: IDeliveryProofAdapter<Pairing = P> + IKeyAgreementAdapter,
      |                                                   ++++++++++++++++++++++
 
+warning: `harness-crypto` (lib) generated 4 warnings
+error: could not compile `harness-crypto` (lib) due to 20 previous errors; 4 warnings emitted
+warning: build failed, waiting for other jobs to finish...
 error[E0599]: no variant, associated function, or constant named `FillBytes` found for enum `delivery::transfer::interface::TransferErrorReturn` in the current scope
    --> apps\harness-crypto\src\delivery\transfer\test_error.rs:129:43
     |
@@ -1121,7 +511,7 @@ error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ..
 394 |         &build_create_pairing_deps(consumer, Default::default()),
     |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
     |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
+    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-17777491603617170364.txt'
     = note: consider using `--verbose` to print the full type name to the console
 
 error[E0061]: this function takes 5 arguments but 2 arguments were supplied
@@ -1146,7 +536,7 @@ error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ..
 453 |         &build_create_pairing_deps(consumer, Default::default()),
     |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
     |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
+    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-17777491603617170364.txt'
     = note: consider using `--verbose` to print the full type name to the console
 
 error[E0061]: this function takes 5 arguments but 2 arguments were supplied
@@ -1171,7 +561,7 @@ error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ..
 509 |         &build_create_pairing_deps(consumer, Default::default()),
     |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
     |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
+    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-17777491603617170364.txt'
     = note: consider using `--verbose` to print the full type name to the console
 
 error[E0061]: this function takes 5 arguments but 2 arguments were supplied
@@ -1196,7 +586,7 @@ error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ..
 561 |         &build_create_pairing_deps(consumer, Default::default()),
     |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
     |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
+    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-17777491603617170364.txt'
     = note: consider using `--verbose` to print the full type name to the console
 
 error[E0061]: this function takes 5 arguments but 2 arguments were supplied
@@ -1221,7 +611,7 @@ error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ..
 617 |         &build_create_pairing_deps(consumer, Default::default()),
     |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
     |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
+    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-17777491603617170364.txt'
     = note: consider using `--verbose` to print the full type name to the console
 
 error[E0061]: this function takes 5 arguments but 2 arguments were supplied
@@ -1362,37 +752,31 @@ error[E0063]: missing field `identifier` in initializer of `admit_generate::inte
 132 |         generate: overrides.generate.or(Some(AdmittedGenerate {
     |                                              ^^^^^^^^^^^^^^^^ missing `identifier`
 
-error[E0609]: no field `l2_execution_gas` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\integration_test.rs:328:68
+error[E0609]: no field `timings` on type `&PairOutcome`
+   --> apps\harness-crypto\src\output\integration_test.rs:274:46
     |
-328 | ...                   "l2_execution_gas": costs.mint.l2_execution_gas,
-    |                                                      ^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `description`
+274 |                     let timings = &benchmark.timings;
+    |                                              ^^^^^^^ unknown field
 
-error[E0609]: no field `l1_data_fee` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\integration_test.rs:329:72
+error[E0609]: no field `concrete` on type `&PairOutcome`
+   --> apps\harness-crypto\src\output\integration_test.rs:276:63
     |
-329 | ...                   "l1_data_fee": fee_json(costs.mint.l1_data_fee)
-    |                                                          ^^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `description`
+276 |                         "concrete": format!("{:?}", benchmark.concrete),
+    |                                                               ^^^^^^^^ unknown field
 
-error[E0609]: no field `l2_execution_gas` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\integration_test.rs:332:72
+error[E0609]: no field `iterations` on type `&PairOutcome`
+   --> apps\harness-crypto\src\output\integration_test.rs:277:49
     |
-332 | ...                   "l2_execution_gas": costs.transfer.l2_execution_gas,
-    |                                                          ^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `description`
+277 |                         "iterations": benchmark.iterations.get(),
+    |                                                 ^^^^^^^^^^ unknown field
 
-error[E0609]: no field `l1_data_fee` on type `verifier::factory::interface::VerifyCost`
-   --> apps\harness-crypto\src\output\integration_test.rs:333:76
+error[E0609]: no field `curves` on type `&RunSuccessReturn`
+   --> apps\harness-crypto\src\output\integration_test.rs:289:18
     |
-333 | ...                   "l1_data_fee": fee_json(costs.transfer.l1_data_fee)
-    |                                                              ^^^^^^^^^^^ unknown field
+289 |                 .curves
+    |                  ^^^^^^ unknown field
     |
-    = note: available field is: `description`
+    = note: available fields are: `benchmarks`, `cells`
 
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
   --> apps\harness-crypto\src\output\test_basic.rs:80:17
@@ -1432,6 +816,34 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 93 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
    |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_basic.rs:104:35
+    |
+104 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:105:13
+    |
+105 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_basic.rs:203:35
+    |
+203 |             benchmarks: Some(vec![first, second]),
+    |                                   ^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:204:13
+    |
+204 |             curves: Some(vec![]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_basic.rs:288:17
     |
@@ -1469,6 +881,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
     |
 301 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
+
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_basic.rs:312:35
+    |
+312 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:313:13
+    |
+313 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
 
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_basic.rs:412:17
@@ -1552,6 +978,14 @@ error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field
     |
     = note: available fields are: `description`
 
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:483:13
+    |
+483 |             curves: Some(vec![first, second]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_basic.rs:586:17
     |
@@ -1596,6 +1030,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 604 |             build_emitted_file(EmittedFileOverrides {
     |                                ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_basic.rs:630:35
+    |
+630 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:631:13
+    |
+631 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_basic.rs:680:17
     |
@@ -1627,6 +1075,20 @@ error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field
     |                 ^^^^^^^^^^^ `verifier::factory::mock::VerifyCostOverrides` does not have this field
     |
     = note: available fields are: `description`
+
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_basic.rs:715:35
+    |
+715 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:716:13
+    |
+716 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
 
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_basic.rs:760:17
@@ -1666,6 +1128,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 773 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_basic.rs:798:35
+    |
+798 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:799:13
+    |
+799 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_basic.rs:858:17
     |
@@ -1703,6 +1179,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
     |
 871 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
+
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_basic.rs:882:35
+    |
+882 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_basic.rs:883:13
+    |
+883 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
 
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_basic.rs:978:17
@@ -1742,6 +1232,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 991 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+    --> apps\harness-crypto\src\output\test_basic.rs:1016:35
+     |
+1016 |             benchmarks: Some(vec![benchmark]),
+     |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1017:13
+     |
+1017 |             curves: Some(vec![curve]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
     --> apps\harness-crypto\src\output\test_basic.rs:1086:17
      |
@@ -1780,6 +1284,39 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 1099 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
      |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+    --> apps\harness-crypto\src\output\test_basic.rs:1110:35
+     |
+1110 |             benchmarks: Some(vec![benchmark]),
+     |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1111:13
+     |
+1111 |             curves: Some(vec![curve]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1157:13
+     |
+1157 |             curves: Some(vec![]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
+
+error[E0599]: no variant, associated function, or constant named `Report` found for enum `run::interface::RunErrorReturn` in the current scope
+    --> apps\harness-crypto\src\output\test_basic.rs:1190:25
+     |
+1190 |         RunErrorReturn::Report(ReportErrorReturn::WriteStandardOutput(
+     |                         ^^^^^^ variant, associated function, or constant not found in `run::interface::RunErrorReturn`
+     |
+    ::: apps\harness-crypto\src\run\interface.rs:101:1
+     |
+ 101 | pub enum RunErrorReturn {
+     | ----------------------- variant, associated function, or constant `Report` not found for this enum
+
 error[E0599]: no variant, associated function, or constant named `WriteStandardOutput` found for enum `report::interface::ReportErrorReturn` in the current scope
     --> apps\harness-crypto\src\output\test_basic.rs:1190:51
      |
@@ -1796,6 +1333,17 @@ help: there is a variant with a similar name
 1190 -         RunErrorReturn::Report(ReportErrorReturn::WriteStandardOutput(
 1190 +         RunErrorReturn::Report(ReportErrorReturn::StandardOutput(
      |
+
+error[E0599]: no variant, associated function, or constant named `Report` found for enum `run::interface::RunErrorReturn` in the current scope
+    --> apps\harness-crypto\src\output\test_basic.rs:1195:43
+     |
+1195 |         outcome: Some(Err(RunErrorReturn::Report(
+     |                                           ^^^^^^ variant, associated function, or constant not found in `run::interface::RunErrorReturn`
+     |
+    ::: apps\harness-crypto\src\run\interface.rs:101:1
+     |
+ 101 | pub enum RunErrorReturn {
+     | ----------------------- variant, associated function, or constant `Report` not found for this enum
 
 error[E0599]: no variant, associated function, or constant named `WriteStandardOutput` found for enum `report::interface::ReportErrorReturn` in the current scope
     --> apps\harness-crypto\src\output\test_basic.rs:1196:32
@@ -1852,6 +1400,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 1276 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
      |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+    --> apps\harness-crypto\src\output\test_basic.rs:1287:35
+     |
+1287 |             benchmarks: Some(vec![benchmark]),
+     |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1288:13
+     |
+1288 |             curves: Some(vec![curve]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
     --> apps\harness-crypto\src\output\test_basic.rs:1361:17
      |
@@ -1889,6 +1451,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
      |
 1374 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
      |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
+
+error[E0308]: mismatched types
+    --> apps\harness-crypto\src\output\test_basic.rs:1385:35
+     |
+1385 |             benchmarks: Some(vec![benchmark]),
+     |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1386:13
+     |
+1386 |             curves: Some(vec![curve]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
 
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
     --> apps\harness-crypto\src\output\test_basic.rs:1461:17
@@ -1928,6 +1504,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 1474 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
      |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+    --> apps\harness-crypto\src\output\test_basic.rs:1485:35
+     |
+1485 |             benchmarks: Some(vec![benchmark]),
+     |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1486:13
+     |
+1486 |             curves: Some(vec![curve]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
     --> apps\harness-crypto\src\output\test_basic.rs:1569:17
      |
@@ -1965,6 +1555,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
      |
 1582 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
      |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
+
+error[E0308]: mismatched types
+    --> apps\harness-crypto\src\output\test_basic.rs:1593:35
+     |
+1593 |             benchmarks: Some(vec![benchmark]),
+     |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1594:13
+     |
+1594 |             curves: Some(vec![curve]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
 
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
     --> apps\harness-crypto\src\output\test_basic.rs:1658:17
@@ -2004,6 +1608,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 1671 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
      |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+    --> apps\harness-crypto\src\output\test_basic.rs:1682:35
+     |
+1682 |             benchmarks: Some(vec![benchmark]),
+     |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+    --> apps\harness-crypto\src\output\test_basic.rs:1683:13
+     |
+1683 |             curves: Some(vec![curve]),
+     |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+     |
+     = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
   --> apps\harness-crypto\src\output\test_error.rs:90:17
    |
@@ -2041,6 +1659,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
     |
 103 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
+
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_error.rs:114:35
+    |
+114 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_error.rs:115:13
+    |
+115 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
 
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_error.rs:188:17
@@ -2080,6 +1712,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 201 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_error.rs:212:35
+    |
+212 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_error.rs:213:13
+    |
+213 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_error.rs:288:17
     |
@@ -2118,6 +1764,20 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 301 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_error.rs:312:35
+    |
+312 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_error.rs:313:13
+    |
+313 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
 error[E0560]: struct `verifier::factory::mock::VerifyCostOverrides` has no field named `l2_execution_gas`
    --> apps\harness-crypto\src\output\test_error.rs:393:17
     |
@@ -2155,6 +1815,31 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
     |
 406 |         files: Some(vec![build_emitted_file(EmittedFileOverrides {
     |                                             ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
+
+error[E0308]: mismatched types
+   --> apps\harness-crypto\src\output\test_error.rs:417:35
+    |
+417 |             benchmarks: Some(vec![benchmark]),
+    |                                   ^^^^^^^^^ expected `PairOutcome`, found `PairingBenchmarkSuccessReturn`
+
+error[E0560]: struct `run::mock::RunSuccessReturnOverrides` has no field named `curves`
+   --> apps\harness-crypto\src\output\test_error.rs:418:13
+    |
+418 |             curves: Some(vec![curve]),
+    |             ^^^^^^ `run::mock::RunSuccessReturnOverrides` does not have this field
+    |
+    = note: available fields are: `cells`
+
+error[E0599]: no variant, associated function, or constant named `Report` found for enum `run::interface::RunErrorReturn` in the current scope
+   --> apps\harness-crypto\src\output\test_error.rs:512:43
+    |
+512 |         outcome: Some(Err(RunErrorReturn::Report(
+    |                                           ^^^^^^ variant, associated function, or constant not found in `run::interface::RunErrorReturn`
+    |
+   ::: apps\harness-crypto\src\run\interface.rs:101:1
+    |
+101 | pub enum RunErrorReturn {
+    | ----------------------- variant, associated function, or constant `Report` not found for this enum
 
 error[E0599]: no variant, associated function, or constant named `WriteStandardOutput` found for enum `report::interface::ReportErrorReturn` in the current scope
    --> apps\harness-crypto\src\output\test_error.rs:513:32
@@ -2203,164 +1888,6 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
 58 |         build_emitted_file(EmittedFileOverrides {
    |                            ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
 
-error[E0599]: no variant, associated function, or constant named `MockShortUniform` found for enum `PairingConcrete` in the current scope
-  --> apps\harness-crypto\src\run\integration_test.rs:65:61
-   |
-65 |                 PairingConcrete::Mock(_) | PairingConcrete::MockShortUniform(_)
-   |                                                             ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `PairingConcrete`
-
-error[E0599]: no variant, associated function, or constant named `MockShortUniform` found for enum `PairingConcrete` in the current scope
-  --> apps\harness-crypto\src\run\integration_test.rs:82:57
-   |
-82 |             PairingConcrete::Mock(_) | PairingConcrete::MockShortUniform(_) => {
-   |                                                         ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `PairingConcrete`
-
-error[E0599]: no variant, associated function, or constant named `Mock` found for enum `TargetGroupEncodingIdentifier` in the current scope
-  --> apps\harness-crypto\src\run\integration_test.rs:83:48
-   |
-83 |                 TargetGroupEncodingIdentifier::Mock
-   |                                                ^^^^ variant, associated function, or constant not found in `TargetGroupEncodingIdentifier`
-
-error[E0560]: struct `admit_selections::mock::AdmittedSelectionsOverrides` has no field named `curves`
-   --> apps\harness-crypto\src\run\integration_test.rs:117:17
-    |
-117 |                 curves: Some(curves),
-    |                 ^^^^^^ `admit_selections::mock::AdmittedSelectionsOverrides` does not have this field
-    |
-    = note: available fields are: `hash_to_scalar`, `chain`, `chain_forms`, `kem`, `key_agreement` ... and 5 others
-
-error[E0560]: struct `admit_selections::mock::AdmittedSelectionsOverrides` has no field named `benchmark_concretes`
-   --> apps\harness-crypto\src\run\integration_test.rs:118:17
-    |
-118 |                 benchmark_concretes: Some(benchmark_concretes),
-    |                 ^^^^^^^^^^^^^^^^^^^ `admit_selections::mock::AdmittedSelectionsOverrides` does not have this field
-    |
-    = note: available fields are: `hash_to_scalar`, `chain`, `chain_forms`, `kem`, `key_agreement` ... and 5 others
-
-error[E0560]: struct `admit_selections::mock::AdmittedSelectionsOverrides` has no field named `precompile_encodings`
-   --> apps\harness-crypto\src\run\integration_test.rs:119:17
-    |
-119 |                 precompile_encodings: Some(pairing::PRECOMPILE_ENCODINGS.to_vec()),
-    |                 ^^^^^^^^^^^^^^^^^^^^ `admit_selections::mock::AdmittedSelectionsOverrides` does not have this field
-    |
-    = note: available fields are: `hash_to_scalar`, `chain`, `chain_forms`, `kem`, `key_agreement` ... and 5 others
-
-error[E0560]: struct `config::mock::HarnessConfigurationOverrides` has no field named `verifiers`
-   --> apps\harness-crypto\src\run\integration_test.rs:123:9
-    |
-123 |         verifiers: overrides.verifiers.or(Some(vec![
-    |         ^^^^^^^^^ `config::mock::HarnessConfigurationOverrides` does not have this field
-    |
-    = note: available fields are: `deployment_records`, `statements`, `identities`
-
-error[E0609]: no field `verifiers` on type `config::mock::HarnessConfigurationOverrides`
-   --> apps\harness-crypto\src\run\integration_test.rs:123:30
-    |
-123 |         verifiers: overrides.verifiers.or(Some(vec![
-    |                              ^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0560]: struct `config::mock::HarnessConfigurationOverrides` has no field named `curve_labels`
-   --> apps\harness-crypto\src\run\integration_test.rs:127:9
-    |
-127 |         curve_labels: overrides.curve_labels.or(Some(vec![
-    |         ^^^^^^^^^^^^ `config::mock::HarnessConfigurationOverrides` does not have this field
-    |
-    = note: available fields are: `deployment_records`, `statements`, `identities`
-
-error[E0609]: no field `curve_labels` on type `config::mock::HarnessConfigurationOverrides`
-   --> apps\harness-crypto\src\run\integration_test.rs:127:33
-    |
-127 |         curve_labels: overrides.curve_labels.or(Some(vec![
-    |                                 ^^^^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0559]: variant `generate::factory::interface::GenerateConcrete::Solidity` has no field named `settings`
-   --> apps\harness-crypto\src\run\integration_test.rs:137:17
-    |
-137 |                 settings: Box::new(build_solidity_generate_settings(
-    |                 ^^^^^^^^ `generate::factory::interface::GenerateConcrete::Solidity` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\integration_test.rs:136:23
-    |
-136 |               concrete: GenerateConcrete::Solidity {
-    |  _______________________^
-137 | |                 settings: Box::new(build_solidity_generate_settings(
-138 | |                     SolidityGenerateSettingsOverrides {
-139 | |                         foundry_root: Some(directory.to_path_buf()),
-...   |
-142 | |                 )),
-143 | |             },
-    | |_____________^ expected `GenerateSelection`, found `GenerateConcrete`
-
-error[E0063]: missing field `identifier` in initializer of `admit_generate::interface::AdmittedGenerate`
-   --> apps\harness-crypto\src\run\integration_test.rs:135:46
-    |
-135 |         generate: overrides.generate.or(Some(AdmittedGenerate {
-    |                                              ^^^^^^^^^^^^^^^^ missing `identifier`
-
-error[E0560]: struct `config::mock::HarnessConfigurationOverrides` has no field named `verifiers`
-   --> apps\harness-crypto\src\run\integration_test.rs:313:21
-    |
-313 |                     verifiers: Some(verifiers),
-    |                     ^^^^^^^^^ `config::mock::HarnessConfigurationOverrides` does not have this field
-    |
-    = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\integration_test.rs:386:44
-    |
-386 |   ...                   primary_curve: build_report_text(
-    |  ______________________________________^
-387 | | ...                       ReportTextConstructorParamsOverrides {
-388 | | ...                           text: Some("curve-b".to_string()),
-389 | | ...                       },
-390 | | ...                   ),
-    | |_______________________^ expected `PairingCurve`, found `ReportText`
-
-error[E0560]: struct `config::mock::HarnessConfigurationOverrides` has no field named `verifiers`
-   --> apps\harness-crypto\src\run\integration_test.rs:459:13
-    |
-459 |             verifiers: Some(vec![
-    |             ^^^^^^^^^ `config::mock::HarnessConfigurationOverrides` does not have this field
-    |
-    = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0609]: no field `precompile_encodings` on type `admit_selections::interface::AdmittedSelections`
-   --> apps\harness-crypto\src\run\integration_test.rs:468:10
-    |
-468 |         .precompile_encodings
-    |          ^^^^^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0599]: no variant, associated function, or constant named `Mock` found for enum `pairing::PrecompileEncoding` in the current scope
-   --> apps\harness-crypto\src\run\integration_test.rs:469:44
-    |
-469 |         .push(pairing::PrecompileEncoding::Mock);
-    |                                            ^^^^ variant, associated function, or constant not found in `pairing::PrecompileEncoding`
-
-error[E0609]: no field `verifiers` on type `config::interface::HarnessConfiguration`
-   --> apps\harness-crypto\src\run\integration_test.rs:500:11
-    |
-500 |     first.verifiers = vec![
-    |           ^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0609]: no field `benchmark_concretes` on type `admit_selections::interface::AdmittedSelections`
-   --> apps\harness-crypto\src\run\integration_test.rs:504:22
-    |
-504 |     first.selections.benchmark_concretes = concretes
-    |                      ^^^^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
 error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
   --> apps\harness-crypto\src\run\key_agreement_consumer\test_basic.rs:66:28
    |
@@ -2390,1909 +1917,6 @@ error[E0063]: missing field `purposes` in initializer of `generate::factory::moc
    |
 82 |         build_emitted_file(EmittedFileOverrides {
    |                            ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0560]: struct `CreateEncodingParams` has no field named `concrete`
-  --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:96:13
-   |
-96 |             concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-   |             ^^^^^^^^ `CreateEncodingParams` does not have this field
-   |
-   = note: available fields are: `selection`
-
-error[E0609]: no field `concrete` on type `CreateEncodingParams`
-  --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:96:55
-   |
-96 |             concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-   |                                                       ^^^^^^^^ unknown field
-   |
-   = note: available field is: `selection`
-
-error[E0560]: struct `CreateEncodingParams` has no field named `identifier`
-  --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:97:13
-   |
-97 |             identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-   |             ^^^^^^^^^^ `CreateEncodingParams` does not have this field
-   |
-   = note: available fields are: `selection`
-
-error[E0609]: no field `identifier` on type `CreateEncodingParams`
-  --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:97:57
-   |
-97 |             identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-   |                                                         ^^^^^^^^^^ unknown field
-   |
-   = note: available field is: `selection`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:147:10
-    |
-147 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-147 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0560]: struct `verifier::factory::interface::VerifyCost` has no field named `l2_execution_gas`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:156:9
-    |
-156 |         l2_execution_gas: 100_000,
-    |         ^^^^^^^^^^^^^^^^ `verifier::factory::interface::VerifyCost` does not have this field
-    |
-    = note: available fields are: `description`
-
-error[E0560]: struct `verifier::factory::interface::VerifyCost` has no field named `l1_data_fee`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:157:9
-    |
-157 |         l1_data_fee: L1DataFee::Charged { wei: 1_000 },
-    |         ^^^^^^^^^^^ `verifier::factory::interface::VerifyCost` does not have this field
-    |
-    = note: available fields are: `description`
-
-error[E0277]: a value of type `Vec<(GenerateConcrete, Vec<VectorKindConfiguration>, bool)>` cannot be built from an iterator over elements of type `(GenerateSelection, Vec<VectorKindConfiguration>, bool)`
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:182:14
-     |
- 182 |             .collect();
-     |              ^^^^^^^ value of type `Vec<(GenerateConcrete, Vec<VectorKindConfiguration>, bool)>` cannot be built from `std::iter::Iterator<Item=(GenerateSelection, Vec<VectorKindConfiguration>, bool)>`
-     |
-help: the trait `FromIterator<(generate::factory::interface::GenerateSelection, Vec<_>, _)>` is not implemented for `Vec<(GenerateConcrete, Vec<VectorKindConfiguration>, bool)>`
-      but trait `FromIterator<(generate::factory::interface::GenerateConcrete, Vec<_>, _)>` is implemented for it
-    --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\alloc\src\vec\mod.rs:3938:1
-     |
-3938 | impl<T> FromIterator<T> for Vec<T> {
-     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-     = help: for that trait implementation, expected `generate::factory::interface::GenerateConcrete`, found `generate::factory::interface::GenerateSelection`
-note: the method call chain might not have had the expected associated types
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:171:14
-     |
- 169 |           GENERATE_CONCRETES
-     |           ------------------ this expression has type `&[GenerateConcrete]`
- 170 |               .iter()
-     |                ------ `Iterator::Item` is `&GenerateConcrete` here
- 171 |               .map(|kind| {
-     |  ______________^
- 172 | |                 (
- 173 | |                     build_generate_concrete(*kind, GenerateConcreteOverrides),
- 174 | |                     build_generate_kind_configurations(*kind, GenerateKindConfigurationsOverrides),
-...    |
- 177 | |             })
-     | |______________^ `Iterator::Item` changed to `(GenerateSelection, Vec<VectorKindConfiguration>, bool)` here
- 178 |               .chain(core::iter::once({
-     |  ______________-
- 179 | |                 let params = build_create_generate_params(Default::default());
- 180 | |                 (params.concrete, params.kinds, false)
- 181 | |             }))
-     | |_______________- `Iterator::Item` remains `(GenerateSelection, Vec<VectorKindConfiguration>, bool)` here
-note: required by a bound in `collect`
-    --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\iter\traits\iterator.rs:2077:19
-     |
-2077 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
-     |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
-     = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-9011278556049125276.txt'
-     = note: consider using `--verbose` to print the full type name to the console
-
-error[E0277]: the trait bound `CreateKeyAgreementParams: Copy` is not satisfied
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:204:10
-     |
- 204 |         .copied()
-     |          ^^^^^^ the trait `Copy` is not implemented for `CreateKeyAgreementParams`
-     |
-note: required by a bound in `copied`
-    --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\iter\traits\iterator.rs:3513:12
-     |
-3511 |     fn copied<'a, T>(self) -> Copied<Self>
-     |        ------ required by a bound in this associated function
-3512 |     where
-3513 |         T: Copy + 'a,
-     |            ^^^^ required by this bound in `Iterator::copied`
-
-error[E0599]: `Copied<std::slice::Iter<'_, CreateKeyAgreementParams>>` is not an iterator
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:205:10
-    |
-202 |       let key_agreement_cases: Vec<CreateKeyAgreementParams> = DECLARED_KEY_AGREEMENT_SELECTIONS
-    |  ______________________________________________________________-
-203 | |         .iter()
-204 | |         .copied()
-205 | |         .chain(core::iter::once(build_create_key_agreement_params(
-    | |         -^^^^^ `Copied<std::slice::Iter<'_, CreateKeyAgreementParams>>` is not an iterator
-    | |_________|
-    |
-    |
-   ::: C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\iter\adapters\copied.rs:19:1
-    |
- 19 |   pub struct Copied<I> {
-    |   -------------------- doesn't satisfy `_: Iterator`
-    |
-    = note: the following trait bounds were not satisfied:
-            `Copied<std::slice::Iter<'_, CreateKeyAgreementParams>>: Iterator`
-            which is required by `&mut Copied<std::slice::Iter<'_, CreateKeyAgreementParams>>: Iterator`
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:229:53
-    |
-229 | ...                   &*random_source.adapter,
-    |                                       ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0560]: struct `admit_selections::interface::AdmittedHashToScalar` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:235:45
-    |
-235 | ...                   identifier: hash_to_scalar.identifier,
-    |                       ^^^^^^^^^^ `admit_selections::interface::AdmittedHashToScalar` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:239:45
-    |
-239 | ...                   identifier: encoding.identifier,
-    |                       ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0560]: struct `admit_selections::interface::AdmittedKem` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:247:45
-    |
-247 | ...                   identifier: kem.identifier,
-    |                       ^^^^^^^^^^ `admit_selections::interface::AdmittedKem` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `&CreateKemParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:247:61
-    |
-247 | ...                   identifier: kem.identifier,
-    |                                       ^^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `concrete`, `scope`
-
-error[E0560]: struct `admit_selections::interface::AdmittedKeyAgreement` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:252:45
-    |
-252 | ...                   identifier: key_agreement.identifier,
-    |                       ^^^^^^^^^^ `admit_selections::interface::AdmittedKeyAgreement` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:256:56
-    |
-256 | ...                   generate: Some(generate.clone()),
-    |                                 ---- ^^^^^^^^^^^^^^^^ expected `AdmittedGenerate`, found `GenerateConcrete`
-    |                                 |
-    |                                 arguments to this enum variant are incorrect
-    |
-help: the type constructed contains `generate::factory::interface::GenerateConcrete` due to the type of the argument passed
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:256:51
-    |
-256 | ...                   generate: Some(generate.clone()),
-    |                                 ^^^^^----------------^
-    |                                      |
-    |                                      this argument influences the type of `Some`
-note: tuple variant defined here
-   --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\option.rs:606:5
-    |
-606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
-    |     ^^^^
-
-error[E0560]: struct `PairingConsumerConstructorParamsOverrides` has no field named `kinds`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:257:41
-    |
-257 | ...                   kinds: Some(kinds.clone()),
-    |                       ^^^^^ `PairingConsumerConstructorParamsOverrides` does not have this field
-    |
-    = note: available fields are: `chain`, `statement_version`
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:258:56
-    |
-258 |   ...                   verifier: Some(VerifierConcrete::Mock(
-    |  _________________________________----_^
-    | |                                 |
-    | |                                 arguments to this enum variant are incorrect
-259 | | ...                       MockIVerifierAdapterFailureMode::NoFailure,
-260 | | ...                   )),
-    | |_______________________^ expected `AdmittedVerifier`, found `VerifierConcrete`
-    |
-help: the type constructed contains `verifier::factory::interface::VerifierConcrete` due to the type of the argument passed
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:258:51
-    |
-258 |    ...                   verifier: Some(VerifierConcrete::Mock(
-    |   _________________________________^    -
-    |  |______________________________________|
-259 | || ...                       MockIVerifierAdapterFailureMode::NoFailure,
-260 | || ...                   )),
-    | ||_______________________-^
-    | |________________________|
-    |                          this argument influences the type of `Some`
-note: tuple variant defined here
-   --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\option.rs:606:5
-    |
-606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
-    |     ^^^^
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:228:48
-    |
-228 |   ...                   let consumer = build_pairing_consumer(
-    |                                        ^^^^^^^^^^^^^^^^^^^^^^
-...
-232 | / ...                       PairingConsumerConstructorParamsOverrides {
-233 | | ...                           hash_to_scalar: Some(AdmittedHashToScalar {
-234 | | ...                               concrete: hash_to_scalar.concrete,
-235 | | ...                               identifier: hash_to_scalar.identifier,
-...   |
-262 | | ...                           ..Default::default()
-263 | | ...                       },
-    | |___________________________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-228 |                                 let consumer = build_pairing_consumer(
-...
-231 |                                     &admitted_identities,
-232 ~                                     /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-233 ~                                     PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:268:74
-    |
-268 | ...                   &build_create_pairing_deps(consumer, Default::default()),
-    |                                                            ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:268:38
-     |
- 268 | ...                   &build_create_pairing_deps(consumer, Default::default()),
-     |                        ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 268 |                                     &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:347:10
-    |
-347 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-347 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `identifier` on type `CreateHashToScalarParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:355:82
-    |
-355 |     let mock_identifier = build_create_hash_to_scalar_params(Default::default()).identifier;
-    |                                                                                  ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `concrete`
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:363:37
-    |
-363 |                     &*random_source.adapter,
-    |                                     ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0560]: struct `admit_selections::interface::AdmittedHashToScalar` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:369:29
-    |
-369 | ...                   identifier,
-    |                       ^^^^^^^^^^ `admit_selections::interface::AdmittedHashToScalar` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:362:32
-    |
-362 |                   let consumer = build_pairing_consumer(
-    |                                  ^^^^^^^^^^^^^^^^^^^^^^
-...
-366 | /                     PairingConsumerConstructorParamsOverrides {
-367 | |                         hash_to_scalar: Some(AdmittedHashToScalar {
-368 | |                             concrete: selection.concrete,
-369 | |                             identifier,
-370 | |                         }),
-371 | |                         ..Default::default()
-372 | |                     },
-    | |_____________________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-362 |                 let consumer = build_pairing_consumer(
-...
-365 |                     &admitted_identities,
-366 ~                     /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-367 ~                     PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:377:58
-    |
-377 |                     &build_create_pairing_deps(consumer, Default::default()),
-    |                                                          ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:377:22
-     |
- 377 |                     &build_create_pairing_deps(consumer, Default::default()),
-     |                      ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 377 |                     &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0599]: no variant, associated function, or constant named `CreateHashToScalar` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:397:69
-    |
-397 | ...                   output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
-    |                                   ----------------------------^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateHashToScalar` not found for this enum
-    |
-help: there is a variant with a similar name
-    |
-397 -                             output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
-397 +                             output: Err(PairingConsumerErrorReturn::HashToScalar(
-    |
-
-error[E0599]: no variant, associated function, or constant named `UnsupportedHashToScalarIdentifier` found for enum `CreateHashToScalarErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:398:64
-    |
-398 | ...                   CreateHashToScalarErrorReturn::UnsupportedHashToScalarIdentifier
-    |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `CreateHashToScalarErrorReturn`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:442:10
-    |
-442 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-442 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `identifier` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:451:76
-    |
-451 |     let mock_identifier = build_create_encoding_params(Default::default()).identifier;
-    |                                                                            ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0609]: no field `identifier` on type `&CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:455:42
-    |
-455 |             for identifier in [selection.identifier, mock_identifier] {
-    |                                          ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:459:37
-    |
-459 |                     &*random_source.adapter,
-    |                                     ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0609]: no field `concrete` on type `&CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:464:49
-    |
-464 | ...                   concrete: selection.concrete,
-    |                                           ^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:465:29
-    |
-465 | ...                   identifier,
-    |                       ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:471:40
-    |
-471 |                           generate: Some(build_generate_concrete(
-    |  ___________________________________----_^
-    | |                                   |
-    | |                                   arguments to this enum variant are incorrect
-472 | |                             GENERATE_CONCRETES[0],
-473 | |                             GenerateConcreteOverrides,
-474 | |                         )),
-    | |_________________________^ expected `AdmittedGenerate`, found `GenerateSelection`
-    |
-help: the type constructed contains `generate::factory::interface::GenerateSelection` due to the type of the argument passed
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:471:35
-    |
-471 |                            generate: Some(build_generate_concrete(
-    |   ___________________________________^    -
-    |  |________________________________________|
-472 | ||                             GENERATE_CONCRETES[0],
-473 | ||                             GenerateConcreteOverrides,
-474 | ||                         )),
-    | ||_________________________-^
-    | |__________________________|
-    |                            this argument influences the type of `Some`
-note: tuple variant defined here
-   --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\option.rs:606:5
-    |
-606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
-    |     ^^^^
-
-error[E0560]: struct `PairingConsumerConstructorParamsOverrides` has no field named `kinds`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:475:25
-    |
-475 |                         kinds: Some(build_generate_kind_configurations(
-    |                         ^^^^^ `PairingConsumerConstructorParamsOverrides` does not have this field
-    |
-    = note: available fields are: `hash_to_scalar`, `chain`, `kem`, `key_agreement`, `delivery_proof` ... and 3 others
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:458:32
-    |
-458 |                   let consumer = build_pairing_consumer(
-    |                                  ^^^^^^^^^^^^^^^^^^^^^^
-...
-462 | /                     PairingConsumerConstructorParamsOverrides {
-463 | |                         encoding: Some(AdmittedEncoding {
-464 | |                             concrete: selection.concrete,
-465 | |                             identifier,
-...   |
-479 | |                         ..Default::default()
-480 | |                     },
-    | |_____________________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-458 |                 let consumer = build_pairing_consumer(
-...
-461 |                     &admitted_identities,
-462 ~                     /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-463 ~                     PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:485:58
-    |
-485 |                     &build_create_pairing_deps(consumer, Default::default()),
-    |                                                          ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:485:22
-     |
- 485 |                     &build_create_pairing_deps(consumer, Default::default()),
-     |                      ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 485 |                     &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                            ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `identifier` on type `&CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:494:44
-    |
-494 |                 if identifier == selection.identifier {
-    |                                            ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0599]: no variant, associated function, or constant named `CreateEncoding` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:505:69
-    |
-505 | ...                   output: Err(PairingConsumerErrorReturn::CreateEncoding(
-    |                                   ----------------------------^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateEncoding` not found for this enum
-
-error[E0599]: no variant, associated function, or constant named `UnsupportedEncodingIdentifier` found for enum `CreateEncodingErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:506:60
-    |
-506 | ...                   CreateEncodingErrorReturn::UnsupportedEncodingIdentifier
-    |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `CreateEncodingErrorReturn`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:537:10
-    |
-537 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-537 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0560]: struct `admit_selections::interface::AdmittedHashToScalar` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:547:9
-    |
-547 |         identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
-    |         ^^^^^^^^^^ `admit_selections::interface::AdmittedHashToScalar` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateHashToScalarParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:547:76
-    |
-547 |         identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
-    |                                                                            ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `concrete`
-
-error[E0609]: no field `concrete` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:550:51
-    |
-550 |         concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-    |                                                   ^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:551:9
-    |
-551 |         identifier: build_create_encoding_params(Default::default()).identifier,
-    |         ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:551:70
-    |
-551 |         identifier: build_create_encoding_params(Default::default()).identifier,
-    |                                                                      ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:558:29
-    |
-558 |             &*random_source.adapter,
-    |                             ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:557:24
-    |
-557 |           let consumer = build_pairing_consumer(
-    |                          ^^^^^^^^^^^^^^^^^^^^^^
-...
-561 | /             PairingConsumerConstructorParamsOverrides {
-562 | |                 hash_to_scalar: Some(mixed_hash_to_scalar),
-563 | |                 encoding: Some(mixed_encoding),
-564 | |                 ..Default::default()
-565 | |             },
-    | |_____________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-557 |         let consumer = build_pairing_consumer(
-...
-560 |             &admitted_identities,
-561 ~             /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-562 ~             PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:570:50
-    |
-570 |             &build_create_pairing_deps(consumer, Default::default()),
-    |                                                  ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:570:14
-     |
- 570 |             &build_create_pairing_deps(consumer, Default::default()),
-     |              ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 570 |             &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                    ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0599]: no variant, associated function, or constant named `CreateHashToScalar` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:582:57
-    |
-582 |                 output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
-    |                             ----------------------------^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateHashToScalar` not found for this enum
-    |
-help: there is a variant with a similar name
-    |
-582 -                 output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
-582 +                 output: Err(PairingConsumerErrorReturn::HashToScalar(
-    |
-
-error[E0599]: no variant, associated function, or constant named `UnsupportedHashToScalarIdentifier` found for enum `CreateHashToScalarErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:583:52
-    |
-583 |                     CreateHashToScalarErrorReturn::UnsupportedHashToScalarIdentifier
-    |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `CreateHashToScalarErrorReturn`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:657:10
-    |
-657 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-657 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:675:9
-    |
-675 |         build_generate_concrete(GENERATE_CONCRETES[0], GenerateConcreteOverrides),
-    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `GenerateConcrete`, found `GenerateSelection`
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:688:33
-    |
-688 |                 &*random_source.adapter,
-    |                                 ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:694:25
-    |
-694 |                         identifier: encoding.identifier,
-    |                         ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0560]: struct `PairingConsumerConstructorParamsOverrides` has no field named `kinds`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:701:21
-    |
-701 |                     kinds: Some(kinds.clone()),
-    |                     ^^^^^ `PairingConsumerConstructorParamsOverrides` does not have this field
-    |
-    = note: available fields are: `hash_to_scalar`, `chain`, `kem`, `key_agreement`, `delivery_proof` ... and 2 others
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:702:36
-    |
-702 |                       verifier: Some(VerifierConcrete::Mock(
-    |  _______________________________----_^
-    | |                               |
-    | |                               arguments to this enum variant are incorrect
-703 | |                         MockIVerifierAdapterFailureMode::NoFailure,
-704 | |                     )),
-    | |_____________________^ expected `AdmittedVerifier`, found `VerifierConcrete`
-    |
-help: the type constructed contains `verifier::factory::interface::VerifierConcrete` due to the type of the argument passed
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:702:31
-    |
-702 |                        verifier: Some(VerifierConcrete::Mock(
-    |   _______________________________^    -
-    |  |____________________________________|
-703 | ||                         MockIVerifierAdapterFailureMode::NoFailure,
-704 | ||                     )),
-    | ||_____________________-^
-    | |______________________|
-    |                        this argument influences the type of `Some`
-note: tuple variant defined here
-   --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\option.rs:606:5
-    |
-606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
-    |     ^^^^
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:687:28
-    |
-687 |               let consumer = build_pairing_consumer(
-    |                              ^^^^^^^^^^^^^^^^^^^^^^
-...
-691 | /                 PairingConsumerConstructorParamsOverrides {
-692 | |                     encoding: Some(AdmittedEncoding {
-693 | |                         concrete: encoding.concrete,
-694 | |                         identifier: encoding.identifier,
-...   |
-705 | |                     ..Default::default()
-706 | |                 },
-    | |_________________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-687 |             let consumer = build_pairing_consumer(
-...
-690 |                 &admitted_identities,
-691 ~                 /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-692 ~                 PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:711:54
-    |
-711 |                 &build_create_pairing_deps(consumer, Default::default()),
-    |                                                      ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:711:18
-     |
- 711 |                 &build_create_pairing_deps(consumer, Default::default()),
-     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 711 |                 &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                        ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:754:22
-    |
-754 |                     &build_create_encoding_deps(probe),
-    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^------- argument #2 of type `CreateEncodingDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\encoding\src\factory\mock.rs:694:8
-    |
-694 | pub fn build_create_encoding_deps<C>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-754 |                     &build_create_encoding_deps(probe, /* CreateEncodingDepsOverrides */),
-    |                                                      +++++++++++++++++++++++++++++++++++
-
-error[E0560]: struct `CreateEncodingParams` has no field named `concrete`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:756:25
-    |
-756 |                         concrete: selection.concrete,
-    |                         ^^^^^^^^ `CreateEncodingParams` does not have this field
-    |
-    = note: available fields are: `selection`
-
-error[E0560]: struct `CreateEncodingParams` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:757:25
-    |
-757 |                         identifier: selection.identifier,
-    |                         ^^^^^^^^^^ `CreateEncodingParams` does not have this field
-    |
-    = note: available fields are: `selection`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_basic.rs:117:36
-    |
-117 |                 build_emitted_file(EmittedFileOverrides {
-    |                                    ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_basic.rs:121:36
-    |
-121 |                 build_emitted_file(EmittedFileOverrides {
-    |                                    ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_basic.rs:125:36
-    |
-125 |                 build_emitted_file(EmittedFileOverrides {
-    |                                    ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_basic.rs:129:36
-    |
-129 |                 build_emitted_file(EmittedFileOverrides {
-    |                                    ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_basic.rs:133:36
-    |
-133 |                 build_emitted_file(EmittedFileOverrides {
-    |                                    ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:59:10
-    |
- 59 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
- 59 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-  --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:67:25
-   |
-67 |         &*random_source.adapter,
-   |                         ^^^^^^^ unknown field
-   |
-   = note: available field is: `output`
-
-error[E0560]: struct `admit_selections::interface::AdmittedHashToScalar` has no field named `identifier`
-  --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:73:17
-   |
-73 |                 identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
-   |                 ^^^^^^^^^^ `admit_selections::interface::AdmittedHashToScalar` does not have this field
-   |
-   = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateHashToScalarParams`
-  --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:73:84
-   |
-73 |                 identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
-   |                                                                                    ^^^^^^^^^^ unknown field
-   |
-   = note: available field is: `concrete`
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:66:20
-    |
- 66 |       let consumer = build_pairing_consumer(
-    |                      ^^^^^^^^^^^^^^^^^^^^^^
-...
- 70 | /         PairingConsumerConstructorParamsOverrides {
- 71 | |             hash_to_scalar: Some(AdmittedHashToScalar {
- 72 | |                 concrete: DECLARED_HASH_TO_SCALAR_SELECTIONS[0].concrete,
- 73 | |                 identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
- 74 | |             }),
- 75 | |             ..Default::default()
- 76 | |         },
-    | |_________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
- 66 |     let consumer = build_pairing_consumer(
-...
- 69 |         &admitted_identities,
- 70 ~         /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
- 71 ~         PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-  --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:81:46
-   |
-81 |         &build_create_pairing_deps(consumer, Default::default()),
-   |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-   |
-   = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-   = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:81:10
-     |
-  81 |         &build_create_pairing_deps(consumer, Default::default()),
-     |          ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
-  81 |         &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0599]: no variant, associated function, or constant named `CreateHashToScalar` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:90:53
-    |
- 90 |             output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
-    |                         ----------------------------^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateHashToScalar` not found for this enum
-    |
-help: there is a variant with a similar name
-    |
- 90 -             output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
- 90 +             output: Err(PairingConsumerErrorReturn::HashToScalar(
-    |
-
-error[E0599]: no variant, associated function, or constant named `UnsupportedHashToScalarIdentifier` found for enum `CreateHashToScalarErrorReturn` in the current scope
-  --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:91:48
-   |
-91 |                 CreateHashToScalarErrorReturn::UnsupportedHashToScalarIdentifier
-   |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `CreateHashToScalarErrorReturn`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:115:10
-    |
-115 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-115 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:123:25
-    |
-123 |         &*random_source.adapter,
-    |                         ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0609]: no field `concrete` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:128:59
-    |
-128 |                 concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-    |                                                           ^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:129:17
-    |
-129 |                 identifier: build_create_encoding_params(Default::default()).identifier,
-    |                 ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:129:78
-    |
-129 |                 identifier: build_create_encoding_params(Default::default()).identifier,
-    |                                                                              ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:122:20
-    |
-122 |       let consumer = build_pairing_consumer(
-    |                      ^^^^^^^^^^^^^^^^^^^^^^
-...
-126 | /         PairingConsumerConstructorParamsOverrides {
-127 | |             encoding: Some(AdmittedEncoding {
-128 | |                 concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-129 | |                 identifier: build_create_encoding_params(Default::default()).identifier,
-130 | |             }),
-131 | |             ..Default::default()
-132 | |         },
-    | |_________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-122 |     let consumer = build_pairing_consumer(
-...
-125 |         &admitted_identities,
-126 ~         /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-127 ~         PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:137:46
-    |
-137 |         &build_create_pairing_deps(consumer, Default::default()),
-    |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:137:10
-     |
- 137 |         &build_create_pairing_deps(consumer, Default::default()),
-     |          ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 137 |         &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0599]: no variant, associated function, or constant named `CreateEncoding` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:146:53
-    |
-146 |             output: Err(PairingConsumerErrorReturn::CreateEncoding(
-    |                         ----------------------------^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateEncoding` not found for this enum
-
-error[E0599]: no variant, associated function, or constant named `UnsupportedEncodingIdentifier` found for enum `CreateEncodingErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:147:44
-    |
-147 |                 CreateEncodingErrorReturn::UnsupportedEncodingIdentifier
-    |                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `CreateEncodingErrorReturn`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:168:10
-    |
-168 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-168 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:176:25
-    |
-176 |         &*random_source.adapter,
-    |                         ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0560]: struct `admit_selections::interface::AdmittedHashToScalar` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:182:17
-    |
-182 |                 identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
-    |                 ^^^^^^^^^^ `admit_selections::interface::AdmittedHashToScalar` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateHashToScalarParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:182:84
-    |
-182 |                 identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
-    |                                                                                    ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `concrete`
-
-error[E0609]: no field `concrete` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:185:59
-    |
-185 |                 concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-    |                                                           ^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:186:17
-    |
-186 |                 identifier: build_create_encoding_params(Default::default()).identifier,
-    |                 ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:186:78
-    |
-186 |                 identifier: build_create_encoding_params(Default::default()).identifier,
-    |                                                                              ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:175:20
-    |
-175 |       let consumer = build_pairing_consumer(
-    |                      ^^^^^^^^^^^^^^^^^^^^^^
-...
-179 | /         PairingConsumerConstructorParamsOverrides {
-180 | |             hash_to_scalar: Some(AdmittedHashToScalar {
-181 | |                 concrete: DECLARED_HASH_TO_SCALAR_SELECTIONS[0].concrete,
-182 | |                 identifier: build_create_hash_to_scalar_params(Default::default()).identifier,
-...   |
-188 | |             ..Default::default()
-189 | |         },
-    | |_________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-175 |     let consumer = build_pairing_consumer(
-...
-178 |         &admitted_identities,
-179 ~         /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-180 ~         PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:194:46
-    |
-194 |         &build_create_pairing_deps(consumer, Default::default()),
-    |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:194:10
-     |
- 194 |         &build_create_pairing_deps(consumer, Default::default()),
-     |          ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 194 |         &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0599]: no variant, associated function, or constant named `CreateHashToScalar` found for enum `pairing_consumer::interface::PairingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:203:53
-    |
-203 |             output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
-    |                         ----------------------------^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `pairing_consumer::interface::PairingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\pairing_consumer\interface.rs:128:1
-    |
-128 | pub enum PairingConsumerErrorReturn {
-    | ----------------------------------- variant, associated function, or constant `CreateHashToScalar` not found for this enum
-    |
-help: there is a variant with a similar name
-    |
-203 -             output: Err(PairingConsumerErrorReturn::CreateHashToScalar(
-203 +             output: Err(PairingConsumerErrorReturn::HashToScalar(
-    |
-
-error[E0599]: no variant, associated function, or constant named `UnsupportedHashToScalarIdentifier` found for enum `CreateHashToScalarErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:204:48
-    |
-204 |                 CreateHashToScalarErrorReturn::UnsupportedHashToScalarIdentifier
-    |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `CreateHashToScalarErrorReturn`
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:230:10
-    |
-230 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-230 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:238:25
-    |
-238 |         &*random_source.adapter,
-    |                         ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0609]: no field `concrete` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:243:59
-    |
-243 |                 concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-    |                                                           ^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0560]: struct `admit_selections::interface::AdmittedEncoding` has no field named `identifier`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:244:17
-    |
-244 |                 identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-    |                 ^^^^^^^^^^ `admit_selections::interface::AdmittedEncoding` does not have this field
-    |
-    = note: all struct fields are already assigned
-
-error[E0609]: no field `identifier` on type `CreateEncodingParams`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:244:61
-    |
-244 |                 identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-    |                                                             ^^^^^^^^^^ unknown field
-    |
-    = note: available field is: `selection`
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:237:20
-    |
-237 |       let consumer = build_pairing_consumer(
-    |                      ^^^^^^^^^^^^^^^^^^^^^^
-...
-241 | /         PairingConsumerConstructorParamsOverrides {
-242 | |             encoding: Some(AdmittedEncoding {
-243 | |                 concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-244 | |                 identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-245 | |             }),
-246 | |             ..Default::default()
-247 | |         },
-    | |_________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-237 |     let consumer = build_pairing_consumer(
-...
-240 |         &admitted_identities,
-241 ~         /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-242 ~         PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:252:46
-    |
-252 |         &build_create_pairing_deps(consumer, Default::default()),
-    |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:252:10
-     |
- 252 |         &build_create_pairing_deps(consumer, Default::default()),
-     |          ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 252 |         &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0599]: no variant, associated function, or constant named `CreateChainForms` found for enum `encoding_consumer::interface::EncodingConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:262:46
-    |
-262 |                 EncodingConsumerErrorReturn::CreateChainForms(
-    |                 -----------------------------^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `encoding_consumer::interface::EncodingConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\encoding_consumer\interface.rs:68:1
-    |
- 68 | pub enum EncodingConsumerErrorReturn {
-    | ------------------------------------ variant, associated function, or constant `CreateChainForms` not found for this enum
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:291:10
-    |
-291 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-291 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:307:25
-    |
-307 |         &*random_source.adapter,
-    |                         ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:306:20
-    |
-306 |     let consumer = build_pairing_consumer(
-    |                    ^^^^^^^^^^^^^^^^^^^^^^
-...
-310 |         PairingConsumerConstructorParamsOverrides::default(),
-    |         ---------------------------------------------------- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-306 |     let consumer = build_pairing_consumer(
-...
-309 |         &admitted_identities,
-310 ~         /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-311 ~         PairingConsumerConstructorParamsOverrides::default(),
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:315:46
-    |
-315 |         &build_create_pairing_deps(consumer, Default::default()),
-    |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:315:10
-     |
- 315 |         &build_create_pairing_deps(consumer, Default::default()),
-     |          ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 315 |         &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:325:17
-    |
-322 |           result,
-    |           ------ this expression has type `Result<CreatePairingSuccessReturn<Result<..., ...>>, ...>`
-...
-325 | /                 EncodingConsumerErrorReturn::ChainForms(ChainFormsConsumerErrorReturn::AdmitMint(
-326 | |                     AdmitContextsErrorReturn::Field {
-327 | |                         field: DeliveryContextField::Seller,
-328 | |                         error: FromFieldErrorReturn::WrongKind {
-...   |
-332 | |                 ))
-    | |__________________^ expected `CreateEncodingErrorReturn`, found `EncodingConsumerErrorReturn`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-510602738736889121.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0599]: no variant, associated function, or constant named `AdmitMint` found for enum `chain_forms_consumer::interface::ChainFormsConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:325:88
-    |
-325 |                 EncodingConsumerErrorReturn::ChainForms(ChainFormsConsumerErrorReturn::AdmitMint(
-    |                                                         -------------------------------^^^^^^^^^ variant, associated function, or constant not found in `chain_forms_consumer::interface::ChainFormsConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\chain_forms_consumer\interface.rs:75:1
-    |
- 75 | pub enum ChainFormsConsumerErrorReturn {
-    | -------------------------------------- variant, associated function, or constant `AdmitMint` not found for this enum
-
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:358:10
-    |
-358 |         &build_create_random_source_deps(Default::default()),
-    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------------- argument #2 of type `CreateRandomSourceDepsOverrides` is missing
-    |
-note: function defined here
-   --> adapters\random\src\factory\mock.rs:198:8
-    |
-198 | pub fn build_create_random_source_deps<C: IRandomSourceConsumer>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the argument
-    |
-358 |         &build_create_random_source_deps(Default::default(), /* CreateRandomSourceDepsOverrides */),
-    |                                                            +++++++++++++++++++++++++++++++++++++++
-
-error[E0609]: no field `adapter` on type `CreateRandomSourceSuccessReturn<_>`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:366:25
-    |
-366 |         &*random_source.adapter,
-    |                         ^^^^^^^ unknown field
-    |
-    = note: available field is: `output`
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:370:28
-    |
-370 |               verifier: Some(VerifierConcrete::Mock(
-    |  _______________________----_^
-    | |                       |
-    | |                       arguments to this enum variant are incorrect
-371 | |                 MockIVerifierAdapterFailureMode::RpcRefused,
-372 | |             )),
-    | |_____________^ expected `AdmittedVerifier`, found `VerifierConcrete`
-    |
-help: the type constructed contains `verifier::factory::interface::VerifierConcrete` due to the type of the argument passed
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:370:23
-    |
-370 |                verifier: Some(VerifierConcrete::Mock(
-    |   _______________________^    -
-    |  |____________________________|
-371 | ||                 MockIVerifierAdapterFailureMode::RpcRefused,
-372 | ||             )),
-    | ||_____________-^
-    | |______________|
-    |                this argument influences the type of `Some`
-note: tuple variant defined here
-   --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\option.rs:606:5
-    |
-606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
-    |     ^^^^
-
-error[E0061]: this function takes 5 arguments but 4 arguments were supplied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:365:20
-    |
-365 |       let consumer = build_pairing_consumer(
-    |                      ^^^^^^^^^^^^^^^^^^^^^^
-...
-369 | /         PairingConsumerConstructorParamsOverrides {
-370 | |             verifier: Some(VerifierConcrete::Mock(
-371 | |                 MockIVerifierAdapterFailureMode::RpcRefused,
-372 | |             )),
-373 | |             ..Default::default()
-374 | |         },
-    | |_________- argument #4 of type `&BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>>` is missing
-    |
-note: function defined here
-   --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:123:8
-    |
-123 | pub fn build_pairing_consumer<'a>(
-    |        ^^^^^^^^^^^^^^^^^^^^^^
-...
-127 |     deployment_records: &'a AdmittedDeploymentRecords,
-    |     -------------------------------------------------
-help: provide the argument
-    |
-365 |     let consumer = build_pairing_consumer(
-...
-368 |         &admitted_identities,
-369 ~         /* &BTreeMap<generate::factory::interface::ContractSuiteIdentifier, BTreeMap<PairingCurve, CanonicalFieldValue>> */,
-370 ~         PairingConsumerConstructorParamsOverrides {
-    |
-
-error[E0277]: the trait bound `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...: Default` is not satisfied
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:379:46
-    |
-379 |         &build_create_pairing_deps(consumer, Default::default()),
-    |                                              ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `fn(&LookupPairingDeclarationDeps, ..., ...) -> ...`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-2884093997931249998.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0061]: this function takes 5 arguments but 2 arguments were supplied
-    --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:379:10
-     |
- 379 |         &build_create_pairing_deps(consumer, Default::default()),
-     |          ^^^^^^^^^^^^^^^^^^^^^^^^^------------------------------ three arguments of type `for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn>`, `AdmitPairingCompositionDeps`, and `CreatePairingDepsOverrides` are missing
-     |
-note: function defined here
-    --> adapters\pairing\src\factory\mock.rs:1883:8
-     |
-1883 | pub fn build_create_pairing_deps<C: IPairingConsumer>(
-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^
-help: provide the arguments
-     |
- 379 |         &build_create_pairing_deps(consumer, Default::default(), /* for<'a> fn(&'a AdmitPairingCompositionDeps, AdmitPairingCompositionParams, AdmitPairingCompositionPayload) -> std::result::Result<AdmitPairingCompositionSuccessReturn, AdmitPairingCompositionErrorReturn> */, /* AdmitPairingCompositionDeps */, /* CreatePairingDepsOverrides */),
-     |                                                                ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:389:17
-    |
-386 |           result,
-    |           ------ this expression has type `Result<CreatePairingSuccessReturn<Result<..., ...>>, ...>`
-...
-389 | /                 EncodingConsumerErrorReturn::ChainForms(ChainFormsConsumerErrorReturn::Kem(
-390 | |                     KemConsumerErrorReturn::KeyAgreement(
-391 | |                         KeyAgreementConsumerErrorReturn::DeliveryProof(
-392 | |                             DeliveryProofConsumerErrorReturn::Measure(
-...   |
-402 | |                 ))
-    | |__________________^ expected `CreateEncodingErrorReturn`, found `EncodingConsumerErrorReturn`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-510602738736889121.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0599]: no variant, associated function, or constant named `Kem` found for enum `chain_forms_consumer::interface::ChainFormsConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:389:88
-    |
-389 |                 EncodingConsumerErrorReturn::ChainForms(ChainFormsConsumerErrorReturn::Kem(
-    |                                                         -------------------------------^^^ variant, associated function, or constant not found in `chain_forms_consumer::interface::ChainFormsConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\chain_forms_consumer\interface.rs:75:1
-    |
- 75 | pub enum ChainFormsConsumerErrorReturn {
-    | -------------------------------------- variant, associated function, or constant `Kem` not found for this enum
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:391:25
-    |
-386 |           result,
-    |           ------ this expression has type `Result<CreatePairingSuccessReturn<Result<..., ...>>, ...>`
-...
-391 | /                         KeyAgreementConsumerErrorReturn::DeliveryProof(
-392 | |                             DeliveryProofConsumerErrorReturn::Measure(
-393 | |                                 MeasureErrorReturn::OnChain {
-394 | |                                     relation: DeliveryRelation::Mint,
-...   |
-400 | |                         )
-    | |_________________________^ expected `CreateKeyAgreementErrorReturn`, found `KeyAgreementConsumerErrorReturn`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-510602738736889121.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:392:29
-    |
-386 |           result,
-    |           ------ this expression has type `Result<CreatePairingSuccessReturn<Result<..., ...>>, ...>`
-...
-392 | /                             DeliveryProofConsumerErrorReturn::Measure(
-393 | |                                 MeasureErrorReturn::OnChain {
-394 | |                                     relation: DeliveryRelation::Mint,
-395 | |                                     error: VerifyOnChainErrorReturn::Mock(
-...   |
-399 | |                             )
-    | |_____________________________^ expected `CreateDeliveryProofErrorReturn`, found `DeliveryProofConsumerErrorReturn`
-    |
-    = note: the full name for the type has been written to 'C:\Users\Tim\ChainTorrent\target\debug\deps\harness_crypto-7aef96310129f4ca.long-type-510602738736889121.txt'
-    = note: consider using `--verbose` to print the full type name to the console
-
-error[E0599]: no variant named `OnChain` found for enum `measure::interface::MeasureErrorReturn`
-   --> apps\harness-crypto\src\run\pairing_consumer\test_error.rs:393:53
-    |
-393 | ...                   MeasureErrorReturn::OnChain {
-    |                                           ^^^^^^^ variant not found in `measure::interface::MeasureErrorReturn`
-    |
-   ::: apps\harness-crypto\src\measure\interface.rs:114:1
-    |
-114 | pub enum MeasureErrorReturn {
-    | --------------------------- variant `OnChain` not found here
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\test_basic.rs:113:29
-    |
-113 |           primary_curve: Some(build_report_text(ReportTextConstructorParamsOverrides {
-    |  ________________________----_^
-    | |                        |
-    | |                        arguments to this enum variant are incorrect
-114 | |             text: Some("curve-b".to_string()),
-115 | |         })),
-    | |__________^ expected `PairingCurve`, found `ReportText`
-    |
-help: the type constructed contains `report::interface::ReportText` due to the type of the argument passed
-   --> apps\harness-crypto\src\run\test_basic.rs:113:24
-    |
-113 |            primary_curve: Some(build_report_text(ReportTextConstructorParamsOverrides {
-    |   ________________________^    -
-    |  |_____________________________|
-114 | ||             text: Some("curve-b".to_string()),
-115 | ||         })),
-    | ||__________-^
-    | |___________|
-    |             this argument influences the type of `Some`
-note: tuple variant defined here
-   --> C:\Users\Tim\.rustup\toolchains\1.98.1-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library\core\src\option.rs:606:5
-    |
-606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
-    |     ^^^^
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\test_basic.rs:152:28
-    |
-152 |         build_emitted_file(EmittedFileOverrides {
-    |                            ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\test_basic.rs:156:28
-    |
-156 |         build_emitted_file(EmittedFileOverrides {
-    |                            ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\test_basic.rs:160:28
-    |
-160 |         build_emitted_file(EmittedFileOverrides {
-    |                            ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\test_basic.rs:164:28
-    |
-164 |         build_emitted_file(EmittedFileOverrides {
-    |                            ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0063]: missing field `purposes` in initializer of `generate::factory::mock::EmittedFileOverrides`
-   --> apps\harness-crypto\src\run\test_basic.rs:168:28
-    |
-168 |         build_emitted_file(EmittedFileOverrides {
-    |                            ^^^^^^^^^^^^^^^^^^^^ missing `purposes`
-
-error[E0609]: no field `precompile_encodings` on type `admit_selections::interface::AdmittedSelections`
-  --> apps\harness-crypto\src\run\test_error.rs:38:38
-   |
-38 |     payload.configuration.selections.precompile_encodings = vec![PRECOMPILE_ENCODINGS[0]];
-   |                                      ^^^^^^^^^^^^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0599]: no variant, associated function, or constant named `UnsupportedPrecompileEncoding` found for enum `CreatePairingErrorReturn` in the current scope
-  --> apps\harness-crypto\src\run\test_error.rs:51:39
-   |
-51 |             CreatePairingErrorReturn::UnsupportedPrecompileEncoding
-   |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `CreatePairingErrorReturn`
-
-error[E0609]: no field `benchmark_concretes` on type `admit_selections::interface::AdmittedSelections`
-  --> apps\harness-crypto\src\run\test_error.rs:71:38
-   |
-71 |     payload.configuration.selections.benchmark_concretes[0].concrete =
-   |                                      ^^^^^^^^^^^^^^^^^^^ unknown field
-   |
-   = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0609]: no field `verifiers` on type `config::interface::HarnessConfiguration`
-   --> apps\harness-crypto\src\run\test_error.rs:160:27
-    |
-160 |     payload.configuration.verifiers = vec![
-    |                           ^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\test_error.rs:176:50
-    |
-174 |           result,
-    |           ------ this expression has type `std::result::Result<RunSuccessReturn, run::interface::RunErrorReturn>`
-175 |           Err(RunErrorReturn::PairingConsumer(
-176 |               PairingConsumerErrorReturn::Encoding(EncodingConsumerErrorReturn::ChainForms(
-    |  __________________________________________________^
-177 | |                 ChainFormsConsumerErrorReturn::Kem(KemConsumerErrorReturn::KeyAgreement(
-178 | |                     KeyAgreementConsumerErrorReturn::DeliveryProof(
-179 | |                         DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-...   |
-186 | |                 ))
-187 | |             ))
-    | |_____________^ expected `CreateEncodingErrorReturn`, found `EncodingConsumerErrorReturn`
-
-error[E0599]: no variant, associated function, or constant named `Kem` found for enum `chain_forms_consumer::interface::ChainFormsConsumerErrorReturn` in the current scope
-   --> apps\harness-crypto\src\run\test_error.rs:177:48
-    |
-177 |                 ChainFormsConsumerErrorReturn::Kem(KemConsumerErrorReturn::KeyAgreement(
-    |                 -------------------------------^^^ variant, associated function, or constant not found in `chain_forms_consumer::interface::ChainFormsConsumerErrorReturn`
-    |
-   ::: apps\harness-crypto\src\run\chain_forms_consumer\interface.rs:75:1
-    |
- 75 | pub enum ChainFormsConsumerErrorReturn {
-    | -------------------------------------- variant, associated function, or constant `Kem` not found for this enum
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\test_error.rs:178:21
-    |
-174 |           result,
-    |           ------ this expression has type `std::result::Result<RunSuccessReturn, run::interface::RunErrorReturn>`
-...
-178 | /                     KeyAgreementConsumerErrorReturn::DeliveryProof(
-179 | |                         DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-180 | |                             relation: DeliveryRelation::Mint,
-181 | |                             error: VerifyOnChainErrorReturn::Mock(
-...   |
-184 | |                         })
-185 | |                     )
-    | |_____________________^ expected `CreateKeyAgreementErrorReturn`, found `KeyAgreementConsumerErrorReturn`
-
-error[E0308]: mismatched types
-   --> apps\harness-crypto\src\run\test_error.rs:179:25
-    |
-174 |           result,
-    |           ------ this expression has type `std::result::Result<RunSuccessReturn, run::interface::RunErrorReturn>`
-...
-179 | /                         DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-180 | |                             relation: DeliveryRelation::Mint,
-181 | |                             error: VerifyOnChainErrorReturn::Mock(
-182 | |                                 MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
-183 | |                             ),
-184 | |                         })
-    | |__________________________^ expected `CreateDeliveryProofErrorReturn`, found `DeliveryProofConsumerErrorReturn`
-
-error[E0599]: no variant named `OnChain` found for enum `measure::interface::MeasureErrorReturn`
-   --> apps\harness-crypto\src\run\test_error.rs:179:87
-    |
-179 |                         DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-    |                                                                                       ^^^^^^^ variant not found in `measure::interface::MeasureErrorReturn`
-    |
-   ::: apps\harness-crypto\src\measure\interface.rs:114:1
-    |
-114 | pub enum MeasureErrorReturn {
-    | --------------------------- variant `OnChain` not found here
-
-error[E0599]: no variant named `WriteFile` found for enum `report::interface::ReportErrorReturn`
-   --> apps\harness-crypto\src\run\test_error.rs:226:55
-    |
-226 |         Err(RunErrorReturn::Report(ReportErrorReturn::WriteFile { path, error })) => {
-    |                                                       ^^^^^^^^^ variant not found in `report::interface::ReportErrorReturn`
-    |
-   ::: apps\harness-crypto\src\report\interface.rs:68:1
-    |
- 68 | pub enum ReportErrorReturn {
-    | -------------------------- variant `WriteFile` not found here
-
-error[E0609]: no field `benchmark_concretes` on type `admit_selections::interface::AdmittedSelections`
-   --> apps\harness-crypto\src\run\test_error.rs:249:38
-    |
-249 |     payload.configuration.selections.benchmark_concretes[0].concrete =
-    |                                      ^^^^^^^^^^^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `random_source`, `hash_to_scalar`, `chain`, `chain_forms`, `kem` ... and 6 others
-
-error[E0609]: no field `verifiers` on type `config::interface::HarnessConfiguration`
-   --> apps\harness-crypto\src\run\test_error.rs:251:27
-    |
-251 |     payload.configuration.verifiers[0] =
-    |                           ^^^^^^^^^ unknown field
-    |
-    = note: available fields are: `selections`, `deployment_records`, `statements`, `identities`, `generate` ... and 4 others
 
 error[E0061]: this function takes 2 arguments but 1 argument was supplied
    --> apps\harness-crypto\src\verifier\admit_verifier_composition\integration_test.rs:65:27
@@ -4517,7 +2141,7 @@ warning: unreachable `else` clause
      = note: this pattern always matches, so the else clause is unreachable
      = note: `#[warn(irrefutable_let_patterns)]` on by default
 
-Some errors have detailed explanations: E0061, E0063, E0107, E0277, E0308, E0423, E0432, E0505, E0507...
+Some errors have detailed explanations: E0061, E0063, E0277, E0308, E0432, E0505, E0507, E0559, E0560...
 For more information about an error, try `rustc --explain E0061`.
 warning: `harness-crypto` (lib test) generated 6 warnings (4 duplicates)
-error: could not compile `harness-crypto` (lib test) due to 422 previous errors; 6 warnings emitted
+error: could not compile `harness-crypto` (lib test) due to 230 previous errors; 6 warnings emitted

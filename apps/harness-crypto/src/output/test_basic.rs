@@ -1,12 +1,22 @@
-#![allow(clippy::expect_used)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use chain::{
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides, build_fee_description,
+    build_fee_entry, build_fee_quantity,
+};
 use core::num::NonZeroU32;
 use core::time::Duration;
-use pairing::PairingConcrete;
+use encoding::EncodingConcrete;
+use pairing::{
+    AdmitPairingCompositionErrorReturn, CreatePairingErrorReturn, MockIPairingAdapterFailureMode,
+    PAIRING_CONCRETES, PairingConcrete, PairingDisagreement, SampleUniformScalarErrorReturn,
+    TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier,
+};
 use serde_json::{Value, json};
 use std::env::temp_dir;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::id;
 
 use super::mock::{
     OutputParamsOverrides, OutputPayloadOverrides, build_output_deps, build_output_params,
@@ -14,10 +24,11 @@ use super::mock::{
 };
 use super::output;
 use crate::benchmark::provides::{
-    PairingBenchmarkSuccessReturnOverrides, PairingOperationTimingsOverrides,
-    build_pairing_benchmark_success_return, build_pairing_operation_timings,
+    PairingBenchmarkErrorReturn, PairingBenchmarkSuccessReturnOverrides,
+    PairingOperationTimingsOverrides, build_pairing_benchmark_success_return,
+    build_pairing_operation_timings,
 };
-use crate::config::provides::OutputDestination;
+use crate::config::provides::{AdmittedEncoding, OutputDestination, build_admitted_encoding};
 use crate::generate::provides::{EmittedFileOverrides, VectorKind, build_emitted_file};
 use crate::measure::provides::{
     DeliveryCostsOverrides, DeliveryMeasurementOverrides, DeliveryOperationTimingsOverrides,
@@ -25,18 +36,18 @@ use crate::measure::provides::{
     build_delivery_operation_timings, build_delivery_sizes,
 };
 use crate::report::provides::{
-    ReportErrorReturn, ReportSuccessReturnOverrides, ReportTextConstructorParamsOverrides,
-    build_report_success_return, build_report_text,
+    ReportErrorReturn, ReportSuccessReturnOverrides, build_report_success_return,
 };
 use crate::run::provides::{
-    RunCurveOutcomeOverrides, RunErrorReturn, RunSuccessReturnOverrides, build_run_curve_outcome,
-    build_run_success_return,
+    CellOutcome, PairOutcome, RunCellOutcomeOverrides, RunCellRefusal, RunErrorReturn,
+    RunPairOutcomeOverrides, RunPairRefusal, RunSuccessReturnOverrides, build_run_cell_outcome,
+    build_run_pair_outcome, build_run_success_return,
 };
-use crate::verifier::provides::{L1DataFee, VerifyCostOverrides, build_verify_cost};
+use crate::verifier::provides::{VerifyCostOverrides, build_verify_cost};
 
-/// Contract: Render success, benchmark, curve, and measurement → the text
-///   is one JSON document holding the outcome, the benchmark, and the
-///   curve's label, files, measurement, and report document.
+/// Contract: Render success, pair, cell, and measurement → the text is one
+///   JSON document holding the outcome, the pair's members and measurement,
+///   and the cell's members, files, measurement, and report document.
 /// Arrange: the defaults of this element.
 /// Act:     `output`, once.
 /// Assert:  the result is `Ok` and its `text` parsed equals the expected
@@ -44,20 +55,59 @@ use crate::verifier::provides::{L1DataFee, VerifyCostOverrides, build_verify_cos
 #[test]
 fn output_renders_a_successful_outcome_as_one_json_document() {
     // Arrange
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PairingConcrete::Mock(
+                    MockIPairingAdapterFailureMode::Succeeds,
+                )),
+                iterations: Some(NonZeroU32::MIN.saturating_add(2)),
+                timings: Some(build_pairing_operation_timings(
+                    PairingOperationTimingsOverrides {
+                        mul_g1: Some(Duration::from_secs(1)),
+                        mul_g2: Some(Duration::from_millis(2)),
+                        msm_g1: Some(Duration::from_nanos(3)),
+                        msm_g2: Some(Duration::from_secs(4)),
+                        pairing_product: Some(Duration::from_millis(5)),
+                    },
+                )),
+            },
+        )),
+    }));
+    let mint_description = build_fee_description(FeeDescriptionOverrides {
+        entries: Some(vec![
+            build_fee_entry(FeeEntryOverrides {
+                quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                    value: Some(100),
+                })),
+                ..Default::default()
+            }),
+            build_fee_entry(FeeEntryOverrides {
+                name: Some("l1_data_fee"),
+                unit: Some("wei"),
+                quantity: Some(build_fee_quantity(FeeQuantityOverrides { value: Some(7) })),
+            }),
+        ]),
+    });
+    let transfer_description = build_fee_description(FeeDescriptionOverrides {
+        entries: Some(vec![
+            build_fee_entry(FeeEntryOverrides {
+                quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                    value: Some(200),
+                })),
+                ..Default::default()
+            }),
+            build_fee_entry(FeeEntryOverrides {
+                name: Some("l1_data_fee"),
+                unit: Some("wei"),
+                quantity: Some(build_fee_quantity(FeeQuantityOverrides { value: Some(8) })),
+            }),
+        ]),
+    });
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
         iterations: Some(NonZeroU32::MIN.saturating_add(2)),
         timings: Some(build_delivery_operation_timings(
@@ -77,39 +127,43 @@ fn output_renders_a_successful_outcome_as_one_json_document() {
         })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                description: Some(mint_description),
             })),
             transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                description: Some(transfer_description),
             })),
         })),
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+    let encoding: AdmittedEncoding = build_admitted_encoding(Default::default());
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        encoding: Some(encoding),
         files: Some(vec![build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("g1_add.vectors")),
+            ..Default::default()
         })]),
         measurement: Some(measurement),
         report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
+            document: Some("report".to_string()),
         })),
-    });
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     let expected = json!({
         "outcome": "succeeded",
         "benchmarks": [
             {
-                "concrete": "Bn254Arkworks",
+                "concrete": "mock",
+                "target_group_encoding": "bn254_v1",
+                "outcome": "completed",
                 "iterations": 3,
                 "timings": {
                     "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
@@ -120,9 +174,12 @@ fn output_renders_a_successful_outcome_as_one_json_document() {
                 }
             }
         ],
-        "curves": [
+        "cells": [
             {
-                "label": "curve-a",
+                "concrete": "mock",
+                "target_group_encoding": "bn254_v1",
+                "encoding": "abi",
+                "outcome": "completed",
                 "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
                 "measurement": {
                     "iterations": 3,
@@ -140,11 +197,17 @@ fn output_renders_a_successful_outcome_as_one_json_document() {
                         "transfer_proof": 44
                     },
                     "costs": {
-                        "mint": { "l2_execution_gas": 100, "l1_data_fee": { "state": "charged", "wei": "7" } },
-                        "transfer": { "l2_execution_gas": 200, "l1_data_fee": { "state": "charged", "wei": "8" } }
+                        "mint": { "description": { "entries": [
+                            { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                            { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+                        ] } },
+                        "transfer": { "description": { "entries": [
+                            { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                            { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+                        ] } }
                     }
                 },
-                "report": "{\n  \"curve\": \"curve-a\"\n}"
+                "report": "report"
             }
         ]
     });
@@ -161,52 +224,74 @@ fn output_renders_a_successful_outcome_as_one_json_document() {
     // output_renders_a_successful_outcome_as_one_json_document
 }
 
-/// Contract: Render benchmark → one object per entry in the order held,
-///   each holding its own concrete, iterations, and timings.
-/// Arrange: two benchmarks, the default and a second over the concrete
-///   `PairingConcrete::Bls12381Arkworks`, the iterations `NonZeroU32::MIN`,
-///   and timings distinct from the first's, in that order, and no curve.
+/// Contract: Render pair → one object per entry in the order held, each
+///   holding its own members, outcome, and, where completed, iterations and
+///   timings.
+/// Arrange: two pairs, the default and a second `Completed` over
+///   `build_run_pair_outcome` with `concrete` the first member of
+///   `PAIRING_CONCRETES`, `target_group_encoding` the first member of
+///   `TARGET_GROUP_ENCODING_IDENTIFIERS`, a measurement of iterations
+///   `NonZeroU32::MIN`, and timings distinct from the first's, in that order,
+///   and no cell.
 /// Act:     `output`, once.
 /// Assert:  the parsed document's `benchmarks` equals the array of the two
-///   objects in that order and its `curves` is the empty array.
+///   objects in that order and its `cells` is the empty array.
 #[test]
 fn output_renders_the_benchmarks_in_the_order_the_outcome_holds_them() {
     // Arrange
-    let first = build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-        concrete: Some(PairingConcrete::Bn254Arkworks),
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_pairing_operation_timings(
-            PairingOperationTimingsOverrides {
-                mul_g1: Some(Duration::from_secs(1)),
-                mul_g2: Some(Duration::from_millis(2)),
-                msm_g1: Some(Duration::from_nanos(3)),
-                msm_g2: Some(Duration::from_secs(4)),
-                pairing_product: Some(Duration::from_millis(5)),
+    let first = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PairingConcrete::Mock(
+                    MockIPairingAdapterFailureMode::Succeeds,
+                )),
+                iterations: Some(NonZeroU32::MIN.saturating_add(2)),
+                timings: Some(build_pairing_operation_timings(
+                    PairingOperationTimingsOverrides {
+                        mul_g1: Some(Duration::from_secs(1)),
+                        mul_g2: Some(Duration::from_millis(2)),
+                        msm_g1: Some(Duration::from_nanos(3)),
+                        msm_g2: Some(Duration::from_secs(4)),
+                        pairing_product: Some(Duration::from_millis(5)),
+                    },
+                )),
             },
         )),
-    });
-    let second = build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-        concrete: Some(PairingConcrete::Bls12381Arkworks),
-        iterations: Some(NonZeroU32::MIN),
-        timings: Some(build_pairing_operation_timings(
-            PairingOperationTimingsOverrides {
-                mul_g1: Some(Duration::from_secs(6)),
-                mul_g2: Some(Duration::from_millis(7)),
-                msm_g1: Some(Duration::from_nanos(8)),
-                msm_g2: Some(Duration::from_secs(9)),
-                pairing_product: Some(Duration::from_millis(10)),
+    }));
+    let second = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PAIRING_CONCRETES[0]),
+        target_group_encoding: Some(TARGET_GROUP_ENCODING_IDENTIFIERS[0]),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PAIRING_CONCRETES[0]),
+                iterations: Some(NonZeroU32::MIN),
+                timings: Some(build_pairing_operation_timings(
+                    PairingOperationTimingsOverrides {
+                        mul_g1: Some(Duration::from_secs(6)),
+                        mul_g2: Some(Duration::from_millis(7)),
+                        msm_g1: Some(Duration::from_nanos(8)),
+                        msm_g2: Some(Duration::from_secs(9)),
+                        pairing_product: Some(Duration::from_millis(10)),
+                    },
+                )),
             },
         )),
-    });
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
             benchmarks: Some(vec![first, second]),
-            curves: Some(vec![]),
+            cells: Some(vec![]),
         }))),
     });
     let expected = json!([
         {
-            "concrete": "Bn254Arkworks",
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "outcome": "completed",
             "iterations": 3,
             "timings": {
                 "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
@@ -217,7 +302,9 @@ fn output_renders_the_benchmarks_in_the_order_the_outcome_holds_them() {
             }
         },
         {
-            "concrete": "Bls12381Arkworks",
+            "concrete": "bn254_arkworks",
+            "target_group_encoding": "bn254_v1",
+            "outcome": "completed",
             "iterations": 1,
             "timings": {
                 "mul_g1": { "seconds": 6, "subsec_nanos": 0 },
@@ -238,7 +325,7 @@ fn output_renders_the_benchmarks_in_the_order_the_outcome_holds_them() {
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
     assert_eq!(parsed["benchmarks"], expected);
-    assert_eq!(parsed["curves"], json!([]));
+    assert_eq!(parsed["cells"], json!([]));
     // output_renders_the_benchmarks_in_the_order_the_outcome_holds_them
 }
 
@@ -248,24 +335,33 @@ fn output_renders_the_benchmarks_in_the_order_the_outcome_holds_them() {
 ///   timings each hold distinct seconds and nanoseconds.
 /// Act:     `output`, once.
 /// Assert:  the parsed document's `benchmarks[0].timings` and
-///   `curves[0].measurement.timings` equal the expected default document's.
+///   `cells[0].measurement.timings` equal the expected default document's.
 #[test]
 fn output_renders_each_duration_as_whole_seconds_and_subsecond_nanoseconds() {
     // Arrange
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PairingConcrete::Mock(
+                    MockIPairingAdapterFailureMode::Succeeds,
+                )),
+                iterations: Some(NonZeroU32::MIN.saturating_add(2)),
+                timings: Some(build_pairing_operation_timings(
+                    PairingOperationTimingsOverrides {
+                        mul_g1: Some(Duration::from_secs(1)),
+                        mul_g2: Some(Duration::from_millis(2)),
+                        msm_g1: Some(Duration::from_nanos(3)),
+                        msm_g2: Some(Duration::from_secs(4)),
+                        pairing_product: Some(Duration::from_millis(5)),
+                    },
+                )),
+            },
+        )),
+    }));
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
         iterations: Some(NonZeroU32::MIN.saturating_add(2)),
         timings: Some(build_delivery_operation_timings(
@@ -277,84 +373,43 @@ fn output_renders_each_duration_as_whole_seconds_and_subsecond_nanoseconds() {
                 decapsulate: Some(Duration::new(5, 5)),
             },
         )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
+        ..Default::default()
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     let expected = json!({
-        "outcome": "succeeded",
-        "benchmarks": [
-            {
-                "concrete": "Bn254Arkworks",
-                "iterations": 3,
+        "benchmarks": [ {
+            "timings": {
+                "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
+                "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
+                "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
+                "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
+                "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
+            }
+        } ],
+        "cells": [ {
+            "measurement": {
                 "timings": {
-                    "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
-                    "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
-                    "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
-                    "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
-                    "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
+                    "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
+                    "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
+                    "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
+                    "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
+                    "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
                 }
             }
-        ],
-        "curves": [
-            {
-                "label": "curve-a",
-                "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
-                "measurement": {
-                    "iterations": 3,
-                    "timings": {
-                        "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
-                        "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
-                        "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
-                        "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
-                        "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
-                    },
-                    "sizes_bytes": {
-                        "capsule": 11,
-                        "envelope": 22,
-                        "mint_proof": 33,
-                        "transfer_proof": 44
-                    },
-                    "costs": {
-                        "mint": { "l2_execution_gas": 100, "l1_data_fee": { "state": "charged", "wei": "7" } },
-                        "transfer": { "l2_execution_gas": 200, "l1_data_fee": { "state": "charged", "wei": "8" } }
-                    }
-                },
-                "report": "{\n  \"curve\": \"curve-a\"\n}"
-            }
-        ]
+        } ]
     });
     // Act
     let returned = output(
@@ -370,25 +425,28 @@ fn output_renders_each_duration_as_whole_seconds_and_subsecond_nanoseconds() {
         expected["benchmarks"][0]["timings"]
     );
     assert_eq!(
-        parsed["curves"][0]["measurement"]["timings"],
-        expected["curves"][0]["measurement"]["timings"]
+        parsed["cells"][0]["measurement"]["timings"],
+        expected["cells"][0]["measurement"]["timings"]
     );
     // output_renders_each_duration_as_whole_seconds_and_subsecond_nanoseconds
 }
 
-/// Contract: Render curve → one object per entry in the order held, each
-///   holding its own label, files, measurement, and report document.
-/// Arrange: two curves, the default and a second over the label `"curve-b"`,
-///   two files of distinct paths, a measurement of iterations
-///   `NonZeroU32::MIN`, and the report document `"second"`, in that order,
-///   and no benchmark.
+/// Contract: Render cell → one object per entry in the order held, each
+///   holding its own members, outcome, and, where completed, files,
+///   measurement, and report document.
+/// Arrange: two cells, the default and a second `Completed` over
+///   `build_run_cell_outcome` with `concrete` the first member of
+///   `PAIRING_CONCRETES`, `target_group_encoding` the first member of
+///   `TARGET_GROUP_ENCODING_IDENTIFIERS`, two files of distinct paths, a
+///   measurement of iterations `NonZeroU32::MIN`, and the report document
+///   `"second"`, in that order, and no pair.
 /// Act:     `output`, once.
-/// Assert:  the parsed document's `curves` equals the array of the first
-///   curve's object and the second curve's object in that order, the second
-///   curve's `files` in the order held, and its `benchmarks` is the empty
+/// Assert:  the parsed document's `cells` equals the array of the first
+///   cell's object and the second cell's object in that order, the second
+///   cell's `files` in the order held, and its `benchmarks` is the empty
 ///   array.
 #[test]
-fn output_renders_the_curves_in_the_order_the_outcome_holds_them_each_with_its_own_values() {
+fn output_renders_the_cells_in_the_order_the_outcome_holds_them_each_with_its_own_values() {
     // Arrange
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
         iterations: Some(NonZeroU32::MIN.saturating_add(2)),
@@ -409,83 +467,96 @@ fn output_renders_the_curves_in_the_order_the_outcome_holds_them_each_with_its_o
         })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(100),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
             transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(200),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
         })),
     });
-    let first = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+    let first = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         files: Some(vec![build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("g1_add.vectors")),
+            ..Default::default()
         })]),
-        measurement: Some(measurement),
+        measurement: Some(measurement.clone()),
         report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
+            document: Some("report".to_string()),
         })),
-    });
-    let second = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-b".to_string()),
-        })),
+        ..Default::default()
+    }));
+    let mut second_measurement = measurement;
+    second_measurement.iterations = NonZeroU32::MIN;
+    let second = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PAIRING_CONCRETES[0]),
+        target_group_encoding: Some(TARGET_GROUP_ENCODING_IDENTIFIERS[0]),
         files: Some(vec![
             build_emitted_file(EmittedFileOverrides {
                 kind: Some(Some(VectorKind::G1Addition)),
                 path: Some(PathBuf::from("b_one.vectors")),
+                ..Default::default()
             }),
             build_emitted_file(EmittedFileOverrides {
                 kind: Some(Some(VectorKind::G1Addition)),
                 path: Some(PathBuf::from("b_two.vectors")),
+                ..Default::default()
             }),
         ]),
-        measurement: Some(build_delivery_measurement(DeliveryMeasurementOverrides {
-            iterations: Some(NonZeroU32::MIN),
-            timings: Some(build_delivery_operation_timings(
-                DeliveryOperationTimingsOverrides {
-                    prove_mint: Some(Duration::new(1, 1)),
-                    prove_transfer: Some(Duration::new(2, 2)),
-                    verify_mint: Some(Duration::new(3, 3)),
-                    verify_transfer: Some(Duration::new(4, 4)),
-                    decapsulate: Some(Duration::new(5, 5)),
-                },
-            )),
-            sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-                capsule: Some(11),
-                envelope: Some(22),
-                mint_proof: Some(33),
-                transfer_proof: Some(44),
-            })),
-            costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-                mint: Some(build_verify_cost(VerifyCostOverrides {
-                    l2_execution_gas: Some(100),
-                    l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-                })),
-                transfer: Some(build_verify_cost(VerifyCostOverrides {
-                    l2_execution_gas: Some(200),
-                    l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-                })),
-            })),
-        })),
+        measurement: Some(second_measurement),
         report: Some(build_report_success_return(ReportSuccessReturnOverrides {
             document: Some("second".to_string()),
         })),
-    });
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
             benchmarks: Some(vec![]),
-            curves: Some(vec![first, second]),
+            cells: Some(vec![first, second]),
         }))),
     });
     let expected = json!([
         {
-            "label": "curve-a",
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "encoding": "abi",
+            "outcome": "completed",
             "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
             "measurement": {
                 "iterations": 3,
@@ -503,14 +574,23 @@ fn output_renders_the_curves_in_the_order_the_outcome_holds_them_each_with_its_o
                     "transfer_proof": 44
                 },
                 "costs": {
-                    "mint": { "l2_execution_gas": 100, "l1_data_fee": { "state": "charged", "wei": "7" } },
-                    "transfer": { "l2_execution_gas": 200, "l1_data_fee": { "state": "charged", "wei": "8" } }
+                    "mint": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+                    ] } },
+                    "transfer": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+                    ] } }
                 }
             },
-            "report": "{\n  \"curve\": \"curve-a\"\n}"
+            "report": "report"
         },
         {
-            "label": "curve-b",
+            "concrete": "bn254_arkworks",
+            "target_group_encoding": "bn254_v1",
+            "encoding": "abi",
+            "outcome": "completed",
             "files": [
                 { "kind": "G1Addition", "path": "b_one.vectors" },
                 { "kind": "G1Addition", "path": "b_two.vectors" }
@@ -531,8 +611,14 @@ fn output_renders_the_curves_in_the_order_the_outcome_holds_them_each_with_its_o
                     "transfer_proof": 44
                 },
                 "costs": {
-                    "mint": { "l2_execution_gas": 100, "l1_data_fee": { "state": "charged", "wei": "7" } },
-                    "transfer": { "l2_execution_gas": 200, "l1_data_fee": { "state": "charged", "wei": "8" } }
+                    "mint": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+                    ] } },
+                    "transfer": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+                    ] } }
                 }
             },
             "report": "second"
@@ -547,88 +633,54 @@ fn output_renders_the_curves_in_the_order_the_outcome_holds_them_each_with_its_o
     .expect("the subject's call succeeds");
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
-    assert_eq!(parsed["curves"], expected);
+    assert_eq!(parsed["cells"], expected);
     assert_eq!(parsed["benchmarks"], json!([]));
-    // output_renders_the_curves_in_the_order_the_outcome_holds_them_each_with_its_own_values
+    // output_renders_the_cells_in_the_order_the_outcome_holds_them_each_with_its_own_values
 }
 
-/// Contract: Render file → `kind` is the `Debug` text of a `Some` kind and
-///   the JSON `null` for `None`, and `path` is the path's text.
-/// Arrange: the default curve over two files, one over `build_emitted_file`
+/// Contract: Render file → `kind` is the canonical `VectorKind::name()`
+///   spelling of a `Some` kind and the JSON `null` for `None`, and `path` is
+///   the path's text.
+/// Arrange: the default cell over two files, one over `build_emitted_file`
 ///   with the kind `None` and the path `"library.sol"` and one over the
 ///   kind `Some(VectorKind::G1Addition)`.
 /// Act:     `output`, once.
-/// Assert:  the parsed document's `curves[0].files` equals
+/// Assert:  the parsed document's `cells[0].files` equals
 ///   `json!([ { "kind": null, "path": "library.sol" },
 ///   { "kind": "G1Addition", "path": "g1_add.vectors" } ])`.
 #[test]
-fn output_renders_a_file_with_no_kind_as_null_and_a_file_with_a_kind_as_its_debug_text() {
+fn output_renders_a_file_with_no_kind_as_null_and_a_file_with_a_kind_as_its_canonical_name() {
     // Arrange
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
         )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         files: Some(vec![
             build_emitted_file(EmittedFileOverrides {
                 kind: Some(None),
                 path: Some(PathBuf::from("library.sol")),
+                ..Default::default()
             }),
             build_emitted_file(EmittedFileOverrides {
                 kind: Some(Some(VectorKind::G1Addition)),
                 path: Some(PathBuf::from("g1_add.vectors")),
+                ..Default::default()
             }),
         ]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+        ..Default::default()
+    }));
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     // Act
@@ -641,79 +693,41 @@ fn output_renders_a_file_with_no_kind_as_null_and_a_file_with_a_kind_as_its_debu
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
     assert_eq!(
-        parsed["curves"][0]["files"],
+        parsed["cells"][0]["files"],
         json!([
             { "kind": null, "path": "library.sol" },
             { "kind": "G1Addition", "path": "g1_add.vectors" }
         ])
     );
-    // output_renders_a_file_with_no_kind_as_null_and_a_file_with_a_kind_as_its_debug_text
+    // output_renders_a_file_with_no_kind_as_null_and_a_file_with_a_kind_as_its_canonical_name
 }
 
-/// Contract: Render file → a curve with no file has an empty `files`
-///   array.
-/// Arrange: the default curve over no file.
+/// Contract: Render file → a cell with no file has an empty `files` array.
+/// Arrange: the default cell over no file.
 /// Act:     `output`, once.
-/// Assert:  the parsed document's `curves[0].files` equals `json!([])`.
+/// Assert:  the parsed document's `cells[0].files` equals `json!([])`.
 #[test]
-fn output_renders_a_curve_that_wrote_no_file_with_an_empty_files_array() {
+fn output_renders_a_cell_that_wrote_no_file_with_an_empty_files_array() {
     // Arrange
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
         )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         files: Some(vec![]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+        ..Default::default()
+    }));
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     // Act
@@ -725,78 +739,39 @@ fn output_renders_a_curve_that_wrote_no_file_with_an_empty_files_array() {
     .expect("the subject's call succeeds");
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
-    assert_eq!(parsed["curves"][0]["files"], json!([]));
-    // output_renders_a_curve_that_wrote_no_file_with_an_empty_files_array
+    assert_eq!(parsed["cells"][0]["files"], json!([]));
+    // output_renders_a_cell_that_wrote_no_file_with_an_empty_files_array
 }
 
-/// Contract: Render curve → `report` is the document as handed, line feeds
+/// Contract: Render cell → `report` is the document as handed, line feeds
 ///   included, as one JSON string.
-/// Arrange: the default curve with the document `"a\nb\n"`.
+/// Arrange: the default cell with the document `"a\nb\n"`.
 /// Act:     `output`, once.
-/// Assert:  the parsed document's `curves[0].report` equals
-///   `json!("a\nb\n")`.
+/// Assert:  the parsed document's `cells[0].report` equals `json!("a\nb\n")`.
 #[test]
 fn output_renders_the_report_document_as_one_string_verbatim() {
     // Arrange
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
         )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
-        measurement: Some(measurement),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         report: Some(build_report_success_return(ReportSuccessReturnOverrides {
             document: Some("a\nb\n".to_string()),
         })),
-    });
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+        ..Default::default()
+    }));
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     // Act
@@ -808,34 +783,20 @@ fn output_renders_the_report_document_as_one_string_verbatim() {
     .expect("the subject's call succeeds");
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
-    assert_eq!(parsed["curves"][0]["report"], json!("a\nb\n"));
+    assert_eq!(parsed["cells"][0]["report"], json!("a\nb\n"));
     // output_renders_the_report_document_as_one_string_verbatim
 }
 
-/// Contract: Render measurement and fee → each size under its own key,
-///   each delivery's gas, and each charged fee as the decimal text of its
-///   wei.
+/// Contract: Render measurement and cost entries → each size under its own
+///   key and each delivery's cost as the entries its description carries,
+///   each entry's name, unit, and quantity, the quantity as decimal text.
 /// Arrange: the defaults of this element.
 /// Act:     `output`, once.
-/// Assert:  the parsed document's `curves[0].measurement.sizes_bytes` and
-///   `curves[0].measurement.costs` equal the expected default document's.
+/// Assert:  the parsed document's `cells[0].measurement.sizes_bytes` and
+///   `cells[0].measurement.costs` equal the expected default document's.
 #[test]
 fn output_renders_the_sizes_and_the_costs_of_a_measurement() {
     // Arrange
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
         iterations: Some(NonZeroU32::MIN.saturating_add(2)),
         timings: Some(build_delivery_operation_timings(
@@ -855,76 +816,83 @@ fn output_renders_the_sizes_and_the_costs_of_a_measurement() {
         })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(100),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
             transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(200),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
         })),
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
+        ..Default::default()
+    }));
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     let expected = json!({
-        "outcome": "succeeded",
-        "benchmarks": [
-            {
-                "concrete": "Bn254Arkworks",
-                "iterations": 3,
-                "timings": {
-                    "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
-                    "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
-                    "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
-                    "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
-                    "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
-                }
-            }
-        ],
-        "curves": [
-            {
-                "label": "curve-a",
-                "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
-                "measurement": {
-                    "iterations": 3,
-                    "timings": {
-                        "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
-                        "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
-                        "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
-                        "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
-                        "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
-                    },
-                    "sizes_bytes": {
-                        "capsule": 11,
-                        "envelope": 22,
-                        "mint_proof": 33,
-                        "transfer_proof": 44
-                    },
-                    "costs": {
-                        "mint": { "l2_execution_gas": 100, "l1_data_fee": { "state": "charged", "wei": "7" } },
-                        "transfer": { "l2_execution_gas": 200, "l1_data_fee": { "state": "charged", "wei": "8" } }
-                    }
-                },
-                "report": "{\n  \"curve\": \"curve-a\"\n}"
-            }
-        ]
+        "sizes_bytes": {
+            "capsule": 11,
+            "envelope": 22,
+            "mint_proof": 33,
+            "transfer_proof": 44
+        },
+        "costs": {
+            "mint": { "description": { "entries": [
+                { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+            ] } },
+            "transfer": { "description": { "entries": [
+                { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+            ] } }
+        }
     });
     // Act
     let returned = output(
@@ -936,85 +904,55 @@ fn output_renders_the_sizes_and_the_costs_of_a_measurement() {
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
     assert_eq!(
-        parsed["curves"][0]["measurement"]["sizes_bytes"],
-        expected["curves"][0]["measurement"]["sizes_bytes"]
+        parsed["cells"][0]["measurement"]["sizes_bytes"],
+        expected["sizes_bytes"]
     );
     assert_eq!(
-        parsed["curves"][0]["measurement"]["costs"],
-        expected["curves"][0]["measurement"]["costs"]
+        parsed["cells"][0]["measurement"]["costs"],
+        expected["costs"]
     );
     // output_renders_the_sizes_and_the_costs_of_a_measurement
 }
 
-/// Contract: Render fee → `L1DataFee::NotApplicable` is
-///   `{ "state": "not_applicable" }`, never a zero.
-/// Arrange: the default curve whose mint cost holds
-///   `L1DataFee::NotApplicable`.
+/// Contract: Render cost entries → a description holding no entries renders
+///   `{ "entries": [] }`, no entry dropped and none invented.
+/// Arrange: the default cell whose mint cost's description holds no entries.
 /// Act:     `output`, once.
-/// Assert:  the parsed document's `curves[0].measurement.costs.mint
-///   .l1_data_fee` equals `json!({ "state": "not_applicable" })`.
+/// Assert:  the parsed document's `cells[0].measurement.costs.mint` equals
+///   `json!({ "description": { "entries": [] } })`.
 #[test]
-fn output_renders_a_fee_the_chain_does_not_charge_as_its_own_state() {
+fn output_renders_a_cost_whose_description_holds_no_entries_as_an_empty_entries_array() {
     // Arrange
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
-        )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::NotApplicable),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![]),
+                })),
             })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
+            ..Default::default()
         })),
+        ..Default::default()
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+        ..Default::default()
+    }));
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     // Act
@@ -1027,45 +965,44 @@ fn output_renders_a_fee_the_chain_does_not_charge_as_its_own_state() {
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
     assert_eq!(
-        parsed["curves"][0]["measurement"]["costs"]["mint"]["l1_data_fee"],
-        json!({ "state": "not_applicable" })
+        parsed["cells"][0]["measurement"]["costs"]["mint"],
+        json!({ "description": { "entries": [] } })
     );
-    // output_renders_a_fee_the_chain_does_not_charge_as_its_own_state
+    // output_renders_a_cost_whose_description_holds_no_entries_as_an_empty_entries_array
 }
 
 /// Contract: Render → no value is compared with a bound, clamped, or
 ///   refused.
 /// Arrange: a measurement of the timing `Duration::MAX` for `prove_mint`,
-///   the size `usize::MAX` for `capsule`, and a mint cost of gas `u64::MAX`
-///   and `L1DataFee::Charged { wei: u128::MAX }`, and a benchmark iteration
+///   the size `usize::MAX` for `capsule`, and a mint cost whose description's
+///   entries each hold a quantity of `u128::MAX`, and a benchmark iteration
 ///   count of `NonZeroU32::MAX`.
 /// Act:     `output`, once.
-/// Assert:  the parsed document's `curves[0].measurement.timings
-///   .prove_mint` equals `json!({ "seconds": u64::MAX, "subsec_nanos":
-///   999999999 })`, `sizes_bytes.capsule` equals `usize::MAX` as a JSON
-///   number, `costs.mint` equals `json!({ "l2_execution_gas": u64::MAX,
-///   "l1_data_fee": { "state": "charged", "wei":
-///   "340282366920938463463374607431768211455" } })`, and
-///   `benchmarks[0].iterations` equals `u32::MAX` as a JSON number.
+/// Assert:  the parsed document's `cells[0].measurement.timings.prove_mint`
+///   equals `json!({ "seconds": u64::MAX, "subsec_nanos": 999999999 })`,
+///   `sizes_bytes.capsule` equals `usize::MAX` as a JSON number,
+///   `costs.mint.description.entries` holds both quantities as the decimal
+///   text of `u128::MAX`, and `benchmarks[0].iterations` equals `u32::MAX` as
+///   a JSON number.
 #[test]
 fn output_renders_every_value_verbatim_whatever_its_magnitude() {
     // Arrange
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MAX),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PairingConcrete::Mock(
+                    MockIPairingAdapterFailureMode::Succeeds,
+                )),
+                iterations: Some(NonZeroU32::MAX),
+                ..Default::default()
+            },
+        )),
+    }));
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
         timings: Some(build_delivery_operation_timings(
             DeliveryOperationTimingsOverrides {
                 prove_mint: Some(Duration::MAX),
@@ -1083,32 +1020,40 @@ fn output_renders_every_value_verbatim_whatever_its_magnitude() {
         })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(u64::MAX),
-                l1_data_fee: Some(L1DataFee::Charged { wei: u128::MAX }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(u128::MAX),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(u128::MAX),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
+            ..Default::default()
         })),
+        ..Default::default()
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     // Act
@@ -1121,22 +1066,27 @@ fn output_renders_every_value_verbatim_whatever_its_magnitude() {
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
     assert_eq!(
-        parsed["curves"][0]["measurement"]["timings"]["prove_mint"],
+        parsed["cells"][0]["measurement"]["timings"]["prove_mint"],
         json!({ "seconds": u64::MAX, "subsec_nanos": 999_999_999 })
     );
     assert_eq!(
-        parsed["curves"][0]["measurement"]["sizes_bytes"]["capsule"],
+        parsed["cells"][0]["measurement"]["sizes_bytes"]["capsule"],
         json!(usize::MAX)
     );
     assert_eq!(
-        parsed["curves"][0]["measurement"]["costs"]["mint"],
-        json!({
-            "l2_execution_gas": u64::MAX,
-            "l1_data_fee": {
-                "state": "charged",
-                "wei": "340282366920938463463374607431768211455"
+        parsed["cells"][0]["measurement"]["costs"]["mint"]["description"]["entries"],
+        json!([
+            {
+                "name": "execution_gas",
+                "unit": "gas",
+                "quantity": "340282366920938463463374607431768211455"
+            },
+            {
+                "name": "l1_data_fee",
+                "unit": "wei",
+                "quantity": "340282366920938463463374607431768211455"
             }
-        })
+        ])
     );
     assert_eq!(parsed["benchmarks"][0]["iterations"], json!(u32::MAX));
     // output_renders_every_value_verbatim_whatever_its_magnitude
@@ -1144,17 +1094,17 @@ fn output_renders_every_value_verbatim_whatever_its_magnitude() {
 
 /// Contract: Render success → an outcome with no entry is the outcome with
 ///   empty arrays.
-/// Arrange: `Ok(build_run_success_return)` over no benchmark and no curve.
+/// Arrange: `Ok(build_run_success_return)` over no pair and no cell.
 /// Act:     `output`, once.
 /// Assert:  the parsed document equals
-///   `json!({ "outcome": "succeeded", "benchmarks": [], "curves": [] })`.
+///   `json!({ "outcome": "succeeded", "benchmarks": [], "cells": [] })`.
 #[test]
-fn output_renders_a_successful_outcome_that_holds_no_benchmark_and_no_curve() {
+fn output_renders_a_successful_outcome_that_holds_no_pair_and_no_cell() {
     // Arrange
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
             benchmarks: Some(vec![]),
-            curves: Some(vec![]),
+            cells: Some(vec![]),
         }))),
     });
     // Act
@@ -1168,34 +1118,56 @@ fn output_renders_a_successful_outcome_that_holds_no_benchmark_and_no_curve() {
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
     assert_eq!(
         parsed,
-        json!({ "outcome": "succeeded", "benchmarks": [], "curves": [] })
+        json!({ "outcome": "succeeded", "benchmarks": [], "cells": [] })
     );
-    // output_renders_a_successful_outcome_that_holds_no_benchmark_and_no_curve
+    // output_renders_a_successful_outcome_that_holds_no_pair_and_no_cell
 }
 
-/// Contract: Render refusal → `outcome` is `"refused"` and `refusal` is the
-///   whole `Debug` text of the refusal.
-/// Arrange: the outcome
-///   `Err(RunErrorReturn::Report(ReportErrorReturn::WriteStandardOutput(
-///   std::io::Error::other("refused"))))` and, for the expected document,
-///   the `Debug` text of a second value constructed the same way.
+/// Contract: Render pair → an `Incompatible` pair renders its members,
+///   `"outcome": "incompatible"`, and its refusal's `Debug` text.
+/// Arrange: `Ok(build_run_success_return)` over one incompatible pair naming
+///   the first declared members and the default cell, and a second refusal
+///   value constructed the same way for the expected `Debug` text.
 /// Act:     `output`, once.
-/// Assert:  the result is `Ok` and its `text` parsed equals
-///   `json!({ "outcome": "refused", "refusal": <that text> })`.
+/// Assert:  the parsed document's `benchmarks` equals the incompatible
+///   pair's object with canonical member names.
 #[test]
-fn output_renders_a_refusal_as_the_debug_text_of_the_refusal() {
+fn output_renders_an_incompatible_pair_as_its_members_and_its_refusal() {
     // Arrange
-    let expected_refusal = format!(
-        "{:?}",
-        RunErrorReturn::Report(ReportErrorReturn::WriteStandardOutput(
-            std::io::Error::other("refused")
-        ))
-    );
+    let refusal = || {
+        CreatePairingErrorReturn::Composition(AdmitPairingCompositionErrorReturn::Incompatible {
+            identifier: PAIRING_CONCRETES[0],
+            disagreements: vec![PairingDisagreement::TargetGroupEncoding {
+                declared: TargetGroupEncodingIdentifier::Bn254V1,
+                required: TargetGroupEncodingIdentifier::Bls12381V1,
+            }],
+        })
+    };
+    let expected_refusal = format!("{:?}", refusal());
+    let pair = PairOutcome::Incompatible {
+        concrete: PAIRING_CONCRETES[0],
+        target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
+        refusal: refusal(),
+    };
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        ..Default::default()
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Err(RunErrorReturn::Report(
-            ReportErrorReturn::WriteStandardOutput(std::io::Error::other("refused")),
-        ))),
+        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
+        }))),
     });
+    let expected = json!([ {
+        "concrete": "bn254_arkworks",
+        "target_group_encoding": "bn254_v1",
+        "outcome": "incompatible",
+        "refusal": expected_refusal
+    } ]);
     // Act
     let returned = output(
         &build_output_deps(Default::default()),
@@ -1205,42 +1177,97 @@ fn output_renders_a_refusal_as_the_debug_text_of_the_refusal() {
     .expect("the subject's call succeeds");
     // Assert
     let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
-    assert_eq!(
-        parsed,
-        json!({ "outcome": "refused", "refusal": expected_refusal })
-    );
-    // output_renders_a_refusal_as_the_debug_text_of_the_refusal
+    assert_eq!(parsed["benchmarks"], expected);
+    // output_renders_an_incompatible_pair_as_its_members_and_its_refusal
 }
 
-/// Contract: No destination → the text is returned and nothing is written.
-/// Arrange: the block's directory created and no destination.
+/// Contract: Render cell → an `Incompatible` cell renders its members,
+///   `"outcome": "incompatible"`, and its refusal's `Debug` text.
+/// Arrange: `Ok(build_run_success_return)` over the default pair and one
+///   incompatible cell naming the first declared members and the default
+///   admitted encoding, and a second refusal value constructed the same way
+///   for the expected `Debug` text.
 /// Act:     `output`, once.
-/// Assert:  the result is `Ok` with a non-empty text, and the directory
-///   holds no entry.
+/// Assert:  the parsed document's `cells` equals the incompatible cell's
+///   object with canonical member names.
 #[test]
-fn output_with_no_destination_writes_nothing_and_returns_the_text() {
+fn output_renders_an_incompatible_cell_as_its_members_and_its_refusal() {
     // Arrange
-    let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
-    ));
-    let _ = fs::remove_dir_all(&directory);
-    fs::create_dir_all(&directory).expect("the directory is created");
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+    let refusal = || {
+        CreatePairingErrorReturn::Composition(AdmitPairingCompositionErrorReturn::Incompatible {
+            identifier: PAIRING_CONCRETES[0],
+            disagreements: vec![PairingDisagreement::TargetGroupEncoding {
+                declared: TargetGroupEncodingIdentifier::Bn254V1,
+                required: TargetGroupEncodingIdentifier::Bls12381V1,
+            }],
+        })
+    };
+    let expected_refusal = format!("{:?}", refusal());
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        ..Default::default()
+    }));
+    let cell = CellOutcome::Incompatible {
+        concrete: PAIRING_CONCRETES[0],
+        target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
+        encoding: build_admitted_encoding(Default::default()),
+        refusal: refusal(),
+    };
+    let payload = build_output_payload(OutputPayloadOverrides {
+        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
+        }))),
+    });
+    let expected = json!([ {
+        "concrete": "bn254_arkworks",
+        "target_group_encoding": "bn254_v1",
+        "encoding": "abi",
+        "outcome": "incompatible",
+        "refusal": expected_refusal
+    } ]);
+    // Act
+    let returned = output(
+        &build_output_deps(Default::default()),
+        build_output_params(Default::default()),
+        payload,
+    )
+    .expect("the subject's call succeeds");
+    // Assert
+    let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
+    assert_eq!(parsed["cells"], expected);
+    // output_renders_an_incompatible_cell_as_its_members_and_its_refusal
+}
+
+/// Contract: Render cells refused → `outcome` is `"refused"`, and a
+///   `Refused` pair renders its members, `"outcome": "refused"`, and its
+///   refusal's `Debug` text.
+/// Arrange: the outcome `Err(RunErrorReturn::Cells { benchmarks, cells })`
+///   over one pair refused by `SampleScalar` and the default cell, and a
+///   second refusal value constructed the same way for the expected text.
+/// Act:     `output`, once.
+/// Assert:  the parsed document equals the refused outcome with every pair's
+///   and cell's outcome and canonical member names.
+#[test]
+fn output_renders_a_run_refused_at_a_pair_with_every_pairs_and_cells_outcome() {
+    // Arrange
+    let refusal = || {
+        RunPairRefusal::Benchmark(PairingBenchmarkErrorReturn::SampleScalar(
+            SampleUniformScalarErrorReturn::WrongLength {
+                expected: 48,
+                actual: 0,
+            },
+        ))
+    };
+    let expected_refusal = format!("{:?}", refusal());
+    let pair = PairOutcome::Refused {
+        concrete: PAIRING_CONCRETES[0],
+        target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
+        refusal: refusal(),
+    };
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
         iterations: Some(NonZeroU32::MIN.saturating_add(2)),
         timings: Some(build_delivery_operation_timings(
@@ -1260,33 +1287,340 @@ fn output_with_no_destination_writes_nothing_and_returns_the_text() {
         })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(100),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
             transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(200),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
         })),
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
         files: Some(vec![build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("g1_add.vectors")),
+            ..Default::default()
         })]),
         measurement: Some(measurement),
         report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
+            document: Some("report".to_string()),
+        })),
+        ..Default::default()
+    }));
+    let payload = build_output_payload(OutputPayloadOverrides {
+        outcome: Some(Err(RunErrorReturn::Cells {
+            benchmarks: vec![pair],
+            cells: vec![cell],
         })),
     });
+    let expected = json!({
+        "outcome": "refused",
+        "benchmarks": [ {
+            "concrete": "bn254_arkworks",
+            "target_group_encoding": "bn254_v1",
+            "outcome": "refused",
+            "refusal": expected_refusal
+        } ],
+        "cells": [ {
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "encoding": "abi",
+            "outcome": "completed",
+            "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
+            "measurement": {
+                "iterations": 3,
+                "timings": {
+                    "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
+                    "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
+                    "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
+                    "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
+                    "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
+                },
+                "sizes_bytes": {
+                    "capsule": 11,
+                    "envelope": 22,
+                    "mint_proof": 33,
+                    "transfer_proof": 44
+                },
+                "costs": {
+                    "mint": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+                    ] } },
+                    "transfer": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+                    ] } }
+                }
+            },
+            "report": "report"
+        } ]
+    });
+    // Act
+    let returned = output(
+        &build_output_deps(Default::default()),
+        build_output_params(Default::default()),
+        payload,
+    )
+    .expect("the subject's call succeeds");
+    // Assert
+    let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
+    assert_eq!(parsed, expected);
+    // output_renders_a_run_refused_at_a_pair_with_every_pairs_and_cells_outcome
+}
+
+/// Contract: Render cells refused → `outcome` is `"refused"`, `benchmarks`
+///   renders as the success renders it, and `cells` holds one object per cell
+///   in the order held, a refused cell carrying its members,
+///   `"outcome": "refused"`, and its refusal's `Debug` text.
+/// Arrange: the outcome `Err(RunErrorReturn::Cells { benchmarks, cells })`
+///   over the default pair, the default cell, and a cell refused by a report
+///   write to standard output, and a second refusal value constructed the
+///   same way for the expected text.
+/// Act:     `output`, once.
+/// Assert:  the result is `Ok` and its `text` parsed equals the refused
+///   outcome with every pair's and cell's outcome and canonical member names.
+#[test]
+fn output_renders_a_run_refused_at_a_cell_with_every_cells_outcome() {
+    // Arrange
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PairingConcrete::Mock(
+                    MockIPairingAdapterFailureMode::Succeeds,
+                )),
+                iterations: Some(NonZeroU32::MIN.saturating_add(2)),
+                timings: Some(build_pairing_operation_timings(
+                    PairingOperationTimingsOverrides {
+                        mul_g1: Some(Duration::from_secs(1)),
+                        mul_g2: Some(Duration::from_millis(2)),
+                        msm_g1: Some(Duration::from_nanos(3)),
+                        msm_g2: Some(Duration::from_secs(4)),
+                        pairing_product: Some(Duration::from_millis(5)),
+                    },
+                )),
+            },
+        )),
+    }));
+    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
+        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
+        timings: Some(build_delivery_operation_timings(
+            DeliveryOperationTimingsOverrides {
+                prove_mint: Some(Duration::new(1, 1)),
+                prove_transfer: Some(Duration::new(2, 2)),
+                verify_mint: Some(Duration::new(3, 3)),
+                verify_transfer: Some(Duration::new(4, 4)),
+                decapsulate: Some(Duration::new(5, 5)),
+            },
+        )),
+        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
+            capsule: Some(11),
+            envelope: Some(22),
+            mint_proof: Some(33),
+            transfer_proof: Some(44),
+        })),
+        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
+            mint: Some(build_verify_cost(VerifyCostOverrides {
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(100),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        }),
+                    ]),
+                })),
+            })),
+            transfer: Some(build_verify_cost(VerifyCostOverrides {
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(200),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        }),
+                    ]),
+                })),
+            })),
+        })),
+    });
+    let completed = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        files: Some(vec![build_emitted_file(EmittedFileOverrides {
+            kind: Some(Some(VectorKind::G1Addition)),
+            path: Some(PathBuf::from("g1_add.vectors")),
+            ..Default::default()
+        })]),
+        measurement: Some(measurement),
+        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
+            document: Some("report".to_string()),
+        })),
+        ..Default::default()
+    }));
+    let refusal = || {
+        RunCellRefusal::Report(ReportErrorReturn::StandardOutput(std::io::Error::other(
+            "refused",
+        )))
+    };
+    let expected_refusal = format!("{:?}", refusal());
+    let refused = CellOutcome::Refused {
+        concrete: PAIRING_CONCRETES[0],
+        target_group_encoding: TARGET_GROUP_ENCODING_IDENTIFIERS[0],
+        encoding: build_admitted_encoding(Default::default()),
+        refusal: refusal(),
+    };
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
-        }))),
+        outcome: Some(Err(RunErrorReturn::Cells {
+            benchmarks: vec![pair],
+            cells: vec![completed, refused],
+        })),
+    });
+    let expected = json!({
+        "outcome": "refused",
+        "benchmarks": [ {
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "outcome": "completed",
+            "iterations": 3,
+            "timings": {
+                "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
+                "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
+                "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
+                "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
+                "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
+            }
+        } ],
+        "cells": [
+            {
+                "concrete": "mock",
+                "target_group_encoding": "bn254_v1",
+                "encoding": "abi",
+                "outcome": "completed",
+                "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
+                "measurement": {
+                    "iterations": 3,
+                    "timings": {
+                        "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
+                        "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
+                        "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
+                        "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
+                        "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
+                    },
+                    "sizes_bytes": {
+                        "capsule": 11,
+                        "envelope": 22,
+                        "mint_proof": 33,
+                        "transfer_proof": 44
+                    },
+                    "costs": {
+                        "mint": { "description": { "entries": [
+                            { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                            { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+                        ] } },
+                        "transfer": { "description": { "entries": [
+                            { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                            { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+                        ] } }
+                    }
+                },
+                "report": "report"
+            },
+            {
+                "concrete": "bn254_arkworks",
+                "target_group_encoding": "bn254_v1",
+                "encoding": "abi",
+                "outcome": "refused",
+                "refusal": expected_refusal
+            }
+        ]
+    });
+    // Act
+    let returned = output(
+        &build_output_deps(Default::default()),
+        build_output_params(Default::default()),
+        payload,
+    )
+    .expect("the subject's call succeeds");
+    // Assert
+    let parsed: Value = serde_json::from_str(&returned.text).expect("the text parses");
+    assert_eq!(parsed, expected);
+    // output_renders_a_run_refused_at_a_cell_with_every_cells_outcome
+}
+
+/// Contract: No destination → the text is returned and nothing is written.
+/// Arrange: the block's directory created and no destination.
+/// Act:     `output`, once.
+/// Assert:  the result is `Ok` with a non-empty text, and the directory
+///   holds no entry.
+#[test]
+fn output_with_no_destination_writes_nothing_and_returns_the_text() {
+    // Arrange
+    let directory = temp_dir().join(format!(
+        "chaintorrent-output-{}-output_with_no_destination_writes_nothing_and_returns_the_text",
+        id()
+    ));
+    let _ = fs::remove_dir_all(&directory);
+    fs::create_dir_all(&directory).expect("the directory is created");
+    let payload = build_output_payload(OutputPayloadOverrides {
+        outcome: Some(Ok(build_run_success_return(Default::default()))),
     });
     // Act
     let returned = output(
@@ -1317,74 +1651,15 @@ fn output_with_no_destination_writes_nothing_and_returns_the_text() {
 fn output_writes_the_text_to_a_file_destination() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_writes_the_text_to_a_file_destination",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
     let file = directory.join("outcome.json");
     let path: &Path = file.as_path();
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
-        )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
-        }))),
+        outcome: Some(Ok(build_run_success_return(Default::default()))),
     });
     // Act
     let returned = output(
@@ -1415,9 +1690,8 @@ fn output_writes_the_text_to_a_file_destination() {
 fn output_writes_the_same_text_to_each_destination() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_writes_the_same_text_to_each_destination",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
@@ -1425,66 +1699,8 @@ fn output_writes_the_same_text_to_each_destination() {
     let first: &Path = first_file.as_path();
     let second_file = directory.join("second.json");
     let second: &Path = second_file.as_path();
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
-        )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
-        }))),
+        outcome: Some(Ok(build_run_success_return(Default::default()))),
     });
     // Act
     let returned = output(
@@ -1524,75 +1740,16 @@ fn output_writes_the_same_text_to_each_destination() {
 fn output_replaces_the_content_of_an_existing_file() {
     // Arrange
     let directory = temp_dir().join(format!(
-        "chaintorrent-output-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
+        "chaintorrent-output-{}-output_replaces_the_content_of_an_existing_file",
+        id()
     ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).expect("the directory is created");
     let file = directory.join("outcome.json");
     let path: &Path = file.as_path();
     fs::write(path, "previous").expect("the prior content writes");
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
-    let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
-        iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-        timings: Some(build_delivery_operation_timings(
-            DeliveryOperationTimingsOverrides {
-                prove_mint: Some(Duration::new(1, 1)),
-                prove_transfer: Some(Duration::new(2, 2)),
-                verify_mint: Some(Duration::new(3, 3)),
-                verify_transfer: Some(Duration::new(4, 4)),
-                decapsulate: Some(Duration::new(5, 5)),
-            },
-        )),
-        sizes: Some(build_delivery_sizes(DeliverySizesOverrides {
-            capsule: Some(11),
-            envelope: Some(22),
-            mint_proof: Some(33),
-            transfer_proof: Some(44),
-        })),
-        costs: Some(build_delivery_costs(DeliveryCostsOverrides {
-            mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
-            })),
-            transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
-            })),
-        })),
-    });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
-        files: Some(vec![build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_add.vectors")),
-        })]),
-        measurement: Some(measurement),
-        report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
-        })),
-    });
     let payload = build_output_payload(OutputPayloadOverrides {
-        outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
-        }))),
+        outcome: Some(Ok(build_run_success_return(Default::default()))),
     });
     // Act
     let returned = output(
@@ -1622,20 +1779,29 @@ fn output_replaces_the_content_of_an_existing_file() {
 #[test]
 fn output_returns_the_text_when_it_writes_to_standard_output() {
     // Arrange
-    let benchmark =
-        build_pairing_benchmark_success_return(PairingBenchmarkSuccessReturnOverrides {
-            concrete: Some(PairingConcrete::Bn254Arkworks),
-            iterations: Some(NonZeroU32::MIN.saturating_add(2)),
-            timings: Some(build_pairing_operation_timings(
-                PairingOperationTimingsOverrides {
-                    mul_g1: Some(Duration::from_secs(1)),
-                    mul_g2: Some(Duration::from_millis(2)),
-                    msm_g1: Some(Duration::from_nanos(3)),
-                    msm_g2: Some(Duration::from_secs(4)),
-                    pairing_product: Some(Duration::from_millis(5)),
-                },
-            )),
-        });
+    let pair = PairOutcome::Completed(build_run_pair_outcome(RunPairOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        measurement: Some(build_pairing_benchmark_success_return(
+            PairingBenchmarkSuccessReturnOverrides {
+                concrete: Some(PairingConcrete::Mock(
+                    MockIPairingAdapterFailureMode::Succeeds,
+                )),
+                iterations: Some(NonZeroU32::MIN.saturating_add(2)),
+                timings: Some(build_pairing_operation_timings(
+                    PairingOperationTimingsOverrides {
+                        mul_g1: Some(Duration::from_secs(1)),
+                        mul_g2: Some(Duration::from_millis(2)),
+                        msm_g1: Some(Duration::from_nanos(3)),
+                        msm_g2: Some(Duration::from_secs(4)),
+                        pairing_product: Some(Duration::from_millis(5)),
+                    },
+                )),
+            },
+        )),
+    }));
     let measurement = build_delivery_measurement(DeliveryMeasurementOverrides {
         iterations: Some(NonZeroU32::MIN.saturating_add(2)),
         timings: Some(build_delivery_operation_timings(
@@ -1655,76 +1821,118 @@ fn output_returns_the_text_when_it_writes_to_standard_output() {
         })),
         costs: Some(build_delivery_costs(DeliveryCostsOverrides {
             mint: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(100),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 7 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(100),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(7),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
             transfer: Some(build_verify_cost(VerifyCostOverrides {
-                l2_execution_gas: Some(200),
-                l1_data_fee: Some(L1DataFee::Charged { wei: 8 }),
+                description: Some(build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(vec![
+                        build_fee_entry(FeeEntryOverrides {
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(200),
+                            })),
+                            ..Default::default()
+                        }),
+                        build_fee_entry(FeeEntryOverrides {
+                            name: Some("l1_data_fee"),
+                            unit: Some("wei"),
+                            quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                                value: Some(8),
+                            })),
+                        }),
+                    ]),
+                })),
             })),
         })),
     });
-    let curve = build_run_curve_outcome(RunCurveOutcomeOverrides {
-        label: Some(build_report_text(ReportTextConstructorParamsOverrides {
-            text: Some("curve-a".to_string()),
-        })),
+    let encoding: AdmittedEncoding = build_admitted_encoding(Default::default());
+    let _: EncodingConcrete = encoding.concrete;
+    let cell = CellOutcome::Completed(build_run_cell_outcome(RunCellOutcomeOverrides {
+        concrete: Some(PairingConcrete::Mock(
+            MockIPairingAdapterFailureMode::Succeeds,
+        )),
+        target_group_encoding: Some(TargetGroupEncodingIdentifier::Bn254V1),
+        encoding: Some(encoding),
         files: Some(vec![build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("g1_add.vectors")),
+            ..Default::default()
         })]),
         measurement: Some(measurement),
         report: Some(build_report_success_return(ReportSuccessReturnOverrides {
-            document: Some("{\n  \"curve\": \"curve-a\"\n}".to_string()),
+            document: Some("report".to_string()),
         })),
-    });
+    }));
     let payload = build_output_payload(OutputPayloadOverrides {
         outcome: Some(Ok(build_run_success_return(RunSuccessReturnOverrides {
-            benchmarks: Some(vec![benchmark]),
-            curves: Some(vec![curve]),
+            benchmarks: Some(vec![pair]),
+            cells: Some(vec![cell]),
         }))),
     });
     let expected = json!({
         "outcome": "succeeded",
-        "benchmarks": [
-            {
-                "concrete": "Bn254Arkworks",
+        "benchmarks": [ {
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "outcome": "completed",
+            "iterations": 3,
+            "timings": {
+                "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
+                "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
+                "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
+                "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
+                "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
+            }
+        } ],
+        "cells": [ {
+            "concrete": "mock",
+            "target_group_encoding": "bn254_v1",
+            "encoding": "abi",
+            "outcome": "completed",
+            "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
+            "measurement": {
                 "iterations": 3,
                 "timings": {
-                    "mul_g1": { "seconds": 1, "subsec_nanos": 0 },
-                    "mul_g2": { "seconds": 0, "subsec_nanos": 2000000 },
-                    "msm_g1": { "seconds": 0, "subsec_nanos": 3 },
-                    "msm_g2": { "seconds": 4, "subsec_nanos": 0 },
-                    "pairing_product": { "seconds": 0, "subsec_nanos": 5000000 }
-                }
-            }
-        ],
-        "curves": [
-            {
-                "label": "curve-a",
-                "files": [ { "kind": "G1Addition", "path": "g1_add.vectors" } ],
-                "measurement": {
-                    "iterations": 3,
-                    "timings": {
-                        "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
-                        "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
-                        "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
-                        "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
-                        "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
-                    },
-                    "sizes_bytes": {
-                        "capsule": 11,
-                        "envelope": 22,
-                        "mint_proof": 33,
-                        "transfer_proof": 44
-                    },
-                    "costs": {
-                        "mint": { "l2_execution_gas": 100, "l1_data_fee": { "state": "charged", "wei": "7" } },
-                        "transfer": { "l2_execution_gas": 200, "l1_data_fee": { "state": "charged", "wei": "8" } }
-                    }
+                    "prove_mint": { "seconds": 1, "subsec_nanos": 1 },
+                    "prove_transfer": { "seconds": 2, "subsec_nanos": 2 },
+                    "verify_mint": { "seconds": 3, "subsec_nanos": 3 },
+                    "verify_transfer": { "seconds": 4, "subsec_nanos": 4 },
+                    "decapsulate": { "seconds": 5, "subsec_nanos": 5 }
                 },
-                "report": "{\n  \"curve\": \"curve-a\"\n}"
-            }
-        ]
+                "sizes_bytes": {
+                    "capsule": 11,
+                    "envelope": 22,
+                    "mint_proof": 33,
+                    "transfer_proof": 44
+                },
+                "costs": {
+                    "mint": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "100" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "7" }
+                    ] } },
+                    "transfer": { "description": { "entries": [
+                        { "name": "execution_gas", "unit": "gas", "quantity": "200" },
+                        { "name": "l1_data_fee", "unit": "wei", "quantity": "8" }
+                    ] } }
+                }
+            },
+            "report": "report"
+        } ]
     });
     // Act
     let returned = output(

@@ -1,35 +1,42 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
-use chain::build_create_chain_forms_params;
-use encoding::build_create_encoding_params;
-use envelope::build_create_key_agreement_params;
-use hash_to_scalar::build_create_hash_to_scalar_params;
-use kem::build_create_kem_params;
-use pairing::build_create_pairing_params;
-use proof::{DELIVERY_STATEMENT_VERSION_ONE, build_create_delivery_proof_params};
-use random::build_create_random_source_params;
+use encoding::{CanonicalFieldValue, EncodingConcrete};
+use pairing::{
+    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete, PairingCurve,
+    TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier,
+};
+use random::{MockIRandomSourceAdapterFailureMode, RandomSourceKind};
 
 use super::interface::{
-    RunCurveOutcome, RunDeps, RunFn, RunParams, RunPayload, RunReturn, RunSuccessReturn,
+    CellOutcome, PairOutcome, RunCellOutcome, RunCurveOutcome, RunDeps, RunFn, RunPairOutcome,
+    RunParams, RunPayload, RunReturn, RunSuccessReturn,
 };
 use crate::benchmark::provides::{
     PairingBenchmarkSuccessReturn, build_pairing_benchmark_success_return,
 };
 use crate::config::provides::{
-    AdmittedChainForms, AdmittedCurveOverrides, AdmittedDeliveryProof, AdmittedEncoding,
-    AdmittedGenerateOverrides, AdmittedHashToScalar, AdmittedKem, AdmittedKeyAgreement,
-    AdmittedPairing, AdmittedSelectionsOverrides, HarnessConfiguration,
-    HarnessConfigurationOverrides, build_admitted_curve, build_admitted_generate,
-    build_admitted_identities, build_admitted_selections, build_admitted_statements,
-    build_harness_configuration,
+    AdmittedEncoding, AdmittedGenerateOverrides, AdmittedSelectionsOverrides,
+    AdmittedVerifierOverrides, HarnessConfiguration, HarnessConfigurationOverrides,
+    build_admitted_chain, build_admitted_chain_forms, build_admitted_delivery_proof,
+    build_admitted_encoding, build_admitted_generate, build_admitted_hash_to_scalar,
+    build_admitted_identities, build_admitted_kem, build_admitted_key_agreement,
+    build_admitted_output, build_admitted_selections, build_admitted_statements,
+    build_admitted_verifier, build_harness_configuration, build_measurement_settings,
+    build_report_settings,
 };
-use crate::generate::provides::{EmittedFile, build_create_generate_params, build_emitted_file};
+use crate::generate::provides::{
+    ContractSuiteIdentifier, EmittedFile, GenerateConcrete, build_create_generate_params,
+    build_emitted_file,
+};
 use crate::measure::provides::{DeliveryMeasurement, build_delivery_measurement};
 use crate::report::provides::{
-    ReportSuccessReturn, ReportText, ReportTextConstructorParamsOverrides,
-    build_report_success_return, build_report_text,
+    ReportSuccessReturn, ReportText, build_report_success_return, build_report_text,
 };
-use crate::verifier::provides::{MockIVerifierAdapterFailureMode, VerifierConcrete};
+use crate::verifier::provides::{
+    MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind,
+};
+use core::num::NonZeroU32;
+use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub struct RunDepsOverrides;
@@ -53,89 +60,102 @@ pub struct RunPayloadOverrides {
 pub fn build_run_payload(overrides: RunPayloadOverrides) -> RunPayload {
     RunPayload {
         configuration: overrides.configuration.unwrap_or_else(|| {
-            let random_source = build_create_random_source_params(Default::default());
-            let hash_to_scalar = build_create_hash_to_scalar_params(Default::default());
-            let encoding = build_create_encoding_params(Default::default());
-            let chain_forms = build_create_chain_forms_params(Default::default());
-            let kem = build_create_kem_params(Default::default());
-            let key_agreement = build_create_key_agreement_params(Default::default());
-            let delivery_proof = build_create_delivery_proof_params(Default::default());
-            let pairing = build_create_pairing_params(Default::default());
             let generate = build_create_generate_params(Default::default());
-            let pairing_selection = AdmittedPairing {
-                concrete: pairing.concrete,
-                target_group_encoding: pairing.target_group_encoding,
-            };
-            let curves = vec![
-                build_admitted_curve(AdmittedCurveOverrides {
-                    pairing: Some(pairing_selection),
-                    ..Default::default()
-                }),
-                build_admitted_curve(AdmittedCurveOverrides {
-                    label: Some("curve-b".to_string()),
-                    pairing: Some(pairing_selection),
-                }),
-            ];
             build_harness_configuration(HarnessConfigurationOverrides {
                 selections: Some(build_admitted_selections(AdmittedSelectionsOverrides {
-                    random_source: Some(random_source.kind),
-                    encoding: Some(AdmittedEncoding {
-                        concrete: encoding.concrete,
-                        identifier: encoding.identifier,
-                    }),
-                    hash_to_scalar: Some(AdmittedHashToScalar {
-                        concrete: hash_to_scalar.concrete,
-                        identifier: hash_to_scalar.identifier,
-                    }),
-                    chain_forms: Some(AdmittedChainForms {
-                        concrete: chain_forms.concrete,
-                        identifier: chain_forms.identifier,
-                    }),
-                    kem: Some(AdmittedKem {
-                        concrete: kem.concrete,
-                        identifier: kem.identifier,
-                        scope: kem.scope,
-                    }),
-                    key_agreement: Some(AdmittedKeyAgreement {
-                        concrete: key_agreement.concrete,
-                        identifier: key_agreement.identifier,
-                        algebra: key_agreement.algebra,
-                    }),
-                    delivery_proof: Some(AdmittedDeliveryProof {
-                        concrete: delivery_proof.concrete,
-                        algebra: key_agreement.algebra,
-                        statement_version: DELIVERY_STATEMENT_VERSION_ONE,
-                    }),
-                    curves: Some(curves.clone()),
-                    benchmark_concretes: Some(vec![pairing_selection]),
-                    precompile_encodings: Some(pairing.supported_encodings),
-                    ..Default::default()
+                    random_source: Some(RandomSourceKind::Mock(
+                        MockIRandomSourceAdapterFailureMode::Succeeds,
+                    )),
+                    hash_to_scalar: Some(build_admitted_hash_to_scalar(Default::default())),
+                    chain_forms: Some(build_admitted_chain_forms(Default::default())),
+                    kem: Some(build_admitted_kem(Default::default())),
+                    key_agreement: Some(build_admitted_key_agreement(Default::default())),
+                    delivery_proof: Some(build_admitted_delivery_proof(Default::default())),
+                    pairing_concretes: Some(vec![PairingConcrete::Mock(
+                        MockIPairingAdapterFailureMode::Succeeds,
+                    )]),
+                    target_group_encodings: Some(vec![TargetGroupEncodingIdentifier::Bn254V1]),
+                    encodings: Some(vec![AdmittedEncoding {
+                        concrete: EncodingConcrete::Mock,
+                    }]),
+                    chain: Some(build_admitted_chain(Default::default())),
+                    verifier: Some(build_admitted_verifier(AdmittedVerifierOverrides {
+                        concrete: Some(VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::NoFailure,
+                        )),
+                        identifier: Some(VerifierConcreteKind::Mock),
+                    })),
                 })),
-                verifiers: Some(
-                    curves
-                        .iter()
-                        .map(|_| VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure))
-                        .collect(),
-                ),
-                curve_labels: Some(
-                    curves
-                        .iter()
-                        .map(|curve| {
-                            build_report_text(ReportTextConstructorParamsOverrides {
-                                text: Some(curve.label.clone()),
-                            })
-                        })
-                        .collect(),
-                ),
+                deployment_records: Some(BTreeMap::from([(
+                    ContractSuiteIdentifier::Evm,
+                    BTreeMap::from([(
+                        PairingCurve::Bn254,
+                        CanonicalFieldValue::FixedBytes20([0x11; 20]),
+                    )]),
+                )])),
                 identities: Some(build_admitted_identities(Default::default())),
                 statements: Some(build_admitted_statements(Default::default())),
                 generate: Some(build_admitted_generate(AdmittedGenerateOverrides {
                     concrete: Some(generate.concrete),
+                    identifier: Some(GenerateConcrete::Mock),
                     kinds: Some(generate.kinds),
                 })),
-                ..Default::default()
+                output: Some(build_admitted_output(Default::default())),
+                benchmark_iterations: Some(NonZeroU32::MIN),
+                measurement: Some(build_measurement_settings(Default::default())),
+                report: Some(build_report_settings(Default::default())),
             })
         }),
+    }
+}
+
+#[derive(Default)]
+pub struct RunPairOutcomeOverrides {
+    pub concrete: Option<PairingConcrete>,
+    pub target_group_encoding: Option<TargetGroupEncodingIdentifier>,
+    pub measurement: Option<PairingBenchmarkSuccessReturn>,
+}
+
+pub fn build_run_pair_outcome(overrides: RunPairOutcomeOverrides) -> RunPairOutcome {
+    RunPairOutcome {
+        concrete: overrides.concrete.unwrap_or(PAIRING_CONCRETES[0]),
+        target_group_encoding: overrides
+            .target_group_encoding
+            .unwrap_or(TARGET_GROUP_ENCODING_IDENTIFIERS[0]),
+        measurement: overrides
+            .measurement
+            .unwrap_or_else(|| build_pairing_benchmark_success_return(Default::default())),
+    }
+}
+
+#[derive(Default)]
+pub struct RunCellOutcomeOverrides {
+    pub concrete: Option<PairingConcrete>,
+    pub target_group_encoding: Option<TargetGroupEncodingIdentifier>,
+    pub encoding: Option<AdmittedEncoding>,
+    pub files: Option<Vec<EmittedFile>>,
+    pub measurement: Option<DeliveryMeasurement>,
+    pub report: Option<ReportSuccessReturn>,
+}
+
+pub fn build_run_cell_outcome(overrides: RunCellOutcomeOverrides) -> RunCellOutcome {
+    RunCellOutcome {
+        concrete: overrides.concrete.unwrap_or(PAIRING_CONCRETES[0]),
+        target_group_encoding: overrides
+            .target_group_encoding
+            .unwrap_or(TARGET_GROUP_ENCODING_IDENTIFIERS[0]),
+        encoding: overrides
+            .encoding
+            .unwrap_or_else(|| build_admitted_encoding(Default::default())),
+        files: overrides
+            .files
+            .unwrap_or_else(|| vec![build_emitted_file(Default::default())]),
+        measurement: overrides
+            .measurement
+            .unwrap_or_else(|| build_delivery_measurement(Default::default())),
+        report: overrides
+            .report
+            .unwrap_or_else(|| build_report_success_return(Default::default())),
     }
 }
 
@@ -166,18 +186,22 @@ pub fn build_run_curve_outcome(overrides: RunCurveOutcomeOverrides) -> RunCurveO
 
 #[derive(Default)]
 pub struct RunSuccessReturnOverrides {
-    pub benchmarks: Option<Vec<PairingBenchmarkSuccessReturn>>,
-    pub curves: Option<Vec<RunCurveOutcome>>,
+    pub benchmarks: Option<Vec<PairOutcome>>,
+    pub cells: Option<Vec<CellOutcome>>,
 }
 
 pub fn build_run_success_return(overrides: RunSuccessReturnOverrides) -> RunSuccessReturn {
     RunSuccessReturn {
-        benchmarks: overrides
-            .benchmarks
-            .unwrap_or_else(|| vec![build_pairing_benchmark_success_return(Default::default())]),
-        curves: overrides
-            .curves
-            .unwrap_or_else(|| vec![build_run_curve_outcome(Default::default())]),
+        benchmarks: overrides.benchmarks.unwrap_or_else(|| {
+            vec![PairOutcome::Completed(build_run_pair_outcome(
+                Default::default(),
+            ))]
+        }),
+        cells: overrides.cells.unwrap_or_else(|| {
+            vec![CellOutcome::Completed(build_run_cell_outcome(
+                Default::default(),
+            ))]
+        }),
     }
 }
 

@@ -96,13 +96,12 @@ pub type PairingConsumerCaseReturn<O> =
     Result<PairingConsumerCaseSuccessReturn<O>, PairingConsumerCaseErrorReturn>;
 
 #[cfg(any(test, feature = "mocks"))]
-pub type RunPairingConsumerCaseFn<C> = fn(
-    &PairingConsumerCaseDeps<C>,
-    PairingConsumerCaseParams,
-    PairingConsumerCasePayload,
-) -> PairingConsumerCaseReturn<
-    <C as IPairingConsumerCaseConsumer>::Output,
->;
+pub type RunPairingConsumerCaseFn<C> =
+    fn(
+        &PairingConsumerCaseDeps<C>,
+        PairingConsumerCaseParams,
+        PairingConsumerCasePayload,
+    ) -> PairingConsumerCaseReturn<<C as IPairingConsumerCaseConsumer>::Output>;
 
 pub struct PairingConsumerConstructorParams<'a> {
     pub random: &'a dyn IRandomSourceAdapter,

@@ -9,17 +9,17 @@ use chain::{
     FeeEntryOverrides, FeeQuantity, build_chain_selection, build_fee_description, build_fee_entry,
 };
 use chain_forms::{
-    CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete, ChainFormsConcreteOverrides,
-    build_chain_forms_concrete,
+    CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete,
+    ChainFormsConcreteOverrides, build_chain_forms_concrete,
 };
 use core::num::NonZeroU32;
 use encoding::{
-    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDepsOverrides,
-    CreateEncodingParamsOverrides, CreateEncodingReturn, CreateEncodingSuccessReturn, DecodeParams,
-    ENCODING_CONCRETES, EncodingConcrete, EncodingConcreteOverrides, IDecoderAdapter,
-    IEncoderAdapter, IEncodingConsumer, build_create_encoding_deps, build_create_encoding_params,
-    build_create_encoding_payload, build_encoding_concrete, create_encoding,
-    lookup_encoding_declaration,
+    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload,
+    CreateEncodingDepsOverrides, CreateEncodingParamsOverrides, CreateEncodingReturn,
+    CreateEncodingSuccessReturn, DecodeParams, ENCODING_CONCRETES, EncodingConcrete,
+    EncodingConcreteOverrides, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
+    build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
+    build_encoding_concrete, create_encoding, lookup_encoding_declaration,
 };
 use envelope::{
     EnvelopeAlgebra, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete, KeyAgreementConcreteOverrides,
@@ -668,10 +668,7 @@ fn the_encoder_the_factory_hands_the_consumer_is_the_encoder_the_files_are_encod
 
     let hash_to_scalars = keccak256_concretes();
     let forms = AdmittedChainForms {
-        concrete: build_chain_forms_concrete(
-            CHAIN_FORMS_CONCRETES[0],
-            ChainFormsConcreteOverrides,
-        ),
+        concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
 
@@ -908,10 +905,7 @@ fn the_contexts_and_the_identities_the_consumer_carries_reach_the_delivery_proof
     let encoding_selection =
         build_encoding_concrete(ENCODING_CONCRETES[0], EncodingConcreteOverrides);
     let forms = AdmittedChainForms {
-        concrete: build_chain_forms_concrete(
-            CHAIN_FORMS_CONCRETES[0],
-            ChainFormsConcreteOverrides,
-        ),
+        concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
     let chain = build_chain_selection(
@@ -1082,10 +1076,7 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
     let encoding_selection =
         build_encoding_concrete(ENCODING_CONCRETES[0], EncodingConcreteOverrides);
     let forms = AdmittedChainForms {
-        concrete: build_chain_forms_concrete(
-            CHAIN_FORMS_CONCRETES[0],
-            ChainFormsConcreteOverrides,
-        ),
+        concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
     let chain = build_chain_selection(
@@ -1135,8 +1126,8 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
                     encoding: encoding_selection,
                     generate: generate.clone(),
                 };
-                let case_params = build_encoding_consumer_case_params(
-                    EncodingConsumerCaseParamsOverrides {
+                let case_params =
+                    build_encoding_consumer_case_params(EncodingConsumerCaseParamsOverrides {
                         pairing: Some(build_create_pairing_params(CreatePairingParamsOverrides {
                             concrete: Some(build_pairing_concrete(
                                 *pairing_concrete,
@@ -1162,8 +1153,7 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
                                 )),
                             },
                         )),
-                    },
-                );
+                    });
 
                 // Act
                 let result = run_encoding_consumer_case(
@@ -1369,8 +1359,8 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
             let built_kem = build_kem_concrete(*kem_concrete, KemConcreteOverrides);
             for scope in kem_scopes(built_kem) {
                 for (hash_to_scalar, expect_refusal) in &hash_to_scalars {
-                    let case_params = build_encoding_consumer_case_params(
-                        EncodingConsumerCaseParamsOverrides {
+                    let case_params =
+                        build_encoding_consumer_case_params(EncodingConsumerCaseParamsOverrides {
                             pairing: Some(build_create_pairing_params(
                                 CreatePairingParamsOverrides {
                                     concrete: Some(build_pairing_concrete(
@@ -1394,8 +1384,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                                     )),
                                 },
                             )),
-                        },
-                    );
+                        });
 
                     // Act
                     let result = run_encoding_consumer_case(
@@ -1775,10 +1764,7 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
     let encoding_selection =
         build_encoding_concrete(ENCODING_CONCRETES[0], EncodingConcreteOverrides);
     let forms = AdmittedChainForms {
-        concrete: build_chain_forms_concrete(
-            CHAIN_FORMS_CONCRETES[0],
-            ChainFormsConcreteOverrides,
-        ),
+        concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
     let chain = build_chain_selection(

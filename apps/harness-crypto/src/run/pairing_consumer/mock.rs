@@ -100,9 +100,11 @@ pub fn build_pairing_consumer_constructor_params<'a>(
         key_agreement: overrides
             .key_agreement
             .unwrap_or_else(|| build_admitted_key_agreement(Default::default())),
-        delivery_proof: overrides.delivery_proof.unwrap_or(
-            DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
-        ),
+        delivery_proof: overrides
+            .delivery_proof
+            .unwrap_or(DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )),
         generate: overrides.generate.unwrap_or_else(|| AdmittedGenerate {
             concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure),
             identifier: GenerateConcrete::Mock,
@@ -191,11 +193,7 @@ pub fn build_consume_pairing_consumer_case_params(
 #[derive(Default)]
 pub struct ConsumePairingConsumerCasePayloadOverrides;
 
-pub fn build_consume_pairing_consumer_case_payload<
-    'a,
-    D1: IDecoderAdapter,
-    D2: IDecoderAdapter,
->(
+pub fn build_consume_pairing_consumer_case_payload<'a, D1: IDecoderAdapter, D2: IDecoderAdapter>(
     random: &'a dyn IRandomSourceAdapter,
     decoder: &'a D1,
     other_decoder: &'a D2,
