@@ -11,13 +11,11 @@ import {
   decide,
   decideCall,
   denialMessage,
-  expand,
   isEntry,
   isPlainObject,
   normalize,
   parsePolicy,
   parseRecord,
-  parseWritePaths,
   roleOf,
 } from "./engine.mts";
 import type { Call, Policy } from "./engine.mts";
@@ -25,8 +23,8 @@ import type { Call, Policy } from "./engine.mts";
 const PROJECT = path.resolve("/repo");
 const POLICY: Policy = {
   roles: {
-    generate: { read: ["docs/", ".cursor/commands/"], write: ["$AGENT_WRITE_PATHS"] },
-    implement: { read: "any", write: ["$AGENT_WRITE_PATHS"] },
+    generate: { read: ["docs/", ".cursor/commands/"], write: ["docs/workplans/"] },
+    implement: { read: "any", write: "any" },
     validate: { read: ["docs/"], write: [] },
   },
 };
@@ -123,7 +121,7 @@ test("parsePolicy returns null when a role is malformed", () => {
 
 /**
  * Contract: a well-formed policy is returned with each role's lists as given.
- * Arrange: a policy with an "any" read and string-array reads.
+ * Arrange: a policy with "any" lists and string-array lists.
  * Act:     parsePolicy on its JSON text.
  * Assert:  the result equals the policy.
  */
@@ -135,53 +133,6 @@ test("parsePolicy returns a well-formed policy", () => {
   // Assert
   assert.deepEqual(result, POLICY);
 }); // parsePolicy returns a well-formed policy
-
-// --- parseWritePaths -----------------------------------------------------------
-
-/**
- * Contract: an absent or blank value yields an empty list.
- * Arrange: undefined and a whitespace string.
- * Act:     parseWritePaths on each.
- * Assert:  each result is the empty array.
- */
-test("parseWritePaths returns an empty list for an absent or blank value", () => {
-  // Arrange
-  const values = [undefined, "   "];
-  // Act
-  const results = values.map((value) => parseWritePaths(value));
-  // Assert
-  assert.deepEqual(results, [[], []]);
-}); // parseWritePaths returns an empty list for an absent or blank value
-
-/**
- * Contract: a JSON array of strings is returned as given.
- * Arrange: an array naming a workplan file and a source file.
- * Act:     parseWritePaths on its JSON text.
- * Assert:  the result is that array.
- */
-test("parseWritePaths returns a JSON array of strings", () => {
-  // Arrange
-  const value = "[\"docs/workplans/m/u.md\",\"adapters/x/src/mod.rs\"]";
-  // Act
-  const result = parseWritePaths(value);
-  // Assert
-  assert.deepEqual(result, ["docs/workplans/m/u.md", "adapters/x/src/mod.rs"]);
-}); // parseWritePaths returns a JSON array of strings
-
-/**
- * Contract: text that is not JSON, or JSON other than a string array, yields null.
- * Arrange: a bare path, a JSON object, and an array holding a number.
- * Act:     parseWritePaths on each.
- * Assert:  each result is null.
- */
-test("parseWritePaths returns null for anything but a JSON array of strings", () => {
-  // Arrange
-  const values = ["docs/a.md", "{\"path\":\"docs/a.md\"}", "[\"docs/a.md\",3]"];
-  // Act
-  const results = values.map((value) => parseWritePaths(value));
-  // Assert
-  assert.deepEqual(results, [null, null, null]);
-}); // parseWritePaths returns null for anything but a JSON array of strings
 
 // --- normalize -----------------------------------------------------------------
 
@@ -260,24 +211,6 @@ test("normalize keeps case on other platforms", () => {
   assert.equal(result, "Docs/Agents/Index.md");
 }); // normalize keeps case on other platforms
 
-// --- expand --------------------------------------------------------------------
-
-/**
- * Contract: the write-paths token is replaced by every write path in order; other entries are kept.
- * Arrange: a list with an entry before and after the token, and two write paths.
- * Act:     expand the list.
- * Assert:  the result is the entry, both write paths, then the entry after.
- */
-test("expand replaces the token with the write paths and keeps other entries", () => {
-  // Arrange
-  const list = ["docs/", "$AGENT_WRITE_PATHS", "CLAUDE.md"];
-  const writePaths = ["a/b.rs", "a/c.rs"];
-  // Act
-  const result = expand(list, writePaths);
-  // Assert
-  assert.deepEqual(result, ["docs/", "a/b.rs", "a/c.rs", "CLAUDE.md"]);
-}); // expand replaces the token with the write paths and keeps other entries
-
 // --- admits --------------------------------------------------------------------
 
 /**
@@ -290,7 +223,7 @@ test("admits admits every path when the list is any", () => {
   // Arrange
   const paths = ["", "adapters/x/src/mod.rs"];
   // Act
-  const results = paths.map((relative) => admits("any", relative, [], "linux"));
+  const results = paths.map((relative) => admits("any", relative, "linux"));
   // Assert
   assert.deepEqual(results, [true, true]);
 }); // admits admits every path when the list is any
@@ -305,7 +238,7 @@ test("admits refuses the project root unless the list is any", () => {
   // Arrange
   const list = ["docs/"];
   // Act
-  const result = admits(list, "", [], "linux");
+  const result = admits(list, "", "linux");
   // Assert
   assert.equal(result, false);
 }); // admits refuses the project root unless the list is any
@@ -321,7 +254,7 @@ test("admits admits an entry and the paths beneath it", () => {
   const list = ["docs/", "CLAUDE.md"];
   const paths = ["docs", "docs/agents/index.md", "CLAUDE.md"];
   // Act
-  const results = paths.map((relative) => admits(list, relative, [], "linux"));
+  const results = paths.map((relative) => admits(list, relative, "linux"));
   // Assert
   assert.deepEqual(results, [true, true, true]);
 }); // admits admits an entry and the paths beneath it
@@ -336,24 +269,23 @@ test("admits refuses a sibling sharing the entry's prefix text", () => {
   // Arrange
   const list = ["docs/"];
   // Act
-  const result = admits(list, "docs-old/a.md", [], "linux");
+  const result = admits(list, "docs-old/a.md", "linux");
   // Assert
   assert.equal(result, false);
 }); // admits refuses a sibling sharing the entry's prefix text
 
 /**
  * Contract: entries are normalized: \ becomes /, and on win32 they are lower-cased.
- * Arrange: a token expanding to "Adapters\\X\\src\\mod.rs"; the lower-cased path.
+ * Arrange: the entry "Adapters\\X\\src\\mod.rs"; the lower-cased path.
  * Act:     admits on win32 and on linux.
  * Assert:  admitted on win32, refused on linux.
  */
 test("admits normalizes entry separators and case by platform", () => {
   // Arrange
-  const list = ["$AGENT_WRITE_PATHS"];
-  const writePaths = ["Adapters\\X\\src\\mod.rs"];
+  const list = ["Adapters\\X\\src\\mod.rs"];
   // Act
-  const onWindows = admits(list, "adapters/x/src/mod.rs", writePaths, "win32");
-  const onLinux = admits(list, "adapters/x/src/mod.rs", writePaths, "linux");
+  const onWindows = admits(list, "adapters/x/src/mod.rs", "win32");
+  const onLinux = admits(list, "adapters/x/src/mod.rs", "linux");
   // Assert
   assert.equal(onWindows, true);
   assert.equal(onLinux, false);
@@ -369,7 +301,7 @@ test("admits ignores entries that are empty after normalization", () => {
   // Arrange
   const list = ["", "/"];
   // Act
-  const result = admits(list, "docs/a.md", [], "linux");
+  const result = admits(list, "docs/a.md", "linux");
   // Assert
   assert.equal(result, false);
 }); // admits ignores entries that are empty after normalization
@@ -388,43 +320,26 @@ test("decide denies when the policy is unreadable", () => {
   // Arrange
   const call = READ_DOCS;
   // Act
-  const result = decide(null, "generate", [], PROJECT, call, "linux");
+  const result = decide(null, "generate", PROJECT, call, "linux");
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the scope policy is unreadable" });
 }); // decide denies when the policy is unreadable
 
 /**
- * Contract: a role that is not an own key of the policy's roles denies, inherited keys included.
- * Arrange: the roles "refine", absent from the policy, and "constructor", an inherited key.
+ * Contract: a role that is not an own key of the policy's roles is an agent the policy does not govern, inherited keys included.
+ * Arrange: the roles "Explore", absent from the policy, and "constructor", an inherited key; a write outside every list.
  * Act:     decide for each.
- * Assert:  each is denied naming the role.
+ * Assert:  each is allowed.
  */
-test("decide denies a role the policy does not hold", () => {
+test("decide allows an agent whose role the policy does not hold", () => {
   // Arrange
-  const roles = ["refine", "constructor"];
+  const call: Call = { kind: "write", label: "Write", target: inProject("adapters", "x", "mod.rs") };
+  const roles = ["Explore", "constructor"];
   // Act
-  const results = roles.map((role) => decide(POLICY, role, [], PROJECT, READ_DOCS, "linux"));
+  const results = roles.map((role) => decide(POLICY, role, PROJECT, call, "linux"));
   // Assert
-  assert.deepEqual(results, [
-    { allowed: false, reason: "the role 'refine' is not in the scope policy" },
-    { allowed: false, reason: "the role 'constructor' is not in the scope policy" },
-  ]);
-}); // decide denies a role the policy does not hold
-
-/**
- * Contract: unparsable write paths deny.
- * Arrange: null write paths.
- * Act:     decide.
- * Assert:  denied for the write paths.
- */
-test("decide denies when the write paths are unparsable", () => {
-  // Arrange
-  const writePaths = null;
-  // Act
-  const result = decide(POLICY, "generate", writePaths, PROJECT, READ_DOCS, "linux");
-  // Assert
-  assert.deepEqual(result, { allowed: false, reason: "AGENT_WRITE_PATHS is not a JSON array of paths" });
-}); // decide denies when the write paths are unparsable
+  assert.deepEqual(results, [{ allowed: true, reason: "" }, { allowed: true, reason: "" }]);
+}); // decide allows an agent whose role the policy does not hold
 
 /**
  * Contract: a call the guard does not govern is allowed.
@@ -436,7 +351,7 @@ test("decide allows a call of another kind", () => {
   // Arrange
   const call: Call = { kind: "other", label: "Shell", target: null };
   // Act
-  const result = decide(POLICY, "validate", [], PROJECT, call, "linux");
+  const result = decide(POLICY, "validate", PROJECT, call, "linux");
   // Assert
   assert.deepEqual(result, { allowed: true, reason: "" });
 }); // decide allows a call of another kind
@@ -451,7 +366,7 @@ test("decide denies a write that names no path", () => {
   // Arrange
   const call: Call = { kind: "write", label: "Write", target: null };
   // Act
-  const result = decide(POLICY, "implement", ["a/b.rs"], PROJECT, call, "linux");
+  const result = decide(POLICY, "implement", PROJECT, call, "linux");
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "Write named no path" });
 }); // decide denies a write that names no path
@@ -467,7 +382,7 @@ test("decide denies a target outside the project", () => {
   const target = path.resolve(PROJECT, "..", "other", "secret.md");
   const call: Call = { kind: "read", label: "Read", target };
   // Act
-  const result = decide(POLICY, "implement", [], PROJECT, call, "linux");
+  const result = decide(POLICY, "implement", PROJECT, call, "linux");
   // Assert
   assert.deepEqual(result, { allowed: false, reason: `${target} is outside the project` });
 }); // decide denies a target outside the project
@@ -482,8 +397,8 @@ test("decide applies the role's read list to a read", () => {
   // Arrange
   const outside: Call = { kind: "read", label: "Read", target: inProject("adapters", "x", "mod.rs") };
   // Act
-  const admitted = decide(POLICY, "generate", [], PROJECT, READ_DOCS, "linux");
-  const refused = decide(POLICY, "generate", [], PROJECT, outside, "linux");
+  const admitted = decide(POLICY, "generate", PROJECT, READ_DOCS, "linux");
+  const refused = decide(POLICY, "generate", PROJECT, outside, "linux");
   // Assert
   assert.deepEqual(admitted, { allowed: true, reason: "" });
   assert.deepEqual(refused, { allowed: false, reason: "the generate role may not read adapters/x/mod.rs" });
@@ -491,21 +406,20 @@ test("decide applies the role's read list to a read", () => {
 
 /**
  * Contract: a write admitted by the role's write list is allowed; one it does not admit is denied.
- * Arrange: the generate role writing its handed workplan file and another workplan file.
+ * Arrange: the generate role writing a workplan file and a research file.
  * Act:     decide for each.
- * Assert:  the handed file allowed; the other denied naming role, kind, and path.
+ * Assert:  the workplan file allowed; the research file denied naming role, kind, and path.
  */
 test("decide applies the role's write list to a write", () => {
   // Arrange
-  const writePaths = ["docs/workplans/m/u.md"];
-  const handed: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "u.md") };
-  const other: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "v.md") };
+  const workplan: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "u.md") };
+  const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
-  const admitted = decide(POLICY, "generate", writePaths, PROJECT, handed, "linux");
-  const refused = decide(POLICY, "generate", writePaths, PROJECT, other, "linux");
+  const admitted = decide(POLICY, "generate", PROJECT, workplan, "linux");
+  const refused = decide(POLICY, "generate", PROJECT, research, "linux");
   // Assert
   assert.deepEqual(admitted, { allowed: true, reason: "" });
-  assert.deepEqual(refused, { allowed: false, reason: "the generate role may not write docs/workplans/m/v.md" });
+  assert.deepEqual(refused, { allowed: false, reason: "the generate role may not write docs/research/a.md" });
 }); // decide applies the role's write list to a write
 
 /**
@@ -518,7 +432,7 @@ test("decide denies a restricted read of the project root", () => {
   // Arrange
   const call: Call = { kind: "read", label: "Grep", target: null };
   // Act
-  const result = decide(POLICY, "generate", [], PROJECT, call, "linux");
+  const result = decide(POLICY, "generate", PROJECT, call, "linux");
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the generate role may not read the project root" });
 }); // decide denies a restricted read of the project root
@@ -526,65 +440,60 @@ test("decide denies a restricted read of the project root", () => {
 // --- roleOf --------------------------------------------------------------------
 
 /**
- * Contract: an absent or blank AGENT_ROLE is no role; any other value is the trimmed role.
- * Arrange: an empty environment, a blank role, and a padded role.
+ * Contract: a value that is not a string, or is blank, is no role; any other value is the trimmed role.
+ * Arrange: an absent value, a number, a blank string, and a padded role.
  * Act:     roleOf on each.
- * Assert:  null, null, and the trimmed role.
+ * Assert:  null, null, null, and the trimmed role.
  */
-test("roleOf returns the trimmed role or null outside an orchestrated run", () => {
+test("roleOf returns the trimmed role or null when the run carries none", () => {
   // Arrange
-  const envs = [{}, { AGENT_ROLE: "  " }, { AGENT_ROLE: " generate " }];
+  const values: unknown[] = [undefined, 7, "  ", " generate "];
   // Act
-  const results = envs.map((env) => roleOf(env));
+  const results = values.map((value) => roleOf(value));
   // Assert
-  assert.deepEqual(results, [null, null, "generate"]);
-}); // roleOf returns the trimmed role or null outside an orchestrated run
+  assert.deepEqual(results, [null, null, null, "generate"]);
+}); // roleOf returns the trimmed role or null when the run carries none
 
 // --- decideCall ----------------------------------------------------------------
 
 /**
- * Contract: the call is decided from the policy the reader returns for the project and the environment's write paths.
- * Arrange: a reader that records the directory it is asked for; a handed write path; a write to it and to another file.
+ * Contract: the call is decided from the policy the reader returns for the project.
+ * Arrange: a reader that records the directory it is asked for; a write to a workplan file and to a research file.
  * Act:     decideCall for each.
- * Assert:  the reader asked for the project; the handed write allowed; the other denied.
+ * Assert:  the reader asked for the project; the workplan write allowed; the research write denied.
  */
-test("decideCall decides from the read policy and the environment's write paths", () => {
+test("decideCall decides from the policy the reader returns", () => {
   // Arrange
   const asked: string[] = [];
   const reader = (projectDir: string): string | null => {
     asked.push(projectDir);
     return POLICY_TEXT;
   };
-  const env = { AGENT_WRITE_PATHS: "[\"docs/workplans/m/u.md\"]" };
-  const handed: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "u.md") };
-  const other: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "v.md") };
+  const workplan: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "u.md") };
+  const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
-  const admitted = decideCall("generate", env, PROJECT, handed, reader, "linux");
-  const refused = decideCall("generate", env, PROJECT, other, reader, "linux");
+  const admitted = decideCall("generate", PROJECT, workplan, reader, "linux");
+  const refused = decideCall("generate", PROJECT, research, reader, "linux");
   // Assert
   assert.deepEqual(asked, [PROJECT, PROJECT]);
   assert.deepEqual(admitted, { allowed: true, reason: "" });
-  assert.deepEqual(refused, { allowed: false, reason: "the generate role may not write docs/workplans/m/v.md" });
-}); // decideCall decides from the read policy and the environment's write paths
+  assert.deepEqual(refused, { allowed: false, reason: "the generate role may not write docs/research/a.md" });
+}); // decideCall decides from the policy the reader returns
 
 /**
- * Contract: a reader that returns null is an unreadable policy; unparsable write paths deny.
- * Arrange: a null reader; then a policy reader with write paths that are not a JSON array.
- * Act:     decideCall for each.
- * Assert:  denied for the unreadable policy; denied for the write paths.
+ * Contract: a reader that returns null is an unreadable policy.
+ * Arrange: a null reader.
+ * Act:     decideCall.
+ * Assert:  denied for the unreadable policy.
  */
-test("decideCall denies an unreadable policy and unparsable write paths", () => {
+test("decideCall denies an unreadable policy", () => {
   // Arrange
   const noPolicy = (_projectDir: string): string | null => null;
-  const withPolicy = (_projectDir: string): string | null => POLICY_TEXT;
-  const badEnv = { AGENT_WRITE_PATHS: "docs/a.md" };
   // Act
-  const unreadable = decideCall("generate", {}, PROJECT, READ_DOCS, noPolicy, "linux");
-  const unparsable = decideCall("generate", badEnv, PROJECT, READ_DOCS, withPolicy, "linux");
+  const result = decideCall("generate", PROJECT, READ_DOCS, noPolicy, "linux");
   // Assert
-  assert.deepEqual(unreadable, { allowed: false, reason: "the scope policy is unreadable" });
-  assert.deepEqual(unparsable, { allowed: false, reason: "AGENT_WRITE_PATHS is not a JSON array of paths" });
-}); // decideCall denies an unreadable policy and unparsable write paths
+  assert.deepEqual(result, { allowed: false, reason: "the scope policy is unreadable" });
+}); // decideCall denies an unreadable policy
 
 // --- isEntry -------------------------------------------------------------------
 

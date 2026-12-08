@@ -5,7 +5,7 @@ Enforces [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md) 
 ## What's here
 
 - `../hooks.json` — wires `beforeShellExecution` to the guard (fixed path Cursor requires).
-- `guard.mts` — self-contained: inlined two-gate engine + Cursor's deny envelope.
+- `guard.mts` — imports the engine at `.agent/terminal-guard/engine.mts` + Cursor's deny envelope; its branch contract is `interaction.spec.md` and its tests `guard.test.mts`.
 - reads `../../.agent/terminal-guard/allowlist.json` — the shared allowlist (see below).
 
 ## Activate
@@ -36,6 +36,8 @@ The allowlist lives **once**, shared by every script-hook environment, in [`.age
   "examples": ["deno check", "deno lint", "tsc --noEmit", "eslint", "biome check"]
 }
 ```
+
+Entries under `roles` are admitted for that role alone, in addition to `allow`. Cursor carries no role into its hooks, as `.agent/scope-guard/README.md`, "Environment contract", records, so this guard admits the `allow` entries alone.
 
 Rules for entries (full spec in the policy doc):
 

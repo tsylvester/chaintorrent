@@ -68,8 +68,10 @@ export function responseBody(event: string, decision: Decision): ResponseBody {
   return { permission: "deny", user_message: message, agent_message: message };
 }
 
+// Cursor carries no role into its tool hooks; the role is the session's AGENT_ROLE
+// (.agent/scope-guard/README.md, "Environment contract").
 export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, platform: string): ResponseBody {
-  const role = roleOf(env);
+  const role = roleOf(env.AGENT_ROLE);
   if (role === null) return responseBody("", ALLOW); // not an orchestrated run
   const record = parseRecord(raw);
   if (record === null || typeof record.hook_event_name !== "string") {
@@ -78,7 +80,7 @@ export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, pl
   const event = record.hook_event_name;
   const projectDir = projectDirOf(record, env);
   if (projectDir === "") return responseBody(event, { allowed: false, reason: "the project directory is unknown" });
-  return responseBody(event, decideCall(role, env, projectDir, classify(record), readPolicyText, platform));
+  return responseBody(event, decideCall(role, projectDir, classify(record), readPolicyText, platform));
 }
 
 async function main(): Promise<void> {

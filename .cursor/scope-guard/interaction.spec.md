@@ -40,7 +40,9 @@ The first that holds decides:
 
 Branches are taken in this order; the first whose condition holds decides.
 
-- **`roleOf(env)` is `null`.** Dependency call: `roleOf`. Outcome: `responseBody` of an allow. The session is not an orchestrated run.
+Cursor carries no role into its tool hooks; the role is the session's `env.AGENT_ROLE`, as the [Environment contract](../../.agent/scope-guard/README.md#environment-contract) records.
+
+- **`roleOf(env.AGENT_ROLE)` is `null`.** Dependency call: `roleOf`. Outcome: `responseBody` of an allow. The session is not an orchestrated run.
 - **`parseRecord(raw)` is `null`, or its `hook_event_name` is not a string.** Dependency call: `parseRecord`. Outcome: `responseBody` of a deny, "the hook input could not be read".
 - **`projectDirOf` is `""`.** Dependency call: `projectDirOf`. Outcome: `responseBody` of a deny, "the project directory is unknown".
 - **Otherwise.** Dependency calls: `classify`, then `decideCall` with the role. Outcome: `responseBody` of that decision.

@@ -37,7 +37,6 @@ export type PolicyReader = (projectDir: string) => string | null;
 
 export const ALLOW: Decision = { allowed: true, reason: "" };
 
-const WRITE_PATHS_TOKEN = "$AGENT_WRITE_PATHS";
 const POLICY_FILE = ".agent/scope-guard/policy.json";
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -78,13 +77,6 @@ export function parsePolicy(text: string): Policy | null {
   return { roles: result };
 }
 
-export function parseWritePaths(raw: string | undefined): string[] | null {
-  if (raw === undefined || raw.trim() === "") return [];
-  const parsed = parseJson(raw);
-  if (!parsed.ok || !isStringArray(parsed.value)) return null;
-  return parsed.value;
-}
-
 export function normalize(projectDir: string, target: string, platform: string): string | null {
   const absolute = path.resolve(projectDir, target);
   const relativeNative = path.relative(projectDir, absolute);
@@ -95,14 +87,10 @@ export function normalize(projectDir: string, target: string, platform: string):
   return platform === "win32" ? relative.toLowerCase() : relative;
 }
 
-export function expand(list: string[], writePaths: string[]): string[] {
-  return list.flatMap((entry) => (entry === WRITE_PATHS_TOKEN ? writePaths : [entry]));
-}
-
-export function admits(list: PathList, relative: string, writePaths: string[], platform: string): boolean {
+export function admits(list: PathList, relative: string, platform: string): boolean {
   if (list === "any") return true;
   if (relative === "") return false;
-  return expand(list, writePaths).some((raw) => {
+  return list.some((raw) => {
     const slashed = raw.split("\\").join("/");
     const cased = platform === "win32" ? slashed.toLowerCase() : slashed;
     const base = cased.endsWith("/") ? cased.slice(0, -1) : cased;
@@ -113,34 +101,31 @@ export function admits(list: PathList, relative: string, writePaths: string[], p
 export function decide(
   policy: Policy | null,
   role: string,
-  writePaths: string[] | null,
   projectDir: string,
   call: Call,
   platform: string,
 ): Decision {
   if (policy === null) return { allowed: false, reason: "the scope policy is unreadable" };
-  if (!Object.hasOwn(policy.roles, role)) return { allowed: false, reason: `the role '${role}' is not in the scope policy` };
-  if (writePaths === null) return { allowed: false, reason: "AGENT_WRITE_PATHS is not a JSON array of paths" };
+  if (!Object.hasOwn(policy.roles, role)) return ALLOW; // an agent the policy does not govern
   if (call.kind === "other") return ALLOW;
   if (call.kind === "write" && call.target === null) return { allowed: false, reason: `${call.label} named no path` };
   const relative = normalize(projectDir, call.target ?? ".", platform);
   if (relative === null) return { allowed: false, reason: `${call.target} is outside the project` };
   const rolePolicy = policy.roles[role];
   const list = call.kind === "write" ? rolePolicy.write : rolePolicy.read;
-  if (admits(list, relative, writePaths, platform)) return ALLOW;
+  if (admits(list, relative, platform)) return ALLOW;
   const shown = relative === "" ? "the project root" : relative;
   return { allowed: false, reason: `the ${role} role may not ${call.kind} ${shown}` };
 }
 
-export function roleOf(env: Env): string | null {
-  const role = env.AGENT_ROLE;
-  if (role === undefined || role.trim() === "") return null;
-  return role.trim();
+// The role value each adapter reads by its tool's mechanism (README.md, "Environment contract").
+export function roleOf(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  return value.trim();
 }
 
 export function decideCall(
   role: string,
-  env: Env,
   projectDir: string,
   call: Call,
   readPolicyText: PolicyReader,
@@ -148,7 +133,7 @@ export function decideCall(
 ): Decision {
   const text = readPolicyText(projectDir);
   const policy = text === null ? null : parsePolicy(text);
-  return decide(policy, role, parseWritePaths(env.AGENT_WRITE_PATHS), projectDir, call, platform);
+  return decide(policy, role, projectDir, call, platform);
 }
 
 export function denialMessage(reason: string): string {

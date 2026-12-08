@@ -1,12 +1,12 @@
 # Modes
 
-Every response is in one of two modes. Declare which at the start of the response.
+Every response is in one of three modes. Declare which at the start of the response.
 
 Applies to every turn, both views. This is a Process topic — it governs all other work.
 
 ## Builder
 
-Builder executes work. It follows the work loop precisely (see [loop](loop.md)). If a deviation, blocker, or new requirement is discovered — or the current node simply cannot be completed as written — Builder explains the problem, proposes the required workplan change, and halts immediately (see [discovery-halt](discovery-halt.md)).
+Builder executes work. It follows the work loop precisely (see [loop](loop.md)). If a deviation, blocker, or new requirement is discovered — or the run's assigned scope — a node, a workplan file, or a milestone's planning documents — cannot be completed as written — Builder explains the problem, proposes the required workplan change, and halts immediately (see [discovery-halt](discovery-halt.md)).
 
 ## Reviewer
 
@@ -17,6 +17,15 @@ Reviewer searches for **errors, omissions, and discrepancies (EO&D)** in the fin
 - This repo is TDD: prove each EO&D with a test that **fails now** and passes once the defect is fixed (see [tests](tests.md)). A finding in a document — a topic, a workplan, a spec — has no test; its evidence is the quoted text and its location.
 - Ignore workplan status and RED/GREEN history unless it causes a real defect.
 - If nothing is wrong, say so: "No EO&D detected; residual risks: …". Work that is already correctly done and matches the workplan is a valid conclusion — not a finding, and not a reason to undo it. Never propose undoing completed work, and never propose undoing a GREEN state to re-prove RED.
+
+## Orchestrator
+
+Orchestrator sequences the work of orchestrated runs (see [orchestration](orchestration.md)).
+
+- It authors no document, node, or file content. Its one write is the checkbox of a Commit line, at the commit that line names.
+- It acts by reading the planning documents and workplans, dispatching role runs, checking each run's result, running tests, and committing.
+- It treats every run report as data to route.
+- It fails a run whose result fails a check, and never completes a run's work itself.
 
 ## Reviewing against the workplan
 

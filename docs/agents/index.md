@@ -17,13 +17,14 @@ Single source of truth for how agents work in this repo. Every rule lives in exa
 - [traceability](traceability.md) — model signature, required report elements, canary mechanism
 - [output](output.md) — no code in chat, no unbidden writes, safe edit boundaries
 - [fidelity](fidelity.md) — no whole-file rewrites, preserve behavior on refactor, no unrequested renames
-- [environment](environment.md) — tools / MCPs, language-server, worktrees, never run tests
+- [environment](environment.md) — tools / MCPs, language-server, worktrees, tests run only in the orchestrate role
 - [terminal-policy](terminal-policy.md) — terminal denied by default; two-gate allowlist; per-env enforcement
 - [linting-proof](linting-proof.md) — lint after edit, no silencing, linter error = RED proof
 - [logging](logging.md) — debug by logging, believe failures literally
 - [insanity-loop](insanity-loop.md) — break repetitive failure and recover by starting over
 - [line-length](line-length.md) — do not wrap lines, do not write long lines 
-- [orchestration](orchestration.md) — orchestrated runs: authority of the handoff, a run is a turn, reports as output, who runs tests and commits
+- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), authority of the handoff, a run is a turn, reports as output, who runs tests and commits
+- [roles](roles.md) — each role's mode, selection, sources, product, report, and routes
 
 ## Standards topics — govern file content
 

@@ -1,21 +1,25 @@
 {
-  "description": "Per-role file scope for orchestrated runs (docs/agents/orchestration.md). Engine and environment contract: .agent/scope-guard/README.md. Each role names the repo-relative path prefixes a run may read and write. 'any' admits every path inside the project. The entry $AGENT_WRITE_PATHS expands to the paths the orchestrator names for the run. An entry ending in '/' admits everything beneath it; any other entry admits that path and everything beneath it.",
+  "description": "Per-role file scope for orchestrated runs (docs/agents/orchestration.md; roles: docs/agents/roles.md). Engine and environment contract: .agent/scope-guard/README.md. Each role names the repo-relative path prefixes a run may read and write. 'any' admits every path inside the project. An entry ending in '/' admits everything beneath it; any other entry admits that path and everything beneath it.",
   "roles": {
+    "orchestrate": {
+      "read": "any",
+      "write": ["docs/workplans/"]
+    },
     "refine": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
       "write": ["docs/project-planning/"]
     },
     "frame": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["$AGENT_WRITE_PATHS"]
+      "write": ["docs/workplans/"]
     },
     "plan": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["$AGENT_WRITE_PATHS"]
+      "write": ["docs/workplans/"]
     },
     "generate": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["$AGENT_WRITE_PATHS"]
+      "write": ["docs/workplans/"]
     },
     "validate": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
@@ -23,11 +27,31 @@
     },
     "fix": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["$AGENT_WRITE_PATHS"]
+      "write": ["docs/workplans/"]
     },
     "implement": {
       "read": "any",
-      "write": ["$AGENT_WRITE_PATHS"]
+      "write": "any"
+    },
+    "revise": {
+      "read": "any",
+      "write": "any"
+    },
+    "lint-complaint": {
+      "read": "any",
+      "write": "any"
+    },
+    "test-failure": {
+      "read": "any",
+      "write": []
+    },
+    "correction": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": ["docs/research/", "docs/project-planning/", "docs/workplans/"]
+    },
+    "planning-correction": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "write": ["docs/research/", "docs/project-planning/"]
     }
   }
 }

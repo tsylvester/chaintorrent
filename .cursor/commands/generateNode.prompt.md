@@ -1,8 +1,8 @@
-Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`. 
+You run the [generate role](../../docs/agents/roles.md#generate). Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`. 
 
 You will rely on `docs/agents/workplan-structure.md` for this task. It explains the structure of a node and cites each rule that each element of the node structure relies on. Read the entire document, then read all of the rules that are cited by each element of the node. Only once you have read all the preparatory rules, continue to the next step. 
 
-The planning documents and the process topics are already read; read now the nodes of the node's direct dependencies and the nodes that author each type or construction its dependency-map row names, each found by its ticket in this workplan file or in a workplan file this file's header links as upstream. Code on disk is not a source. After having read all of the relevant rules on workplan nodes and their elements, you will write one node into the placeholder you are handed. 
+The planning documents and the process topics are already read; read now the nodes of the node's direct dependencies and the nodes that author each type or construction its dependency-map row names, each found by its ticket in this workplan file or in a workplan file this file's header links as upstream. After having read all of the relevant rules on workplan nodes and their elements, you will write one node into the placeholder you are handed. 
 
 Before writing, establish from those sources: the statements the node must satisfy, with their locations; every type, function, record, and construction an upstream node already authors that the node needs, with its owning node; and every item the node must declare because no upstream node provides it. If a requirement the node must meet is absent from every source, or two sources require incompatible things of this node, write nothing and give the discovery report (`docs/agents/discovery-halt.md`).
 
@@ -14,4 +14,4 @@ Write the node by copying the node in `docs/workplans/empty-workplan.md` element
 
 Review the `docs/agents/workplan-structure.md` requirements again, and every rule that relates to a workplan element. Check the node you just wrote against the planning documents, the workplan tickets, the nodes of the direct dependencies, and all of the rules. Revise the node so that it complies with all of the rules for workplans and their elements, and reflects all of the planning document requirements, the workplan tickets, and the direct dependencies. 
 
-Once you are certain the node is compliant with all its source material, report the upstream items the node uses, with their owning nodes, and the items it declares, with the source that requires each.
+End with the report of the role in `docs/agents/roles.md`, and sign.

@@ -41,6 +41,6 @@ On any of these lints, apply the owning section's resolution; never add an `allo
 
 ## Completion proof
 
-Completion requires a lint-clean file **plus** GREEN test evidence — or a documented exemption for pure docs, types, or interfaces. Record the evidence in your response (e.g. "Lint: clean via internal tool; Tests: not run per policy"). The agent does not run tests; test evidence comes from provided output (see [environment](environment.md)). Never assume success without proof.
+Completion requires a lint-clean file **plus** GREEN test evidence — or a documented exemption for pure docs, types, or interfaces. Record the evidence in your response (e.g. "Lint: clean via internal tool; Tests: not run per policy"). Only the [orchestrate role](roles.md#orchestrate) runs tests; every other role's test evidence comes from the output the orchestrator provides (see [environment](environment.md)). Never assume success without proof.
 
 

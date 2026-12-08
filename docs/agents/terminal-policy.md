@@ -15,6 +15,8 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 `cargo fmt --all` is admitted as the one exception to gate 2: it is non-destructive.
 
+The [orchestrate role's](roles.md#orchestrate) commands, listed under its role in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for that role alone: they run the tests, stage and commit a node's files, and read the change state of the working tree.
+
 ## By category
 
 **Allowed** (passes both — the proof surface the methodology depends on):
@@ -27,8 +29,8 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 - file read/search (`cat`, `head`, `grep`, `find`, `ls`) — gate 1: use Read / Grep / Glob
 - web fetch (`curl`, `wget`) — gate 1: use the internal fetch tool
-- test / app execution — gate 2: state is proven by the compiler, not by running
-- mutation (`git add`/`commit`, `fmt --write`, file writes) — gate 2
+- test / app execution — gate 2: state is proven by the compiler, not by running; except the orchestrate role's commands
+- mutation (`git add`/`commit`, `fmt --write`, file writes) — gate 2; except the orchestrate role's commands
 - installs (`npm i`, `deno add`) — gate 2: mutation + network + supply chain
 
 ## Asymmetry — bias to deny
@@ -37,11 +39,18 @@ A false deny is cheap: the agent asks, the user runs it. A false allow is expens
 
 ## The engine (canonical spec)
 
-Each script-hook adapter **inlines** this logic (no shared code file — the spec here is the single source of truth); only the allowlist **data** is shared. A command is allowed if and only if:
+The engine is one module, `.agent/terminal-guard/engine.mts`, with its branch contract in `.agent/terminal-guard/interaction.spec.md`. Each script-hook adapter imports it and only translates its tool's hook input and output; the allowlist **data** is shared.
+
+The engine reads the role by the mechanism recorded in `.agent/scope-guard/README.md`, "Environment contract":
+
+- for the orchestrate role it admits the `allow` entries and the orchestrate entries;
+- for every other role, and for a session with no role, it admits the `allow` entries alone.
+
+The composition-metacharacter and prefix rules below apply to every role. A command is allowed if and only if:
 
 - it is non-empty, **and**
 - it contains no shell-composition metacharacter — `;` `&` `|` `<` `>` `` ` `` `$` `(` `)` or newline. An allowlisted verb chained to anything (`deno check && rm -rf x`) must not pass, **and**
-- it equals an allowlist entry, or begins with an entry followed by a space.
+- it equals an entry admitted for its role, or begins with such an entry followed by a space.
 
 Entries are **literal command prefixes**, not regex — no user-authored pattern footguns. Deny-by-default: an empty allowlist blocks everything. Unreadable input or allowlist → deny (fail closed).
 

@@ -8,7 +8,7 @@ import { classify, evaluate, pathIn, projectDirOf, responseBody, toolInputOf } f
 
 const PROJECT = path.resolve("/repo");
 const POLICY_TEXT = JSON.stringify({
-  roles: { generate: { read: ["docs/", ".cursor/commands/"], write: ["$AGENT_WRITE_PATHS"] } },
+  roles: { generate: { read: ["docs/", ".cursor/commands/"], write: ["docs/workplans/"] } },
 });
 const READ_POLICY = (_projectDir: string): string | null => POLICY_TEXT;
 const DENY_MESSAGE = "Blocked by the repo's scope guard: the generate role may not read adapters. Policy: " +
@@ -230,23 +230,23 @@ test("evaluate denies when the project directory is unknown", () => {
 
 /**
  * Contract: an orchestrated call is classified and decided by the engine for the trimmed role, then shaped for its event.
- * Arrange: role " generate " with a handed workplan file; a write to it, a write elsewhere, and a read outside docs.
+ * Arrange: role " generate "; a write to a workplan file, a write to a research file, and a read outside docs.
  * Act:     evaluate each.
- * Assert:  allow; a tool deny naming the other file; a read deny without agent_message naming the source file.
+ * Assert:  allow; a tool deny naming the research file; a read deny without agent_message naming the source file.
  */
 test("evaluate decides an orchestrated call through the engine", () => {
   // Arrange
-  const env = { AGENT_ROLE: " generate ", AGENT_WRITE_PATHS: "[\"docs/workplans/m/u.md\"]", CURSOR_PROJECT_DIR: PROJECT };
+  const env = { AGENT_ROLE: " generate ", CURSOR_PROJECT_DIR: PROJECT };
   const write = (target: string): string =>
     JSON.stringify({ hook_event_name: "preToolUse", tool_name: "Write", tool_input: { file_path: target } });
   const read = JSON.stringify({ hook_event_name: "beforeReadFile", file_path: inProject("adapters", "x.rs") });
   // Act
   const admitted = evaluate(write(inProject("docs", "workplans", "m", "u.md")), env, READ_POLICY, "linux");
-  const refused = evaluate(write(inProject("docs", "workplans", "m", "v.md")), env, READ_POLICY, "linux");
+  const refused = evaluate(write(inProject("docs", "research", "a.md")), env, READ_POLICY, "linux");
   const refusedRead = evaluate(read, env, READ_POLICY, "linux");
   // Assert
   assert.deepEqual(admitted, { permission: "allow" });
-  assert.match(String(refused.agent_message), /the generate role may not write docs\/workplans\/m\/v\.md/);
+  assert.match(String(refused.agent_message), /the generate role may not write docs\/research\/a\.md/);
   assert.equal(refusedRead.agent_message, undefined);
   assert.match(String(refusedRead.user_message), /the generate role may not read adapters\/x\.rs/);
 }); // evaluate decides an orchestrated call through the engine

@@ -1,6 +1,6 @@
 # Implement a node
 
-You are handed a workplan node that has been validated and is not yet implemented. Your job is to bring its files on disk into line with the node. The node is the whole scope; `docs/agents/scope.md`, "Context the user hands you", governs how a handed selection is treated.
+You run the [implement role](../../docs/agents/roles.md#implement). You are handed a workplan node that has been validated and is not yet implemented. Your job is to bring its files on disk into line with the node. The node is the whole scope; `docs/agents/scope.md`, "Context the user hands you", governs how a handed selection is treated.
 
 ## First
 
@@ -22,7 +22,7 @@ Work the node's elements in the node's order, one at a time:
 - After a test element, run the read-only type-check `docs/agents/terminal-policy.md` admits for the language of the element's file, over the package that holds it. The errors naming this node's symbols not yet written are the RED proof; record them in your report.
 - When every line of the element is `[✅]`, mark the element `[✅]` and move to the next element.
 
-Planning sections (`objective`, `role`, `module`, `deps`, `context_slice`, `construction`, `directionality`, `requirements`) have no file. Read them as context for the file elements. Mark their lines `[✅]` when every file element of the node is `[✅]`. The Commit line belongs to the orchestrator; leave it as it is.
+Planning sections (`objective`, `role`, `module`, `deps`, `context_slice`, `construction`, `directionality`, `requirements`) have no file. Read them as context for the file elements. Mark their lines `[✅]` when every file element of the node is `[✅]`. The Commit line belongs to the [orchestrate role](../../docs/agents/roles.md#orchestrate); leave it as it is.
 
 When every element is `[✅]`:
 
@@ -46,6 +46,4 @@ When every element is `[✅]`:
 
 On a halt, report the line, the file, and what blocks it, following `docs/agents/discovery-halt.md`. A slight misstatement in the node that reading forward from the rules resolves is not a halt.
 
-## Report
-
-Report the RED proofs, the additions no line stated, the lint evidence and each error outside the node's files, and the tests as not run, per `docs/agents/orchestration.md`. Declare your mode and sign. Do not output code in chat.
+Do not output code in chat. End with the report of the role in `docs/agents/roles.md`, and sign.

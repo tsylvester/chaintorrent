@@ -2,7 +2,7 @@
 
 Every external touchpoint, every vendor, and every behavior with more than one possible implementation is an adapter family: a factory that owns the family's interface, concretes beneath it that implement that interface, and consumers that know only the interface. This topic owns the family rule for production code: what a family is and owns, how a concrete is selected, configured, admitted, and reached, and what nothing outside the family may name.
 
-Cited by: construction view (workplan node `objective`, `deps`, `context_slice`, `interface`, `mock`, `implementation`, and `provides` elements of every factory, concrete, family-owned function, family consumer, configuration admission, and composition root) and implementation view (interface prompt, mock prompt, implement prompt, provide prompt), and review view (validateNode prompt). Governed by all Process topics.
+Cited by: construction view (workplan node `objective`, `deps`, `context_slice`, `interface`, `mock`, `implementation`, and `provides` elements of every factory, concrete, family-owned function, family consumer, configuration admission, and composition root) and implementation view (interface prompt, mock prompt, implement prompt, provide prompt), and review view (validateNode prompt, the [validate role](roles.md#validate)). Governed by all Process topics.
 
 The names in this topic's examples — `MyFamily`, `IMyAdapter`, `MyConcrete`, `OtherConcrete`, `OtherFamily`, `MyMethod`, `MyOutcome` — are placeholders for any family, concrete, method, and result of the same form. A case binds to this topic when it has the form, whatever its domain, vendor, language, or name.
 

@@ -8,7 +8,7 @@ import { classify, evaluate, projectDirOf, responseBody, targetOf } from "./scop
 
 const PROJECT = path.resolve("/repo");
 const POLICY_TEXT = JSON.stringify({
-  roles: { generate: { read: ["docs/", ".cursor/commands/"], write: ["$AGENT_WRITE_PATHS"] } },
+  roles: { generate: { read: ["docs/", ".cursor/commands/"], write: ["docs/workplans/"] } },
 });
 const READ_POLICY = (_projectDir: string): string | null => POLICY_TEXT;
 
@@ -173,50 +173,32 @@ test("responseBody is null for an allow and a PreToolUse deny otherwise", () => 
 // --- evaluate ------------------------------------------------------------------
 
 /**
- * Contract: with no role set, no decision is made, even for unreadable or empty input.
- * Arrange: an environment with no AGENT_ROLE; non-JSON input and empty input.
+ * Contract: input that carries no role yields no decision: unreadable input, empty input, and a call with no agent_type.
+ * Arrange: a project directory; non-JSON input, empty input, a JSON array, and a Write with no agent_type.
  * Act:     evaluate each.
- * Assert:  null for both.
+ * Assert:  null for all four.
  */
 test("evaluate makes no decision outside an orchestrated run", () => {
   // Arrange
-  const env = {};
-  const raws = ["not json", ""];
+  const env = { CLAUDE_PROJECT_DIR: PROJECT };
+  const unroled = JSON.stringify({ tool_name: "Write", tool_input: { file_path: inProject("adapters", "x.rs") } });
+  const raws = ["not json", "", "[]", unroled];
   // Act
   const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
   // Assert
-  assert.deepEqual(results, [null, null]);
+  assert.deepEqual(results, [null, null, null, null]);
 }); // evaluate makes no decision outside an orchestrated run
 
 /**
- * Contract: in an orchestrated run, input that is not a JSON object is denied.
- * Arrange: a role; a JSON array and empty input.
- * Act:     evaluate each.
- * Assert:  each is the deny naming the unreadable call.
- */
-test("evaluate denies a tool call it cannot read", () => {
-  // Arrange
-  const env = { AGENT_ROLE: "generate", CLAUDE_PROJECT_DIR: PROJECT };
-  const raws = ["[]", ""];
-  // Act
-  const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
-  // Assert
-  assert.deepEqual(results, [
-    denyBody("the tool call could not be read"),
-    denyBody("the tool call could not be read"),
-  ]);
-}); // evaluate denies a tool call it cannot read
-
-/**
  * Contract: in an orchestrated run, an unknown project directory is denied.
- * Arrange: a role, no CLAUDE_PROJECT_DIR, and input with no cwd.
+ * Arrange: input with agent_type generate and no cwd; no CLAUDE_PROJECT_DIR.
  * Act:     evaluate.
  * Assert:  the deny naming the unknown directory.
  */
 test("evaluate denies when the project directory is unknown", () => {
   // Arrange
-  const env = { AGENT_ROLE: "generate" };
-  const raw = JSON.stringify({ tool_name: "Read", tool_input: { file_path: "docs/a.md" } });
+  const env = {};
+  const raw = JSON.stringify({ agent_type: "generate", tool_name: "Read", tool_input: { file_path: "docs/a.md" } });
   // Act
   const result = evaluate(raw, env, READ_POLICY, "linux");
   // Assert
@@ -224,19 +206,20 @@ test("evaluate denies when the project directory is unknown", () => {
 }); // evaluate denies when the project directory is unknown
 
 /**
- * Contract: an orchestrated call is classified and decided by the engine for the trimmed role.
- * Arrange: role " generate " with a handed workplan file; an Edit of it and an Edit of another file.
+ * Contract: an orchestrated call is classified and decided by the engine for the trimmed agent_type.
+ * Arrange: agent_type " generate "; an Edit of a workplan file and an Edit of a research file.
  * Act:     evaluate each.
- * Assert:  null for the handed file; the deny naming the other file.
+ * Assert:  null for the workplan file; the deny naming the research file.
  */
 test("evaluate decides an orchestrated call through the engine", () => {
   // Arrange
-  const env = { AGENT_ROLE: " generate ", AGENT_WRITE_PATHS: "[\"docs/workplans/m/u.md\"]", CLAUDE_PROJECT_DIR: PROJECT };
-  const edit = (target: string): string => JSON.stringify({ tool_name: "Edit", tool_input: { file_path: target } });
+  const env = { CLAUDE_PROJECT_DIR: PROJECT };
+  const edit = (target: string): string =>
+    JSON.stringify({ agent_type: " generate ", tool_name: "Edit", tool_input: { file_path: target } });
   // Act
   const admitted = evaluate(edit(inProject("docs", "workplans", "m", "u.md")), env, READ_POLICY, "linux");
-  const refused = evaluate(edit(inProject("docs", "workplans", "m", "v.md")), env, READ_POLICY, "linux");
+  const refused = evaluate(edit(inProject("docs", "research", "a.md")), env, READ_POLICY, "linux");
   // Assert
   assert.equal(admitted, null);
-  assert.deepEqual(refused, denyBody("the generate role may not write docs/workplans/m/v.md"));
+  assert.deepEqual(refused, denyBody("the generate role may not write docs/research/a.md"));
 }); // evaluate decides an orchestrated call through the engine

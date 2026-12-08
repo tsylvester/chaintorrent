@@ -1,6 +1,6 @@
 # Claude Code scope guard — interaction spec
 
-The branch contract of [`scope-guard.mts`](./scope-guard.mts), the Claude Code adapter of the scope guard. It translates `PreToolUse` input into a call and a decision into a `PreToolUse` response; every decision is made by the engine, [`engine.mts`](../../.agent/scope-guard/engine.mts), whose branches are in [its spec](../../.agent/scope-guard/interaction.spec.md). Every function except `main` is exported and pure: the environment, the platform, and the policy reader are handed in.
+The branch contract of [`scope-guard.mts`](./scope-guard.mts), the Claude Code adapter of the scope guard. It translates `PreToolUse` input into a call and a decision into a `PreToolUse` response; every decision is made by the engine, [`engine.mts`](../../.agent/scope-guard/engine.mts), whose branches are in [its spec](../../.agent/scope-guard/interaction.spec.md). Every function except `main` is exported and pure: the hook input, the environment, the platform, and the policy reader are handed in.
 
 ## `targetOf(tool, input)`
 
@@ -33,8 +33,10 @@ The first that holds decides:
 
 Branches are taken in this order; the first whose condition holds decides.
 
-- **`roleOf(env)` is `null`.** Dependency call: `roleOf`. Outcome: `null`. The session is not an orchestrated run.
-- **`parseRecord(raw)` is `null`.** Dependency call: `parseRecord`. Outcome: `responseBody` of a deny, "the tool call could not be read".
+The role is the record's `agent_type`, by the mechanism in the [Environment contract](../../.agent/scope-guard/README.md#environment-contract).
+
+- **`parseRecord(raw)` is `null`.** Dependency call: `parseRecord`. Outcome: `null`. Input that cannot be read carries no role.
+- **`roleOf(agent_type)` is `null`.** Dependency call: `roleOf`. Outcome: `null`. The run is not an orchestrated run.
 - **`projectDirOf` is `""`.** Dependency call: `projectDirOf`. Outcome: `responseBody` of a deny, "the project directory is unknown".
 - **Otherwise.** Dependency calls: `classify`, then `decideCall` with the role. Outcome: `responseBody` of that decision.
 

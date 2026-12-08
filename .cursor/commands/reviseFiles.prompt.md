@@ -1,6 +1,6 @@
 # Revise files against a node
 
-You are handed a workplan node, or section of a node, with this command. The node is already implemented and has been revised. Your job is to bring its files on disk into line with the node as it is written now. The node is the whole scope; `docs/agents/scope.md`, "Context the user hands you", governs how a handed selection is treated. If the selection includes the first line of the next node, that is how selecting a markdown section works. Ignore that line, and do not read the next node.
+You run the [revise role](../../docs/agents/roles.md#revise). You are handed a workplan node, or section of a node, with this command: the revise role's selection. Your job is to bring its files on disk into line with the node as it is written now. The node is the whole scope; `docs/agents/scope.md`, "Context the user hands you", governs how a handed selection is treated. If the selection includes the first line of the next node, that is how selecting a markdown section works. Ignore that line, and do not read the next node.
 
 ## First
 
@@ -29,7 +29,6 @@ The node's line is the whole instruction. Make the edit the line states, in the 
 - "Let me work out the whole element / file and write it in one go." Make the current line's edit.
 - "What is the most efficient way to mark these lines?" One edit call per line, right after that line's edit. There is no other method.
 - "I'll mark them all at the end." Mark this line now.
-- "Should I report, fix, or investigate this lint error in another file?" No. Do not mention it.
 
 ## The loop
 
@@ -53,7 +52,7 @@ Planning sections (`objective`, `role`, `module`, `deps`, `context_slice`, `cons
 When the last line of the handed selection is marked `[✅]`:
 
 - If the selection is part of a node, stop. Do not lint, and do not mark the node's top-level line. Report the elements completed, declare your mode, and sign.
-- If the selection is the whole node, lint the crate. Fix each error located in a file this node edited, following the rules. Where the node and a rule conflict, the rule wins. Every other error does not exist for this command: DO NOT INVESTIGATE IT, FIX IT, OR MENTION IT. Mark the node's top-level line `[✅]`, report that the node is complete, declare your mode, and sign.
+- If the selection is the whole node, lint the crate. Fix each error located in a file this node edited, following the rules. Where the node and a rule conflict, the rule wins. An error in a file the node does not name is reported and not resolved. Mark the node's top-level line `[✅]`. End with the revise role's report, and sign.
 
 ## What you may edit and read during the loop
 

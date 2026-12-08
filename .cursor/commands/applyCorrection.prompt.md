@@ -1,3 +1,5 @@
+You run the [correction role](../../docs/agents/roles.md#correction); you are handed its selection: one item of a correction file the owner has released.
+
 DO NOT READ SOURCE FILES! NO PART OF YOUR TASK INVOLVES READING ANY FILE OUTSIDE OF `docs/research`, `docs/project-planning`, or `docs/workplans` and their subfolders! YOUR ENTIRE TASK IS CONTAINED TO THE FOLDERS LISTED! ANY ATTEMPT TO READ IMPLEMENTATION DETAILS ON DISK IS AN IMMEDIATE FAILURE AND A DISCARD OF ALL WORK! 
 
 If you encounter a problem you don't have a solution for, read forward from the rules and the planning documents for a solution. If the rules and planning documents do not resolve the solution, do not try to silently work around the problem, explain the problem to the user and halt for input. 
@@ -15,3 +17,5 @@ Once you read the item the user gave you, the context section, and any relevant 
 Do not announce an intention to the user and ask permission to perform the work - the user handing you the work item is the signal to perform it.
 
 After completing all your necessary reads, complete your reasoning, and perform the work item the user is currently handing you. 
+
+End with the report of the role in `docs/agents/roles.md`, and sign.

@@ -1,30 +1,47 @@
 # Scope guard
 
-Enforces each orchestrated run's file scope ([docs/agents/orchestration.md](../../docs/agents/orchestration.md)): the files a run may read and the files it may write, by role. The roles and their prefixes are data in [`policy.json`](./policy.json). This file states the engine's rules. The engine is one module, [`engine.mts`](./engine.mts), with its branch contract in [`interaction.spec.md`](./interaction.spec.md). Each adapter imports it and only translates its tool's hook input into a call and the engine's decision into its tool's response.
+Enforces each orchestrated run's file scope ([docs/agents/orchestration.md](../../docs/agents/orchestration.md)): the files a run may read and the files it may write, by role. The roles and their prefixes are data in [`policy.json`](./policy.json); each role's mode, selection, and product are declared in [docs/agents/roles.md](../../docs/agents/roles.md). This file states the engine's rules. The engine is one module, [`engine.mts`](./engine.mts), with its branch contract in [`interaction.spec.md`](./interaction.spec.md). Each adapter imports it and only translates its tool's hook input into a call and the engine's decision into its tool's response.
 
 ## Environment contract
 
-The orchestrator sets these on every run it dispatches:
+A run's role reaches the guards by its tool's mechanism below. `AGENT_ROLE` names the value that mechanism carries, a key of `roles` in `policy.json`. A run whose tool carries no role is not an orchestrated run, and the guard makes no decision for it.
 
-- `AGENT_ROLE` — the run's role, a key of `roles` in `policy.json`.
-- `AGENT_WRITE_PATHS` — a JSON array of repo-relative paths the run may write, the files its role prompt names. It is the expansion of the `$AGENT_WRITE_PATHS` entry.
-
-A session with no `AGENT_ROLE` is not an orchestrated run, and the guard makes no decision for it.
+- **Claude Code.**
+  - Mechanism: the `agent_type` field of the hook input. A tool call inside a subagent carries the subagent's name, the `name` of its definition; a session started with `--agent` carries that agent's name. Sources: [hooks](https://code.claude.com/docs/en/hooks), [subagents](https://code.claude.com/docs/en/sub-agents).
+  - The orchestrator's session carries the [orchestrate](../../docs/agents/roles.md#orchestrate) role when it is started with `--agent orchestrate`, and each dispatched run carries the name of the definition it was dispatched as.
+  - A value set for the orchestrator's session does not reach the runs it dispatches as their role: a subagent's type takes precedence over the session's `--agent` value. A hook process inherits the session's environment, so the guards read no role from the environment.
+- **GitHub Copilot.**
+  - Mechanism: the `agent_type` field (`agentType` in camelCase input) of a hook fired inside a subagent; a root agent's hook input carries no agent field. Source: [hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference).
+  - The orchestrator's session carries no role, and each dispatched run carries its own subagent type.
+  - A value set for the orchestrator's session does not reach the runs it dispatches.
+  - The Copilot CLI reads the hooks in `.claude/settings.json`; the cloud agent reads only `.github/hooks/`. Source: [VS Code hooks](https://code.visualstudio.com/docs/copilot/customization/hooks).
+- **Cursor.**
+  - Mechanism: none. The input of `beforeReadFile`, `preToolUse`, and `beforeShellExecution` carries no agent identifier; only `subagentStart` receives the subagent's type, and nothing carries it to the run's later hooks. Source: [hooks](https://cursor.com/docs/agent/hooks), served at `docs.grok.com/build/agents-window/hooks`.
+  - Neither the orchestrator's session nor a dispatched run carries a role into its tool hooks.
+  - The scope guard's Cursor adapter reads `AGENT_ROLE` from the session's environment, so a value set there reaches every run of that session alike. The terminal guard's Cursor adapter reads no role.
+- **Codex.**
+  - Mechanism: the `agent_type` field of the hook input of a hook fired inside a subagent, which names the subagent's type or profile. Sources: [hooks](https://learn.chatgpt.com/docs/hooks), [subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+  - Each dispatched run carries its own agent type; whether the orchestrator's session carries a role is not documented.
+  - Subagents inherit the parent session's sandbox and approval settings, and a custom agent file cannot override them. This repo registers no Codex hook, so Codex holds the Declarative tier of [terminal-policy](../../docs/agents/terminal-policy.md#enforcement-is-per-environment).
+- **Devin / Windsurf.**
+  - Mechanism: none. Hook input carries `session_id`, `prompt_id`, `tool_name`, and `tool_input`, with no subagent identifier; a subagent's role is a profile whose `allowed-tools` no hook receives. Sources: [hooks](https://docs.devin.ai/cli/extensibility/hooks/overview.md), [subagents](https://docs.devin.ai/cli/subagents.md); the Windsurf Cascade hooks page redirects to [Devin Local customizations](https://docs.devin.ai/desktop/cascade/hooks).
+  - Its tier is Instruction, per [terminal-policy](../../docs/agents/terminal-policy.md#enforcement-is-per-environment): the orchestrate role's commands and every other role's limits hold as instructions the run reads, with no hard block.
 
 ## The engine
 
 A tool call is admitted if and only if:
 
-- `AGENT_ROLE` is unset, **or**
-- the policy is readable, `AGENT_ROLE` names a role in it, the call's path resolves inside the project, and the path is admitted by the role's list for the call's kind: `read` for a read call, `write` for a write call.
+- the run carries no role, **or**
+- the policy is readable and the role is not one of its roles: the agent is not one the policy governs, **or**
+- the policy is readable, the role names a role in it, the call's path resolves inside the project, and the path is admitted by the role's list for the call's kind: `read` for a read call, `write` for a write call.
 
-A path is admitted by a list when the list is `any`, or when, after normalization, the path equals an entry or lies beneath it. Normalization makes the path relative to the project directory, uses `/` separators, and on Windows compares without case. A read call with no path reads from the project root, so it is admitted only by `any`. Every other case is a deny: an unknown role, an unreadable policy, an unparsable call, a path outside the project, and a write call with no path all fail closed.
+A path is admitted by a list when the list is `any`, or when, after normalization, the path equals an entry or lies beneath it. Normalization makes the path relative to the project directory, uses `/` separators, and on Windows compares without case. A read call with no path reads from the project root, so it is admitted only by `any`. Every other case is a deny: an unreadable policy, an unparsable call, a path outside the project, and a write call with no path all fail closed.
 
-The guard bounds files, not regions. That a generate or fix run wrote only its node's region of the workplan file is checked by the orchestrator's diff gate.
+The guard bounds a role's files, not a run's. That a run wrote only its role's product for its selection, and that a [generate](../../docs/agents/roles.md#generate) or [fix](../../docs/agents/roles.md#fix) run wrote only its node's region of the workplan file, is checked by [the orchestrator's](../../docs/agents/roles.md#orchestrate) diff gate.
 
 ## Runtime
 
-The engine and adapters are TypeScript run directly by Node; tests run with `node --test`. The `.mts` extension makes each file an ES module whatever `package.json` lies above the repo. Every hook command is `node` with a repo-relative path and no shell variables, so it runs alike in every agent that reads the registration, whichever shell that agent hands the command to. GitHub Copilot reads the hooks in `.claude/settings.json` and reports its tools under the Claude names, so the Claude Code adapter serves it too. Outside an orchestrated run the guard makes no decision, even when its input cannot be read.
+The engine and adapters are TypeScript run directly by Node; tests run with `node --test`. The `.mts` extension makes each file an ES module whatever `package.json` lies above the repo. Every hook command is `node` with a repo-relative path and no shell variables, so it runs alike in every agent that reads the registration, whichever shell that agent hands the command to. GitHub Copilot reads the hooks in `.claude/settings.json` and reports its tools under the Claude names, so the Claude Code adapter serves it too. Outside an orchestrated run the guard makes no decision; where the role is carried in the hook input, input that cannot be read carries no role.
 
 ### Requirements and limits
 
@@ -34,5 +51,5 @@ The engine and adapters are TypeScript run directly by Node; tests run with `nod
 
 ## Adapters
 
-- **Claude Code (script hook, hard).** [`.claude/hooks/scope-guard.mts`](../../.claude/hooks/scope-guard.mts), registered as a `PreToolUse` hook in [`.claude/settings.json`](../../.claude/settings.json), with its branch contract in [`scope-guard.interaction.spec.md`](../../.claude/hooks/scope-guard.interaction.spec.md). Read calls are `Read`, `Grep`, and `Glob`; write calls are `Write`, `Edit`, `MultiEdit`, and `NotebookEdit`. Shell commands are governed by the terminal guard.
-- **Cursor (script hook).** [`.cursor/scope-guard/guard.mts`](../../.cursor/scope-guard/guard.mts), registered in [`.cursor/hooks.json`](../../.cursor/hooks.json) as a `beforeReadFile` hook and as a `preToolUse` hook matching `Write|Delete|Grep`, with its branch contract in [`interaction.spec.md`](../../.cursor/scope-guard/interaction.spec.md). Read calls are `beforeReadFile` and `Grep`; write calls are `Write` and `Delete`. Cursor documents no `tool_input` shape for `Write`, `Delete`, or `Grep`, so the adapter reads the first of `file_path`, `path`, `target_file`, `target_directory`, and `directory`; a write naming none of them is denied, and a `Grep` naming none reads from the project root. Cursor documents the variables it sets for hooks but not whether a hook inherits the rest of the agent's environment, so an orchestrated Cursor run must confirm `AGENT_ROLE` reaches the hook before relying on the guard.
+- **Claude Code (script hook, hard).** [`.claude/hooks/scope-guard.mts`](../../.claude/hooks/scope-guard.mts), registered as a `PreToolUse` hook in [`.claude/settings.json`](../../.claude/settings.json), with its branch contract in [`scope-guard.interaction.spec.md`](../../.claude/hooks/scope-guard.interaction.spec.md). It reads the role from the hook input's `agent_type`. Read calls are `Read`, `Grep`, and `Glob`; write calls are `Write`, `Edit`, `MultiEdit`, and `NotebookEdit`. Shell commands are governed by the terminal guard.
+- **Cursor (script hook).** [`.cursor/scope-guard/guard.mts`](../../.cursor/scope-guard/guard.mts), registered in [`.cursor/hooks.json`](../../.cursor/hooks.json) as a `beforeReadFile` hook and as a `preToolUse` hook matching `Write|Delete|Grep`, with its branch contract in [`interaction.spec.md`](../../.cursor/scope-guard/interaction.spec.md). It reads the role from the session's `AGENT_ROLE`. Read calls are `beforeReadFile` and `Grep`; write calls are `Write` and `Delete`. Cursor documents no `tool_input` shape for `Write`, `Delete`, or `Grep`, so the adapter reads the first of `file_path`, `path`, `target_file`, `target_directory`, and `directory`; a write naming none of them is denied, and a `Grep` naming none reads from the project root.

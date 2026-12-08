@@ -5,7 +5,7 @@ Enforces [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md) 
 ## What's here
 
 - `../settings.json` — wires the `PreToolUse` hook (fixed path Claude Code requires).
-- `guard.mts` — self-contained: inlined two-gate engine + Claude's deny envelope.
+- `guard.mts` — imports the engine at `.agent/terminal-guard/engine.mts` + Claude's deny envelope; its branch contract is `interaction.spec.md` and its tests `guard.test.mts`.
 - reads `../../.agent/terminal-guard/allowlist.json` — the shared allowlist (see below).
 
 ## Activate
@@ -34,6 +34,8 @@ The allowlist lives **once**, shared with every script-hook environment, in [`.a
 ```json
 { "allow": ["deno check", "deno lint"] }
 ```
+
+Entries under `roles` are admitted for that role alone, in addition to `allow`. The guard reads the role from the hook input's `agent_type`, as `.agent/scope-guard/README.md`, "Environment contract", records; a call with no role is admitted the `allow` entries alone.
 
 Entry rules (full spec in the policy doc): each entry is a **literal command prefix**; any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) forces a deny even under an allowed prefix (`deno check && rm -rf x` → denied); add only commands that pass **both gates** — read-only *and* no internal-tool equivalent.
 

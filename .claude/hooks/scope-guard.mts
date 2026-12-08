@@ -60,14 +60,15 @@ export function responseBody(decision: Decision): HookResponse | null {
   };
 }
 
+// The role is the hook input's `agent_type` (.agent/scope-guard/README.md, "Environment contract").
 export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, platform: string): HookResponse | null {
-  const role = roleOf(env);
-  if (role === null) return null; // not an orchestrated run: no decision
   const record = parseRecord(raw);
-  if (record === null) return responseBody({ allowed: false, reason: "the tool call could not be read" });
+  if (record === null) return null; // unreadable input carries no role: no decision
+  const role = roleOf(record.agent_type);
+  if (role === null) return null; // not an orchestrated run: no decision
   const projectDir = projectDirOf(record, env);
   if (projectDir === "") return responseBody({ allowed: false, reason: "the project directory is unknown" });
-  return responseBody(decideCall(role, env, projectDir, classify(record), readPolicyText, platform));
+  return responseBody(decideCall(role, projectDir, classify(record), readPolicyText, platform));
 }
 
 async function main(): Promise<void> {
