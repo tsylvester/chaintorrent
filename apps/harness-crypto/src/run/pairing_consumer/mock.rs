@@ -1,38 +1,61 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
-use chain::build_create_chain_forms_params;
-use core::num::NonZeroU32;
-use encoding::build_create_encoding_params;
-use envelope::build_create_key_agreement_params;
-use hash_to_scalar::build_create_hash_to_scalar_params;
-use kem::build_create_kem_params;
-use proof::{
-    DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, build_create_delivery_proof_params,
+use chain::{
+    ChainSelection, ChainSelectionOverrides, DECLARED_CHAIN_MEMBERS, build_chain_selection,
 };
-use random::IRandomSourceAdapter;
+use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier};
+use core::num::NonZeroU32;
+use encoding::{
+    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDepsOverrides,
+    CreateEncodingParams, CreateEncodingParamsOverrides, EncodingConcrete, IDecoderAdapter,
+    IEncoderAdapter, IEncodingConsumer, build_create_encoding_deps, build_create_encoding_params,
+    build_create_encoding_payload, create_encoding, lookup_encoding_declaration,
+};
+use hash_to_scalar::{HashToScalarConcrete, MockIHashToScalarAdapterFailureMode};
+use proof::{
+    DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, DeliveryStatementVersionIdentifier,
+    MockIDeliveryProofAdapterFailureMode,
+};
+use random::{
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
+    IRandomSourceAdapter, IRandomSourceConsumer, build_create_random_source_deps,
+    build_create_random_source_params, build_create_random_source_payload, create_random_source,
+};
 
-use super::interface::{PairingConsumer, PairingConsumerConstructorParams};
+use super::interface::{
+    ConsumePairingConsumerCaseParams, ConsumePairingConsumerCasePayload,
+    IPairingConsumerCaseConsumer, PairingConsumer, PairingConsumerCaseDeps,
+    PairingConsumerCaseErrorReturn, PairingConsumerCaseParams, PairingConsumerCasePayload,
+    PairingConsumerCaseReturn, PairingConsumerCaseSuccessReturn, PairingConsumerConstructorParams,
+    RunPairingConsumerCaseFn,
+};
 use crate::config::provides::{
-    AdmittedChainForms, AdmittedEncoding, AdmittedHashToScalar, AdmittedIdentities, AdmittedKem,
-    AdmittedKeyAgreement, AdmittedStatements,
+    AdmittedChainForms, AdmittedChainFormsOverrides, AdmittedDeploymentRecords, AdmittedEncoding,
+    AdmittedEncodingOverrides, AdmittedGenerate, AdmittedHashToScalar,
+    AdmittedHashToScalarOverrides, AdmittedIdentities, AdmittedKem, AdmittedKeyAgreement,
+    AdmittedStatements, AdmittedVerifier, build_admitted_chain_forms, build_admitted_encoding,
+    build_admitted_hash_to_scalar, build_admitted_kem, build_admitted_key_agreement,
 };
 use crate::generate::provides::{
-    GenerateConcrete, VectorKindConfiguration, build_create_generate_params,
+    GenerateConcrete, GenerateSelection, MockIGenerateAdapterFailureMode,
+    build_create_generate_params,
 };
-use crate::verifier::provides::{MockIVerifierAdapterFailureMode, VerifierConcrete};
+use crate::verifier::provides::{
+    MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind,
+};
 
 #[derive(Default)]
 pub struct PairingConsumerConstructorParamsOverrides {
     pub hash_to_scalar: Option<AdmittedHashToScalar>,
     pub encoding: Option<AdmittedEncoding>,
     pub chain_forms: Option<AdmittedChainForms>,
+    pub chain: Option<ChainSelection>,
     pub kem: Option<AdmittedKem>,
     pub key_agreement: Option<AdmittedKeyAgreement>,
     pub delivery_proof: Option<DeliveryProofConcrete>,
-    pub generate: Option<GenerateConcrete>,
-    pub kinds: Option<Vec<VectorKindConfiguration>>,
-    pub verifier: Option<VerifierConcrete>,
-    pub statement_version: Option<u16>,
+    pub generate: Option<AdmittedGenerate>,
+    pub verifier: Option<AdmittedVerifier>,
+    pub statement_version: Option<DeliveryStatementVersionIdentifier>,
     pub iterations: Option<NonZeroU32>,
 }
 
@@ -40,6 +63,7 @@ pub fn build_pairing_consumer_constructor_params<'a>(
     random: &'a dyn IRandomSourceAdapter,
     statements: &'a AdmittedStatements,
     identities: &'a AdmittedIdentities,
+    deployment_records: &'a AdmittedDeploymentRecords,
     overrides: PairingConsumerConstructorParamsOverrides,
 ) -> PairingConsumerConstructorParams<'a> {
     PairingConsumerConstructorParams {
@@ -47,54 +71,48 @@ pub fn build_pairing_consumer_constructor_params<'a>(
         statements,
         identities,
         hash_to_scalar: overrides.hash_to_scalar.unwrap_or_else(|| {
-            let params = build_create_hash_to_scalar_params(Default::default());
-            AdmittedHashToScalar {
-                concrete: params.concrete,
-                identifier: params.identifier,
-            }
+            build_admitted_hash_to_scalar(AdmittedHashToScalarOverrides {
+                concrete: Some(HashToScalarConcrete::Mock(
+                    MockIHashToScalarAdapterFailureMode::Succeeds,
+                )),
+            })
         }),
         encoding: overrides.encoding.unwrap_or_else(|| {
-            let params = build_create_encoding_params(Default::default());
-            AdmittedEncoding {
-                concrete: params.concrete,
-                identifier: params.identifier,
-            }
+            build_admitted_encoding(AdmittedEncodingOverrides {
+                concrete: Some(EncodingConcrete::Mock),
+            })
         }),
         chain_forms: overrides.chain_forms.unwrap_or_else(|| {
-            let params = build_create_chain_forms_params(Default::default());
-            AdmittedChainForms {
-                concrete: params.concrete,
-                identifier: params.identifier,
-            }
+            build_admitted_chain_forms(AdmittedChainFormsOverrides {
+                concrete: Some(ChainFormsConcrete::Mock),
+                identifier: Some(ChainFormsIdentifier::EvmV1),
+            })
         }),
-        kem: overrides.kem.unwrap_or_else(|| {
-            let params = build_create_kem_params(Default::default());
-            AdmittedKem {
-                concrete: params.concrete,
-                identifier: params.identifier,
-                scope: params.scope,
-            }
+        chain: overrides.chain.unwrap_or_else(|| {
+            build_chain_selection(
+                DECLARED_CHAIN_MEMBERS[0],
+                ChainSelectionOverrides::default(),
+            )
         }),
-        key_agreement: overrides.key_agreement.unwrap_or_else(|| {
-            let params = build_create_key_agreement_params(Default::default());
-            AdmittedKeyAgreement {
-                concrete: params.concrete,
-                identifier: params.identifier,
-                algebra: params.algebra,
-            }
+        kem: overrides
+            .kem
+            .unwrap_or_else(|| build_admitted_kem(Default::default())),
+        key_agreement: overrides
+            .key_agreement
+            .unwrap_or_else(|| build_admitted_key_agreement(Default::default())),
+        delivery_proof: overrides.delivery_proof.unwrap_or(
+            DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
+        ),
+        generate: overrides.generate.unwrap_or_else(|| AdmittedGenerate {
+            concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure),
+            identifier: GenerateConcrete::Mock,
+            kinds: build_create_generate_params(Default::default()).kinds,
         }),
-        delivery_proof: overrides
-            .delivery_proof
-            .unwrap_or_else(|| build_create_delivery_proof_params(Default::default()).concrete),
-        generate: overrides
-            .generate
-            .unwrap_or_else(|| build_create_generate_params(Default::default()).concrete),
-        kinds: overrides
-            .kinds
-            .unwrap_or_else(|| build_create_generate_params(Default::default()).kinds),
-        verifier: overrides.verifier.unwrap_or(VerifierConcrete::Mock(
-            MockIVerifierAdapterFailureMode::NoFailure,
-        )),
+        verifier: overrides.verifier.unwrap_or(AdmittedVerifier {
+            concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
+            identifier: VerifierConcreteKind::Mock,
+        }),
+        deployment_records,
         statement_version: overrides
             .statement_version
             .unwrap_or(DELIVERY_STATEMENT_VERSION_ONE),
@@ -106,10 +124,228 @@ pub fn build_pairing_consumer<'a>(
     random: &'a dyn IRandomSourceAdapter,
     statements: &'a AdmittedStatements,
     identities: &'a AdmittedIdentities,
+    deployment_records: &'a AdmittedDeploymentRecords,
     overrides: PairingConsumerConstructorParamsOverrides,
 ) -> PairingConsumer<'a> {
     let Ok(consumer) = PairingConsumer::try_new(build_pairing_consumer_constructor_params(
-        random, statements, identities, overrides,
+        random,
+        statements,
+        identities,
+        deployment_records,
+        overrides,
     ));
     consumer
+}
+
+#[derive(Default)]
+pub struct PairingConsumerCaseDepsOverrides;
+
+pub fn build_pairing_consumer_case_deps<C: IPairingConsumerCaseConsumer>(
+    consumer: C,
+    _overrides: PairingConsumerCaseDepsOverrides,
+) -> PairingConsumerCaseDeps<C> {
+    PairingConsumerCaseDeps { consumer }
+}
+
+#[derive(Default)]
+pub struct PairingConsumerCaseParamsOverrides {
+    pub random_source: Option<CreateRandomSourceParams>,
+    pub encoding: Option<CreateEncodingParams>,
+    pub other_encoding: Option<CreateEncodingParams>,
+}
+
+pub fn build_pairing_consumer_case_params(
+    overrides: PairingConsumerCaseParamsOverrides,
+) -> PairingConsumerCaseParams {
+    PairingConsumerCaseParams {
+        random_source: overrides
+            .random_source
+            .unwrap_or_else(|| build_create_random_source_params(Default::default())),
+        encoding: overrides
+            .encoding
+            .unwrap_or_else(|| build_create_encoding_params(Default::default())),
+        other_encoding: overrides
+            .other_encoding
+            .unwrap_or_else(|| build_create_encoding_params(Default::default())),
+    }
+}
+
+#[derive(Default)]
+pub struct PairingConsumerCasePayloadOverrides;
+
+pub fn build_pairing_consumer_case_payload(
+    _overrides: PairingConsumerCasePayloadOverrides,
+) -> PairingConsumerCasePayload {
+    PairingConsumerCasePayload
+}
+
+#[derive(Default)]
+pub struct ConsumePairingConsumerCaseParamsOverrides;
+
+pub fn build_consume_pairing_consumer_case_params(
+    _overrides: ConsumePairingConsumerCaseParamsOverrides,
+) -> ConsumePairingConsumerCaseParams {
+    ConsumePairingConsumerCaseParams
+}
+
+#[derive(Default)]
+pub struct ConsumePairingConsumerCasePayloadOverrides;
+
+pub fn build_consume_pairing_consumer_case_payload<
+    'a,
+    D1: IDecoderAdapter,
+    D2: IDecoderAdapter,
+>(
+    random: &'a dyn IRandomSourceAdapter,
+    decoder: &'a D1,
+    other_decoder: &'a D2,
+    _overrides: ConsumePairingConsumerCasePayloadOverrides,
+) -> ConsumePairingConsumerCasePayload<'a, D1, D2> {
+    ConsumePairingConsumerCasePayload {
+        random,
+        decoder,
+        other_decoder,
+    }
+}
+
+#[derive(Default)]
+pub struct PairingConsumerCaseSuccessReturnOverrides;
+
+pub fn build_pairing_consumer_case_success_return<O>(
+    output: O,
+    _overrides: PairingConsumerCaseSuccessReturnOverrides,
+) -> PairingConsumerCaseSuccessReturn<O> {
+    PairingConsumerCaseSuccessReturn { output }
+}
+
+struct CaseAtRandomSource<'a, C: IPairingConsumerCaseConsumer> {
+    consumer: &'a C,
+    encoding: &'a CreateEncodingParams,
+    other_encoding: &'a CreateEncodingParams,
+}
+
+impl<C: IPairingConsumerCaseConsumer> IRandomSourceConsumer for CaseAtRandomSource<'_, C> {
+    type Output = PairingConsumerCaseReturn<C::Output>;
+
+    fn consume_random_source<K: IRandomSourceAdapter>(
+        &self,
+        _params: ConsumeRandomSourceParams,
+        payload: ConsumeRandomSourcePayload<K>,
+    ) -> Self::Output {
+        let deps = build_create_encoding_deps(
+            CaseAtEncoding {
+                consumer: self.consumer,
+                random: &payload.source,
+                other_encoding: self.other_encoding,
+            },
+            CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
+        let params = build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(self.encoding.selection),
+        });
+        match create_encoding(
+            &deps,
+            params,
+            build_create_encoding_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(PairingConsumerCaseErrorReturn::Encoding(error)),
+        }
+    }
+}
+
+struct CaseAtEncoding<'a, C: IPairingConsumerCaseConsumer> {
+    consumer: &'a C,
+    random: &'a dyn IRandomSourceAdapter,
+    other_encoding: &'a CreateEncodingParams,
+}
+
+impl<C: IPairingConsumerCaseConsumer> IEncodingConsumer for CaseAtEncoding<'_, C> {
+    type Output = PairingConsumerCaseReturn<C::Output>;
+
+    fn consume_encoding<E: IEncoderAdapter + IDecoderAdapter>(
+        &self,
+        _params: ConsumeEncodingParams,
+        payload: ConsumeEncodingPayload<E>,
+    ) -> Self::Output {
+        let deps = build_create_encoding_deps(
+            CaseAtOtherEncoding {
+                consumer: self.consumer,
+                random: self.random,
+                decoder: &payload.adapter,
+            },
+            CreateEncodingDepsOverrides {
+                lookup: Some(lookup_encoding_declaration),
+            },
+        );
+        let params = build_create_encoding_params(CreateEncodingParamsOverrides {
+            selection: Some(self.other_encoding.selection),
+        });
+        match create_encoding(
+            &deps,
+            params,
+            build_create_encoding_payload(Default::default()),
+        ) {
+            Ok(success) => success.output,
+            Err(error) => Err(PairingConsumerCaseErrorReturn::OtherEncoding(error)),
+        }
+    }
+}
+
+struct CaseAtOtherEncoding<'a, C: IPairingConsumerCaseConsumer, D1: IDecoderAdapter> {
+    consumer: &'a C,
+    random: &'a dyn IRandomSourceAdapter,
+    decoder: &'a D1,
+}
+
+impl<C: IPairingConsumerCaseConsumer, D1: IDecoderAdapter> IEncodingConsumer
+    for CaseAtOtherEncoding<'_, C, D1>
+{
+    type Output = PairingConsumerCaseReturn<C::Output>;
+
+    fn consume_encoding<E: IEncoderAdapter + IDecoderAdapter>(
+        &self,
+        _params: ConsumeEncodingParams,
+        payload: ConsumeEncodingPayload<E>,
+    ) -> Self::Output {
+        let output = self.consumer.consume_pairing_consumer_case(
+            build_consume_pairing_consumer_case_params(Default::default()),
+            build_consume_pairing_consumer_case_payload(
+                self.random,
+                self.decoder,
+                &payload.adapter,
+                Default::default(),
+            ),
+        );
+        Ok(build_pairing_consumer_case_success_return(
+            output,
+            Default::default(),
+        ))
+    }
+}
+
+pub fn run_pairing_consumer_case<C: IPairingConsumerCaseConsumer>(
+    deps: &PairingConsumerCaseDeps<C>,
+    params: PairingConsumerCaseParams,
+    _payload: PairingConsumerCasePayload,
+) -> PairingConsumerCaseReturn<C::Output> {
+    let _: RunPairingConsumerCaseFn<C> = run_pairing_consumer_case;
+    let random_deps = build_create_random_source_deps(
+        CaseAtRandomSource {
+            consumer: &deps.consumer,
+            encoding: &params.encoding,
+            other_encoding: &params.other_encoding,
+        },
+        Default::default(),
+    );
+    match create_random_source(
+        &random_deps,
+        params.random_source,
+        build_create_random_source_payload(Default::default()),
+    ) {
+        Ok(success) => success.output,
+        Err(error) => Err(PairingConsumerCaseErrorReturn::RandomSource(error)),
+    }
 }

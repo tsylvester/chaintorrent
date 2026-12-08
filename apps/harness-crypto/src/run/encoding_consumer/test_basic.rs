@@ -2,49 +2,71 @@
 
 use std::path::PathBuf;
 
-use chain::{DECLARED_CHAIN_FORMS_SELECTIONS, IChainForms, build_create_chain_forms_params};
+use chain::{
+    ChainMemberIdentifier, ChainSelectionOverrides, FeeDescriptionOverrides, FeeEntryOverrides,
+    FeeQuantity, build_chain_selection, build_fee_description, build_fee_entry,
+};
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete, ChainFormsIdentifier,
+    build_chain_forms_concrete,
+};
 use core::num::NonZeroU32;
 use encoding::{
-    CreateEncodingParamsOverrides, CreateEncodingReturn, CreateEncodingSuccessReturn,
-    DECLARED_ENCODING_SELECTIONS, IDecoderAdapter, IEncoderAdapter, build_create_encoding_deps,
-    build_create_encoding_params, build_create_encoding_payload, create_encoding,
+    CreateEncodingDepsOverrides, CreateEncodingParamsOverrides, CreateEncodingReturn,
+    CreateEncodingSuccessReturn, ENCODING_CONCRETES, IDecoderAdapter, build_create_encoding_deps,
+    build_create_encoding_params, build_create_encoding_payload, build_encoding_concrete,
+    create_encoding, lookup_encoding_declaration,
 };
-use envelope::{IKeyAgreementAdapter, build_create_key_agreement_params};
-use hashing::{RootConstructorParamsOverrides, build_root};
-use kem::{ICredentialKemAdapter, build_create_kem_params};
+use envelope::{EnvelopeAlgebra, KeyAgreementConcrete, MockIKeyAgreementAdapterFailureMode};
+use kem::{IdentityScope, KemConcrete};
 use pairing::{IPairingArithmetic, IPairingReference};
-use proof::{IDeliveryProofAdapter, build_create_delivery_proof_params};
+use proof::{
+    DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, DeliveryStatementVersionIdentifier,
+    MockIDeliveryProofAdapterFailureMode,
+};
 
-use super::interface::{EncodingConsumer, EncodingConsumerReturn};
-use super::mock::{EncodingConsumerConstructorParamsOverrides, build_encoding_consumer};
+use super::interface::{
+    ConsumeEncodingConsumerCaseParams, ConsumeEncodingConsumerCasePayload, EncodingConsumer,
+    EncodingConsumerReturn, IEncodingConsumerCaseConsumer,
+};
+use super::mock::{
+    EncodingConsumerConstructorParamsOverrides, build_encoding_consumer,
+    build_encoding_consumer_case_deps, build_encoding_consumer_case_params,
+    build_encoding_consumer_case_payload, build_encoding_consumer_constructor_params,
+    run_encoding_consumer_case,
+};
 use crate::config::provides::{
-    AdmittedChainForms, AdmittedKem, AdmittedKeyAgreement, build_admitted_identities,
-    build_admitted_statements,
+    AdmittedChainForms, AdmittedGenerate, AdmittedKem, AdmittedKeyAgreement, AdmittedVerifier,
+    build_admitted_identities, build_admitted_statements,
 };
 use crate::generate::provides::{
-    ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload, EmittedFileOverrides,
-    GenerateConcreteKind, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides,
-    ICreateGenerateCaseConsumer, VectorKind, build_create_generate_case_deps,
-    build_create_generate_case_params, build_create_generate_case_payload,
-    build_create_generate_params, build_emitted_file, build_generate_concrete,
-    build_generate_kind_configurations, run_create_generate_case,
+    EmittedFileOverrides, GenerateConcrete, GenerateSelection, MockIGenerateAdapterFailureMode,
+    VectorKind, build_create_generate_params, build_emitted_file,
 };
+use crate::run::provides::DeliveryProofConsumerSuccessReturn;
 use crate::verifier::provides::{
-    L1DataFee, MockIVerifierAdapterFailureMode, VerifierConcrete, VerifyCost,
+    MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCostOverrides,
+    build_verify_cost,
 };
 
 /// Contract: Consumed → the files the mock generate concrete returns and the
 ///   measurement the verifier step returns are the output whole, the files in
 ///   write order and the measurement's iteration count the consumer's and its
 ///   costs the verifier's accepted cost.
-/// Arrange: the default params, which select the mock forms, KEM, key
-///   agreement, delivery proof, generate, and verifier concretes under
-///   `NoFailure`, and the mock encoding selection; `iterations` of `3`, a count
-///   other than the builder's default; the expected files the five kinds the
-///   mock concrete's declaration admits with each `path` the kind's name as
-///   text, and the expected cost the literal `VerifyCost { l2_execution_gas:
-///   100_000, l1_data_fee: L1DataFee::Charged { wei: 1_000 } }`, as
-///   independent literals.
+/// Arrange: the default params (with `chain` defaulting to
+///   `DECLARED_CHAIN_MEMBERS[0]` and the mock forms, KEM, key agreement,
+///   delivery proof, generate, and verifier concretes under `NoFailure`, and
+///   the mock encoding selection); `iterations` of `3`, a count other than
+///   the builder's default; expected `EmittedFile` records built by
+///   `build_emitted_file` with `kind` `Some(VectorKind::G1Addition)`,
+///   `Some(VectorKind::G1MultiScalarMultiplication)`,
+///   `Some(VectorKind::HashToScalar)`, `Some(VectorKind::DecodeRejection)`,
+///   and `Some(VectorKind::IdentityMapping)` and independent `PathBuf::from`
+///   literal paths `"g1_addition"`, `"g1_multi_scalar_multiplication"`,
+///   `"hash_to_scalar"`, `"decode_rejection"`, and `"identity_mapping"`, and
+///   the expected `VerifyCost` built independently with `FeeDescription`
+///   entries `execution_gas` in `gas` `1` and `l1_data_fee` in `wei` `2`
+///   rather than `build_verify_cost(Default::default())`.
 /// Act:     `create_encoding`, once, inside the consumer.
 /// Assert:  the output matches `Ok(CreateEncodingSuccessReturn { output:
 ///   Ok(DeliveryProofConsumerSuccessReturn { files, measurement }) })`,
@@ -57,47 +79,60 @@ fn consume_encoding_returns_the_files_and_the_measurement_both_steps_computed() 
     let expected_files = vec![
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("G1Addition")),
+            path: Some(PathBuf::from("g1_addition")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
-            path: Some(PathBuf::from("G1MultiScalarMultiplication")),
+            path: Some(PathBuf::from("g1_multi_scalar_multiplication")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::HashToScalar)),
-            path: Some(PathBuf::from("HashToScalar")),
+            path: Some(PathBuf::from("hash_to_scalar")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::DecodeRejection)),
-            path: Some(PathBuf::from("DecodeRejection")),
+            path: Some(PathBuf::from("decode_rejection")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::IdentityMapping)),
-            path: Some(PathBuf::from("IdentityMapping")),
+            path: Some(PathBuf::from("identity_mapping")),
+            purposes: None,
         }),
     ];
-    let expected_cost = VerifyCost {
-        l2_execution_gas: 100_000,
-        l1_data_fee: L1DataFee::Charged { wei: 1_000 },
-    };
+    let expected_cost = build_verify_cost(VerifyCostOverrides {
+        description: Some(build_fee_description(FeeDescriptionOverrides {
+            entries: Some(vec![
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("execution_gas"),
+                    unit: Some("gas"),
+                    quantity: Some(FeeQuantity { value: 1 }),
+                }),
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("l1_data_fee"),
+                    unit: Some("wei"),
+                    quantity: Some(FeeQuantity { value: 2 }),
+                }),
+            ]),
+        })),
+    });
 
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IEncodingConsumerCaseConsumer for CaseConsumer {
         type Output = CreateEncodingReturn<EncodingConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_encoding_consumer_case<P, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeEncodingConsumerCaseParams,
+            payload: ConsumeEncodingConsumerCasePayload<'_, P, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            E: IDecoderAdapter,
         {
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
@@ -108,34 +143,31 @@ fn consume_encoding_returns_the_files_and_the_measurement_both_steps_computed() 
                 &admitted_statements,
                 &admitted_identities,
                 EncodingConsumerConstructorParamsOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
                     iterations: NonZeroU32::new(3),
                     ..Default::default()
                 },
             );
             create_encoding(
-                &build_create_encoding_deps(consumer),
+                &build_create_encoding_deps(
+                    consumer,
+                    CreateEncodingDepsOverrides {
+                        lookup: Some(lookup_encoding_declaration),
+                    },
+                ),
                 build_create_encoding_params(Default::default()),
                 build_create_encoding_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_encoding_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_encoding_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_encoding_consumer_case_params(Default::default()),
+        build_encoding_consumer_case_payload(Default::default()),
     );
 
     // Assert
@@ -152,57 +184,81 @@ fn consume_encoding_returns_the_files_and_the_measurement_both_steps_computed() 
     // consume_encoding_returns_the_files_and_the_measurement_both_steps_computed
 }
 
-/// Contract: Construction → the consumer holds the adapters, the admitted
-///   statements, the admitted identities, and the configured values it is
-///   constructed with.
-/// Arrange: `AdmittedStatements` and `AdmittedIdentities` built with
+/// Contract: Construction → the consumer holds the adapters, the resolved
+///   `pairing_declaration`, the admitted statements, the admitted identities,
+///   and the configured values it is constructed with.
+/// Arrange: `params` built via `build_encoding_consumer_constructor_params`
+///   over `AdmittedStatements` and `AdmittedIdentities` built with
 ///   `build_admitted_statements` and `build_admitted_identities` at their
-///   defaults, `statement_version` of `2`, `iterations` of `7`, and the
-///   received adapters.
-/// Act:     `build_encoding_consumer`, once, inside the case consumer's
-///   method.
-/// Assert:  the consumer's `statements` and `identities` are the built values'
-///   borrows by `core::ptr::eq`, its `pairing` is the received borrow by
-///   `core::ptr::eq`, its `hash_to_scalar` and `random` are the received
-///   adapters by `core::ptr::addr_eq`, its `statement_version` equals `2`, its
-///   `iterations.get()` equals `7`, and its `chain_forms`, `kem`,
-///   `key_agreement`, `delivery_proof`, `generate`, `kinds`, and `verifier`
-///   equal the builder's defaults.
+///   defaults, `payload.pairing_declaration`, `statement_version` set to
+///   `DELIVERY_STATEMENT_VERSION_ONE`, `iterations` of `7`, `chain`
+///   overridden to `build_chain_selection(ChainMemberIdentifier::Mock,
+///   ChainSelectionOverrides::default())` (differing from the
+///   `DECLARED_CHAIN_MEMBERS[0]` default), `verifier` of `AdmittedVerifier {
+///   concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+///   identifier: VerifierConcreteKind::Mock }`, `deployment_record` of `None`,
+///   and the received adapters.
+/// Act:     `EncodingConsumer::try_new(params)`, once, inside the case
+///   consumer's method, destructuring its infallible `Ok(consumer)`.
+/// Assert:  the consumer's `chain` equals the built selection, its
+///   `pairing_declaration` equals the value passed in `params`, its `verifier`
+///   equals that `AdmittedVerifier`, its `deployment_record` equals `None`, its
+///   `statements` and `identities` are the built values' borrows by
+///   `core::ptr::eq`, its `pairing` is the received borrow by `core::ptr::eq`,
+///   its `hash_to_scalar` and `random` are the received adapters by
+///   `core::ptr::addr_eq`, its `statement_version` equals
+///   `DeliveryStatementVersionIdentifier::V1`, its `iterations.get()` equals
+///   `7`, and its `chain_forms`, `kem`, `key_agreement`, `delivery_proof`, and
+///   `generate` equal independently constructed expected values rather than
+///   builder defaults.
 #[test]
 fn try_new_holds_every_value_it_is_handed() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
-        type Output = CreateEncodingReturn<EncodingConsumerReturn>;
+    impl IEncodingConsumerCaseConsumer for CaseConsumer {
+        type Output = ();
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_encoding_consumer_case<P, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeEncodingConsumerCaseParams,
+            payload: ConsumeEncodingConsumerCasePayload<'_, P, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            E: IDecoderAdapter,
         {
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
-            let consumer: EncodingConsumer<'_, P> = build_encoding_consumer(
+            let expected_chain = build_chain_selection(
+                ChainMemberIdentifier::Mock,
+                ChainSelectionOverrides::default(),
+            );
+            let expected_verifier = AdmittedVerifier {
+                concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+                identifier: VerifierConcreteKind::Mock,
+            };
+            let params = build_encoding_consumer_constructor_params(
                 payload.pairing,
                 payload.hash_to_scalar,
                 payload.random,
                 &admitted_statements,
                 &admitted_identities,
                 EncodingConsumerConstructorParamsOverrides {
-                    statement_version: Some(2),
+                    pairing_declaration: Some(payload.pairing_declaration),
+                    chain: Some(expected_chain.clone()),
+                    verifier: Some(expected_verifier.clone()),
+                    deployment_record: Some(None),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
                     iterations: NonZeroU32::new(7),
                     ..Default::default()
                 },
             );
+            let Ok(consumer) = EncodingConsumer::try_new(params);
+            assert_eq!(consumer.chain, expected_chain);
+            assert_eq!(consumer.pairing_declaration, payload.pairing_declaration);
+            assert_eq!(consumer.verifier, expected_verifier);
+            assert_eq!(consumer.deployment_record, None);
             assert!(core::ptr::eq(consumer.statements, &admitted_statements));
             assert!(core::ptr::eq(consumer.identities, &admitted_identities));
             assert!(core::ptr::eq(consumer.pairing, payload.pairing));
@@ -211,118 +267,93 @@ fn try_new_holds_every_value_it_is_handed() {
                 payload.hash_to_scalar
             ));
             assert!(core::ptr::addr_eq(consumer.random, payload.random));
-            assert_eq!(consumer.statement_version, 2);
+            assert_eq!(
+                consumer.statement_version,
+                DeliveryStatementVersionIdentifier::V1
+            );
             assert_eq!(consumer.iterations.get(), 7);
-            let chain_forms_params = build_create_chain_forms_params(Default::default());
             assert_eq!(
                 consumer.chain_forms,
                 AdmittedChainForms {
-                    concrete: chain_forms_params.concrete,
-                    identifier: chain_forms_params.identifier,
+                    concrete: ChainFormsConcrete::Mock,
+                    identifier: ChainFormsIdentifier::EvmV1,
                 },
             );
-            let kem_params = build_create_kem_params(Default::default());
             assert_eq!(
                 consumer.kem,
                 AdmittedKem {
-                    concrete: kem_params.concrete,
-                    identifier: kem_params.identifier,
-                    scope: kem_params.scope,
+                    concrete: KemConcrete::Mock,
+                    scope: IdentityScope::Entitlement,
                 },
             );
-            let key_agreement_params = build_create_key_agreement_params(Default::default());
             assert_eq!(
                 consumer.key_agreement,
                 AdmittedKeyAgreement {
-                    concrete: key_agreement_params.concrete,
-                    identifier: key_agreement_params.identifier,
-                    algebra: key_agreement_params.algebra,
+                    concrete: KeyAgreementConcrete::Mock(
+                        MockIKeyAgreementAdapterFailureMode::NoFailure,
+                    ),
+                    algebra: EnvelopeAlgebra::PairingElGamal,
                 },
             );
             assert_eq!(
                 consumer.delivery_proof,
-                build_create_delivery_proof_params(Default::default()).concrete,
+                DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
             );
             assert_eq!(
                 consumer.generate,
-                build_create_generate_params(Default::default()).concrete,
+                AdmittedGenerate {
+                    concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure),
+                    identifier: GenerateConcrete::Mock,
+                    kinds: build_create_generate_params(Default::default()).kinds,
+                },
             );
-            assert_eq!(
-                consumer.kinds,
-                build_create_generate_params(Default::default()).kinds,
-            );
-            assert_eq!(
-                consumer.verifier,
-                VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
-            );
-            create_encoding(
-                &build_create_encoding_deps(consumer),
-                build_create_encoding_params(Default::default()),
-                build_create_encoding_payload(Default::default()),
-            )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_encoding_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_encoding_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_encoding_consumer_case_params(Default::default()),
+        build_encoding_consumer_case_payload(Default::default()),
     );
 
     // Assert
-    let output = result.expect("the case composes").output;
-    assert!(output.is_ok());
+    let _ = result.expect("the case composes");
     // try_new_holds_every_value_it_is_handed
 }
 
-/// Contract: Selection → the forms function is called with the held
-///   selection's `concrete` and `identifier`, so a selection the function
-///   admits over the encoder it is handed constructs.
-/// Arrange: the consumer constructed with `chain_forms` an `AdmittedChainForms`
-///   holding the `concrete` and `identifier` of the member of
-///   `DECLARED_CHAIN_FORMS_SELECTIONS`, the Ethereum ABI selection of
-///   `DECLARED_ENCODING_SELECTIONS` passed to `create_encoding`, `generate` and
-///   `kinds` the member of `GENERATE_CONCRETES` and its declared kind
-///   configurations, since the mock generate concrete's declaration requires
-///   `EncodingIdentifier::Mock` and would refuse the ABI encoder before `emit`,
-///   and the default mock concretes elsewhere.
+/// Contract: Selection → the chain-forms factory is called with the held
+///   selection's `concrete` and `identifier` and the handed encoder's concrete
+///   identifier, so a selection the factory admits over the encoder it is
+///   handed constructs.
+/// Arrange: the consumer constructed with `chain_forms` as
+///   `AdmittedChainForms { concrete: build_chain_forms_concrete(
+///   CHAIN_FORMS_CONCRETES[0], Default::default()), identifier:
+///   CHAIN_FORMS_IDENTIFIERS[0] }`, passing `CreateEncodingParamsOverrides {
+///   selection: Some(build_encoding_concrete(ENCODING_CONCRETES[0],
+///   Default::default())) }` to `create_encoding`, with the builder's defaults
+///   elsewhere.
 /// Act:     `create_encoding`, once, inside the consumer.
 /// Assert:  the output matches `Ok(CreateEncodingSuccessReturn { output:
-///   Ok(DeliveryProofConsumerSuccessReturn { .. }) })`, which a consumer that
-///   ignored the held selection and called the forms function with the mock
-///   selection would not return over the Ethereum ABI encoder.
+///   Ok(DeliveryProofConsumerSuccessReturn { .. }) })`.
 #[test]
-fn consume_encoding_passes_the_held_chain_forms_selection_to_the_forms_function() {
+fn consume_encoding_passes_the_held_chain_forms_selection_to_the_chain_forms_factory() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IEncodingConsumerCaseConsumer for CaseConsumer {
         type Output = CreateEncodingReturn<EncodingConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_encoding_consumer_case<P, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeEncodingConsumerCaseParams,
+            payload: ConsumeEncodingConsumerCasePayload<'_, P, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
+            E: IDecoderAdapter,
         {
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
@@ -333,55 +364,51 @@ fn consume_encoding_passes_the_held_chain_forms_selection_to_the_forms_function(
                 &admitted_statements,
                 &admitted_identities,
                 EncodingConsumerConstructorParamsOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
                     chain_forms: Some(AdmittedChainForms {
-                        concrete: DECLARED_CHAIN_FORMS_SELECTIONS[0].concrete,
-                        identifier: DECLARED_CHAIN_FORMS_SELECTIONS[0].identifier,
+                        concrete: build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES[0],
+                            Default::default(),
+                        ),
+                        identifier: CHAIN_FORMS_IDENTIFIERS[0],
                     }),
-                    generate: Some(build_generate_concrete(
-                        GenerateConcreteKind::Solidity,
-                        GenerateConcreteOverrides,
-                    )),
-                    kinds: Some(build_generate_kind_configurations(
-                        GenerateConcreteKind::Solidity,
-                        GenerateKindConfigurationsOverrides,
-                    )),
                     ..Default::default()
                 },
             );
             create_encoding(
-                &build_create_encoding_deps(consumer),
+                &build_create_encoding_deps(
+                    consumer,
+                    CreateEncodingDepsOverrides {
+                        lookup: Some(lookup_encoding_declaration),
+                    },
+                ),
                 build_create_encoding_params(CreateEncodingParamsOverrides {
-                    concrete: Some(DECLARED_ENCODING_SELECTIONS[0].concrete),
-                    identifier: Some(DECLARED_ENCODING_SELECTIONS[0].identifier),
+                    selection: Some(build_encoding_concrete(
+                        ENCODING_CONCRETES[0],
+                        Default::default(),
+                    )),
                 }),
                 build_create_encoding_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_encoding_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_encoding_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_encoding_consumer_case_params(Default::default()),
+        build_encoding_consumer_case_payload(Default::default()),
     );
 
     // Assert
     let output = result.expect("the case composes").output;
     assert!(matches!(
         output,
-        Ok(CreateEncodingSuccessReturn { output: Ok(_) })
+        Ok(CreateEncodingSuccessReturn {
+            output: Ok(DeliveryProofConsumerSuccessReturn { .. }),
+        })
     ));
-    // consume_encoding_passes_the_held_chain_forms_selection_to_the_forms_function
+    // consume_encoding_passes_the_held_chain_forms_selection_to_the_chain_forms_factory
 }

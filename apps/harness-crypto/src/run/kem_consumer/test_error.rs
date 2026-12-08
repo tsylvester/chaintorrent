@@ -1,95 +1,110 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::IChainForms;
+use std::path::Path;
+
+use chain::{ChainMemberIdentifier, IChainAdapter, IEntitlementStateAdapter};
 use encoding::{IDecoderAdapter, IEncoderAdapter};
-use envelope::{
-    CreateKeyAgreementErrorReturn, DECLARED_KEY_AGREEMENT_SELECTIONS, IKeyAgreementAdapter,
-    KeyAgreementConcrete, build_create_key_agreement_params,
-};
-use hashing::{RootConstructorParamsOverrides, build_root};
+use envelope::{EnvelopeAlgebra, KeyAgreementConcrete, MockIKeyAgreementAdapterFailureMode};
 use kem::{
-    CreateKemReturn, CreateKemSuccessReturn, ICredentialKemAdapter, build_create_kem_deps,
-    build_create_kem_params, build_create_kem_payload, create_kem,
+    CreateKemReturn, CreateKemSuccessReturn, build_create_kem_deps, build_create_kem_params,
+    build_create_kem_payload, create_kem,
 };
-use pairing::{IPairingArithmetic, IPairingReference};
+use pairing::{IPairingArithmetic, IPairingReference, PairingCurve};
 use proof::{
-    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DeliveryRelation, IDeliveryProofAdapter,
-    MintPurpose, TransferPurpose, build_delivery_context,
+    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DeliveryRelation, MintPurpose,
+    TransferPurpose, build_delivery_context,
 };
 
-use super::interface::{KemConsumerErrorReturn, KemConsumerReturn};
-use super::mock::{KemConsumerConstructorParamsOverrides, build_kem_consumer};
-use crate::config::provides::{AdmittedKeyAgreement, build_admitted_identities};
+use super::interface::{
+    ConsumeKemConsumerCaseParams, ConsumeKemConsumerCasePayload, IKemConsumerCaseConsumer,
+    KemConsumerErrorReturn, KemConsumerReturn,
+};
+use super::mock::{
+    KemConsumerConstructorParamsOverrides, build_kem_consumer, build_kem_consumer_case_deps,
+    build_kem_consumer_case_params, build_kem_consumer_case_payload, run_kem_consumer_case,
+};
+use crate::config::provides::{
+    AdmittedGenerate, AdmittedKeyAgreement, AdmittedVerifier, build_admitted_identities,
+};
 use crate::generate::provides::{
-    ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload, EmitErrorReturn,
-    GenerateConcrete, ICreateGenerateCaseConsumer, MockIGenerateAdapterEmitErrorReturn,
-    MockIGenerateAdapterFailureMode, build_create_generate_case_deps,
-    build_create_generate_case_params, build_create_generate_case_payload,
-    run_create_generate_case,
+    EmitErrorReturn, GenerateConcrete, GenerateSelection, MockIGenerateAdapterEmitErrorReturn,
+    MockIGenerateAdapterFailureMode, build_create_generate_params,
 };
 use crate::measure::provides::MeasureErrorReturn;
 use crate::run::provides::{DeliveryProofConsumerErrorReturn, KeyAgreementConsumerErrorReturn};
 use crate::verifier::provides::{
+    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    VerifierConcrete, VerifyOnChainErrorReturn,
+    VerifierConcrete, VerifierConcreteKind, VerifyOnChainErrorReturn,
+    build_chain_member_identifier_disagreement,
 };
 
-/// Contract: Key agreement refused at construction → the refusal
-///   `create_key_agreement` returns is the output whole, and the key agreement
-///   consumer is not reached.
-/// Arrange: the consumer constructed with `key_agreement` an
-///   `AdmittedKeyAgreement` holding the `PairingElGamal` member of
-///   `DECLARED_KEY_AGREEMENT_SELECTIONS`' `concrete` and `algebra` and the
-///   `identifier` of `build_create_key_agreement_params(Default::default())`,
-///   and the default mock concretes elsewhere.
+fn assert_no_mock_emitted_file_exists() {
+    for path in [
+        "g1_addition",
+        "g1_multi_scalar_multiplication",
+        "hash_to_scalar",
+        "decode_rejection",
+        "identity_mapping",
+    ] {
+        assert!(!Path::new(path).exists());
+    }
+}
+
+/// Contract: Key agreement consumer refused (verifier composition) → the
+///   verifier composition refusal reaches the output whole inside
+///   `KemConsumerErrorReturn::KeyAgreementConsumer`, with no file written.
+/// Arrange: the consumer constructed with `chain_declaration` overridden to
+///   `Some(payload.chain_declaration)` (`ChainMemberIdentifier::Mock` from the
+///   default mock chain selection) and the default mock selections elsewhere.
 /// Act:     `create_kem`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(KemConsumerErrorReturn::CreateKeyAgreement(
-///   CreateKeyAgreementErrorReturn::UnsupportedKeyAgreementIdentifier))`, the
-///   pattern naming every field.
+/// Assert:  the destructured error equals the independently built
+///   `AdmitVerifierCompositionErrorReturn::Incompatible` carrying the chain
+///   member disagreement of required `ChainMemberIdentifier::Base` against
+///   declared `ChainMemberIdentifier::Mock` and `None` elsewhere, and no
+///   emitted file exists.
 #[test]
-fn consume_kem_returns_the_key_agreement_factorys_refusal_for_an_undeclared_identifier() {
+fn consume_kem_returns_the_verifier_composition_refusal_before_any_factory_call() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_kem_consumer_case<P, C, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeKemConsumerCaseParams,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
-            let declared = DECLARED_KEY_AGREEMENT_SELECTIONS
-                .iter()
-                .find(|selection| selection.concrete == KeyAgreementConcrete::PairingElGamal)
-                .expect("the declared set names the PairingElGamal member");
+            type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
             let admitted_identities = build_admitted_identities(Default::default());
             let consumer = build_kem_consumer(
                 payload.pairing,
+                payload.chain,
                 payload.hash_to_scalar,
                 payload.encoder,
                 payload.random,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
                     DELIVERY_PURPOSE_TRANSFER,
                     Default::default(),
                 ),
                 &admitted_identities,
                 KemConsumerConstructorParamsOverrides {
+                    chain_declaration: Some(payload.chain_declaration),
                     key_agreement: Some(AdmittedKeyAgreement {
-                        concrete: declared.concrete,
-                        identifier: build_create_key_agreement_params(Default::default())
-                            .identifier,
-                        algebra: declared.algebra,
+                        concrete: KeyAgreementConcrete::Mock(
+                            MockIKeyAgreementAdapterFailureMode::NoFailure,
+                        ),
+                        algebra: EnvelopeAlgebra::PairingElGamal,
                     }),
                     ..Default::default()
                 },
@@ -107,90 +122,113 @@ fn consume_kem_returns_the_key_agreement_factorys_refusal_for_an_undeclared_iden
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_kem_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_kem_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_kem_consumer_case_params(Default::default()),
+        build_kem_consumer_case_payload(Default::default()),
     );
 
     // Assert
-    let output = result.expect("the case composes").output;
-    assert!(matches!(
-        output,
-        Ok(CreateKemSuccessReturn {
-            output: Err(KemConsumerErrorReturn::CreateKeyAgreement(
-                CreateKeyAgreementErrorReturn::UnsupportedKeyAgreementIdentifier
+    let Ok(CreateKemSuccessReturn {
+        output:
+            Err(KemConsumerErrorReturn::KeyAgreementConsumer(
+                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                    DeliveryProofConsumerErrorReturn::VerifierComposition(error),
+                ),
             )),
-        })
-    ));
-    // consume_kem_returns_the_key_agreement_factorys_refusal_for_an_undeclared_identifier
+    }) = result.expect("the case composes").output
+    else {
+        panic!("the verifier composition refusal is the output")
+    };
+    assert_eq!(
+        error,
+        AdmitVerifierCompositionErrorReturn::Incompatible {
+            chain_forms: None,
+            chain_member: Some(build_chain_member_identifier_disagreement(
+                ChainMemberIdentifierDisagreementOverrides {
+                    required: Some(ChainMemberIdentifier::Base),
+                    declared: Some(ChainMemberIdentifier::Mock),
+                },
+            )),
+            encoding: None,
+            verifier_form: None,
+            contract_suite: None,
+        }
+    );
+    assert_no_mock_emitted_file_exists();
+    // consume_kem_returns_the_verifier_composition_refusal_before_any_factory_call
 }
 
 /// Contract: Key agreement consumer refused → the refusal the key agreement
 ///   consumer returns is the output whole, inside
-///   `KemConsumerErrorReturn::KeyAgreement`.
-/// Arrange: the consumer constructed with `generate` `GenerateConcrete::Mock(
-///   MockIGenerateAdapterFailureMode::WriteRefused)` and `verifier`
-///   `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused)`.
+///   `KemConsumerErrorReturn::KeyAgreementConsumer`.
+/// Arrange: the consumer constructed with `generate` `AdmittedGenerate {
+///   concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::WriteRefused),
+///   identifier: GenerateConcrete::Mock, kinds }`, `kinds` the `kinds` of
+///   `build_create_generate_params(Default::default())`, and `verifier`
+///   `AdmittedVerifier { concrete: VerifierConcrete::Mock(
+///   MockIVerifierAdapterFailureMode::RpcRefused), identifier:
+///   VerifierConcreteKind::Mock }`.
 /// Act:     `create_kem`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(KemConsumerErrorReturn::KeyAgreement(
-///   KeyAgreementConsumerErrorReturn::DeliveryProof(
-///   DeliveryProofConsumerErrorReturn::Emit(EmitErrorReturn::Mock(
-///   MockIGenerateAdapterEmitErrorReturn::WriteRefused)))))`, the pattern
+/// Assert:  the output matches `Ok(CreateKemSuccessReturn { output:
+///   Err(KemConsumerErrorReturn::KeyAgreementConsumer(
+///   KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+///   DeliveryProofConsumerErrorReturn::GenerateConsumer(EmitErrorReturn::Mock(
+///   MockIGenerateAdapterEmitErrorReturn::WriteRefused))))) })`, the pattern
 ///   naming every field because `KemConsumerErrorReturn` omits `PartialEq`.
 #[test]
 fn consume_kem_returns_the_key_agreement_consumers_refusal_whole() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_kem_consumer_case<P, C, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeKemConsumerCaseParams,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
+            type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
+            let kinds = build_create_generate_params(Default::default()).kinds;
             let admitted_identities = build_admitted_identities(Default::default());
             let consumer = build_kem_consumer(
                 payload.pairing,
+                payload.chain,
                 payload.hash_to_scalar,
                 payload.encoder,
                 payload.random,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
                     DELIVERY_PURPOSE_TRANSFER,
                     Default::default(),
                 ),
                 &admitted_identities,
                 KemConsumerConstructorParamsOverrides {
-                    generate: Some(GenerateConcrete::Mock(
-                        MockIGenerateAdapterFailureMode::WriteRefused,
-                    )),
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::RpcRefused,
-                    )),
+                    generate: Some(AdmittedGenerate {
+                        concrete: GenerateSelection::Mock(
+                            MockIGenerateAdapterFailureMode::WriteRefused,
+                        ),
+                        identifier: GenerateConcrete::Mock,
+                        kinds,
+                    }),
+                    verifier: Some(AdmittedVerifier {
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
+                        identifier: VerifierConcreteKind::Mock,
+                    }),
                     ..Default::default()
                 },
             );
@@ -207,32 +245,22 @@ fn consume_kem_returns_the_key_agreement_consumers_refusal_whole() {
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_kem_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_kem_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_kem_consumer_case_params(Default::default()),
+        build_kem_consumer_case_payload(Default::default()),
     );
 
     // Assert
-    let output = result.expect("the case composes").output;
     assert!(matches!(
-        output,
+        result.expect("the case composes").output,
         Ok(CreateKemSuccessReturn {
-            output: Err(KemConsumerErrorReturn::KeyAgreement(
-                KeyAgreementConsumerErrorReturn::DeliveryProof(
-                    DeliveryProofConsumerErrorReturn::Emit(EmitErrorReturn::Mock(
+            output: Err(KemConsumerErrorReturn::KeyAgreementConsumer(
+                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                    DeliveryProofConsumerErrorReturn::GenerateConsumer(EmitErrorReturn::Mock(
                         MockIGenerateAdapterEmitErrorReturn::WriteRefused
                     ))
                 )
@@ -244,54 +272,60 @@ fn consume_kem_returns_the_key_agreement_consumers_refusal_whole() {
 
 /// Contract: Measurement refused → the refusal `measure` returns reaches the
 ///   output whole, neither converted nor summarized.
-/// Arrange: the consumer constructed with `verifier` `VerifierConcrete::Mock(
-///   MockIVerifierAdapterFailureMode::RpcRefused)` and the default mock
-///   concretes elsewhere.
+/// Arrange: the consumer constructed with `verifier` `AdmittedVerifier {
+///   concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+///   identifier: VerifierConcreteKind::Mock }` and the default mock selections
+///   elsewhere.
 /// Act:     `create_kem`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(KemConsumerErrorReturn::KeyAgreement(
-///   KeyAgreementConsumerErrorReturn::DeliveryProof(
-///   DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
+/// Assert:  the output matches `Ok(CreateKemSuccessReturn { output:
+///   Err(KemConsumerErrorReturn::KeyAgreementConsumer(
+///   KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+///   DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Verifier {
 ///   relation: DeliveryRelation::Mint, error: VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) }))))`, the
+///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) })))) })`, the
 ///   pattern naming every field.
 #[test]
 fn consume_kem_returns_the_verifiers_refusal_after_the_generate_step_succeeds() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_kem_consumer_case<P, C, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeKemConsumerCaseParams,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
+            type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
             let admitted_identities = build_admitted_identities(Default::default());
             let consumer = build_kem_consumer(
                 payload.pairing,
+                payload.chain,
                 payload.hash_to_scalar,
                 payload.encoder,
                 payload.random,
-                build_delivery_context::<F, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<F, TransferPurpose>(
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
                     DELIVERY_PURPOSE_TRANSFER,
                     Default::default(),
                 ),
                 &admitted_identities,
                 KemConsumerConstructorParamsOverrides {
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::RpcRefused,
-                    )),
+                    verifier: Some(AdmittedVerifier {
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
+                        identifier: VerifierConcreteKind::Mock,
+                    }),
                     ..Default::default()
                 },
             );
@@ -308,32 +342,22 @@ fn consume_kem_returns_the_verifiers_refusal_after_the_generate_step_succeeds() 
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_kem_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_kem_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_kem_consumer_case_params(Default::default()),
+        build_kem_consumer_case_payload(Default::default()),
     );
 
     // Assert
-    let output = result.expect("the case composes").output;
     assert!(matches!(
-        output,
+        result.expect("the case composes").output,
         Ok(CreateKemSuccessReturn {
-            output: Err(KemConsumerErrorReturn::KeyAgreement(
-                KeyAgreementConsumerErrorReturn::DeliveryProof(
-                    DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
+            output: Err(KemConsumerErrorReturn::KeyAgreementConsumer(
+                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                    DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Verifier {
                         relation: DeliveryRelation::Mint,
                         error: VerifyOnChainErrorReturn::Mock(
                             MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
@@ -344,4 +368,99 @@ fn consume_kem_returns_the_verifiers_refusal_after_the_generate_step_succeeds() 
         })
     ));
     // consume_kem_returns_the_verifiers_refusal_after_the_generate_step_succeeds
+}
+
+/// Contract: No deployment record → the refusal carrying the typed
+///   `PairingCurve` the key agreement consumer returns is the output whole,
+///   inside `KemConsumerErrorReturn::KeyAgreementConsumer`.
+/// Arrange: the consumer constructed with `deployment_record` `None`,
+///   `verifier` `AdmittedVerifier { concrete: VerifierConcrete::Mock(
+///   MockIVerifierAdapterFailureMode::RpcRefused), identifier:
+///   VerifierConcreteKind::Mock }`, the mode proving the verifier is never
+///   reached, and the default mock selections elsewhere.
+/// Act:     `create_kem`, once, inside the consumer.
+/// Assert:  the destructured `curve` equals `PairingCurve::Bn254` by
+///   `assert_eq!`.
+#[test]
+fn consume_kem_returns_the_deployment_record_refusal_whole() {
+    // Arrange
+    struct CaseConsumer;
+
+    impl IKemConsumerCaseConsumer for CaseConsumer {
+        type Output = CreateKemReturn<KemConsumerReturn>;
+
+        fn consume_kem_consumer_case<P, C, E>(
+            &self,
+            _params: ConsumeKemConsumerCaseParams,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            C: IChainAdapter,
+            E: IEncoderAdapter + IDecoderAdapter,
+        {
+            type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
+            let admitted_identities = build_admitted_identities(Default::default());
+            let consumer = build_kem_consumer(
+                payload.pairing,
+                payload.chain,
+                payload.hash_to_scalar,
+                payload.encoder,
+                payload.random,
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
+                    DELIVERY_PURPOSE_TRANSFER,
+                    Default::default(),
+                ),
+                &admitted_identities,
+                KemConsumerConstructorParamsOverrides {
+                    verifier: Some(AdmittedVerifier {
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
+                        identifier: VerifierConcreteKind::Mock,
+                    }),
+                    deployment_record: Some(None),
+                    ..Default::default()
+                },
+            );
+            create_kem(
+                &build_create_kem_deps(
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    consumer,
+                    Default::default(),
+                ),
+                build_create_kem_params(Default::default()),
+                build_create_kem_payload(Default::default()),
+            )
+        }
+    }
+
+    let deps = build_kem_consumer_case_deps(CaseConsumer, Default::default());
+
+    // Act
+    let result = run_kem_consumer_case(
+        &deps,
+        build_kem_consumer_case_params(Default::default()),
+        build_kem_consumer_case_payload(Default::default()),
+    );
+
+    // Assert
+    let Ok(CreateKemSuccessReturn {
+        output:
+            Err(KemConsumerErrorReturn::KeyAgreementConsumer(
+                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                    DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve },
+                ),
+            )),
+    }) = result.expect("the case composes").output
+    else {
+        panic!("the missing deployment-record refusal is the output")
+    };
+    assert_eq!(curve, PairingCurve::Bn254);
+    // consume_kem_returns_the_deployment_record_refusal_whole
 }

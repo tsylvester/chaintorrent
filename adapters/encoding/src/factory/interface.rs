@@ -122,6 +122,7 @@ pub enum EncodingIdentifier {
 
 pub const ENCODING_IDENTIFIERS: &[EncodingIdentifier] = &[EncodingIdentifier::EthereumAbiV1];
 
+#[derive(Clone, Copy)]
 pub struct EncodingDeclaration {
     pub concrete: EncodingConcrete,
     pub identifier: EncodingIdentifier,

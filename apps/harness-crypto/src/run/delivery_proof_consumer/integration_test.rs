@@ -52,19 +52,21 @@ use chain::{
     build_fee_description, build_fee_entry,
 };
 use chain_forms::{
-    ChainFormsConcrete, ChainFormsIdentifier, CHAIN_FORMS_CONCRETES, LookupChainFormsDeclarationDeps,
-    LookupChainFormsDeclarationParams, LookupChainFormsDeclarationPayload,
-    lookup_chain_forms_declaration,
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsIdentifier,
+    LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
+    LookupChainFormsDeclarationPayload, lookup_chain_forms_declaration,
 };
 use encoding::{
-    CreateEncodingParams, EncodingConcrete, EncodingIdentifier, ENCODING_CONCRETES, IDecoderAdapter,
-    IEncoderAdapter, LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
-    LookupEncodingDeclarationPayload, lookup_encoding_declaration,
+    CreateEncodingParams, ENCODING_CONCRETES, EncodingConcrete, EncodingIdentifier,
+    IDecoderAdapter, IEncoderAdapter, LookupEncodingDeclarationDeps,
+    LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
-use envelope::{CreateKeyAgreementParams, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete};
+use envelope::{
+    CreateKeyAgreementParams, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
+};
 use hash_to_scalar::{
-    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarIdentifier,
-    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
     LookupHashToScalarDeclarationPayload, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
@@ -115,9 +117,9 @@ use crate::generate::provides::{
 use crate::measure::provides::MeasureErrorReturn;
 use crate::verifier::provides::{
     AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreement,
-    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn, VERIFIER_CONCRETES,
-    VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides, VerifyCost,
-    VerifyOnChainErrorReturn, build_verifier_concrete,
+    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
+    VERIFIER_CONCRETES, VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides,
+    VerifyCost, VerifyOnChainErrorReturn, build_verifier_concrete,
 };
 
 /// The member combination of one case of the private surface's crossing.
@@ -146,7 +148,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_hash_to_scalar_declaration(
                 &LookupHashToScalarDeclarationDeps,
-                LookupHashToScalarDeclarationParams { concrete: *concrete },
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupHashToScalarDeclarationPayload,
             );
             looked_up.declaration.identifier == HashToScalarIdentifier::Keccak256V1
@@ -158,7 +162,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_encoding_declaration(
                 &LookupEncodingDeclarationDeps,
-                LookupEncodingDeclarationParams { concrete: *concrete },
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupEncodingDeclarationPayload,
             );
             looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
@@ -356,7 +362,10 @@ where
             },
         ),
         build_create_delivery_proof_params(CreateDeliveryProofParamsOverrides {
-            concrete: Some(build_delivery_proof_concrete(proof_member, Default::default())),
+            concrete: Some(build_delivery_proof_concrete(
+                proof_member,
+                Default::default(),
+            )),
             ..Default::default()
         }),
         build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
@@ -366,7 +375,10 @@ where
     )
 }
 
-fn mock_generate(mode: MockIGenerateAdapterFailureMode, kinds: Vec<crate::generate::provides::VectorKindConfiguration>) -> AdmittedGenerate {
+fn mock_generate(
+    mode: MockIGenerateAdapterFailureMode,
+    kinds: Vec<crate::generate::provides::VectorKindConfiguration>,
+) -> AdmittedGenerate {
     AdmittedGenerate {
         concrete: GenerateSelection::Mock(mode),
         identifier: GenerateConcrete::Mock,
@@ -544,7 +556,8 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole
 ///   `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file` —
 ///   a chain selection declaring another member than the verifier requires →
 ///   the composition refusal is the output whole and no file is written.
-/// Arrange: `ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure)` for
+/// Arrange: `ChainSelection::Mock { failure_mode:
+///   MockIChainAdapterFailureMode::NoFailure }` for
 ///   each member of `VERIFIER_CONCRETES` selected by `AdmittedVerifier {
 ///   concrete: build_verifier_concrete(member, Default::default()), identifier: member }`
 ///   and `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure)`
@@ -617,15 +630,18 @@ fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes
                     proof: members.delivery_proof,
                 },
                 &members,
-                ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure),
+                ChainSelection::Mock {
+                    failure_mode: MockIChainAdapterFailureMode::NoFailure,
+                },
                 members.random_source,
             );
 
             // Assert
             let Ok(DeliveryProofConsumerCaseSuccessReturn {
-                output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                    output: Err(DeliveryProofConsumerErrorReturn::VerifierComposition(error)),
-                }),
+                output:
+                    Ok(proof::CreateDeliveryProofSuccessReturn {
+                        output: Err(DeliveryProofConsumerErrorReturn::VerifierComposition(error)),
+                    }),
             }) = refusing
             else {
                 panic!("the output under `ChainSelection::Mock` is the composition refusal");
@@ -729,9 +745,10 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
 
             // Assert
             let Ok(DeliveryProofConsumerCaseSuccessReturn {
-                output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                    output: Err(DeliveryProofConsumerErrorReturn::Generate(error)),
-                }),
+                output:
+                    Ok(proof::CreateDeliveryProofSuccessReturn {
+                        output: Err(DeliveryProofConsumerErrorReturn::Generate(error)),
+                    }),
             }) = result
             else {
                 panic!("the output under empty kinds is the generate factory refusal");
@@ -772,7 +789,8 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
 ///   the chain member the selection declares is the member the composition
 ///   admission and the verifier factory receive.
 /// Arrange: each member of `DECLARED_CHAIN_MEMBERS` via `build_chain_selection`
-///   against `ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure)`,
+///   against `ChainSelection::Mock { failure_mode:
+///   MockIChainAdapterFailureMode::NoFailure }`,
 ///   the mock generate and verifier selections otherwise.
 /// Act:     `create_delivery_proof`, once per case, inside the case consumer.
 /// Assert:  the output under `ChainMemberIdentifier::Base` holds `Ok` and the
@@ -781,7 +799,8 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
 /// Boundary: as the first block states.
 /// Mocked:  as the first block states.
 #[test]
-fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive() {
+fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive()
+ {
     // Arrange
     struct CaseConsumer {
         proof: DeliveryProofConcrete,
@@ -844,15 +863,18 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
                 proof: members.delivery_proof,
             },
             &members,
-            ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure),
+            ChainSelection::Mock {
+                failure_mode: MockIChainAdapterFailureMode::NoFailure,
+            },
             members.random_source,
         );
 
         // Assert
         let Ok(DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::VerifierComposition(error)),
-            }),
+            output:
+                Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output: Err(DeliveryProofConsumerErrorReturn::VerifierComposition(error)),
+                }),
         }) = refusing
         else {
             panic!("the output under `ChainSelection::Mock` is the composition refusal");
@@ -1002,11 +1024,13 @@ fn a_refused_write_returns_before_the_verifier_is_reached() {
 
         // Assert
         let Ok(DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::GenerateConsumer(
-                    EmitErrorReturn::Mock(MockIGenerateAdapterEmitErrorReturn::WriteRefused),
-                )),
-            }),
+            output:
+                Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output:
+                        Err(DeliveryProofConsumerErrorReturn::GenerateConsumer(EmitErrorReturn::Mock(
+                            MockIGenerateAdapterEmitErrorReturn::WriteRefused,
+                        ))),
+                }),
         }) = refusing
         else {
             panic!("the refusing mode returns the emission refusal whole");
@@ -1025,16 +1049,17 @@ fn a_refused_write_returns_before_the_verifier_is_reached() {
 
         // Assert
         let Ok(DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::Measure(
-                    MeasureErrorReturn::Verifier {
-                        relation: DeliveryRelation::Mint,
-                        error: VerifyOnChainErrorReturn::Mock(
-                            MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused,
-                        ),
-                    },
-                )),
-            }),
+            output:
+                Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output:
+                        Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Verifier {
+                            relation: DeliveryRelation::Mint,
+                            error:
+                                VerifyOnChainErrorReturn::Mock(
+                                    MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused,
+                                ),
+                        })),
+                }),
         }) = counterfactual
         else {
             panic!("the counterfactual returns the verifier's refusal");
@@ -1105,16 +1130,17 @@ fn a_refused_chain_read_returns_after_the_generate_step_succeeded() {
 
         // Assert
         let Ok(DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::Measure(
-                    MeasureErrorReturn::Verifier {
-                        relation: DeliveryRelation::Mint,
-                        error: VerifyOnChainErrorReturn::Mock(
-                            MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused,
-                        ),
-                    },
-                )),
-            }),
+            output:
+                Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output:
+                        Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Verifier {
+                            relation: DeliveryRelation::Mint,
+                            error:
+                                VerifyOnChainErrorReturn::Mock(
+                                    MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused,
+                                ),
+                        })),
+                }),
         }) = refusing
         else {
             panic!("the refusing mode returns the measurement refusal whole");
@@ -1157,7 +1183,8 @@ fn a_refused_chain_read_returns_after_the_generate_step_succeeded() {
 /// Boundary: as the first block states.
 /// Mocked:  the randomness family's mock concrete, selected by configuration.
 #[test]
-fn a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds() {
+fn a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_generate_step_succeeds()
+ {
     // Arrange
     struct CaseConsumer {
         proof: DeliveryProofConcrete,
@@ -1204,13 +1231,15 @@ fn a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_ge
 
         // Assert
         let Ok(DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::Measure(
-                    MeasureErrorReturn::Mint(MintErrorReturn::RandomSource(
-                        FillBytesErrorReturn::MockIRandomSourceAdapter,
-                    )),
-                )),
-            }),
+            output:
+                Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output:
+                        Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Mint(
+                            MintErrorReturn::RandomSource(
+                                FillBytesErrorReturn::MockIRandomSourceAdapter,
+                            ),
+                        ))),
+                }),
         }) = refusing
         else {
             panic!("the refusing source returns the draw refusal whole");
@@ -1303,9 +1332,10 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
 
         // Assert
         let Ok(DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(proof::CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve }),
-            }),
+            output:
+                Ok(proof::CreateDeliveryProofSuccessReturn {
+                    output: Err(DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve }),
+                }),
         }) = result
         else {
             panic!("the output is the refusal naming the curve");

@@ -129,7 +129,7 @@ where
                 random: self.random,
                 lookup_proof_declaration,
                 admit_proof_composition,
-                admit_proof_composition_deps: &ADMIT_PROOF_COMPOSITION_DEPS,
+                admit_proof_composition_deps: ADMIT_PROOF_COMPOSITION_DEPS,
                 consumer,
             },
             CreateDeliveryProofParams {
@@ -145,7 +145,9 @@ where
             Ok(success) => success.output,
         };
         match output {
-            Err(error) => Err(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(error)),
+            Err(error) => Err(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                error,
+            )),
             Ok(success) => Ok(success),
         }
     }

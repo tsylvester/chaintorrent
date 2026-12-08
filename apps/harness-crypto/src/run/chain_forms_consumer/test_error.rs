@@ -1,376 +1,81 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::{
-    CreateChainFormsReturn, CreateChainFormsSuccessReturn, IChainForms,
+use std::path::Path;
+
+use chain::{ChainMemberIdentifier, ChainSelectionOverrides, build_chain_selection};
+use chain_forms::{
+    CreateChainFormsParamsOverrides, CreateChainFormsReturn, CreateChainFormsSuccessReturn,
     build_create_chain_forms_deps, build_create_chain_forms_params,
     build_create_chain_forms_payload, create_chain_forms,
 };
-use encoding::{
-    CanonicalFieldKind, CanonicalFieldValue, FromFieldErrorReturn, IDecoderAdapter, IEncoderAdapter,
-};
-use envelope::IKeyAgreementAdapter;
-use hashing::{RootConstructorParamsOverrides, build_root};
-use kem::{
-    CreateKemErrorReturn, DECLARED_KEM_SELECTIONS, ICredentialKemAdapter, KemConcrete,
-    build_create_kem_params,
-};
-use pairing::{IPairingArithmetic, IPairingReference};
-use proof::{DeliveryRelation, IDeliveryProofAdapter};
+use encoding::{IDecoderAdapter, IEncoderAdapter};
+use pairing::{IPairingArithmetic, IPairingReference, PairingCurve};
+use proof::DeliveryRelation;
 
-use super::interface::{ChainFormsConsumerErrorReturn, ChainFormsConsumerReturn};
-use super::mock::{ChainFormsConsumerConstructorParamsOverrides, build_chain_forms_consumer};
+use super::interface::{
+    ChainFormsConsumerErrorReturn, ChainFormsConsumerReturn, ConsumeChainFormsConsumerCaseParams,
+    ConsumeChainFormsConsumerCasePayload, IChainFormsConsumerCaseConsumer,
+};
+use super::mock::{
+    ChainFormsConsumerConstructorParamsOverrides, build_chain_forms_consumer,
+    build_chain_forms_consumer_case_deps, build_chain_forms_consumer_case_params,
+    build_chain_forms_consumer_case_payload, run_chain_forms_consumer_case,
+};
 use crate::config::provides::{
-    AdmittedKem, AdmittedStatementsOverrides, CanonicalDeliveryContextOverrides,
-    build_admitted_identities, build_admitted_statements, build_canonical_delivery_context,
+    AdmittedGenerate, AdmittedVerifier, build_admitted_identities, build_admitted_statements,
 };
 use crate::generate::provides::{
-    ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload, EmitErrorReturn,
-    GenerateConcrete, ICreateGenerateCaseConsumer, MockIGenerateAdapterEmitErrorReturn,
-    MockIGenerateAdapterFailureMode, build_create_generate_case_deps,
-    build_create_generate_case_params, build_create_generate_case_payload,
-    run_create_generate_case,
+    EmitErrorReturn, GenerateConcrete, GenerateSelection, MockIGenerateAdapterEmitErrorReturn,
+    MockIGenerateAdapterFailureMode, build_create_generate_params,
 };
 use crate::measure::provides::MeasureErrorReturn;
 use crate::run::provides::{
-    AdmitContextsErrorReturn, DeliveryContextField, DeliveryProofConsumerErrorReturn,
-    KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
+    ChainConsumerErrorReturn, DeliveryProofConsumerErrorReturn, KemConsumerErrorReturn,
+    KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
+    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    VerifierConcrete, VerifyOnChainErrorReturn,
+    VerifierConcrete, VerifierConcreteKind, VerifyOnChainErrorReturn,
+    build_chain_member_identifier_disagreement,
 };
 
-/// Contract: Mint admission refused → the refusal `admit_contexts` returns for
-///   the mint context is the output whole under `AdmitMint`, and the transfer
-///   context is not admitted and the KEM factory is not called.
-/// Arrange: `AdmittedStatements` whose `mint` is
-///   `build_canonical_delivery_context` overriding `seller` with a
-///   `CanonicalFieldValue::Text`, a kind no form declares, and whose `transfer`
-///   is the builder at its defaults, with `kem` an `AdmittedKem` of the
-///   `Bb1DepthOne` member of `DECLARED_KEM_SELECTIONS`' `concrete` and `scope`
-///   and the `identifier` of `build_create_kem_params(Default::default())`,
-///   which the factory would refuse.
+/// Contract: Chain consumer refused (verifier composition) → the verifier
+///   composition refusal reaches the output whole inside
+///   `ChainFormsConsumerErrorReturn::ChainConsumer`, with no file written.
+/// Arrange: the consumer constructed with `chain` overridden to
+///   `Some(build_chain_selection(ChainMemberIdentifier::Mock,
+///   ChainSelectionOverrides::default()))` and the builder's defaults
+///   elsewhere.
 /// Act:     `create_chain_forms`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(ChainFormsConsumerErrorReturn::AdmitMint(
-///   AdmitContextsErrorReturn::Field { field: DeliveryContextField::Seller,
-///   error: FromFieldErrorReturn::WrongKind { expected:
-///   CanonicalFieldKind::FixedBytes20 } }))`, the pattern naming every field
-///   because `ChainFormsConsumerErrorReturn` omits `PartialEq`.
+/// Assert:  destructure `Ok(CreateChainFormsSuccessReturn { output:
+///   Err(ChainFormsConsumerErrorReturn::ChainConsumer(
+///   ChainConsumerErrorReturn::KemConsumer(KemConsumerErrorReturn::
+///   KeyAgreementConsumer(KeyAgreementConsumerErrorReturn::
+///   DeliveryProofConsumer(DeliveryProofConsumerErrorReturn::
+///   VerifierComposition(error)))))) })`, assert `error` equals the
+///   independently built `AdmitVerifierCompositionErrorReturn::Incompatible`
+///   carrying `chain_member: Some(build_chain_member_identifier_disagreement(
+///   ChainMemberIdentifierDisagreementOverrides { required:
+///   Some(ChainMemberIdentifier::Base), declared:
+///   Some(ChainMemberIdentifier::Mock) }))` and `None` elsewhere by
+///   `assert_eq!`, and assert no emitted file exists.
 #[test]
-fn consume_chain_forms_returns_the_mint_contexts_refusal_with_the_field_that_held_the_value() {
+fn consume_chain_forms_returns_the_verifier_composition_refusal_when_the_chain_member_disagrees() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IChainFormsConsumerCaseConsumer for CaseConsumer {
         type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_chain_forms_consumer_case<P, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeChainFormsConsumerCaseParams,
+            payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
-        {
-            let declared = DECLARED_KEM_SELECTIONS
-                .iter()
-                .find(|selection| selection.concrete == KemConcrete::Bb1DepthOne)
-                .expect("the declared set names the Bb1DepthOne member");
-            let admitted_statements = build_admitted_statements(AdmittedStatementsOverrides {
-                mint: Some(build_canonical_delivery_context(
-                    CanonicalDeliveryContextOverrides {
-                        seller: Some(CanonicalFieldValue::Text("refused".to_string())),
-                        ..Default::default()
-                    },
-                )),
-                ..Default::default()
-            });
-            let admitted_identities = build_admitted_identities(Default::default());
-            let consumer = build_chain_forms_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                &admitted_statements,
-                &admitted_identities,
-                ChainFormsConsumerConstructorParamsOverrides {
-                    kem: Some(AdmittedKem {
-                        concrete: declared.concrete,
-                        identifier: build_create_kem_params(Default::default()).identifier,
-                        scope: declared.scope,
-                    }),
-                    ..Default::default()
-                },
-            );
-            create_chain_forms(
-                &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
-                build_create_chain_forms_params(Default::default()),
-                build_create_chain_forms_payload(Default::default()),
-            )
-        }
-    }
-
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
-
-    // Act
-    let result = run_create_generate_case(
-        &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-    );
-
-    // Assert
-    let output = result.expect("the case composes").output;
-    assert!(matches!(
-        output,
-        Ok(CreateChainFormsSuccessReturn {
-            output: Err(ChainFormsConsumerErrorReturn::AdmitMint(
-                AdmitContextsErrorReturn::Field {
-                    field: DeliveryContextField::Seller,
-                    error: FromFieldErrorReturn::WrongKind {
-                        expected: CanonicalFieldKind::FixedBytes20
-                    }
-                }
-            )),
-        })
-    ));
-    // consume_chain_forms_returns_the_mint_contexts_refusal_with_the_field_that_held_the_value
-}
-
-/// Contract: Transfer admission refused → the refusal `admit_contexts` returns
-///   for the transfer context is the output whole under `AdmitTransfer`.
-/// Arrange: `AdmittedStatements` whose `mint` is the builder at its defaults
-///   and whose `transfer` overrides `buyer` with a `CanonicalFieldValue::Text`.
-/// Act:     `create_chain_forms`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(ChainFormsConsumerErrorReturn::AdmitTransfer(
-///   AdmitContextsErrorReturn::Field { field: DeliveryContextField::Buyer,
-///   error: FromFieldErrorReturn::WrongKind { expected:
-///   CanonicalFieldKind::FixedBytes20 } }))`, the pattern naming every field.
-#[test]
-fn consume_chain_forms_returns_the_transfer_contexts_refusal_after_the_mint_context_is_admitted() {
-    // Arrange
-    struct CaseConsumer;
-
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
-        type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
-
-        fn consume_create_generate_case<P, E, F, K, A, D>(
-            &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
-        {
-            let admitted_statements = build_admitted_statements(AdmittedStatementsOverrides {
-                transfer: Some(build_canonical_delivery_context(
-                    CanonicalDeliveryContextOverrides {
-                        buyer: Some(CanonicalFieldValue::Text("refused".to_string())),
-                        ..Default::default()
-                    },
-                )),
-                ..Default::default()
-            });
-            let admitted_identities = build_admitted_identities(Default::default());
-            let consumer = build_chain_forms_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                &admitted_statements,
-                &admitted_identities,
-                Default::default(),
-            );
-            create_chain_forms(
-                &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
-                build_create_chain_forms_params(Default::default()),
-                build_create_chain_forms_payload(Default::default()),
-            )
-        }
-    }
-
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
-
-    // Act
-    let result = run_create_generate_case(
-        &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-    );
-
-    // Assert
-    let output = result.expect("the case composes").output;
-    assert!(matches!(
-        output,
-        Ok(CreateChainFormsSuccessReturn {
-            output: Err(ChainFormsConsumerErrorReturn::AdmitTransfer(
-                AdmitContextsErrorReturn::Field {
-                    field: DeliveryContextField::Buyer,
-                    error: FromFieldErrorReturn::WrongKind {
-                        expected: CanonicalFieldKind::FixedBytes20
-                    }
-                }
-            )),
-        })
-    ));
-    // consume_chain_forms_returns_the_transfer_contexts_refusal_after_the_mint_context_is_admitted
-}
-
-/// Contract: KEM refused at construction → the refusal `create_kem` returns is
-///   the output whole, and the KEM consumer is not reached.
-/// Arrange: the consumer constructed with `kem` an `AdmittedKem` holding the
-///   `Bb1DepthOne` member of `DECLARED_KEM_SELECTIONS`' `concrete` and `scope`
-///   and the `identifier` of `build_create_kem_params(Default::default())`, and
-///   the default mock concretes elsewhere.
-/// Act:     `create_chain_forms`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(ChainFormsConsumerErrorReturn::CreateKem(
-///   CreateKemErrorReturn::UnsupportedKemIdentifier))`, the pattern naming
-///   every field.
-#[test]
-fn consume_chain_forms_returns_the_kem_factorys_refusal_for_an_undeclared_identifier() {
-    // Arrange
-    struct CaseConsumer;
-
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
-        type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
-
-        fn consume_create_generate_case<P, E, F, K, A, D>(
-            &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
-        {
-            let declared = DECLARED_KEM_SELECTIONS
-                .iter()
-                .find(|selection| selection.concrete == KemConcrete::Bb1DepthOne)
-                .expect("the declared set names the Bb1DepthOne member");
-            let admitted_statements = build_admitted_statements(Default::default());
-            let admitted_identities = build_admitted_identities(Default::default());
-            let consumer = build_chain_forms_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                &admitted_statements,
-                &admitted_identities,
-                ChainFormsConsumerConstructorParamsOverrides {
-                    kem: Some(AdmittedKem {
-                        concrete: declared.concrete,
-                        identifier: build_create_kem_params(Default::default()).identifier,
-                        scope: declared.scope,
-                    }),
-                    ..Default::default()
-                },
-            );
-            create_chain_forms(
-                &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
-                build_create_chain_forms_params(Default::default()),
-                build_create_chain_forms_payload(Default::default()),
-            )
-        }
-    }
-
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
-
-    // Act
-    let result = run_create_generate_case(
-        &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
-    );
-
-    // Assert
-    let output = result.expect("the case composes").output;
-    assert!(matches!(
-        output,
-        Ok(CreateChainFormsSuccessReturn {
-            output: Err(ChainFormsConsumerErrorReturn::CreateKem(
-                CreateKemErrorReturn::UnsupportedKemIdentifier
-            )),
-        })
-    ));
-    // consume_chain_forms_returns_the_kem_factorys_refusal_for_an_undeclared_identifier
-}
-
-/// Contract: KEM consumer refused → the refusal the KEM consumer returns is the
-///   output whole, inside `ChainFormsConsumerErrorReturn::Kem`.
-/// Arrange: the consumer constructed with `generate` `GenerateConcrete::Mock(
-///   MockIGenerateAdapterFailureMode::WriteRefused)` and `verifier`
-///   `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused)`.
-/// Act:     `create_chain_forms`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(ChainFormsConsumerErrorReturn::Kem(KemConsumerErrorReturn::
-///   KeyAgreement(KeyAgreementConsumerErrorReturn::DeliveryProof(
-///   DeliveryProofConsumerErrorReturn::Emit(EmitErrorReturn::Mock(
-///   MockIGenerateAdapterEmitErrorReturn::WriteRefused))))))`, the pattern
-///   naming every field.
-#[test]
-fn consume_chain_forms_returns_the_kem_consumers_refusal_whole() {
-    // Arrange
-    struct CaseConsumer;
-
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
-        type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
-
-        fn consume_create_generate_case<P, E, F, K, A, D>(
-            &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
@@ -382,93 +87,214 @@ fn consume_chain_forms_returns_the_kem_consumers_refusal_whole() {
                 &admitted_statements,
                 &admitted_identities,
                 ChainFormsConsumerConstructorParamsOverrides {
-                    generate: Some(GenerateConcrete::Mock(
-                        MockIGenerateAdapterFailureMode::WriteRefused,
-                    )),
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::RpcRefused,
+                    pairing_declaration: Some(payload.pairing_declaration),
+                    encoding_declaration: Some(payload.encoding_declaration),
+                    chain: Some(build_chain_selection(
+                        ChainMemberIdentifier::Mock,
+                        ChainSelectionOverrides::default(),
                     )),
                     ..Default::default()
                 },
             );
+
+            // Act
             create_chain_forms(
                 &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    encoder: Some(payload.encoding_declaration.concrete),
+                    ..Default::default()
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_chain_forms_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_chain_forms_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_chain_forms_consumer_case_params(Default::default()),
+        build_chain_forms_consumer_case_payload(Default::default()),
     );
 
     // Assert
-    let output = result.expect("the case composes").output;
-    assert!(matches!(
-        output,
-        Ok(CreateChainFormsSuccessReturn {
-            output: Err(ChainFormsConsumerErrorReturn::Kem(
-                KemConsumerErrorReturn::KeyAgreement(
-                    KeyAgreementConsumerErrorReturn::DeliveryProof(
-                        DeliveryProofConsumerErrorReturn::Emit(EmitErrorReturn::Mock(
-                            MockIGenerateAdapterEmitErrorReturn::WriteRefused
-                        ))
-                    )
-                )
+    let Ok(CreateChainFormsSuccessReturn {
+        output:
+            Err(ChainFormsConsumerErrorReturn::ChainConsumer(ChainConsumerErrorReturn::KemConsumer(
+                KemConsumerErrorReturn::KeyAgreementConsumer(
+                    KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                        DeliveryProofConsumerErrorReturn::VerifierComposition(error),
+                    ),
+                ),
+            ))),
+    }) = result.expect("the case composes").output
+    else {
+        panic!("the verifier composition refusal reaches the output");
+    };
+    assert_eq!(
+        error,
+        AdmitVerifierCompositionErrorReturn::Incompatible {
+            chain_forms: None,
+            chain_member: Some(build_chain_member_identifier_disagreement(
+                ChainMemberIdentifierDisagreementOverrides {
+                    required: Some(ChainMemberIdentifier::Base),
+                    declared: Some(ChainMemberIdentifier::Mock),
+                },
             )),
-        })
-    ));
-    // consume_chain_forms_returns_the_kem_consumers_refusal_whole
+            encoding: None,
+            verifier_form: None,
+            contract_suite: None,
+        }
+    );
+    for path in [
+        "g1_addition",
+        "g1_multi_scalar_multiplication",
+        "hash_to_scalar",
+        "decode_rejection",
+        "identity_mapping",
+    ] {
+        assert!(!Path::new(path).exists());
+    }
+    // consume_chain_forms_returns_the_verifier_composition_refusal_when_the_chain_member_disagrees
+}
+
+/// Contract: Chain consumer refused → the refusal the chain consumer returns
+///   is the output whole, inside `ChainFormsConsumerErrorReturn::ChainConsumer`.
+/// Arrange: the consumer constructed with `generate` `AdmittedGenerate {
+///   concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::
+///   WriteRefused), identifier: GenerateConcrete::Mock, kinds }`, `kinds` the
+///   `kinds` of `build_create_generate_params(Default::default())`, and
+///   `verifier` `AdmittedVerifier { concrete: VerifierConcrete::Mock(
+///   MockIVerifierAdapterFailureMode::RpcRefused), identifier:
+///   VerifierConcreteKind::Mock }`.
+/// Act:     `create_chain_forms`, once, inside the consumer.
+/// Assert:  destructure `Ok(CreateChainFormsSuccessReturn { output:
+///   Err(ChainFormsConsumerErrorReturn::ChainConsumer(
+///   ChainConsumerErrorReturn::KemConsumer(KemConsumerErrorReturn::
+///   KeyAgreementConsumer(KeyAgreementConsumerErrorReturn::
+///   DeliveryProofConsumer(DeliveryProofConsumerErrorReturn::
+///   GenerateConsumer(EmitErrorReturn::Mock(error))))))) })` and assert
+///   `error` equals `MockIGenerateAdapterEmitErrorReturn::WriteRefused` by
+///   `assert_eq!`.
+#[test]
+fn consume_chain_forms_returns_the_chain_consumers_refusal_whole() {
+    // Arrange
+    struct CaseConsumer;
+
+    impl IChainFormsConsumerCaseConsumer for CaseConsumer {
+        type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
+
+        fn consume_chain_forms_consumer_case<P, E>(
+            &self,
+            _params: ConsumeChainFormsConsumerCaseParams,
+            payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            E: IEncoderAdapter + IDecoderAdapter,
+        {
+            let admitted_statements = build_admitted_statements(Default::default());
+            let admitted_identities = build_admitted_identities(Default::default());
+            let consumer = build_chain_forms_consumer(
+                payload.pairing,
+                payload.hash_to_scalar,
+                payload.encoder,
+                payload.random,
+                &admitted_statements,
+                &admitted_identities,
+                ChainFormsConsumerConstructorParamsOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                    encoding_declaration: Some(payload.encoding_declaration),
+                    generate: Some(AdmittedGenerate {
+                        concrete: GenerateSelection::Mock(
+                            MockIGenerateAdapterFailureMode::WriteRefused,
+                        ),
+                        identifier: GenerateConcrete::Mock,
+                        kinds: build_create_generate_params(Default::default()).kinds,
+                    }),
+                    verifier: Some(AdmittedVerifier {
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
+                        identifier: VerifierConcreteKind::Mock,
+                    }),
+                    ..Default::default()
+                },
+            );
+
+            // Act
+            create_chain_forms(
+                &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    encoder: Some(payload.encoding_declaration.concrete),
+                    ..Default::default()
+                }),
+                build_create_chain_forms_payload(Default::default()),
+            )
+        }
+    }
+
+    let deps = build_chain_forms_consumer_case_deps(CaseConsumer, Default::default());
+
+    // Act
+    let result = run_chain_forms_consumer_case(
+        &deps,
+        build_chain_forms_consumer_case_params(Default::default()),
+        build_chain_forms_consumer_case_payload(Default::default()),
+    );
+
+    // Assert
+    let Ok(CreateChainFormsSuccessReturn {
+        output:
+            Err(ChainFormsConsumerErrorReturn::ChainConsumer(ChainConsumerErrorReturn::KemConsumer(
+                KemConsumerErrorReturn::KeyAgreementConsumer(
+                    KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                        DeliveryProofConsumerErrorReturn::GenerateConsumer(EmitErrorReturn::Mock(
+                            error,
+                        )),
+                    ),
+                ),
+            ))),
+    }) = result.expect("the case composes").output
+    else {
+        panic!("the chain consumer's refusal reaches the output");
+    };
+    assert_eq!(error, MockIGenerateAdapterEmitErrorReturn::WriteRefused);
+    // consume_chain_forms_returns_the_chain_consumers_refusal_whole
 }
 
 /// Contract: Measurement refused → the refusal `measure` returns reaches the
 ///   output whole, neither converted nor summarized.
-/// Arrange: the consumer constructed with `verifier` `VerifierConcrete::Mock(
-///   MockIVerifierAdapterFailureMode::RpcRefused)` and the default mock
-///   concretes elsewhere.
+/// Arrange: the consumer constructed with `verifier` `AdmittedVerifier {
+///   concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::
+///   RpcRefused), identifier: VerifierConcreteKind::Mock }` and the builder's
+///   defaults elsewhere.
 /// Act:     `create_chain_forms`, once, inside the consumer.
-/// Assert:  the output matches
-///   `Err(ChainFormsConsumerErrorReturn::Kem(KemConsumerErrorReturn::
-///   KeyAgreement(KeyAgreementConsumerErrorReturn::DeliveryProof(
-///   DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-///   relation: DeliveryRelation::Mint, error: VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) })))))`, the
-///   pattern naming every field.
+/// Assert:  the output matches `Ok(CreateChainFormsSuccessReturn { output:
+///   Err(ChainFormsConsumerErrorReturn::ChainConsumer(
+///   ChainConsumerErrorReturn::KemConsumer(KemConsumerErrorReturn::
+///   KeyAgreementConsumer(KeyAgreementConsumerErrorReturn::
+///   DeliveryProofConsumer(DeliveryProofConsumerErrorReturn::Measure(
+///   MeasureErrorReturn::Verifier { relation: DeliveryRelation::Mint, error:
+///   VerifyOnChainErrorReturn::Mock(
+///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) })))))) })`.
 #[test]
 fn consume_chain_forms_returns_the_verifiers_refusal_after_the_generate_step_succeeds() {
     // Arrange
     struct CaseConsumer;
 
-    impl ICreateGenerateCaseConsumer for CaseConsumer {
+    impl IChainFormsConsumerCaseConsumer for CaseConsumer {
         type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
 
-        fn consume_create_generate_case<P, E, F, K, A, D>(
+        fn consume_chain_forms_consumer_case<P, E>(
             &self,
-            _params: ConsumeCreateGenerateCaseParams,
-            payload: ConsumeCreateGenerateCasePayload<'_, P, E, K, A, D>,
+            _params: ConsumeChainFormsConsumerCaseParams,
+            payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             E: IEncoderAdapter + IDecoderAdapter,
-            F: IChainForms,
-            K: ICredentialKemAdapter<Pairing = P>,
-            A: IKeyAgreementAdapter<Pairing = P>,
-            D: IDeliveryProofAdapter<Pairing = P, Forms = F>,
         {
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
@@ -480,36 +306,37 @@ fn consume_chain_forms_returns_the_verifiers_refusal_after_the_generate_step_suc
                 &admitted_statements,
                 &admitted_identities,
                 ChainFormsConsumerConstructorParamsOverrides {
-                    verifier: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::RpcRefused,
-                    )),
+                    pairing_declaration: Some(payload.pairing_declaration),
+                    encoding_declaration: Some(payload.encoding_declaration),
+                    verifier: Some(AdmittedVerifier {
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
+                        identifier: VerifierConcreteKind::Mock,
+                    }),
                     ..Default::default()
                 },
             );
+
+            // Act
             create_chain_forms(
                 &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
-                build_create_chain_forms_params(Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    encoder: Some(payload.encoding_declaration.concrete),
+                    ..Default::default()
+                }),
                 build_create_chain_forms_payload(Default::default()),
             )
         }
     }
 
-    let canonicals: [&[u8]; 2] = [
-        b"example-package@1.0.0".as_slice(),
-        b"example-package@2.0.0".as_slice(),
-    ];
-    let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides {
-        bytes: Some([0x11; 32]),
-    });
-    let roots = [&first_root, &second_root];
-    let deps = build_create_generate_case_deps(CaseConsumer, Default::default());
+    let deps = build_chain_forms_consumer_case_deps(CaseConsumer, Default::default());
 
     // Act
-    let result = run_create_generate_case(
+    let result = run_chain_forms_consumer_case(
         &deps,
-        build_create_generate_case_params(Default::default()),
-        build_create_generate_case_payload(&canonicals, &roots, Default::default()),
+        build_chain_forms_consumer_case_params(Default::default()),
+        build_chain_forms_consumer_case_payload(Default::default()),
     );
 
     // Assert
@@ -517,19 +344,118 @@ fn consume_chain_forms_returns_the_verifiers_refusal_after_the_generate_step_suc
     assert!(matches!(
         output,
         Ok(CreateChainFormsSuccessReturn {
-            output: Err(ChainFormsConsumerErrorReturn::Kem(
-                KemConsumerErrorReturn::KeyAgreement(
-                    KeyAgreementConsumerErrorReturn::DeliveryProof(
-                        DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::OnChain {
-                            relation: DeliveryRelation::Mint,
-                            error: VerifyOnChainErrorReturn::Mock(
-                                MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
+            output: Err(ChainFormsConsumerErrorReturn::ChainConsumer(
+                ChainConsumerErrorReturn::KemConsumer(
+                    KemConsumerErrorReturn::KeyAgreementConsumer(
+                        KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                            DeliveryProofConsumerErrorReturn::Measure(
+                                MeasureErrorReturn::Verifier {
+                                    relation: DeliveryRelation::Mint,
+                                    error: VerifyOnChainErrorReturn::Mock(
+                                        MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
+                                    ),
+                                }
                             ),
-                        })
-                    )
-                )
+                        ),
+                    ),
+                ),
             )),
         })
     ));
     // consume_chain_forms_returns_the_verifiers_refusal_after_the_generate_step_succeeds
+}
+
+/// Contract: No deployment record → the refusal carrying the typed
+///   `PairingCurve` the chain consumer returns is the output whole, inside
+///   `ChainFormsConsumerErrorReturn::ChainConsumer`.
+/// Arrange: the consumer constructed with `deployment_record` `None`,
+///   `verifier` `AdmittedVerifier { concrete: VerifierConcrete::Mock(
+///   MockIVerifierAdapterFailureMode::RpcRefused), identifier:
+///   VerifierConcreteKind::Mock }`, the mode proving the verifier is never
+///   reached, and the builder's defaults elsewhere.
+/// Act:     `create_chain_forms`, once, inside the consumer.
+/// Assert:  destructure `Ok(CreateChainFormsSuccessReturn { output:
+///   Err(ChainFormsConsumerErrorReturn::ChainConsumer(
+///   ChainConsumerErrorReturn::KemConsumer(KemConsumerErrorReturn::
+///   KeyAgreementConsumer(KeyAgreementConsumerErrorReturn::
+///   DeliveryProofConsumer(DeliveryProofConsumerErrorReturn::
+///   MissingDeploymentRecord { curve }))))) })` and assert `curve` equals
+///   `PairingCurve::Bn254` by `assert_eq!`.
+#[test]
+fn consume_chain_forms_returns_the_deployment_record_refusal_whole() {
+    // Arrange
+    struct CaseConsumer;
+
+    impl IChainFormsConsumerCaseConsumer for CaseConsumer {
+        type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
+
+        fn consume_chain_forms_consumer_case<P, E>(
+            &self,
+            _params: ConsumeChainFormsConsumerCaseParams,
+            payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            E: IEncoderAdapter + IDecoderAdapter,
+        {
+            let admitted_statements = build_admitted_statements(Default::default());
+            let admitted_identities = build_admitted_identities(Default::default());
+            let consumer = build_chain_forms_consumer(
+                payload.pairing,
+                payload.hash_to_scalar,
+                payload.encoder,
+                payload.random,
+                &admitted_statements,
+                &admitted_identities,
+                ChainFormsConsumerConstructorParamsOverrides {
+                    pairing_declaration: Some(payload.pairing_declaration),
+                    encoding_declaration: Some(payload.encoding_declaration),
+                    deployment_record: Some(None),
+                    verifier: Some(AdmittedVerifier {
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
+                        identifier: VerifierConcreteKind::Mock,
+                    }),
+                    ..Default::default()
+                },
+            );
+
+            // Act
+            create_chain_forms(
+                &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
+                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
+                    encoder: Some(payload.encoding_declaration.concrete),
+                    ..Default::default()
+                }),
+                build_create_chain_forms_payload(Default::default()),
+            )
+        }
+    }
+
+    let deps = build_chain_forms_consumer_case_deps(CaseConsumer, Default::default());
+
+    // Act
+    let result = run_chain_forms_consumer_case(
+        &deps,
+        build_chain_forms_consumer_case_params(Default::default()),
+        build_chain_forms_consumer_case_payload(Default::default()),
+    );
+
+    // Assert
+    let Ok(CreateChainFormsSuccessReturn {
+        output:
+            Err(ChainFormsConsumerErrorReturn::ChainConsumer(ChainConsumerErrorReturn::KemConsumer(
+                KemConsumerErrorReturn::KeyAgreementConsumer(
+                    KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                        DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve },
+                    ),
+                ),
+            ))),
+    }) = result.expect("the case composes").output
+    else {
+        panic!("the deployment-record refusal reaches the output");
+    };
+    assert_eq!(curve, PairingCurve::Bn254);
+    // consume_chain_forms_returns_the_deployment_record_refusal_whole
 }

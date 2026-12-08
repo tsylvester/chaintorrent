@@ -1,28 +1,28 @@
 use chain::{ChainDeclaration, IChainAdapter, IEntitlementStateAdapter};
 #[cfg(any(test, feature = "mocks"))]
 use chain::{CreateChainErrorReturn, CreateChainParams};
-use chain_forms::{ChainFormsDeclaration, IChainForms};
 #[cfg(any(test, feature = "mocks"))]
 use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
+use chain_forms::{ChainFormsDeclaration, IChainForms};
 use core::convert::Infallible;
 use core::num::NonZeroU32;
 use encoding::{CanonicalFieldValue, EncodingDeclaration, IEncoderAdapter};
 #[cfg(any(test, feature = "mocks"))]
 use encoding::{CreateEncodingErrorReturn, CreateEncodingParams, IDecoderAdapter};
-use envelope::{IKeyAgreementAdapter, KeyAgreementConcrete};
 #[cfg(any(test, feature = "mocks"))]
 use envelope::{CreateKeyAgreementErrorReturn, CreateKeyAgreementParams, KeyAgreementDeclaration};
+use envelope::{IKeyAgreementAdapter, KeyAgreementConcrete};
 use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 #[cfg(any(test, feature = "mocks"))]
 use hashing::Root;
-use kem::{ICredentialKemAdapter, KemConcrete};
 #[cfg(any(test, feature = "mocks"))]
 use kem::{CreateKemErrorReturn, CreateKemParams};
-use pairing::{IPairingArithmetic, IPairingReference, PairingCurve, PairingDeclaration};
+use kem::{ICredentialKemAdapter, KemConcrete};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams};
+use pairing::{IPairingArithmetic, IPairingReference, PairingCurve, PairingDeclaration};
 use proof::{DeliveryContext, DeliveryStatementVersionIdentifier, MintPurpose, TransferPurpose};
 use random::IRandomSourceAdapter;
 #[cfg(any(test, feature = "mocks"))]
@@ -44,8 +44,7 @@ pub struct DeliveryProofConsumer<
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
     F: IChainForms,
->
-where
+> where
     C: IEntitlementStateAdapter<Forms = F>,
 {
     pub(super) pairing: &'a P,
@@ -80,8 +79,7 @@ pub struct DeliveryProofConsumerConstructorParams<
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
     F: IChainForms,
->
-where
+> where
     C: IEntitlementStateAdapter<Forms = F>,
 {
     pub pairing: &'a P,

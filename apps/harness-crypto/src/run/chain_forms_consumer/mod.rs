@@ -9,50 +9,21 @@ mod test_basic;
 #[cfg(test)]
 mod test_error;
 
-use chain::{ConsumeChainFormsParams, ConsumeChainFormsPayload, IChainForms, IChainFormsConsumer};
+use chain::{
+    CreateChainDeps, CreateChainParams, CreateChainPayload, admit_chain_composition, create_chain,
+    lookup_chain_declaration,
+};
+use chain_forms::{
+    ConsumeChainFormsParams, ConsumeChainFormsPayload, IChainForms, IChainFormsConsumer,
+};
 use encoding::IEncoderAdapter;
-use kem::{CreateKemDeps, CreateKemParams, CreateKemPayload, create_kem};
 use pairing::{IPairingArithmetic, IPairingReference};
-use proof::{MintPurpose, TransferPurpose};
 
-use crate::config::provides::AdmittedStatements;
-use crate::run::provides::{
-    AdmitContextsDeps, AdmitContextsParams, AdmitContextsPayload, KemConsumer,
-    KemConsumerConstructorParams, admit_contexts,
-};
+use crate::run::provides::{ChainConsumer, ChainConsumerConstructorParams};
 use interface::{
-    AdmitStatementContextsReturn, AdmitStatementContextsSuccessReturn, ChainFormsConsumer,
-    ChainFormsConsumerConstructorParams, ChainFormsConsumerErrorReturn, ChainFormsConsumerReturn,
-    ChainFormsConsumerTryNewReturn,
+    ChainFormsConsumer, ChainFormsConsumerConstructorParams, ChainFormsConsumerErrorReturn,
+    ChainFormsConsumerReturn, ChainFormsConsumerTryNewReturn,
 };
-
-pub(super) fn admit_statement_contexts<F: IChainForms>(
-    statements: &AdmittedStatements,
-) -> AdmitStatementContextsReturn<F> {
-    let mint = match admit_contexts::<F, MintPurpose>(
-        &AdmitContextsDeps,
-        AdmitContextsParams,
-        AdmitContextsPayload {
-            context: &statements.mint,
-            purpose: statements.mint_purpose,
-        },
-    ) {
-        Err(error) => return Err(ChainFormsConsumerErrorReturn::AdmitMint(error)),
-        Ok(success) => success.context,
-    };
-    let transfer = match admit_contexts::<F, TransferPurpose>(
-        &AdmitContextsDeps,
-        AdmitContextsParams,
-        AdmitContextsPayload {
-            context: &statements.transfer,
-            purpose: statements.transfer_purpose,
-        },
-    ) {
-        Err(error) => return Err(ChainFormsConsumerErrorReturn::AdmitTransfer(error)),
-        Ok(success) => success.context,
-    };
-    Ok(AdmitStatementContextsSuccessReturn { mint, transfer })
-}
 
 impl<'a, P, E> ChainFormsConsumer<'a, P, E>
 where
@@ -67,14 +38,17 @@ where
             hash_to_scalar: params.hash_to_scalar,
             encoder: params.encoder,
             random: params.random,
+            pairing_declaration: params.pairing_declaration,
+            encoding_declaration: params.encoding_declaration,
             statements: params.statements,
             identities: params.identities,
+            chain: params.chain,
             kem: params.kem,
             key_agreement: params.key_agreement,
             delivery_proof: params.delivery_proof,
             generate: params.generate,
-            kinds: params.kinds,
             verifier: params.verifier,
+            deployment_record: params.deployment_record,
             statement_version: params.statement_version,
             iterations: params.iterations,
         })
@@ -91,44 +65,45 @@ where
     fn consume_chain_forms<F: IChainForms>(
         &self,
         _params: ConsumeChainFormsParams,
-        _payload: ConsumeChainFormsPayload<F>,
+        payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
-        let AdmitStatementContextsSuccessReturn { mint, transfer } =
-            admit_statement_contexts::<F>(self.statements)?;
-        let Ok(consumer) = KemConsumer::try_new(KemConsumerConstructorParams {
+        let Ok(consumer) = ChainConsumer::try_new(ChainConsumerConstructorParams {
             pairing: self.pairing,
             hash_to_scalar: self.hash_to_scalar,
             encoder: self.encoder,
             random: self.random,
-            mint,
-            transfer,
+            pairing_declaration: self.pairing_declaration,
+            encoding_declaration: self.encoding_declaration,
+            chain_forms_declaration: payload.declaration,
+            statements: self.statements,
             identities: self.identities,
-            key_agreement: self.key_agreement,
+            kem: self.kem,
+            key_agreement: self.key_agreement.clone(),
             delivery_proof: self.delivery_proof,
             generate: self.generate.clone(),
-            kinds: self.kinds.clone(),
             verifier: self.verifier.clone(),
+            deployment_record: self.deployment_record.clone(),
             statement_version: self.statement_version,
             iterations: self.iterations,
         });
-        let output = match create_kem(
-            &CreateKemDeps {
-                pairing: self.pairing,
-                hash_to_scalar: self.hash_to_scalar,
+        let output = match create_chain::<F, _>(
+            &CreateChainDeps {
+                admit_chain_composition,
+                lookup_chain_declaration,
                 consumer,
             },
-            CreateKemParams {
-                concrete: self.kem.concrete,
-                identifier: self.kem.identifier,
-                scope: self.kem.scope,
+            CreateChainParams {
+                selection: self.chain.clone(),
             },
-            CreateKemPayload,
+            CreateChainPayload {
+                forms: &payload.declaration,
+            },
         ) {
-            Err(error) => return Err(ChainFormsConsumerErrorReturn::CreateKem(error)),
+            Err(error) => return Err(ChainFormsConsumerErrorReturn::Chain(error)),
             Ok(success) => success.output,
         };
         match output {
-            Err(error) => Err(ChainFormsConsumerErrorReturn::Kem(error)),
+            Err(error) => Err(ChainFormsConsumerErrorReturn::ChainConsumer(error)),
             Ok(success) => Ok(success),
         }
     }

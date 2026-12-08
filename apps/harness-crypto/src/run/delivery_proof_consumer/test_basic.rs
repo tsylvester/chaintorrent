@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use chain::{
-    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, IChainAdapter, IEntitlementStateAdapter,
-    build_fee_description, build_fee_entry,
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, IChainAdapter,
+    IEntitlementStateAdapter, build_fee_description, build_fee_entry,
 };
 use core::num::NonZeroU32;
 use encoding::{IDecoderAdapter, IEncoderAdapter};
@@ -62,22 +62,27 @@ fn consume_delivery_proof_returns_the_files_and_the_measurement_both_steps_compu
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
             path: Some(PathBuf::from("G1Addition")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
             path: Some(PathBuf::from("G1MultiScalarMultiplication")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::HashToScalar)),
             path: Some(PathBuf::from("HashToScalar")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::DecodeRejection)),
             path: Some(PathBuf::from("DecodeRejection")),
+            purposes: None,
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::IdentityMapping)),
             path: Some(PathBuf::from("IdentityMapping")),
+            purposes: None,
         }),
     ];
     let expected_cost = VerifyCost {

@@ -43,9 +43,9 @@ use chain::{
     build_fee_description, build_fee_entry,
 };
 use chain_forms::{
-    ChainFormsConcrete, ChainFormsIdentifier, CHAIN_FORMS_CONCRETES, LookupChainFormsDeclarationDeps,
-    LookupChainFormsDeclarationParams, LookupChainFormsDeclarationPayload,
-    lookup_chain_forms_declaration,
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsIdentifier,
+    LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
+    LookupChainFormsDeclarationPayload, lookup_chain_forms_declaration,
 };
 use encoding::{
     CreateEncodingParams, ENCODING_CONCRETES, EncodingConcrete, EncodingDeclaration,
@@ -58,8 +58,8 @@ use envelope::{
     build_create_key_agreement_payload, build_key_agreement_concrete, create_key_agreement,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarIdentifier,
-    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
     LookupHashToScalarDeclarationPayload, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
@@ -138,7 +138,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_hash_to_scalar_declaration(
                 &LookupHashToScalarDeclarationDeps,
-                LookupHashToScalarDeclarationParams { concrete: *concrete },
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupHashToScalarDeclarationPayload,
             );
             looked_up.declaration.identifier == HashToScalarIdentifier::Keccak256V1
@@ -150,7 +152,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_encoding_declaration(
                 &LookupEncodingDeclarationDeps,
-                LookupEncodingDeclarationParams { concrete: *concrete },
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupEncodingDeclarationPayload,
             );
             looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
@@ -351,7 +355,10 @@ where
             Default::default(),
         ),
         build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
-            concrete: Some(build_key_agreement_concrete(key_agreement, Default::default())),
+            concrete: Some(build_key_agreement_concrete(
+                key_agreement,
+                Default::default(),
+            )),
             ..Default::default()
         }),
         build_create_key_agreement_payload(Default::default()),
@@ -542,7 +549,8 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_key_agreement_whole(
 ///   `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file` —
 ///   a chain selection declaring another member than the verifier requires →
 ///   the composition refusal is the output whole and no file is written.
-/// Arrange: `ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure)` for
+/// Arrange: `ChainSelection::Mock { failure_mode:
+///   MockIChainAdapterFailureMode::NoFailure }` for
 ///   each member of `VERIFIER_CONCRETES` selected by `AdmittedVerifier {
 ///   concrete: build_verifier_concrete(member, Default::default()), identifier: member }`
 ///   and `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure)`
@@ -616,7 +624,9 @@ fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes
                     proof: members.delivery_proof,
                 },
                 &members,
-                ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure),
+                ChainSelection::Mock {
+                    failure_mode: MockIChainAdapterFailureMode::NoFailure,
+                },
                 members.random_source,
             );
 
@@ -783,7 +793,8 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
 ///   the chain the consumer was constructed with is the chain the composition
 ///   admission and the verifier factory receive.
 /// Arrange: each member of `DECLARED_CHAIN_MEMBERS` via `build_chain_selection`
-///   against `ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure)`,
+///   against `ChainSelection::Mock { failure_mode:
+///   MockIChainAdapterFailureMode::NoFailure }`,
 ///   the mock generate and verifier selections otherwise, the consumer
 ///   constructed by `build_key_agreement_consumer` over the received chain.
 /// Act:     `create_key_agreement`, once per case, inside the case consumer.
@@ -795,7 +806,8 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
 /// Boundary: as the first block states.
 /// Mocked:  as the first block states.
 #[test]
-fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive() {
+fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive()
+ {
     // Arrange
     struct CaseConsumer {
         key_agreement: KeyAgreementConcrete,
@@ -861,7 +873,9 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
                 proof: members.delivery_proof,
             },
             &members,
-            ChainSelection::Mock(MockIChainAdapterFailureMode::NoFailure),
+            ChainSelection::Mock {
+                failure_mode: MockIChainAdapterFailureMode::NoFailure,
+            },
             members.random_source,
         );
 

@@ -15,13 +15,13 @@ use std::path::PathBuf;
 
 use chain::{
     ChainMemberIdentifier, ChainSelectionOverrides, CreateChainParams, DECLARED_CHAIN_MEMBERS,
-    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, IChainAdapter, IEntitlementStateAdapter,
-    build_chain_selection, build_fee_description, build_fee_entry,
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, IChainAdapter,
+    IEntitlementStateAdapter, build_chain_selection, build_fee_description, build_fee_entry,
 };
 use chain_forms::{
-    ChainFormsConcrete, ChainFormsIdentifier, CHAIN_FORMS_CONCRETES, LookupChainFormsDeclarationDeps,
-    LookupChainFormsDeclarationParams, LookupChainFormsDeclarationPayload,
-    lookup_chain_forms_declaration,
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsIdentifier,
+    LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
+    LookupChainFormsDeclarationPayload, lookup_chain_forms_declaration,
 };
 use encoding::{
     CanonicalFieldValue, CreateEncodingParams, ENCODING_CONCRETES, EncodingConcrete,
@@ -34,22 +34,22 @@ use envelope::{
     build_create_key_agreement_payload, build_key_agreement_concrete, create_key_agreement,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarErrorReturn,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, MockIHashToScalarAdapterFailureMode,
-    lookup_hash_to_scalar_declaration,
+    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarErrorReturn, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    MockIHashToScalarAdapterFailureMode, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    CreateKemParams, DeriveIdentityErrorReturn, ICredentialKemAdapter, IdentityScope, KEM_CONCRETES,
-    KemConcrete, LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
-    SetupErrorReturn, lookup_kem_declaration,
+    CreateKemParams, DeriveIdentityErrorReturn, ICredentialKemAdapter, IdentityScope,
+    KEM_CONCRETES, KemConcrete, LookupKemDeclarationDeps, LookupKemDeclarationParams,
+    LookupKemDeclarationPayload, SetupErrorReturn, lookup_kem_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference,
     LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
-    PAIRING_CONCRETES, PairingConcrete, SampleUniformScalarErrorReturn, build_create_pairing_params,
-    lookup_pairing_declaration,
+    PAIRING_CONCRETES, PairingConcrete, SampleUniformScalarErrorReturn,
+    build_create_pairing_params, lookup_pairing_declaration,
 };
 use proof::{
     DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER,
@@ -62,11 +62,12 @@ use random::{CreateRandomSourceParams, RANDOM_SOURCE_KINDS, RandomSourceKind};
 use harness_crypto::{
     AdmittedGenerate, AdmittedVerifier, ConsumeKeyAgreementConsumerCaseParams,
     ConsumeKeyAgreementConsumerCasePayload, DeliveryProofConsumerErrorReturn, GenerateConcrete,
-    IKeyAgreementConsumerCaseConsumer, KeyAgreementConsumer, KeyAgreementConsumerCaseParamsOverrides,
-    KeyAgreementConsumerChainFormsCaseParams, KeyAgreementConsumerConstructorParams,
-    KeyAgreementConsumerErrorReturn, KeyAgreementConsumerReturn, MeasureErrorReturn, MintErrorReturn,
-    MockIVerifierAdapterFailureMode, VectorKind, VerifierConcrete, VerifierConcreteKind, VerifyCost,
-    build_create_generate_params, build_key_agreement_consumer_case_deps,
+    IKeyAgreementConsumerCaseConsumer, KeyAgreementConsumer,
+    KeyAgreementConsumerCaseParamsOverrides, KeyAgreementConsumerChainFormsCaseParams,
+    KeyAgreementConsumerConstructorParams, KeyAgreementConsumerErrorReturn,
+    KeyAgreementConsumerReturn, MeasureErrorReturn, MintErrorReturn,
+    MockIVerifierAdapterFailureMode, VectorKind, VerifierConcrete, VerifierConcreteKind,
+    VerifyCost, build_create_generate_params, build_key_agreement_consumer_case_deps,
     build_key_agreement_consumer_case_params, build_key_agreement_consumer_case_payload,
     run_key_agreement_consumer_case,
 };
@@ -93,7 +94,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_hash_to_scalar_declaration(
                 &LookupHashToScalarDeclarationDeps,
-                LookupHashToScalarDeclarationParams { concrete: *concrete },
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupHashToScalarDeclarationPayload,
             );
             looked_up.declaration.identifier == HashToScalarIdentifier::Keccak256V1
@@ -105,7 +108,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_encoding_declaration(
                 &LookupEncodingDeclarationDeps,
-                LookupEncodingDeclarationParams { concrete: *concrete },
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupEncodingDeclarationPayload,
             );
             looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
@@ -278,7 +283,10 @@ where
             Default::default(),
         ),
         build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
-            concrete: Some(build_key_agreement_concrete(key_agreement, Default::default())),
+            concrete: Some(build_key_agreement_concrete(
+                key_agreement,
+                Default::default(),
+            )),
             ..Default::default()
         }),
         build_create_key_agreement_payload(Default::default()),
@@ -380,9 +388,13 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_key_agreement_whole(
     let expected_cost = expected_verify_cost();
 
     for members in case_members() {
-        for proof_member in DELIVERY_PROOF_CONCRETES.iter().copied().chain(core::iter::once(
-            DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
-        )) {
+        for proof_member in DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain(core::iter::once(DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )))
+        {
             // Act
             let result = run_one_case(
                 CaseConsumer {
@@ -722,9 +734,7 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
                 Ok(envelope::CreateKeyAgreementSuccessReturn {
                     output:
                         Err(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                            DeliveryProofConsumerErrorReturn::MissingDeploymentRecord {
-                                curve,
-                            },
+                            DeliveryProofConsumerErrorReturn::MissingDeploymentRecord { curve },
                         )),
                 }),
         }) = result

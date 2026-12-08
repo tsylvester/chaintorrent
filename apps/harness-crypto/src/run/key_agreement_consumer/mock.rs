@@ -16,10 +16,11 @@ use chain_forms::{
 };
 use core::num::NonZeroU32;
 use encoding::{
-    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDepsOverrides,
-    CreateEncodingParams, EncodingDeclaration, IDecoderAdapter, IEncoderAdapter, IEncodingConsumer,
-    build_create_encoding_deps, build_create_encoding_params, build_create_encoding_payload,
-    build_encoding_declaration, create_encoding, lookup_encoding_declaration,
+    CanonicalFieldValue, ConsumeEncodingParams, ConsumeEncodingPayload,
+    CreateEncodingDepsOverrides, CreateEncodingParams, EncodingDeclaration, IDecoderAdapter,
+    IEncoderAdapter, IEncodingConsumer, build_create_encoding_deps, build_create_encoding_params,
+    build_create_encoding_payload, build_encoding_declaration, create_encoding,
+    lookup_encoding_declaration, mock_type_name,
 };
 use envelope::{KeyAgreementConcrete, MockIKeyAgreementAdapterFailureMode};
 use hash_to_scalar::{
@@ -129,16 +130,14 @@ where
         }),
         encoding_declaration: overrides
             .encoding_declaration
-            .unwrap_or_else(|| build_encoding_declaration(Default::default())),
+            .unwrap_or_else(|| build_encoding_declaration(mock_type_name, Default::default())),
         chain_forms_declaration: overrides
             .chain_forms_declaration
             .unwrap_or_else(|| build_chain_forms_declaration(Default::default())),
         kem_concrete: overrides.kem_concrete.unwrap_or(KemConcrete::Mock),
-        key_agreement_concrete: overrides
-            .key_agreement_concrete
-            .unwrap_or(KeyAgreementConcrete::Mock(
-                MockIKeyAgreementAdapterFailureMode::NoFailure,
-            )),
+        key_agreement_concrete: overrides.key_agreement_concrete.unwrap_or(
+            KeyAgreementConcrete::Mock(MockIKeyAgreementAdapterFailureMode::NoFailure),
+        ),
         mint,
         transfer,
         identities,
@@ -191,8 +190,8 @@ pub fn build_key_agreement_consumer<
 where
     C: IChainAdapter + IEntitlementStateAdapter<Forms = F>,
 {
-    let Ok(consumer) = KeyAgreementConsumer::try_new(
-        build_key_agreement_consumer_constructor_params(
+    let Ok(consumer) =
+        KeyAgreementConsumer::try_new(build_key_agreement_consumer_constructor_params(
             pairing,
             chain,
             hash_to_scalar,
@@ -204,8 +203,7 @@ where
             identities,
             proof_identity,
             overrides,
-        ),
-    );
+        ));
     consumer
 }
 
@@ -258,9 +256,9 @@ pub fn build_key_agreement_consumer_case_params(
         encoding: overrides
             .encoding
             .unwrap_or_else(|| build_create_encoding_params(Default::default())),
-        chain_forms: overrides
-            .chain_forms
-            .unwrap_or_else(|| build_key_agreement_consumer_chain_forms_case_params(Default::default())),
+        chain_forms: overrides.chain_forms.unwrap_or_else(|| {
+            build_key_agreement_consumer_chain_forms_case_params(Default::default())
+        }),
         chain: overrides
             .chain
             .unwrap_or_else(|| build_create_chain_params(Default::default())),

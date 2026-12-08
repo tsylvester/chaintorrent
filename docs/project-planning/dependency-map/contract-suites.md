@@ -59,8 +59,8 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 | `contracts/evm/deploy` | See [contracts/evm/deploy ownership](#contractsevmdeploy-ownership) below | `contracts/evm/DeliveryVerifier` | CD-07 `Anvil` & `Base` Sepolia verifier deployment records and committed vectors |
 | `Registry and entitlement contracts, the EVM suite` (module cluster) | See [Registry and entitlement contracts, the EVM suite ownership](#registry-and-entitlement-contracts-the-evm-suite-ownership) below | `contracts/evm/Registry`, `contracts/evm/DeliveryVerifier`, [domain-model](#import-domain-model) | Complete `contracts/evm` suite (`Erc721Entitlement`, `EnvelopeKeys`, `Locks`, `Escrow`, `Claims` dual-signed `CT-CLAIM-VOUCHER-V1` + `VoucherNonce` `X33`, `VerifierKeys`, `RIP-7212` `P256AttestationVerifier`) |
 | `Adapter registry and factory, on chain` (module cluster) | Governance-keyed `AdapterRegistry` and constructor-injecting factory immutably binding identity, `uint16` signature, attestation, entitlement-form, delivery-verifier, and payment-asset adapters | `Registry and entitlement contracts, the EVM suite` | LC-01, `R-14` immutable on-chain adapter bindings |
-| `Chain_PQ go-qrl QRVM substrate & precompiles` (module cluster) | Open-source `theQRL/go-qrl` `QRVM` extensions (`64 B` addresses `LC04`, `512`-bit words, `0x03` `ML-DSA-87` `125k` gas `LC01`, `CSHAKE256_512` opcode, `0x08` `KMAC256`, `0x09` `ctMlwePopVerify`, `0x0A` `ctMlweDeliverVerify`, `0x0B` `p256`/`p384` `LC08`, `1.5 MiB` `txMaxSize`, `65,536 B` `MaxCodeSize`, ~2 s BFT `LC05`, native sponsorship `LC07`) + differential Rust-vs-Go vector CI | [workspace/ci](#import-workspaceci), [harness-crypto/generate/qrvm](#import-harness-cryptogenerateqrvm), [harness-crypto/generate/factory](#import-harness-cryptogeneratefactory) | `LC01`–`LC08`, `S43`, `E89`, `E93` native PQ VM & precompile parity |
-| `Registry, entitlements, and AdapterRegistry, the Chain_PQ suite` (module cluster) | `contracts/pq` `QRVM` / Hyperion contracts (`64 B` native `0x03` `ML-DSA-87` `IdentityAccount`, Option C1 `Registry`, `0x09` `EnvelopeKeys`, 1-step unchained `0x0A` delivery-gated `Entitlement`, `Locks` unlocking confidential paid catalogs, `Escrow`, `CT-CLAIM-VOUCHER-V1` `Claims` + `VoucherNonce` `X33`, `0x0B` attestation verifier, `AdapterRegistry`) | `Chain_PQ go-qrl QRVM substrate & precompiles`, [chain/pq-abi-descriptions](#import-chainpq-abi-descriptions), [harness-crypto/verifier/qrvm-abi-description](#import-harness-cryptoverifierqrvm-abi-description), [domain-model](#import-domain-model) | LC-01 to LC-13, CD-03, PC-03, `X33` full `Chain_PQ` contract suite |
+| `Chain_PQ go-qrl QRVM substrate & precompiles` (module cluster) | See [Chain_PQ substrate & precompiles ownership](#chain_pq-substrate-and-precompiles-ownership) below | [workspace/ci](#import-workspaceci), [harness-crypto/generate/qrvm](#import-harness-cryptogenerateqrvm), [harness-crypto/generate/factory](#import-harness-cryptogeneratefactory) | `LC01`–`LC08`, `S43`, `E89`, `E93`, `BS27`–`BS31` native PQ VM & precompile parity |
+| `Registry, entitlements, and AdapterRegistry, the Chain_PQ suite` (module cluster) | See [Chain_PQ contract suite ownership](#chain_pq-contract-suite-ownership) below | `Chain_PQ go-qrl QRVM substrate & precompiles`, [chain/pq-abi-descriptions](#import-chainpq-abi-descriptions), [harness-crypto/verifier/qrvm-abi-description](#import-harness-cryptoverifierqrvm-abi-description), [domain-model](#import-domain-model) | LC-01 to LC-13, CD-03, PC-03, `X33`, `BS28`–`BS31` full `Chain_PQ` contract suite |
 | `contracts/pq B_freeze snapshot importer & deploy` (module cluster) | `importFrozenSnapshot` importing `HARD`-finalized `R_Base(B_freeze)` assets, entitlements, escrow records, and `pqKeyCommitment` owners at `Chain_PQ` genesis (`0` `secp256k1` migration authority `X33`, offline holders preserved), plus `contracts/pq/deploy` (`chain-pq-devnet.toml`) | `Registry, entitlements, and AdapterRegistry, the Chain_PQ suite`, `Adapter registry and factory, on chain` | `LC09`, `S43`, `X33` non-deniable `Base → Chain_PQ` migration and devnet deployment records |
 
 #### contracts/evm/DeliveryVerifier ownership
@@ -82,6 +82,16 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 #### Registry and entitlement contracts, the EVM suite ownership
 
 - Completes `contracts/evm`: `Erc721Entitlement` (disabled direct transfers `LC-11`, verifier-gated mint/grant/deliver, `bytes64` envelope digests), `EnvelopeKeys` (Schnorr PoP + identity rejection `LC-08`), `Locks` (`IPaymentAsset`), `Escrow` (zero maintainer commitment `PC-02`), `Claims` (dual-signed `CT-CLAIM-VOUCHER-V1` + explicit `VoucherNonce` `X33`, `PC-03`), `VerifierKeys` (`(verifierKeyId, schemeId: uint16, keyCommitment: bytes64, status, validityWindow)` `PC-07`), and `RIP-7212` `P-256` `0x100` attestation verifier (`LC08`).
+
+#### Chain_PQ substrate and precompiles ownership
+
+- Open-source `theQRL/go-qrl` `QRVM` extensions (`64 B` addresses `LC04`, `512`-bit words, `Hyperion` + PQ Solidity stdlib in v1 with V2+ `(vm_id, code_hash_64B)` `WASM`/multi-VM seams `BS27`, `1.5 MiB` `txMaxSize`, `65,536 B` `MaxCodeSize`, ~2 s BFT `LC05`, native sponsorship `LC07`, `receipts_root_64B` event proofs `BS30`, and bounded system `EndBlock` hooks `BS31`).
+- Native opcodes/precompiles + differential Rust-vs-Go vector CI: `CSHAKE256_512`, `0x03` `ML-DSA-87`/`65` (`125k` gas `LC01`), `0x08` `KMAC256`, `0x09` `ctMlwePopVerify`, `0x0A` `ctMlweDeliverVerify`, `0x0B` `p256`/`p384` (`LC08`), V2+ `0x0C` `pqStarkVerify`, `0x0D` `sha512hash`, `0x0E` `ctRandaoBeacon`, and conjunctive-only `0x10`–`0x19` `Alternative D` pairing precompiles (`BS29`).
+
+#### Chain_PQ contract suite ownership
+
+- `contracts/pq` `QRVM` / Hyperion contracts: `64 B` native `0x03` `ML-DSA-87` `IdentityAccount`, Option C1 `Registry`, `0x09` `EnvelopeKeys`, 1-step unchained `0x0A` delivery-gated `Entitlement` (+ optional conjunctive `0x10`–`0x19` `Alternative D` verifier), `Escrow`, `CT-CLAIM-VOUCHER-V1` `Claims` + `VoucherNonce` (`X33`), `0x0B`/`0x0D` attestation & `RFC 10073` verifiers, `0x0E`-driven retention hooks, and `AdapterRegistry`.
+- `Locks` unlocks confidential paid catalogs in any publisher-named `CAIP-19`-mapped `bytes64` `payment_asset_id` settled atomically via `AdapterRegistry`-bound `IPaymentAsset` fungible token contracts or `IExternalEscrowVerifier` home-chain escrows (`BS28`).
 
 ---
 
@@ -118,7 +128,7 @@ flowchart TB
 
     subgraph pq_suite["contracts/pq Suite (First-Party Chain_PQ on theQRL/go-qrl QRVM)"]
         direction TB
-        pq_vm["Cluster: Chain_PQ go-qrl QRVM + 0x08-0x0B + ~2s BFT"]
+        pq_vm["Cluster: Chain_PQ go-qrl QRVM + 0x08-0x0E/0x10-0x19 + ~2s BFT"]
         pq_reg["Cluster: Chain_PQ 64B 0x03 ML-DSA-87 Suite & AdapterRegistry"]
         pq_mig["Cluster: importFrozenSnapshot B_freeze & deploy"]
         pq_vm --> pq_reg --> pq_mig

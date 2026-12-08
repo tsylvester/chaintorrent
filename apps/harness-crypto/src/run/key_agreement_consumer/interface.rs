@@ -1,9 +1,9 @@
 use chain::{ChainDeclaration, IChainAdapter, IEntitlementStateAdapter};
 #[cfg(any(test, feature = "mocks"))]
 use chain::{CreateChainErrorReturn, CreateChainParams};
-use chain_forms::{ChainFormsDeclaration, IChainForms};
 #[cfg(any(test, feature = "mocks"))]
 use chain_forms::{ChainFormsConcrete, ChainFormsIdentifier, CreateChainFormsErrorReturn};
+use chain_forms::{ChainFormsDeclaration, IChainForms};
 use core::convert::Infallible;
 use core::num::NonZeroU32;
 use encoding::{CanonicalFieldValue, EncodingDeclaration, IEncoderAdapter};
@@ -15,12 +15,12 @@ use hash_to_scalar::IHashToScalarAdapter;
 use hash_to_scalar::{CreateHashToScalarErrorReturn, CreateHashToScalarParams};
 #[cfg(any(test, feature = "mocks"))]
 use hashing::Root;
-use kem::{ICredentialKemAdapter, KemConcrete};
 #[cfg(any(test, feature = "mocks"))]
 use kem::{CreateKemErrorReturn, CreateKemParams};
-use pairing::{IPairingArithmetic, IPairingReference, PairingDeclaration};
+use kem::{ICredentialKemAdapter, KemConcrete};
 #[cfg(any(test, feature = "mocks"))]
 use pairing::{CreatePairingErrorReturn, CreatePairingParams};
+use pairing::{IPairingArithmetic, IPairingReference, PairingDeclaration};
 use proof::{
     CreateDeliveryProofErrorReturn, DeliveryContext, DeliveryProofConcrete,
     DeliveryStatementVersionIdentifier, MintPurpose, TransferPurpose,
@@ -40,8 +40,7 @@ pub struct KeyAgreementConsumer<
     E: IEncoderAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     F: IChainForms,
->
-where
+> where
     C: IEntitlementStateAdapter<Forms = F>,
 {
     pub(super) pairing: &'a P,
@@ -75,8 +74,7 @@ pub struct KeyAgreementConsumerConstructorParams<
     E: IEncoderAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     F: IChainForms,
->
-where
+> where
     C: IEntitlementStateAdapter<Forms = F>,
 {
     pub pairing: &'a P,

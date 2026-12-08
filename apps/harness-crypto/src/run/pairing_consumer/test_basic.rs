@@ -1,55 +1,82 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use chain::{DECLARED_CHAIN_FORMS_SELECTIONS, build_create_chain_forms_params};
-use core::num::NonZeroU32;
-use encoding::{DECLARED_ENCODING_SELECTIONS, build_create_encoding_params};
-use envelope::build_create_key_agreement_params;
-use hash_to_scalar::{DECLARED_HASH_TO_SCALAR_SELECTIONS, build_create_hash_to_scalar_params};
-use kem::build_create_kem_params;
-use pairing::{
-    CreatePairingPayload, CreatePairingSuccessReturn, build_create_pairing_deps,
-    build_create_pairing_params, create_pairing,
+use chain::{
+    ChainMemberIdentifier, ChainSelectionOverrides, FeeDescription, FeeDescriptionOverrides,
+    FeeEntry, FeeEntryOverrides, FeeQuantity, build_chain_selection, build_fee_description,
+    build_fee_entry,
 };
-use proof::build_create_delivery_proof_params;
-use random::{
-    build_create_random_source_deps, build_create_random_source_params,
-    build_create_random_source_payload, create_random_source,
+use chain_forms::{
+    CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete, ChainFormsIdentifier,
+    build_chain_forms_concrete,
+};
+use core::num::NonZeroU32;
+use encoding::{
+    CanonicalFieldValue, ENCODING_CONCRETES, EncodingConcrete, IDecoderAdapter,
+    build_encoding_concrete,
+};
+use envelope::{EnvelopeAlgebra, KeyAgreementConcrete};
+use hash_to_scalar::{
+    HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, MockIHashToScalarAdapterFailureMode,
+    build_hash_to_scalar_concrete,
+};
+use kem::{IdentityScope, KemConcrete};
+use pairing::{
+    ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingPayload, CreatePairingSuccessReturn,
+    PairingCurve, admit_pairing_composition, build_create_pairing_deps,
+    build_create_pairing_params, create_pairing, lookup_pairing_declaration,
+};
+use proof::{
+    DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, DeliveryStatementVersionIdentifier,
+    MockIDeliveryProofAdapterFailureMode,
 };
 
-use super::interface::PairingConsumer;
-use super::mock::{PairingConsumerConstructorParamsOverrides, build_pairing_consumer};
+use super::interface::{
+    ConsumePairingConsumerCaseParams, ConsumePairingConsumerCasePayload,
+    IPairingConsumerCaseConsumer, PairingConsumer,
+};
+use super::mock::{
+    PairingConsumerConstructorParamsOverrides, build_pairing_consumer,
+    build_pairing_consumer_case_deps, build_pairing_consumer_case_params,
+    build_pairing_consumer_case_payload, build_pairing_consumer_constructor_params,
+    run_pairing_consumer_case,
+};
 use crate::config::provides::{
-    AdmittedChainForms, AdmittedEncoding, AdmittedHashToScalar, AdmittedKem, AdmittedKeyAgreement,
+    AdmittedChainForms, AdmittedDeploymentRecords, AdmittedEncoding, AdmittedGenerate,
+    AdmittedHashToScalar, AdmittedKem, AdmittedKeyAgreement, AdmittedVerifier,
     build_admitted_identities, build_admitted_statements,
 };
 use crate::generate::provides::{
-    EmittedFileOverrides, GenerateConcreteKind, GenerateConcreteOverrides,
-    GenerateKindConfigurationsOverrides, VectorKind, build_create_generate_params,
-    build_emitted_file, build_generate_concrete, build_generate_kind_configurations,
+    ContractSuiteIdentifier, EmittedFileOverrides, GenerateConcrete,
+    GenerateKindConfigurationsOverrides, GenerateSelection, MockIGenerateAdapterFailureMode,
+    VectorKind, build_emitted_file, build_generate_kind_configurations,
 };
 use crate::run::provides::DeliveryProofConsumerSuccessReturn;
 use crate::verifier::provides::{
-    L1DataFee, MockIVerifierAdapterFailureMode, VerifierConcrete, VerifyCost,
+    MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCostOverrides,
+    build_verify_cost,
 };
 
 /// Contract: Consumed → the files the mock generate concrete returns and the
 ///   measurement the verifier step returns are the output whole, the files in
 ///   write order and the measurement's iteration count the consumer's and its
 ///   costs the verifier's accepted cost.
-/// Arrange: the default params, which select the pairing family's mock
-///   concrete and the mock hash-to-scalar, encoding, forms, KEM, key
-///   agreement, delivery proof, generate, and verifier concretes under
-///   `NoFailure`; `iterations` of `3`, a count other than the builder's
-///   default; the expected files built by `build_emitted_file` with `kind`
-///   `Some(VectorKind::G1Addition)`,
+/// Arrange: the default params (with `chain` defaulting to
+///   `DECLARED_CHAIN_MEMBERS[0]` and the mock hash-to-scalar, encoding,
+///   forms, KEM, key agreement, delivery proof, generate, and verifier
+///   concretes under `NoFailure`); `iterations` of `3`, a count other than
+///   the builder's default; expected `EmittedFile` records built by
+///   `build_emitted_file` with `kind` `Some(VectorKind::G1Addition)`,
 ///   `Some(VectorKind::G1MultiScalarMultiplication)`,
 ///   `Some(VectorKind::HashToScalar)`, `Some(VectorKind::DecodeRejection)`,
-///   and `Some(VectorKind::IdentityMapping)` and `path` the kind's name as
-///   text, and the expected cost the literal `VerifyCost { l2_execution_gas:
-///   100_000, l1_data_fee: L1DataFee::Charged { wei: 1_000 } }`, as
-///   independent literals.
+///   and `Some(VectorKind::IdentityMapping)` and independent `PathBuf::from`
+///   literal paths `"g1_addition"`, `"g1_multi_scalar_multiplication"`,
+///   `"hash_to_scalar"`, `"decode_rejection"`, and `"identity_mapping"`, and
+///   the expected `VerifyCost` built independently with `FeeDescription`
+///   entries `execution_gas` in `gas` `1` and `l1_data_fee` in `wei` `2`
+///   rather than `build_verify_cost(Default::default())`.
 /// Act:     `create_pairing`, once.
 /// Assert:  the result matches `Ok(CreatePairingSuccessReturn { output:
 ///   Ok(DeliveryProofConsumerSuccessReturn { files, measurement }) })`,
@@ -58,183 +85,266 @@ use crate::verifier::provides::{
 ///   and `measurement.costs.transfer` each equal the expected cost.
 #[test]
 fn consume_pairing_returns_the_files_and_the_measurement_both_steps_computed() {
-    // Arrange
-    let random_source = create_random_source(
-        &build_create_random_source_deps(Default::default()),
-        build_create_random_source_params(Default::default()),
-        build_create_random_source_payload(Default::default()),
+    struct Case;
+    impl IPairingConsumerCaseConsumer for Case {
+        type Output = ();
+        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+            &self,
+            _params: ConsumePairingConsumerCaseParams,
+            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+        ) -> Self::Output {
+            // Arrange
+            let admitted_statements = build_admitted_statements(Default::default());
+            let admitted_identities = build_admitted_identities(Default::default());
+            let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
+                ContractSuiteIdentifier::Evm,
+                BTreeMap::from([(
+                    PairingCurve::Bn254,
+                    CanonicalFieldValue::FixedBytes20([1u8; 20]),
+                )]),
+            )]);
+            let consumer: PairingConsumer<'_> = build_pairing_consumer(
+                payload.random,
+                &admitted_statements,
+                &admitted_identities,
+                &deployment_records,
+                PairingConsumerConstructorParamsOverrides {
+                    iterations: NonZeroU32::new(3),
+                    ..Default::default()
+                },
+            );
+            let expected_files = vec![
+                build_emitted_file(EmittedFileOverrides {
+                    kind: Some(Some(VectorKind::G1Addition)),
+                    path: Some(PathBuf::from("g1_addition")),
+                    purposes: None,
+                }),
+                build_emitted_file(EmittedFileOverrides {
+                    kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
+                    path: Some(PathBuf::from("g1_multi_scalar_multiplication")),
+                    purposes: None,
+                }),
+                build_emitted_file(EmittedFileOverrides {
+                    kind: Some(Some(VectorKind::HashToScalar)),
+                    path: Some(PathBuf::from("hash_to_scalar")),
+                    purposes: None,
+                }),
+                build_emitted_file(EmittedFileOverrides {
+                    kind: Some(Some(VectorKind::DecodeRejection)),
+                    path: Some(PathBuf::from("decode_rejection")),
+                    purposes: None,
+                }),
+                build_emitted_file(EmittedFileOverrides {
+                    kind: Some(Some(VectorKind::IdentityMapping)),
+                    path: Some(PathBuf::from("identity_mapping")),
+                    purposes: None,
+                }),
+            ];
+            let expected_entries: Vec<FeeEntry> = vec![
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("execution_gas"),
+                    unit: Some("gas"),
+                    quantity: Some(FeeQuantity { value: 1 }),
+                }),
+                build_fee_entry(FeeEntryOverrides {
+                    name: Some("l1_data_fee"),
+                    unit: Some("wei"),
+                    quantity: Some(FeeQuantity { value: 2 }),
+                }),
+            ];
+            let expected_description: FeeDescription =
+                build_fee_description(FeeDescriptionOverrides {
+                    entries: Some(expected_entries),
+                });
+            let expected_cost = build_verify_cost(VerifyCostOverrides {
+                description: Some(expected_description),
+            });
+
+            // Act
+            let result = create_pairing(
+                &build_create_pairing_deps(
+                    consumer,
+                    lookup_pairing_declaration,
+                    admit_pairing_composition,
+                    ADMIT_PAIRING_COMPOSITION_DEPS,
+                    Default::default(),
+                ),
+                build_create_pairing_params(Default::default()),
+                CreatePairingPayload,
+            );
+
+            // Assert
+            let output = result
+                .expect("the factory admits the mock concrete and runs the consumer")
+                .output
+                .expect("the consumer calls the hash-to-scalar and encoding factories and the chain beneath them");
+            assert_eq!(output.files, expected_files);
+            assert_eq!(output.measurement.iterations.get(), 3);
+            assert_eq!(output.measurement.costs.mint, expected_cost);
+            assert_eq!(output.measurement.costs.transfer, expected_cost);
+        }
+    }
+    run_pairing_consumer_case(
+        &build_pairing_consumer_case_deps(Case, Default::default()),
+        build_pairing_consumer_case_params(Default::default()),
+        build_pairing_consumer_case_payload(Default::default()),
     )
-    .expect("the mock selection constructs");
-    let admitted_statements = build_admitted_statements(Default::default());
-    let admitted_identities = build_admitted_identities(Default::default());
-    let consumer: PairingConsumer<'_> = build_pairing_consumer(
-        &*random_source.adapter,
-        &admitted_statements,
-        &admitted_identities,
-        PairingConsumerConstructorParamsOverrides {
-            iterations: NonZeroU32::new(3),
-            ..Default::default()
-        },
-    );
-    let expected_files = vec![
-        build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("G1Addition")),
-        }),
-        build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
-            path: Some(PathBuf::from("G1MultiScalarMultiplication")),
-        }),
-        build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::HashToScalar)),
-            path: Some(PathBuf::from("HashToScalar")),
-        }),
-        build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::DecodeRejection)),
-            path: Some(PathBuf::from("DecodeRejection")),
-        }),
-        build_emitted_file(EmittedFileOverrides {
-            kind: Some(Some(VectorKind::IdentityMapping)),
-            path: Some(PathBuf::from("IdentityMapping")),
-        }),
-    ];
-    let expected_cost = VerifyCost {
-        l2_execution_gas: 100_000,
-        l1_data_fee: L1DataFee::Charged { wei: 1_000 },
-    };
-
-    // Act
-    let result = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
-        build_create_pairing_params(Default::default()),
-        CreatePairingPayload,
-    );
-
-    // Assert
-    let output = result
-        .expect("the factory admits the mock concrete and runs the consumer")
-        .output
-        .expect("the consumer calls the hash-to-scalar and encoding factories and the chain beneath them");
-    assert_eq!(output.files, expected_files);
-    assert_eq!(output.measurement.iterations.get(), 3);
-    assert_eq!(output.measurement.costs.mint, expected_cost);
-    assert_eq!(output.measurement.costs.transfer, expected_cost);
+    .expect("the case runner constructs the randomness source and decoders");
     // consume_pairing_returns_the_files_and_the_measurement_both_steps_computed
 }
 
 /// Contract: Construction → the consumer holds the randomness source, the
-///   admitted statements, the admitted identities, and the configured values
-///   it is constructed with.
-/// Arrange: `AdmittedStatements` and `AdmittedIdentities` built with
+///   admitted statements, the admitted identities, the deployment records,
+///   and the configured values it is constructed with.
+/// Arrange: `params` built via `build_pairing_consumer_constructor_params` over
+///   `AdmittedStatements` and `AdmittedIdentities` built with
 ///   `build_admitted_statements` and `build_admitted_identities` at their
-///   defaults, a randomness source from `create_random_source`,
-///   `statement_version` of `2`, and `iterations` of `7`.
-/// Act:     `build_pairing_consumer`, once.
+///   defaults, `payload.random` received from `run_pairing_consumer_case`,
+///   `deployment_records` keyed by typed `ContractSuiteIdentifier::Evm` and
+///   `PairingCurve::Bn254` holding a `CanonicalFieldValue::FixedBytes20`
+///   record, `chain` overridden to
+///   `build_chain_selection(ChainMemberIdentifier::Mock, ChainSelectionOverrides::default())`,
+///   `statement_version` set to `DELIVERY_STATEMENT_VERSION_ONE`, and
+///   `iterations` of `7`.
+/// Act:     `PairingConsumer::try_new(params)`, once, inside the case
+///   consumer's method, destructuring its infallible `Ok(consumer)`.
 /// Assert:  the consumer's `statements` and `identities` are the built
 ///   values' borrows by `core::ptr::eq`, its `random` is the received borrow
-///   by `core::ptr::addr_eq`, its `statement_version` equals `2`, its
-///   `iterations.get()` equals `7`, and its `hash_to_scalar`, `encoding`,
-///   `chain_forms`, `kem`, `key_agreement`, `delivery_proof`, `generate`,
-///   `kinds`, and `verifier` equal the builder's defaults.
+///   by `core::ptr::addr_eq`, its `deployment_records` is the received
+///   records' borrow by `core::ptr::eq`, its `statement_version` equals
+///   `DeliveryStatementVersionIdentifier::V1`, its `iterations.get()` equals
+///   `7`, the consumer's `chain` equals the built selection, and its
+///   `hash_to_scalar`, `encoding`, `chain_forms`, `kem`, `key_agreement`,
+///   `delivery_proof`, `generate`, and `verifier` equal independently
+///   constructed expected values rather than builder defaults.
 #[test]
 fn try_new_holds_every_value_it_is_handed() {
-    // Arrange
-    let random_source = create_random_source(
-        &build_create_random_source_deps(Default::default()),
-        build_create_random_source_params(Default::default()),
-        build_create_random_source_payload(Default::default()),
+    struct Case;
+    impl IPairingConsumerCaseConsumer for Case {
+        type Output = ();
+        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+            &self,
+            _params: ConsumePairingConsumerCaseParams,
+            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+        ) -> Self::Output {
+            // Arrange
+            let random = payload.random;
+            let admitted_statements = build_admitted_statements(Default::default());
+            let admitted_identities = build_admitted_identities(Default::default());
+            let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
+                ContractSuiteIdentifier::Evm,
+                BTreeMap::from([(
+                    PairingCurve::Bn254,
+                    CanonicalFieldValue::FixedBytes20([1u8; 20]),
+                )]),
+            )]);
+            let expected_chain = build_chain_selection(
+                ChainMemberIdentifier::Mock,
+                ChainSelectionOverrides::default(),
+            );
+            let params = build_pairing_consumer_constructor_params(
+                random,
+                &admitted_statements,
+                &admitted_identities,
+                &deployment_records,
+                PairingConsumerConstructorParamsOverrides {
+                    chain: Some(expected_chain.clone()),
+                    statement_version: Some(DELIVERY_STATEMENT_VERSION_ONE),
+                    iterations: NonZeroU32::new(7),
+                    ..Default::default()
+                },
+            );
+
+            // Act
+            let Ok(consumer) = PairingConsumer::try_new(params);
+
+            // Assert
+            assert!(core::ptr::eq(consumer.statements, &admitted_statements));
+            assert!(core::ptr::eq(consumer.identities, &admitted_identities));
+            assert!(core::ptr::addr_eq(consumer.random, random));
+            assert!(core::ptr::eq(
+                consumer.deployment_records,
+                &deployment_records
+            ));
+            assert_eq!(
+                consumer.statement_version,
+                DeliveryStatementVersionIdentifier::V1
+            );
+            assert_eq!(consumer.iterations.get(), 7);
+            assert_eq!(consumer.chain, expected_chain);
+            assert_eq!(
+                consumer.hash_to_scalar,
+                AdmittedHashToScalar {
+                    concrete: HashToScalarConcrete::Mock(
+                        MockIHashToScalarAdapterFailureMode::Succeeds,
+                    ),
+                },
+            );
+            assert_eq!(
+                consumer.encoding,
+                AdmittedEncoding {
+                    concrete: EncodingConcrete::Mock,
+                },
+            );
+            assert_eq!(
+                consumer.chain_forms,
+                AdmittedChainForms {
+                    concrete: ChainFormsConcrete::Mock,
+                    identifier: ChainFormsIdentifier::EvmV1,
+                },
+            );
+            assert_eq!(
+                consumer.kem,
+                AdmittedKem {
+                    concrete: KemConcrete::Bb1DepthOne,
+                    scope: IdentityScope::Entitlement,
+                },
+            );
+            assert_eq!(
+                consumer.key_agreement,
+                AdmittedKeyAgreement {
+                    concrete: KeyAgreementConcrete::PairingElGamal,
+                    algebra: EnvelopeAlgebra::PairingElGamal,
+                },
+            );
+            assert_eq!(
+                consumer.delivery_proof,
+                DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
+            );
+            assert_eq!(
+                consumer.generate,
+                AdmittedGenerate {
+                    concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure),
+                    identifier: GenerateConcrete::Mock,
+                    kinds: build_generate_kind_configurations(
+                        GenerateConcrete::Mock,
+                        GenerateKindConfigurationsOverrides,
+                    ),
+                },
+            );
+            assert_eq!(
+                consumer.verifier,
+                AdmittedVerifier {
+                    concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
+                    identifier: VerifierConcreteKind::Mock,
+                },
+            );
+        }
+    }
+    run_pairing_consumer_case(
+        &build_pairing_consumer_case_deps(Case, Default::default()),
+        build_pairing_consumer_case_params(Default::default()),
+        build_pairing_consumer_case_payload(Default::default()),
     )
-    .expect("the mock selection constructs");
-    let random = &*random_source.adapter;
-    let admitted_statements = build_admitted_statements(Default::default());
-    let admitted_identities = build_admitted_identities(Default::default());
-
-    // Act
-    let consumer: PairingConsumer<'_> = build_pairing_consumer(
-        random,
-        &admitted_statements,
-        &admitted_identities,
-        PairingConsumerConstructorParamsOverrides {
-            statement_version: Some(2),
-            iterations: NonZeroU32::new(7),
-            ..Default::default()
-        },
-    );
-
-    // Assert
-    assert!(core::ptr::eq(consumer.statements, &admitted_statements));
-    assert!(core::ptr::eq(consumer.identities, &admitted_identities));
-    assert!(core::ptr::addr_eq(consumer.random, random));
-    assert_eq!(consumer.statement_version, 2);
-    assert_eq!(consumer.iterations.get(), 7);
-    let hash_to_scalar_params = build_create_hash_to_scalar_params(Default::default());
-    assert_eq!(
-        consumer.hash_to_scalar,
-        AdmittedHashToScalar {
-            concrete: hash_to_scalar_params.concrete,
-            identifier: hash_to_scalar_params.identifier,
-        },
-    );
-    let encoding_params = build_create_encoding_params(Default::default());
-    assert_eq!(
-        consumer.encoding,
-        AdmittedEncoding {
-            concrete: encoding_params.concrete,
-            identifier: encoding_params.identifier,
-        },
-    );
-    let chain_forms_params = build_create_chain_forms_params(Default::default());
-    assert_eq!(
-        consumer.chain_forms,
-        AdmittedChainForms {
-            concrete: chain_forms_params.concrete,
-            identifier: chain_forms_params.identifier,
-        },
-    );
-    let kem_params = build_create_kem_params(Default::default());
-    assert_eq!(
-        consumer.kem,
-        AdmittedKem {
-            concrete: kem_params.concrete,
-            identifier: kem_params.identifier,
-            scope: kem_params.scope,
-        },
-    );
-    let key_agreement_params = build_create_key_agreement_params(Default::default());
-    assert_eq!(
-        consumer.key_agreement,
-        AdmittedKeyAgreement {
-            concrete: key_agreement_params.concrete,
-            identifier: key_agreement_params.identifier,
-            algebra: key_agreement_params.algebra,
-        },
-    );
-    assert_eq!(
-        consumer.delivery_proof,
-        build_create_delivery_proof_params(Default::default()).concrete,
-    );
-    assert_eq!(
-        consumer.generate,
-        build_create_generate_params(Default::default()).concrete,
-    );
-    assert_eq!(
-        consumer.kinds,
-        build_create_generate_params(Default::default()).kinds,
-    );
-    assert_eq!(
-        consumer.verifier,
-        VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure),
-    );
+    .expect("the case runner constructs the randomness source and decoders");
     // try_new_holds_every_value_it_is_handed
 }
 
 /// Contract: Selection → the hash-to-scalar factory is called with the held
-///   selection's `concrete` and `identifier`, so a selection the factory
-///   admits constructs.
-/// Arrange: the consumer constructed with `hash_to_scalar` an
-///   `AdmittedHashToScalar` holding the `concrete` and `identifier` of the
-///   member of `DECLARED_HASH_TO_SCALAR_SELECTIONS`, and the default mock
-///   concretes elsewhere.
+///   selection's `concrete`, so a selection the factory admits constructs.
+/// Arrange: the consumer constructed with `hash_to_scalar` as
+///   `AdmittedHashToScalar { concrete: build_hash_to_scalar_concrete(HASH_TO_SCALAR_CONCRETES[0], Default::default()) }`,
+///   with the builder's defaults elsewhere.
 /// Act:     `create_pairing`, once.
 /// Assert:  the result matches `Ok(CreatePairingSuccessReturn { output:
 ///   Ok(DeliveryProofConsumerSuccessReturn { .. }) })`; the block is paired
@@ -242,112 +352,152 @@ fn try_new_holds_every_value_it_is_handed() {
 ///   the held selection does not satisfy.
 #[test]
 fn consume_pairing_passes_the_held_hash_to_scalar_selection_to_the_factory() {
-    // Arrange
-    let random_source = create_random_source(
-        &build_create_random_source_deps(Default::default()),
-        build_create_random_source_params(Default::default()),
-        build_create_random_source_payload(Default::default()),
+    struct Case;
+    impl IPairingConsumerCaseConsumer for Case {
+        type Output = ();
+        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+            &self,
+            _params: ConsumePairingConsumerCaseParams,
+            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+        ) -> Self::Output {
+            // Arrange
+            let admitted_statements = build_admitted_statements(Default::default());
+            let admitted_identities = build_admitted_identities(Default::default());
+            let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
+                ContractSuiteIdentifier::Evm,
+                BTreeMap::from([(
+                    PairingCurve::Bn254,
+                    CanonicalFieldValue::FixedBytes20([1u8; 20]),
+                )]),
+            )]);
+            let consumer: PairingConsumer<'_> = build_pairing_consumer(
+                payload.random,
+                &admitted_statements,
+                &admitted_identities,
+                &deployment_records,
+                PairingConsumerConstructorParamsOverrides {
+                    hash_to_scalar: Some(AdmittedHashToScalar {
+                        concrete: build_hash_to_scalar_concrete(
+                            HASH_TO_SCALAR_CONCRETES[0],
+                            Default::default(),
+                        ),
+                    }),
+                    ..Default::default()
+                },
+            );
+
+            // Act
+            let result = create_pairing(
+                &build_create_pairing_deps(
+                    consumer,
+                    lookup_pairing_declaration,
+                    admit_pairing_composition,
+                    ADMIT_PAIRING_COMPOSITION_DEPS,
+                    Default::default(),
+                ),
+                build_create_pairing_params(Default::default()),
+                CreatePairingPayload,
+            );
+
+            // Assert
+            assert!(matches!(
+                result,
+                Ok(CreatePairingSuccessReturn {
+                    output: Ok(DeliveryProofConsumerSuccessReturn { .. })
+                })
+            ));
+        }
+    }
+    run_pairing_consumer_case(
+        &build_pairing_consumer_case_deps(Case, Default::default()),
+        build_pairing_consumer_case_params(Default::default()),
+        build_pairing_consumer_case_payload(Default::default()),
     )
-    .expect("the mock selection constructs");
-    let admitted_statements = build_admitted_statements(Default::default());
-    let admitted_identities = build_admitted_identities(Default::default());
-    let consumer: PairingConsumer<'_> = build_pairing_consumer(
-        &*random_source.adapter,
-        &admitted_statements,
-        &admitted_identities,
-        PairingConsumerConstructorParamsOverrides {
-            hash_to_scalar: Some(AdmittedHashToScalar {
-                concrete: DECLARED_HASH_TO_SCALAR_SELECTIONS[0].concrete,
-                identifier: DECLARED_HASH_TO_SCALAR_SELECTIONS[0].identifier,
-            }),
-            ..Default::default()
-        },
-    );
-
-    // Act
-    let result = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
-        build_create_pairing_params(Default::default()),
-        CreatePairingPayload,
-    );
-
-    // Assert
-    assert!(matches!(
-        result,
-        Ok(CreatePairingSuccessReturn {
-            output: Ok(DeliveryProofConsumerSuccessReturn { .. })
-        })
-    ));
+    .expect("the case runner constructs the randomness source and decoders");
     // consume_pairing_passes_the_held_hash_to_scalar_selection_to_the_factory
 }
 
 /// Contract: Selection → the encoding factory is called with the held
-///   selection's `concrete` and `identifier`, so a selection the factory
-///   admits over the forms concrete that requires its identifier constructs.
-/// Arrange: the consumer constructed with `encoding` an `AdmittedEncoding`
-///   holding the `concrete` and `identifier` of the member of
-///   `DECLARED_ENCODING_SELECTIONS` and `chain_forms` an `AdmittedChainForms`
-///   holding the `concrete` and `identifier` of the member of
-///   `DECLARED_CHAIN_FORMS_SELECTIONS`, `generate` and `kinds` the member of
-///   `GENERATE_CONCRETES` and its declared kind configurations, since the
-///   mock generate concrete's declaration requires `EncodingIdentifier::Mock`
-///   and would refuse the ABI encoder before `emit`, and the default mock
-///   concretes elsewhere.
+///   selection's `concrete`, so a selection the factory admits over the forms
+///   concrete that requires its identifier constructs.
+/// Arrange: the consumer constructed with `encoding` as
+///   `AdmittedEncoding { concrete: build_encoding_concrete(ENCODING_CONCRETES[0], Default::default()) }`
+///   and `chain_forms` as
+///   `AdmittedChainForms { concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], Default::default()), identifier: CHAIN_FORMS_IDENTIFIERS[0] }`,
+///   with the builder's defaults elsewhere.
 /// Act:     `create_pairing`, once.
 /// Assert:  the result matches `Ok(CreatePairingSuccessReturn { output:
-///   Ok(DeliveryProofConsumerSuccessReturn { .. }) })`, which a consumer that
-///   ignored the held encoding selection and called the factory with the mock
-///   selection would not return over the Ethereum ABI forms concrete, whose
-///   required identifier the mock encoder does not declare.
+///   Ok(DeliveryProofConsumerSuccessReturn { .. }) })`.
 #[test]
 fn consume_pairing_passes_the_held_encoding_selection_to_the_factory() {
-    // Arrange
-    let random_source = create_random_source(
-        &build_create_random_source_deps(Default::default()),
-        build_create_random_source_params(Default::default()),
-        build_create_random_source_payload(Default::default()),
+    struct Case;
+    impl IPairingConsumerCaseConsumer for Case {
+        type Output = ();
+        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+            &self,
+            _params: ConsumePairingConsumerCaseParams,
+            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+        ) -> Self::Output {
+            // Arrange
+            let admitted_statements = build_admitted_statements(Default::default());
+            let admitted_identities = build_admitted_identities(Default::default());
+            let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
+                ContractSuiteIdentifier::Evm,
+                BTreeMap::from([(
+                    PairingCurve::Bn254,
+                    CanonicalFieldValue::FixedBytes20([1u8; 20]),
+                )]),
+            )]);
+            let consumer: PairingConsumer<'_> = build_pairing_consumer(
+                payload.random,
+                &admitted_statements,
+                &admitted_identities,
+                &deployment_records,
+                PairingConsumerConstructorParamsOverrides {
+                    encoding: Some(AdmittedEncoding {
+                        concrete: build_encoding_concrete(
+                            ENCODING_CONCRETES[0],
+                            Default::default(),
+                        ),
+                    }),
+                    chain_forms: Some(AdmittedChainForms {
+                        concrete: build_chain_forms_concrete(
+                            CHAIN_FORMS_CONCRETES[0],
+                            Default::default(),
+                        ),
+                        identifier: CHAIN_FORMS_IDENTIFIERS[0],
+                    }),
+                    ..Default::default()
+                },
+            );
+
+            // Act
+            let result = create_pairing(
+                &build_create_pairing_deps(
+                    consumer,
+                    lookup_pairing_declaration,
+                    admit_pairing_composition,
+                    ADMIT_PAIRING_COMPOSITION_DEPS,
+                    Default::default(),
+                ),
+                build_create_pairing_params(Default::default()),
+                CreatePairingPayload,
+            );
+
+            // Assert
+            assert!(matches!(
+                result,
+                Ok(CreatePairingSuccessReturn {
+                    output: Ok(DeliveryProofConsumerSuccessReturn { .. })
+                })
+            ));
+        }
+    }
+    run_pairing_consumer_case(
+        &build_pairing_consumer_case_deps(Case, Default::default()),
+        build_pairing_consumer_case_params(Default::default()),
+        build_pairing_consumer_case_payload(Default::default()),
     )
-    .expect("the mock selection constructs");
-    let admitted_statements = build_admitted_statements(Default::default());
-    let admitted_identities = build_admitted_identities(Default::default());
-    let consumer: PairingConsumer<'_> = build_pairing_consumer(
-        &*random_source.adapter,
-        &admitted_statements,
-        &admitted_identities,
-        PairingConsumerConstructorParamsOverrides {
-            encoding: Some(AdmittedEncoding {
-                concrete: DECLARED_ENCODING_SELECTIONS[0].concrete,
-                identifier: DECLARED_ENCODING_SELECTIONS[0].identifier,
-            }),
-            chain_forms: Some(AdmittedChainForms {
-                concrete: DECLARED_CHAIN_FORMS_SELECTIONS[0].concrete,
-                identifier: DECLARED_CHAIN_FORMS_SELECTIONS[0].identifier,
-            }),
-            generate: Some(build_generate_concrete(
-                GenerateConcreteKind::Solidity,
-                GenerateConcreteOverrides,
-            )),
-            kinds: Some(build_generate_kind_configurations(
-                GenerateConcreteKind::Solidity,
-                GenerateKindConfigurationsOverrides,
-            )),
-            ..Default::default()
-        },
-    );
-
-    // Act
-    let result = create_pairing(
-        &build_create_pairing_deps(consumer, Default::default()),
-        build_create_pairing_params(Default::default()),
-        CreatePairingPayload,
-    );
-
-    // Assert
-    assert!(matches!(
-        result,
-        Ok(CreatePairingSuccessReturn {
-            output: Ok(DeliveryProofConsumerSuccessReturn { .. })
-        })
-    ));
+    .expect("the case runner constructs the randomness source and decoders");
     // consume_pairing_passes_the_held_encoding_selection_to_the_factory
 }

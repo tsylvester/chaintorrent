@@ -14,30 +14,32 @@ use std::path::PathBuf;
 
 use chain::{
     ChainMemberIdentifier, ChainSelectionOverrides, CreateChainParams, DECLARED_CHAIN_MEMBERS,
-    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, IChainAdapter, IEntitlementStateAdapter,
-    build_chain_selection, build_fee_description, build_fee_entry,
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, IChainAdapter,
+    IEntitlementStateAdapter, build_chain_selection, build_fee_description, build_fee_entry,
 };
 use chain_forms::{
-    ChainFormsConcrete, ChainFormsIdentifier, CHAIN_FORMS_CONCRETES, LookupChainFormsDeclarationDeps,
-    LookupChainFormsDeclarationParams, LookupChainFormsDeclarationPayload,
-    lookup_chain_forms_declaration,
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, ChainFormsIdentifier,
+    LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
+    LookupChainFormsDeclarationPayload, lookup_chain_forms_declaration,
 };
 use encoding::{
-    CanonicalFieldValue, CreateEncodingParams, EncodingConcrete, EncodingIdentifier,
-    ENCODING_CONCRETES, IDecoderAdapter, IEncoderAdapter, LookupEncodingDeclarationDeps,
+    CanonicalFieldValue, CreateEncodingParams, ENCODING_CONCRETES, EncodingConcrete,
+    EncodingIdentifier, IDecoderAdapter, IEncoderAdapter, LookupEncodingDeclarationDeps,
     LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
-use envelope::{CreateKeyAgreementParams, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete};
+use envelope::{
+    CreateKeyAgreementParams, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
+};
 use hash_to_scalar::{
-    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, HashToScalarErrorReturn,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, MockIHashToScalarAdapterFailureMode,
-    lookup_hash_to_scalar_declaration,
+    CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    HashToScalarErrorReturn, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    MockIHashToScalarAdapterFailureMode, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    CreateKemParams, DeriveIdentityErrorReturn, ICredentialKemAdapter, IdentityScope, KEM_CONCRETES,
-    KemConcrete, LookupKemDeclarationDeps, LookupKemDeclarationParams,
+    CreateKemParams, DeriveIdentityErrorReturn, ICredentialKemAdapter, IdentityScope,
+    KEM_CONCRETES, KemConcrete, LookupKemDeclarationDeps, LookupKemDeclarationParams,
     LookupKemDeclarationPayload, SetupErrorReturn, lookup_kem_declaration,
 };
 use pairing::{
@@ -60,12 +62,12 @@ use harness_crypto::{
     ConsumeDeliveryProofConsumerCasePayload, DeliveryProofConsumer,
     DeliveryProofConsumerCaseParamsOverrides, DeliveryProofConsumerChainFormsCaseParams,
     DeliveryProofConsumerConstructorParams, DeliveryProofConsumerErrorReturn,
-    DeliveryProofConsumerReturn, GenerateConcrete, GenerateSelection, IDeliveryProofConsumerCaseConsumer,
-    MeasureErrorReturn, MintErrorReturn, MockIGenerateAdapterFailureMode,
-    MockIVerifierAdapterFailureMode, VectorKind, VerifierConcrete, VerifierConcreteKind, VerifyCost,
-    build_create_generate_params, build_delivery_proof_consumer_case_deps,
-    build_delivery_proof_consumer_case_params, build_delivery_proof_consumer_case_payload,
-    run_delivery_proof_consumer_case,
+    DeliveryProofConsumerReturn, GenerateConcrete, GenerateSelection,
+    IDeliveryProofConsumerCaseConsumer, MeasureErrorReturn, MintErrorReturn,
+    MockIGenerateAdapterFailureMode, MockIVerifierAdapterFailureMode, VectorKind, VerifierConcrete,
+    VerifierConcreteKind, VerifyCost, build_create_generate_params,
+    build_delivery_proof_consumer_case_deps, build_delivery_proof_consumer_case_params,
+    build_delivery_proof_consumer_case_payload, run_delivery_proof_consumer_case,
 };
 
 /// The member combination of one case of the crossing: the corrected real
@@ -90,7 +92,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_hash_to_scalar_declaration(
                 &LookupHashToScalarDeclarationDeps,
-                LookupHashToScalarDeclarationParams { concrete: *concrete },
+                LookupHashToScalarDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupHashToScalarDeclarationPayload,
             );
             looked_up.declaration.identifier == HashToScalarIdentifier::Keccak256V1
@@ -102,7 +106,9 @@ fn case_members() -> Vec<CaseMembers> {
         .filter(|concrete| {
             let Ok(looked_up) = lookup_encoding_declaration(
                 &LookupEncodingDeclarationDeps,
-                LookupEncodingDeclarationParams { concrete: *concrete },
+                LookupEncodingDeclarationParams {
+                    concrete: *concrete,
+                },
                 LookupEncodingDeclarationPayload,
             );
             looked_up.declaration.identifier == EncodingIdentifier::EthereumAbiV1
@@ -250,7 +256,10 @@ where
         chain_forms_declaration: payload.chain_forms_declaration,
         kem_concrete: payload.kem_concrete,
         key_agreement_concrete: payload.key_agreement_concrete,
-        mint: build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
+        mint: build_delivery_context::<Forms<C>, MintPurpose>(
+            DELIVERY_PURPOSE_MINT,
+            Default::default(),
+        ),
         transfer: build_delivery_context::<Forms<C>, TransferPurpose>(
             DELIVERY_PURPOSE_TRANSFER,
             Default::default(),
@@ -376,9 +385,13 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole
     let expected_cost = expected_verify_cost();
 
     for members in case_members() {
-        for proof_member in DELIVERY_PROOF_CONCRETES.iter().copied().chain(core::iter::once(
-            DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NoFailure),
-        )) {
+        for proof_member in DELIVERY_PROOF_CONCRETES
+            .iter()
+            .copied()
+            .chain(core::iter::once(DeliveryProofConcrete::Mock(
+                MockIDeliveryProofAdapterFailureMode::NoFailure,
+            )))
+        {
             // Act
             let result = run_one_case(
                 CaseConsumer {
@@ -475,11 +488,13 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
 
         // Assert
         let Ok(harness_crypto::DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Mint(
-                    mint_error,
-                ))),
-            }),
+            output:
+                Ok(CreateDeliveryProofSuccessReturn {
+                    output:
+                        Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Mint(
+                            mint_error,
+                        ))),
+                }),
         }) = refusing
         else {
             panic!("the sampling refusal reaches the caller whole");
@@ -581,18 +596,22 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
 
         // Assert
         let Ok(harness_crypto::DeliveryProofConsumerCaseSuccessReturn {
-            output: Ok(CreateDeliveryProofSuccessReturn {
-                output: Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Mint(
-                    MintErrorReturn::DeliveryProof(error),
-                ))),
-            }),
+            output:
+                Ok(CreateDeliveryProofSuccessReturn {
+                    output:
+                        Err(DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Mint(
+                            MintErrorReturn::DeliveryProof(error),
+                        ))),
+                }),
         }) = refusing
         else {
             panic!("the nonce draw refusal reaches the caller whole");
         };
         assert_eq!(
             error,
-            ProveMintErrorReturn::Mock(MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused)
+            ProveMintErrorReturn::Mock(
+                MockIDeliveryProofAdapterProveMintErrorReturn::NonceDrawRefused
+            )
         );
 
         for concrete in DELIVERY_PROOF_CONCRETES {

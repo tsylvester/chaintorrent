@@ -18,8 +18,7 @@ use proof::{
 
 use super::interface::{
     ConsumeKeyAgreementConsumerCaseParams, ConsumeKeyAgreementConsumerCasePayload,
-    IKeyAgreementConsumerCaseConsumer, KeyAgreementConsumerErrorReturn,
-    KeyAgreementConsumerReturn,
+    IKeyAgreementConsumerCaseConsumer, KeyAgreementConsumerErrorReturn, KeyAgreementConsumerReturn,
 };
 use super::mock::{
     KeyAgreementConsumerConstructorParamsOverrides, build_key_agreement_consumer,
@@ -279,12 +278,11 @@ fn consume_key_agreement_returns_the_delivery_proof_consumers_refusal_whole() {
     assert!(matches!(
         result.expect("the case composes").output,
         Ok(CreateKeyAgreementSuccessReturn {
-            output:
-                Err(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                    DeliveryProofConsumerErrorReturn::GenerateConsumer(EmitErrorReturn::Mock(
-                        MockIGenerateAdapterEmitErrorReturn::WriteRefused
-                    ))
-                )),
+            output: Err(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                DeliveryProofConsumerErrorReturn::GenerateConsumer(EmitErrorReturn::Mock(
+                    MockIGenerateAdapterEmitErrorReturn::WriteRefused
+                ))
+            )),
         })
     ));
     // consume_key_agreement_returns_the_delivery_proof_consumers_refusal_whole
@@ -387,15 +385,14 @@ fn consume_key_agreement_returns_the_verifiers_refusal_after_the_generate_step_s
     assert!(matches!(
         result.expect("the case composes").output,
         Ok(CreateKeyAgreementSuccessReturn {
-            output:
-                Err(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                    DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Verifier {
-                        relation: DeliveryRelation::Mint,
-                        error: VerifyOnChainErrorReturn::Mock(
-                            MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
-                        ),
-                    })
-                )),
+            output: Err(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
+                DeliveryProofConsumerErrorReturn::Measure(MeasureErrorReturn::Verifier {
+                    relation: DeliveryRelation::Mint,
+                    error: VerifyOnChainErrorReturn::Mock(
+                        MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
+                    ),
+                })
+            )),
         })
     ));
     // consume_key_agreement_returns_the_verifiers_refusal_after_the_generate_step_succeeds

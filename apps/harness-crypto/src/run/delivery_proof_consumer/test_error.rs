@@ -9,10 +9,11 @@ use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::ICredentialKemAdapter;
 use pairing::{IPairingArithmetic, IPairingReference, PairingCurve};
 use proof::{
-    CreateDeliveryProofPayloadOverrides, CreateDeliveryProofReturn, CreateDeliveryProofSuccessReturn,
-    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DeliveryRelation, MintPurpose,
-    TransferPurpose, build_create_delivery_proof_deps, build_create_delivery_proof_params,
-    build_create_delivery_proof_payload, build_delivery_context, create_delivery_proof,
+    CreateDeliveryProofPayloadOverrides, CreateDeliveryProofReturn,
+    CreateDeliveryProofSuccessReturn, DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER,
+    DeliveryRelation, MintPurpose, TransferPurpose, build_create_delivery_proof_deps,
+    build_create_delivery_proof_params, build_create_delivery_proof_payload,
+    build_delivery_context, create_delivery_proof,
 };
 
 use super::interface::{
@@ -90,8 +91,14 @@ fn consume_delivery_proof_returns_the_verifier_composition_refusal_before_any_fa
                 payload.random,
                 payload.kem,
                 payload.key_agreement,
-                build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<Forms<C>, TransferPurpose>(DELIVERY_PURPOSE_TRANSFER, Default::default()),
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
+                    DELIVERY_PURPOSE_TRANSFER,
+                    Default::default(),
+                ),
                 payload.identities.clone(),
                 payload.identities[0],
                 DeliveryProofConsumerConstructorParamsOverrides {
@@ -122,9 +129,14 @@ fn consume_delivery_proof_returns_the_verifier_composition_refusal_before_any_fa
         }
     }
 
-    let canonicals: [&[u8]; 2] = [b"example-package@1.0.0".as_slice(), b"example-package@2.0.0".as_slice()];
+    let canonicals: [&[u8]; 2] = [
+        b"example-package@1.0.0".as_slice(),
+        b"example-package@2.0.0".as_slice(),
+    ];
     let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides { bytes: Some([0x11; 32]) });
+    let second_root = build_root(RootConstructorParamsOverrides {
+        bytes: Some([0x11; 32]),
+    });
     let roots = [&first_root, &second_root];
     let deps = build_delivery_proof_consumer_case_deps(CaseConsumer, Default::default());
 
@@ -197,8 +209,14 @@ fn consume_delivery_proof_returns_the_generate_factorys_refusal_before_the_verif
                 payload.random,
                 payload.kem,
                 payload.key_agreement,
-                build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<Forms<C>, TransferPurpose>(DELIVERY_PURPOSE_TRANSFER, Default::default()),
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
+                    DELIVERY_PURPOSE_TRANSFER,
+                    Default::default(),
+                ),
                 payload.identities.clone(),
                 payload.identities[0],
                 DeliveryProofConsumerConstructorParamsOverrides {
@@ -208,12 +226,16 @@ fn consume_delivery_proof_returns_the_generate_factorys_refusal_before_the_verif
                     kem_concrete: Some(payload.kem_concrete),
                     key_agreement_concrete: Some(payload.key_agreement_concrete),
                     generate: Some(AdmittedGenerate {
-                        concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::NoFailure),
+                        concrete: GenerateSelection::Mock(
+                            MockIGenerateAdapterFailureMode::NoFailure,
+                        ),
                         identifier: GenerateConcrete::Mock,
                         kinds: Vec::new(),
                     }),
                     verifier: Some(AdmittedVerifier {
-                        concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
                         identifier: VerifierConcreteKind::Mock,
                     }),
                     ..Default::default()
@@ -237,9 +259,14 @@ fn consume_delivery_proof_returns_the_generate_factorys_refusal_before_the_verif
         }
     }
 
-    let canonicals: [&[u8]; 2] = [b"example-package@1.0.0".as_slice(), b"example-package@2.0.0".as_slice()];
+    let canonicals: [&[u8]; 2] = [
+        b"example-package@1.0.0".as_slice(),
+        b"example-package@2.0.0".as_slice(),
+    ];
     let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides { bytes: Some([0x11; 32]) });
+    let second_root = build_root(RootConstructorParamsOverrides {
+        bytes: Some([0x11; 32]),
+    });
     let roots = [&first_root, &second_root];
     let deps = build_delivery_proof_consumer_case_deps(CaseConsumer, Default::default());
 
@@ -305,8 +332,14 @@ fn consume_delivery_proof_returns_the_generate_steps_refusal_before_the_verifier
                 payload.random,
                 payload.kem,
                 payload.key_agreement,
-                build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<Forms<C>, TransferPurpose>(DELIVERY_PURPOSE_TRANSFER, Default::default()),
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
+                    DELIVERY_PURPOSE_TRANSFER,
+                    Default::default(),
+                ),
                 payload.identities.clone(),
                 payload.identities[0],
                 DeliveryProofConsumerConstructorParamsOverrides {
@@ -316,12 +349,16 @@ fn consume_delivery_proof_returns_the_generate_steps_refusal_before_the_verifier
                     kem_concrete: Some(payload.kem_concrete),
                     key_agreement_concrete: Some(payload.key_agreement_concrete),
                     generate: Some(AdmittedGenerate {
-                        concrete: GenerateSelection::Mock(MockIGenerateAdapterFailureMode::WriteRefused),
+                        concrete: GenerateSelection::Mock(
+                            MockIGenerateAdapterFailureMode::WriteRefused,
+                        ),
                         identifier: GenerateConcrete::Mock,
                         kinds,
                     }),
                     verifier: Some(AdmittedVerifier {
-                        concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
                         identifier: VerifierConcreteKind::Mock,
                     }),
                     ..Default::default()
@@ -345,9 +382,14 @@ fn consume_delivery_proof_returns_the_generate_steps_refusal_before_the_verifier
         }
     }
 
-    let canonicals: [&[u8]; 2] = [b"example-package@1.0.0".as_slice(), b"example-package@2.0.0".as_slice()];
+    let canonicals: [&[u8]; 2] = [
+        b"example-package@1.0.0".as_slice(),
+        b"example-package@2.0.0".as_slice(),
+    ];
     let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides { bytes: Some([0x11; 32]) });
+    let second_root = build_root(RootConstructorParamsOverrides {
+        bytes: Some([0x11; 32]),
+    });
     let roots = [&first_root, &second_root];
     let deps = build_delivery_proof_consumer_case_deps(CaseConsumer, Default::default());
 
@@ -406,8 +448,14 @@ fn consume_delivery_proof_returns_the_verifiers_refusal_after_the_generate_step_
                 payload.random,
                 payload.kem,
                 payload.key_agreement,
-                build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<Forms<C>, TransferPurpose>(DELIVERY_PURPOSE_TRANSFER, Default::default()),
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
+                    DELIVERY_PURPOSE_TRANSFER,
+                    Default::default(),
+                ),
                 payload.identities.clone(),
                 payload.identities[0],
                 DeliveryProofConsumerConstructorParamsOverrides {
@@ -417,7 +465,9 @@ fn consume_delivery_proof_returns_the_verifiers_refusal_after_the_generate_step_
                     kem_concrete: Some(payload.kem_concrete),
                     key_agreement_concrete: Some(payload.key_agreement_concrete),
                     verifier: Some(AdmittedVerifier {
-                        concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
                         identifier: VerifierConcreteKind::Mock,
                     }),
                     ..Default::default()
@@ -441,9 +491,14 @@ fn consume_delivery_proof_returns_the_verifiers_refusal_after_the_generate_step_
         }
     }
 
-    let canonicals: [&[u8]; 2] = [b"example-package@1.0.0".as_slice(), b"example-package@2.0.0".as_slice()];
+    let canonicals: [&[u8]; 2] = [
+        b"example-package@1.0.0".as_slice(),
+        b"example-package@2.0.0".as_slice(),
+    ];
     let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides { bytes: Some([0x11; 32]) });
+    let second_root = build_root(RootConstructorParamsOverrides {
+        bytes: Some([0x11; 32]),
+    });
     let roots = [&first_root, &second_root];
     let deps = build_delivery_proof_consumer_case_deps(CaseConsumer, Default::default());
 
@@ -480,7 +535,8 @@ fn consume_delivery_proof_returns_the_verifiers_refusal_after_the_generate_step_
 /// Act:     `create_delivery_proof`, once, inside the consumer.
 /// Assert:  the curve equals `PairingCurve::Bn254` by `assert_eq!`.
 #[test]
-fn consume_delivery_proof_returns_the_refusal_naming_the_curve_when_the_cell_has_no_deployment_record() {
+fn consume_delivery_proof_returns_the_refusal_naming_the_curve_when_the_cell_has_no_deployment_record()
+ {
     // Arrange
     struct CaseConsumer;
 
@@ -508,8 +564,14 @@ fn consume_delivery_proof_returns_the_refusal_naming_the_curve_when_the_cell_has
                 payload.random,
                 payload.kem,
                 payload.key_agreement,
-                build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
-                build_delivery_context::<Forms<C>, TransferPurpose>(DELIVERY_PURPOSE_TRANSFER, Default::default()),
+                build_delivery_context::<Forms<C>, MintPurpose>(
+                    DELIVERY_PURPOSE_MINT,
+                    Default::default(),
+                ),
+                build_delivery_context::<Forms<C>, TransferPurpose>(
+                    DELIVERY_PURPOSE_TRANSFER,
+                    Default::default(),
+                ),
                 payload.identities.clone(),
                 payload.identities[0],
                 DeliveryProofConsumerConstructorParamsOverrides {
@@ -519,7 +581,9 @@ fn consume_delivery_proof_returns_the_refusal_naming_the_curve_when_the_cell_has
                     kem_concrete: Some(payload.kem_concrete),
                     key_agreement_concrete: Some(payload.key_agreement_concrete),
                     verifier: Some(AdmittedVerifier {
-                        concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
+                        concrete: VerifierConcrete::Mock(
+                            MockIVerifierAdapterFailureMode::RpcRefused,
+                        ),
                         identifier: VerifierConcreteKind::Mock,
                     }),
                     deployment_record: Some(None),
@@ -544,9 +608,14 @@ fn consume_delivery_proof_returns_the_refusal_naming_the_curve_when_the_cell_has
         }
     }
 
-    let canonicals: [&[u8]; 2] = [b"example-package@1.0.0".as_slice(), b"example-package@2.0.0".as_slice()];
+    let canonicals: [&[u8]; 2] = [
+        b"example-package@1.0.0".as_slice(),
+        b"example-package@2.0.0".as_slice(),
+    ];
     let first_root = build_root(Default::default());
-    let second_root = build_root(RootConstructorParamsOverrides { bytes: Some([0x11; 32]) });
+    let second_root = build_root(RootConstructorParamsOverrides {
+        bytes: Some([0x11; 32]),
+    });
     let roots = [&first_root, &second_root];
     let deps = build_delivery_proof_consumer_case_deps(CaseConsumer, Default::default());
 

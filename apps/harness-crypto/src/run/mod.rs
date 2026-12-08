@@ -1,4 +1,5 @@
 mod admit_contexts;
+mod chain_consumer;
 mod chain_forms_consumer;
 mod delivery_proof_consumer;
 mod encoding_consumer;

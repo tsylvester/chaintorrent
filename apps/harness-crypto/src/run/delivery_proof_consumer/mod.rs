@@ -13,7 +13,6 @@ use chain::{IChainAdapter, IEntitlementStateAdapter};
 use chain_forms::{IChainForms, lookup_chain_forms_declaration};
 use encoding::{IEncoderAdapter, lookup_encoding_declaration};
 use envelope::{IKeyAgreementAdapter, lookup_envelope_declaration};
-use hash_to_scalar::IHashToScalarAdapter;
 use kem::{ICredentialKemAdapter, lookup_kem_declaration};
 use pairing::{IPairingArithmetic, IPairingReference, lookup_pairing_declaration};
 use proof::{
@@ -33,8 +32,9 @@ use crate::run::provides::{
 };
 use crate::verifier::provides::{
     ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionParams,
-    AdmitVerifierCompositionPayload, CreateVerifierDeps, CreateVerifierParams, CreateVerifierPayload,
-    admit_verifier_composition, create_verifier, lookup_verifier_declaration,
+    AdmitVerifierCompositionPayload, CreateVerifierDeps, CreateVerifierParams,
+    CreateVerifierPayload, admit_verifier_composition, create_verifier,
+    lookup_verifier_declaration,
 };
 use interface::{
     DeliveryProofConsumer, DeliveryProofConsumerConstructorParams,
@@ -215,7 +215,7 @@ where
                 consumer: verifier_consumer,
             },
             CreateVerifierParams {
-                concrete: self.verifier.concrete,
+                concrete: self.verifier.concrete.clone(),
                 verifier_address,
                 statement_version: self.statement_version,
             },
