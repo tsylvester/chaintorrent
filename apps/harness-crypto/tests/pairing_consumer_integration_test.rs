@@ -345,7 +345,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_pairing_whole() {
                 .map(|member| {
                     (
                         *member,
-                        build_chain_selection(*member, ChainSelectionOverrides::default()),
+                        build_chain_selection(*member, ChainSelectionOverrides),
                     )
                 })
                 .collect();
@@ -586,7 +586,7 @@ fn the_files_are_encoded_under_the_encoding_selection_the_consumer_holds() {
             for pairing_concrete in PAIRING_CONCRETES {
                 for chain_member in DECLARED_CHAIN_MEMBERS {
                     let chain_selection =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                        build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for generate_kind in GENERATE_CONCRETES {
                         let Ok(consumer) =
                             PairingConsumer::try_new(PairingConsumerConstructorParams {
@@ -761,8 +761,7 @@ fn the_deployment_record_is_read_beneath_the_verifier_members_contract_suite_and
             ));
             let admitted_identities = admitted_identities_of(mock_kem.scope, 2);
             let chain_member = DECLARED_CHAIN_MEMBERS[0];
-            let chain_selection =
-                build_chain_selection(chain_member, ChainSelectionOverrides::default());
+            let chain_selection = build_chain_selection(chain_member, ChainSelectionOverrides);
             let pairing_cases: Vec<PairingConcrete> = PAIRING_CONCRETES
                 .iter()
                 .copied()
@@ -974,10 +973,8 @@ fn the_contexts_and_the_identities_the_consumer_carries_reach_the_delivery_proof
                 for count in [1usize, 3usize] {
                     let admitted_identities = admitted_identities_of(kem.scope, count);
                     for chain_member in DECLARED_CHAIN_MEMBERS {
-                        let chain_selection = build_chain_selection(
-                            *chain_member,
-                            ChainSelectionOverrides::default(),
-                        );
+                        let chain_selection =
+                            build_chain_selection(*chain_member, ChainSelectionOverrides);
                         for pairing_concrete in PAIRING_CONCRETES {
                             for kind in GENERATE_CONCRETES {
                                 let Ok(consumer) =
@@ -1192,7 +1189,7 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
                 };
                 for chain_member in DECLARED_CHAIN_MEMBERS {
                     let chain_selection =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                        build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for pairing_concrete in PAIRING_CONCRETES {
                         let Ok(consumer) =
                             PairingConsumer::try_new(PairingConsumerConstructorParams {
@@ -1336,7 +1333,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
             for (hash_to_scalar, is_refused) in &hash_to_scalar_cases {
                 for chain_member in DECLARED_CHAIN_MEMBERS {
                     let chain_selection =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                        build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for pairing_concrete in PAIRING_CONCRETES {
                         for kem in &kem_cases {
                             let admitted_identities = admitted_identities_of(kem.scope, 2);
@@ -1531,7 +1528,7 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
             for (delivery_proof, is_refused) in &delivery_proof_cases {
                 for chain_member in DECLARED_CHAIN_MEMBERS {
                     let chain_selection =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                        build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for pairing_concrete in PAIRING_CONCRETES {
                         for kem in &kem_cases {
                             let admitted_identities = admitted_identities_of(kem.scope, 2);
@@ -1717,7 +1714,7 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
             for (generate, encoding, forms, real_generate) in &generate_cases {
                 for chain_member in DECLARED_CHAIN_MEMBERS {
                     let chain_selection =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                        build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for pairing_concrete in PAIRING_CONCRETES {
                         let declaration = pairing_declaration_of(*pairing_concrete);
                         let other_curve = match declaration.curve {

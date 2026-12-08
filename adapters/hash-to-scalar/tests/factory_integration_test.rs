@@ -184,7 +184,6 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_reference_inputs
                         },
                         CreateHashToScalarDepsOverrides {
                             lookup: Some(lookup_hash_to_scalar_declaration),
-                            ..Default::default()
                         },
                     ),
                     case,
@@ -364,7 +363,6 @@ fn a_tag_read_back_through_the_crate_root_is_the_tag_the_factory_adapter_hashes(
                         },
                         CreateHashToScalarDepsOverrides {
                             lookup: Some(lookup_hash_to_scalar_declaration),
-                            ..Default::default()
                         },
                     ),
                     case,
@@ -594,7 +592,6 @@ fn every_concrete_declaring_the_keccak256_identifier_hashes_the_context_the_enco
                         },
                         CreateHashToScalarDepsOverrides {
                             lookup: Some(lookup_hash_to_scalar_declaration),
-                            ..Default::default()
                         },
                     ),
                     case,
@@ -753,7 +750,6 @@ fn every_selection_the_admission_returns_is_constructed_by_the_factory() {
                             HashConsumer,
                             CreateHashToScalarDepsOverrides {
                                 lookup: Some(lookup_hash_to_scalar_declaration),
-                                ..Default::default()
                             },
                         ),
                         build_create_hash_to_scalar_params(CreateHashToScalarParamsOverrides {
@@ -877,7 +873,6 @@ fn a_mock_selection_the_admission_returns_reaches_the_factory_with_its_failure_m
                     HashConsumer,
                     CreateHashToScalarDepsOverrides {
                         lookup: Some(lookup_hash_to_scalar_declaration),
-                        ..Default::default()
                     },
                 ),
                 build_create_hash_to_scalar_params(CreateHashToScalarParamsOverrides {

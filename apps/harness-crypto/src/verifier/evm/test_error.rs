@@ -317,7 +317,6 @@ fn verify_on_chain_refuses_when_nothing_is_deployed_at_the_verifier_address() {
                 self.asserter.clone(),
                 EvmVerifierConstructorParamsOverrides {
                     verifier_address: Some(CanonicalFieldValue::FixedBytes20([0x42; 20])),
-                    ..Default::default()
                 },
             );
             let statement =

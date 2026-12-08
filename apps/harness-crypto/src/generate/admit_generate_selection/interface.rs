@@ -1,5 +1,3 @@
-use serde_json;
-
 use super::super::factory::provides::{GenerateConcrete, GenerateSelection};
 use super::super::lookup_generate_declaration::provides::{
     LookupGenerateDeclarationFn, lookup_generate_declaration,

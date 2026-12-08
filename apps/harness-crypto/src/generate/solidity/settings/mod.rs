@@ -248,11 +248,11 @@ impl TryFrom<serde_json::Value> for SolidityGenerateSettingsDocument {
     }
 }
 
-fn resolve_setting<'a>(
-    declaration: &'a GenerateDeclaration,
+fn resolve_setting(
+    declaration: &GenerateDeclaration,
     setting: GenerateSettingIdentifier,
     supplied: Option<String>,
-) -> Result<(String, &'a SettingStatement), AdmitSolidityGenerateSettingsErrorReturn> {
+) -> Result<(String, &SettingStatement), AdmitSolidityGenerateSettingsErrorReturn> {
     let Some(statement) = declaration
         .settings
         .iter()
@@ -528,17 +528,15 @@ pub fn admit_solidity_generate_settings<'a>(
 ) -> AdmitSolidityGenerateSettingsReturn {
     let document = payload.document;
 
-    if let Some(kinds) = &document.kinds {
-        if let Some(text) = kinds.keys().find(|key| {
+    if let Some(kinds) = &document.kinds
+        && let Some(text) = kinds.keys().find(|key| {
             VectorKind::try_new(VectorKindConstructorParams {
                 text: (*key).clone(),
             })
             .is_err()
-        }) {
-            return Err(AdmitSolidityGenerateSettingsErrorReturn::UnknownKind {
-                text: text.clone(),
-            });
-        }
+        })
+    {
+        return Err(AdmitSolidityGenerateSettingsErrorReturn::UnknownKind { text: text.clone() });
     }
 
     let mut kinds = Vec::with_capacity(deps.declaration.kinds.len());

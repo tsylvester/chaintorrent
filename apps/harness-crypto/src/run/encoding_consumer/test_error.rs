@@ -390,7 +390,7 @@ fn consume_encoding_returns_the_verifier_composition_refusal_when_the_chain_memb
                     pairing_declaration: Some(payload.pairing_declaration),
                     chain: Some(build_chain_selection(
                         ChainMemberIdentifier::Mock,
-                        ChainSelectionOverrides::default(),
+                        ChainSelectionOverrides,
                     )),
                     ..Default::default()
                 },

@@ -153,7 +153,7 @@ fn every_declared_member_is_selected_at_its_declared_defaults_by_the_real_chain(
                 AdmitVerifierSelectionSuccessReturnOverrides {
                     selection: Some(build_verifier_concrete(
                         identifier,
-                        VerifierConcreteOverrides::default(),
+                        VerifierConcreteOverrides,
                     )),
                 },
             ))

@@ -1461,7 +1461,6 @@ fn mapping_vectors_return_the_hash_refusal_unchanged() {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             ..Default::default()
@@ -1579,7 +1578,6 @@ fn mapping_vectors_return_the_setup_refusal_unchanged_under_the_asset_scope() {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             kem: Some(build_create_kem_params(CreateKemParamsOverrides {
@@ -1701,7 +1699,6 @@ fn mapping_vectors_return_the_derivation_refusal_unchanged_under_the_entitlement
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             kem: Some(build_create_kem_params(CreateKemParamsOverrides {
@@ -1823,7 +1820,6 @@ fn mapping_vectors_return_the_hash_refusal_before_mapping_any_identity() {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             kem_hash_to_scalar: Some(build_create_hash_to_scalar_params(
@@ -1831,7 +1827,6 @@ fn mapping_vectors_return_the_hash_refusal_before_mapping_any_identity() {
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             kem: Some(build_create_kem_params(CreateKemParamsOverrides {

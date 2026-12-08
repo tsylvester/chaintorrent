@@ -1972,7 +1972,6 @@ fn every_concrete_returns_a_hash_to_scalar_refusal_whole() {
                                 concrete: Some(HashToScalarConcrete::Mock(
                                     MockIHashToScalarAdapterFailureMode::SamplingRefused,
                                 )),
-                                ..Default::default()
                             },
                         )),
                         kem: Some(build_create_kem_params(CreateKemParamsOverrides {
@@ -3455,7 +3454,6 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
                                 concrete: Some(KeyAgreementConcrete::Mock(
                                     MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
                                 )),
-                                ..Default::default()
                             },
                         )),
                         random_source: Some(build_create_random_source_params(
@@ -3576,7 +3574,6 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
                                 concrete: Some(KeyAgreementConcrete::Mock(
                                     MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
                                 )),
-                                ..Default::default()
                             },
                         )),
                         random_source: Some(build_create_random_source_params(

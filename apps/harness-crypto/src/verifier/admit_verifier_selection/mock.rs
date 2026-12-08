@@ -50,10 +50,7 @@ pub fn build_admit_verifier_selection_success_return(
 ) -> AdmitVerifierSelectionSuccessReturn {
     AdmitVerifierSelectionSuccessReturn {
         selection: overrides.selection.unwrap_or_else(|| {
-            build_verifier_concrete(
-                VerifierConcreteKind::Evm,
-                VerifierConcreteOverrides::default(),
-            )
+            build_verifier_concrete(VerifierConcreteKind::Evm, VerifierConcreteOverrides)
         }),
     }
 }

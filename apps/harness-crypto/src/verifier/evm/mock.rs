@@ -330,8 +330,9 @@ where
         _params: ConsumeChainFormsParams,
         payload: ConsumeChainFormsPayload<F>,
     ) -> Self::Output {
+        let admit_chain_composition_fn: AdmitChainCompositionFn = admit_chain_composition;
         let chain_deps = build_create_chain_deps(
-            admit_chain_composition as AdmitChainCompositionFn,
+            admit_chain_composition_fn,
             CaseAtChain {
                 pairing: self.pairing,
                 pairing_declaration: self.pairing_declaration,

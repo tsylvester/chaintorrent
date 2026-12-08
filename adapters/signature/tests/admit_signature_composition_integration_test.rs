@@ -88,7 +88,7 @@ fn every_compatible_signature_composition_returns_its_admitted_selection_without
     {
         let selection = match member {
             SignatureConcrete::Mock => SignatureConcrete::Mock,
-            real => build_signature_concrete(real, SignatureConcreteOverrides::default()),
+            real => build_signature_concrete(real, SignatureConcreteOverrides),
         };
         for &layer in declaration.layers {
             let params = build_admit_signature_composition_params(
@@ -139,10 +139,7 @@ fn every_signature_requirement_disagreement_is_refused_as_incompatible_before_co
     let deps = build_admit_signature_composition_deps(AdmitSignatureCompositionDepsOverrides {
         lookup_signature_declaration: Some(lookup_signature_declaration),
     });
-    let ed25519 = build_signature_concrete(
-        SignatureConcrete::Ed25519,
-        SignatureConcreteOverrides::default(),
-    );
+    let ed25519 = build_signature_concrete(SignatureConcrete::Ed25519, SignatureConcreteOverrides);
     let cases: [(
         AdmitSignatureCompositionParamsOverrides,
         Vec<SignatureCompositionDisagreement>,

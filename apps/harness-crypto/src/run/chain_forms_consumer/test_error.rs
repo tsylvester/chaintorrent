@@ -91,7 +91,7 @@ fn consume_chain_forms_returns_the_verifier_composition_refusal_when_the_chain_m
                     encoding_declaration: Some(payload.encoding_declaration),
                     chain: Some(build_chain_selection(
                         ChainMemberIdentifier::Mock,
-                        ChainSelectionOverrides::default(),
+                        ChainSelectionOverrides,
                     )),
                     ..Default::default()
                 },

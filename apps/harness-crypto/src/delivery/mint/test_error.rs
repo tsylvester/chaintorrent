@@ -204,7 +204,6 @@ fn mint_returns_a_refused_key_generation_whole() {
                         concrete: Some(KeyAgreementConcrete::Mock(
                             MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
                         )),
-                        ..Default::default()
                     },
                 )),
                 ..Default::default()
@@ -297,7 +296,6 @@ fn mint_returns_a_refused_wrap_whole() {
                         concrete: Some(KeyAgreementConcrete::Mock(
                             MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
                         )),
-                        ..Default::default()
                     },
                 )),
                 ..Default::default()
@@ -489,7 +487,6 @@ fn mint_returns_a_derivation_refusal_whole() {
                         concrete: Some(HashToScalarConcrete::Mock(
                             MockIHashToScalarAdapterFailureMode::SamplingRefused,
                         )),
-                        ..Default::default()
                     },
                 )),
                 ..Default::default()
@@ -588,7 +585,6 @@ fn mint_returns_a_setup_refusal_whole() {
                         concrete: Some(HashToScalarConcrete::Mock(
                             MockIHashToScalarAdapterFailureMode::SamplingRefused,
                         )),
-                        ..Default::default()
                     },
                 )),
                 kem: Some(build_create_kem_params(CreateKemParamsOverrides {

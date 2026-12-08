@@ -1,6 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use serde_json;
 use std::path::PathBuf;
 
 use super::super::factory::provides::{
@@ -302,7 +301,7 @@ fn every_declared_member_is_selected_at_its_declared_defaults_by_the_real_chain(
                 AdmitGenerateSelectionSuccessReturnOverrides {
                     selection: Some(build_generate_concrete(
                         identifier,
-                        GenerateConcreteOverrides::default(),
+                        GenerateConcreteOverrides,
                     )),
                 },
             ))

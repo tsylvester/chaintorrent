@@ -127,10 +127,7 @@ fn the_shipped_defaults_configure_the_harness() {
             concrete: HASH_TO_SCALAR_CONCRETES[0],
         },
         chain: AdmittedChain {
-            selection: build_chain_selection(
-                DECLARED_CHAIN_MEMBERS[0],
-                ChainSelectionOverrides::default(),
-            ),
+            selection: build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides),
             identifier: DECLARED_CHAIN_MEMBERS[0],
         },
         chain_forms: AdmittedChainForms {
@@ -151,10 +148,7 @@ fn the_shipped_defaults_configure_the_harness() {
             statement_version: DELIVERY_STATEMENT_VERSION_IDENTIFIERS[0],
         },
         verifier: AdmittedVerifier {
-            concrete: build_verifier_concrete(
-                VERIFIER_CONCRETES[0],
-                VerifierConcreteOverrides::default(),
-            ),
+            concrete: build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides),
             identifier: VERIFIER_CONCRETES[0],
         },
         pairing_concretes: PAIRING_CONCRETES.to_vec(),

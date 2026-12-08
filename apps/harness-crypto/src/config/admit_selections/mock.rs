@@ -160,9 +160,9 @@ pub struct AdmittedChainOverrides {
 pub fn build_admitted_chain(overrides: AdmittedChainOverrides) -> AdmittedChain {
     let identifier = overrides.identifier.unwrap_or(DECLARED_CHAIN_MEMBERS[0]);
     AdmittedChain {
-        selection: overrides.selection.unwrap_or_else(|| {
-            build_chain_selection(identifier, ChainSelectionOverrides::default())
-        }),
+        selection: overrides
+            .selection
+            .unwrap_or_else(|| build_chain_selection(identifier, ChainSelectionOverrides)),
         identifier,
     }
 }
@@ -176,7 +176,7 @@ pub struct AdmittedVerifierOverrides {
 pub fn build_admitted_verifier(overrides: AdmittedVerifierOverrides) -> AdmittedVerifier {
     AdmittedVerifier {
         concrete: overrides.concrete.unwrap_or_else(|| {
-            build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides::default())
+            build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides)
         }),
         identifier: overrides.identifier.unwrap_or(VERIFIER_CONCRETES[0]),
     }

@@ -6,8 +6,6 @@
     clippy::too_many_arguments
 )]
 
-use serde_json;
-
 use super::super::factory::provides::{
     GenerateConcrete, GenerateSelection, build_generate_concrete,
 };

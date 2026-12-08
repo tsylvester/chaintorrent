@@ -148,7 +148,7 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
                         encoding: cell_encoding,
                         chain_forms: configuration.selections.chain_forms,
                         kem: configuration.selections.kem,
-                        key_agreement: configuration.selections.key_agreement.clone(),
+                        key_agreement: configuration.selections.key_agreement,
                         delivery_proof: configuration.selections.delivery_proof.concrete,
                         chain: configuration.selections.chain.selection.clone(),
                         generate: configuration.generate.clone(),

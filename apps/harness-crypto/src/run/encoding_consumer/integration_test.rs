@@ -274,7 +274,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_encoding_whole() {
                     chain_forms: Some(self.chain_forms),
                     chain: Some(self.chain.clone()),
                     kem: Some(self.kem),
-                    key_agreement: Some(self.key_agreement.clone()),
+                    key_agreement: Some(self.key_agreement),
                     delivery_proof: Some(self.delivery_proof),
                     generate: Some(self.generate.clone()),
                     verifier: Some(mock_verifier()),
@@ -358,8 +358,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_encoding_whole() {
             for selection in &generate_selections {
                 let generate = admitted_generate_for(*selection);
                 for chain_member in DECLARED_CHAIN_MEMBERS {
-                    let chain =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                    let chain = build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for pairing_concrete in PAIRING_CONCRETES {
                         for hash_to_scalar in &hash_to_scalars {
                             for random_kind in RANDOM_SOURCE_KINDS {
@@ -371,7 +370,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_encoding_whole() {
                                                 chain: chain.clone(),
                                                 encoding: *encoding_selection,
                                                 kem: *kem_selection,
-                                                key_agreement: key_agreement.clone(),
+                                                key_agreement: *key_agreement,
                                                 delivery_proof: *delivery_proof,
                                                 generate: generate.clone(),
                                             };
@@ -691,8 +690,7 @@ fn the_encoder_the_factory_hands_the_consumer_is_the_encoder_the_files_are_encod
             (EncodingConcrete::Mock, declared_encoding),
         ] {
             for chain_member in DECLARED_CHAIN_MEMBERS {
-                let chain =
-                    build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                let chain = build_chain_selection(*chain_member, ChainSelectionOverrides);
                 for kind in GENERATE_CONCRETES {
                     let generate = admitted_generate_for(Some(*kind));
                     for pairing_concrete in PAIRING_CONCRETES {
@@ -1031,7 +1029,7 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
         .collect();
 
     for (member, declared) in &chain_members {
-        let chain = build_chain_selection(*member, ChainSelectionOverrides::default());
+        let chain = build_chain_selection(*member, ChainSelectionOverrides);
         for pairing_concrete in PAIRING_CONCRETES {
             for hash_to_scalar in &hash_to_scalars {
                 let consumer = Consumer {

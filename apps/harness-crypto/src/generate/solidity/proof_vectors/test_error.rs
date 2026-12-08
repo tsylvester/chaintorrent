@@ -276,7 +276,6 @@ fn proof_vectors_return_the_hash_to_scalar_refusal_of_identity_derivation_whole(
                     concrete: Some(HashToScalarConcrete::Mock(
                         MockIHashToScalarAdapterFailureMode::SamplingRefused,
                     )),
-                    ..Default::default()
                 }),
                 build_create_hash_to_scalar_payload(Default::default()),
             )
@@ -335,7 +334,6 @@ fn proof_vectors_return_the_hash_to_scalar_refusal_of_identity_derivation_whole(
                         concrete: Some(HashToScalarConcrete::Mock(
                             MockIHashToScalarAdapterFailureMode::SamplingRefused,
                         )),
-                        ..Default::default()
                     },
                 )),
                 kem: Some(build_create_kem_params(CreateKemParamsOverrides {
@@ -604,7 +602,6 @@ fn proof_vectors_return_the_nonce_draw_refusal_of_key_generation_whole() {
                         concrete: Some(KeyAgreementConcrete::Mock(
                             MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
                         )),
-                        ..Default::default()
                     },
                 )),
                 ..Default::default()
@@ -715,7 +712,6 @@ fn proof_vectors_return_the_coin_draw_refusal_of_wrapping_whole() {
                         concrete: Some(KeyAgreementConcrete::Mock(
                             MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
                         )),
-                        ..Default::default()
                     },
                 )),
                 ..Default::default()

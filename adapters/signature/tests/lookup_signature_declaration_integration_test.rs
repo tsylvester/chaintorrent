@@ -2,9 +2,9 @@
 
 use signature::{
     LookupSignatureDeclarationParamsOverrides, SIGNATURE_CONCRETES, SignatureConcrete,
-    SignatureLayer, SignatureSchemeIdentifier, build_lookup_signature_declaration_deps,
-    build_lookup_signature_declaration_params, build_lookup_signature_declaration_payload,
-    lookup_signature_declaration,
+    SignatureDeclaration, SignatureLayer, SignatureSchemeIdentifier,
+    build_lookup_signature_declaration_deps, build_lookup_signature_declaration_params,
+    build_lookup_signature_declaration_payload, lookup_signature_declaration,
 };
 
 /// Contract: an outside caller receives the matching complete declaration
@@ -13,7 +13,7 @@ use signature::{
 /// Arrange:  the public params builder overriding `concrete` with each
 ///   member of `SIGNATURE_CONCRETES` in declared order, then with `Mock`;
 ///   the public fieldless deps and payload builders; the four expected
-///   declarations stated as independent field-value tuples.
+///   declarations stated as independent `SignatureDeclaration` literals.
 /// Act:      `lookup_signature_declaration` once per arranged member
 ///   through the crate's public surface.
 /// Assert:   every complete declaration equals the independent field values
@@ -28,60 +28,51 @@ use signature::{
 fn each_identifier_returns_its_declaration_without_constructing_its_member() {
     // Arrange
     let deps = build_lookup_signature_declaration_deps(Default::default());
-    let expected: [(
-        SignatureConcrete,
-        SignatureSchemeIdentifier,
-        usize,
-        usize,
-        bool,
-        &'static [SignatureLayer],
-        u32,
-        u32,
-    ); 4] = [
-        (
-            SignatureConcrete::Ed25519,
-            SignatureSchemeIdentifier::Ed25519,
-            32,
-            64,
-            false,
-            &[SignatureLayer::Handshake, SignatureLayer::ContentSigning],
-            1,
-            1,
-        ),
-        (
-            SignatureConcrete::Secp256k1,
-            SignatureSchemeIdentifier::Secp256k1,
-            33,
-            65,
-            true,
-            &[SignatureLayer::Chain],
-            1,
-            1,
-        ),
-        (
-            SignatureConcrete::MlDsa65,
-            SignatureSchemeIdentifier::MlDsa65,
-            1952,
-            3309,
-            false,
-            &[SignatureLayer::Handshake, SignatureLayer::ContentSigning],
-            1,
-            1,
-        ),
-        (
-            SignatureConcrete::Mock,
-            SignatureSchemeIdentifier::Ed25519,
-            32,
-            32,
-            false,
-            &[SignatureLayer::Handshake],
-            1,
-            1,
-        ),
+    let expected: [SignatureDeclaration; 4] = [
+        SignatureDeclaration {
+            concrete: SignatureConcrete::Ed25519,
+            scheme: SignatureSchemeIdentifier::Ed25519,
+            public_key_length: 32,
+            signature_length: 64,
+            recovery_supported: false,
+            layers: &[SignatureLayer::Handshake, SignatureLayer::ContentSigning],
+            adapter_version: 1,
+            interface_version: 1,
+        },
+        SignatureDeclaration {
+            concrete: SignatureConcrete::Secp256k1,
+            scheme: SignatureSchemeIdentifier::Secp256k1,
+            public_key_length: 33,
+            signature_length: 65,
+            recovery_supported: true,
+            layers: &[SignatureLayer::Chain],
+            adapter_version: 1,
+            interface_version: 1,
+        },
+        SignatureDeclaration {
+            concrete: SignatureConcrete::MlDsa65,
+            scheme: SignatureSchemeIdentifier::MlDsa65,
+            public_key_length: 1952,
+            signature_length: 3309,
+            recovery_supported: false,
+            layers: &[SignatureLayer::Handshake, SignatureLayer::ContentSigning],
+            adapter_version: 1,
+            interface_version: 1,
+        },
+        SignatureDeclaration {
+            concrete: SignatureConcrete::Mock,
+            scheme: SignatureSchemeIdentifier::Ed25519,
+            public_key_length: 32,
+            signature_length: 32,
+            recovery_supported: false,
+            layers: &[SignatureLayer::Handshake],
+            adapter_version: 1,
+            interface_version: 1,
+        },
     ];
 
     // Act
-    let mut observed = Vec::new();
+    let mut observed: Vec<SignatureDeclaration> = Vec::new();
     for member in SIGNATURE_CONCRETES
         .iter()
         .copied()
@@ -94,16 +85,7 @@ fn each_identifier_returns_its_declaration_without_constructing_its_member() {
         let payload = build_lookup_signature_declaration_payload(Default::default());
         let result = lookup_signature_declaration(&deps, params, payload);
         let Ok(success) = result;
-        observed.push((
-            success.declaration.concrete,
-            success.declaration.scheme,
-            success.declaration.public_key_length,
-            success.declaration.signature_length,
-            success.declaration.recovery_supported,
-            success.declaration.layers,
-            success.declaration.adapter_version,
-            success.declaration.interface_version,
-        ));
+        observed.push(success.declaration);
     }
 
     // Assert

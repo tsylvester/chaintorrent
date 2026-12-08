@@ -348,7 +348,6 @@ fn the_document_records_every_value_a_measurement_holds() {
                                                     kind: Some(*random_kind),
                                                 },
                                             )),
-                                            ..Default::default()
                                         }),
                                         build_measure_case_payload(
                                             b"pkg@1.0.0#1",

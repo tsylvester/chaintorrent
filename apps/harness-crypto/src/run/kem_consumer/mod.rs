@@ -150,7 +150,7 @@ where
             },
             chain_forms_declaration: self.chain_forms_declaration,
             kem_concrete: self.kem_concrete,
-            key_agreement_concrete: self.key_agreement.concrete.clone(),
+            key_agreement_concrete: self.key_agreement.concrete,
             mint: self.mint.clone(),
             transfer: self.transfer.clone(),
             identities,
@@ -171,7 +171,7 @@ where
                 consumer,
             },
             CreateKeyAgreementParams {
-                concrete: self.key_agreement.concrete.clone(),
+                concrete: self.key_agreement.concrete,
             },
             CreateKeyAgreementPayload,
         ) {

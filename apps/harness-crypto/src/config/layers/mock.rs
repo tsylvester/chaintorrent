@@ -596,9 +596,7 @@ pub fn build_config_document(overrides: ConfigDocumentOverrides) -> ConfigDocume
         generate: overrides
             .generate
             .unwrap_or_else(|| build_generate_table(Default::default())),
-        deployment_records: overrides
-            .deployment_records
-            .unwrap_or_else(std::collections::BTreeMap::new),
+        deployment_records: overrides.deployment_records.unwrap_or_default(),
         statements: overrides
             .statements
             .unwrap_or_else(|| build_statements_table(Default::default())),

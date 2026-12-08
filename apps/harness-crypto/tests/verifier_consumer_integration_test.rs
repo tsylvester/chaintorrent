@@ -354,7 +354,6 @@ fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
                                 kind: Some(random_source),
                             },
                         )),
-                        ..Default::default()
                     }),
                     build_measure_case_payload(
                         b"pkg@1.0.0#1",
@@ -628,7 +627,6 @@ fn the_measurement_measure_returns_reaches_the_caller_of_create_verifier_whole()
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -832,7 +830,6 @@ fn a_refused_draw_reaches_the_caller_of_create_verifier_whole_through_the_consum
                             )),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -894,7 +891,6 @@ fn a_refused_draw_reaches_the_caller_of_create_verifier_whole_through_the_consum
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -1117,7 +1113,6 @@ fn a_refused_chain_read_reaches_the_caller_of_create_verifier_whole_with_the_rel
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -1184,7 +1179,6 @@ fn a_refused_chain_read_reaches_the_caller_of_create_verifier_whole_with_the_rel
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -1398,7 +1392,6 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                             concrete: Some(HashToScalarConcrete::Mock(
                                 MockIHashToScalarAdapterFailureMode::SamplingRefused,
                             )),
-                            ..Default::default()
                         },
                     )),
                     kem: Some(kem_selection),
@@ -1446,7 +1439,6 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -1520,7 +1512,6 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -1715,7 +1706,6 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -1790,7 +1780,6 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
                             kind: Some(random_source),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )

@@ -58,17 +58,11 @@ fn admit_selections_admits_the_random_source_the_chain_and_the_verifier_the_text
     // Arrange
     let payload = build_admit_selections_payload(Default::default());
     let expected_chain = AdmittedChain {
-        selection: build_chain_selection(
-            DECLARED_CHAIN_MEMBERS[0],
-            ChainSelectionOverrides::default(),
-        ),
+        selection: build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides),
         identifier: DECLARED_CHAIN_MEMBERS[0],
     };
     let expected_verifier = AdmittedVerifier {
-        concrete: build_verifier_concrete(
-            VERIFIER_CONCRETES[0],
-            VerifierConcreteOverrides::default(),
-        ),
+        concrete: build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides),
         identifier: VERIFIER_CONCRETES[0],
     };
     // Act

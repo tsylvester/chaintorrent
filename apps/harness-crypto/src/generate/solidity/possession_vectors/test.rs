@@ -155,7 +155,6 @@ fn possession_vectors_return_the_generation_refusal_unchanged() {
                     concrete: Some(KeyAgreementConcrete::Mock(
                         MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
                     )),
-                    ..Default::default()
                 },
             )),
             ..Default::default()

@@ -52,7 +52,7 @@ pub enum GeneratedDirectoryTryNewErrorReturn {
 pub type GeneratedDirectoryTryNewReturn =
     Result<GeneratedDirectory, GeneratedDirectoryTryNewErrorReturn>;
 
-pub const SOLIDITY_VECTOR_KINDS: &'static [VectorKind] = &[
+pub const SOLIDITY_VECTOR_KINDS: &[VectorKind] = &[
     VectorKind::G1Addition,
     VectorKind::G1Multiplication,
     VectorKind::PairingCheck,
@@ -218,7 +218,7 @@ pub type AdmitSolidityGenerateSettingsFn<'a> = fn(
     AdmitSolidityGenerateSettingsPayload,
 ) -> AdmitSolidityGenerateSettingsReturn;
 
-const SOLIDITY_VECTOR_KIND_DECLARATIONS: &'static [VectorKindDeclaration] = &[
+const SOLIDITY_VECTOR_KIND_DECLARATIONS: &[VectorKindDeclaration] = &[
     VectorKindDeclaration {
         kind: VectorKind::G1Addition,
         sizing: VectorKindSizing::Drawn,
@@ -301,7 +301,7 @@ const fn unbounded(setting: GenerateSettingIdentifier, default: &'static str) ->
     }
 }
 
-const SOLIDITY_SETTING_STATEMENTS: &'static [SettingStatement] = &[
+const SOLIDITY_SETTING_STATEMENTS: &[SettingStatement] = &[
     SettingStatement {
         setting: GenerateSettingIdentifier::CompilerVersion,
         disposition: SettingDisposition::Settable {

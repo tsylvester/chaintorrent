@@ -1,0 +1,1550 @@
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\hash-to-scalar\tests\factory_integration_test.rs:187:31
+    |
+187 | ...                   ..Default::default()
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+    = note: `#[warn(clippy::needless_update)]` on by default
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\hash-to-scalar\tests\factory_integration_test.rs:367:31
+    |
+367 | ...                   ..Default::default()
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\hash-to-scalar\tests\factory_integration_test.rs:597:31
+    |
+597 | ...                   ..Default::default()
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\hash-to-scalar\tests\factory_integration_test.rs:756:35
+    |
+756 | ...                   ..Default::default()
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\hash-to-scalar\tests\factory_integration_test.rs:880:27
+    |
+880 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: use of `default` to create a unit struct
+  --> adapters\signature\tests\admit_signature_composition_integration_test.rs:91:52
+   |
+91 |             real => build_signature_concrete(real, SignatureConcreteOverrides::default()),
+   |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+   = note: `#[warn(clippy::default_constructed_unit_structs)]` on by default
+help: remove this call to `default`
+   |
+91 -             real => build_signature_concrete(real, SignatureConcreteOverrides::default()),
+91 +             real => build_signature_concrete(real, SignatureConcreteOverrides),
+   |
+
+warning: use of `default` to create a unit struct
+   --> adapters\signature\tests\admit_signature_composition_integration_test.rs:144:9
+    |
+144 |         SignatureConcreteOverrides::default(),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+144 -         SignatureConcreteOverrides::default(),
+144 +         SignatureConcreteOverrides,
+    |
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:135:15
+    |
+135 |             ..Default::default()
+    |               ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+    = note: `#[warn(clippy::needless_update)]` on by default
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:132:23
+    |
+132 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:144:19
+    |
+144 |                 ..Default::default()
+    |                   ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:231:23
+    |
+231 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:328:15
+    |
+328 |             ..Default::default()
+    |               ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:325:23
+    |
+325 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:337:19
+    |
+337 |                 ..Default::default()
+    |                   ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:401:23
+    |
+401 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:491:19
+    |
+491 |                 ..Default::default()
+    |                   ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:556:19
+    |
+556 |                 ..Default::default()
+    |                   ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:553:27
+    |
+553 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:598:19
+    |
+598 |                 ..Default::default()
+    |                   ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:595:27
+    |
+595 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:640:19
+    |
+640 |                 ..Default::default()
+    |                   ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:637:27
+    |
+637 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:743:15
+    |
+743 |             ..Default::default()
+    |               ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:740:23
+    |
+740 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\signature\tests\factory_integration_test.rs:752:19
+    |
+752 |                 ..Default::default()
+    |                   ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+  --> adapters\signature\tests\lookup_signature_declaration_integration_test.rs:31:19
+   |
+31 |       let expected: [(
+   |  ___________________^
+32 | |         SignatureConcrete,
+33 | |         SignatureSchemeIdentifier,
+34 | |         usize,
+...  |
+39 | |         u32,
+40 | |     ); 4] = [
+   | |_________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#type_complexity
+   = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: `hash-to-scalar` (test "factory_integration_test") generated 5 warnings
+warning: `signature` (test "admit_signature_composition_integration_test") generated 2 warnings (run `cargo clippy --fix --test "admit_signature_composition_integration_test" -p signature -- ` to apply 2 suggestions)
+warning: `signature` (test "factory_integration_test") generated 18 warnings
+warning: `signature` (test "lookup_signature_declaration_integration_test") generated 1 warning
+warning: struct update has no effect, all the fields in the struct have already been specified
+  --> adapters\chain-forms\tests\admit_chain_forms_selection_integration_test.rs:29:23
+   |
+29 |                     ..Default::default()
+   |                       ^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+   = note: `#[warn(clippy::needless_update)]` on by default
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+  --> adapters\chain-forms\tests\admit_chain_forms_selection_integration_test.rs:43:27
+   |
+43 |                         ..Default::default()
+   |                           ^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+  --> adapters\chain-forms\tests\admit_chain_forms_selection_integration_test.rs:69:19
+   |
+69 |                 ..Default::default()
+   |                   ^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> adapters\chain-forms\tests\admit_chain_forms_selection_integration_test.rs:113:23
+    |
+113 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: `chain-forms` (test "admit_chain_forms_selection_integration_test") generated 4 warnings
+    Checking harness-crypto v0.0.0 (C:\Users\Tim\ChainTorrent\apps\harness-crypto)
+warning: this import is redundant
+ --> apps\harness-crypto\src\generate\admit_generate_selection\interface.rs:1:1
+  |
+1 | use serde_json;
+  | ^^^^^^^^^^^^^^^ help: remove it entirely
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_component_path_imports
+  = note: `#[warn(clippy::single_component_path_imports)]` on by default
+
+warning: this import is redundant
+ --> apps\harness-crypto\src\generate\admit_generate_selection\mock.rs:9:1
+  |
+9 | use serde_json;
+  | ^^^^^^^^^^^^^^^ help: remove it entirely
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_component_path_imports
+
+warning: this import is redundant
+  --> apps\harness-crypto\src\generate\admit_generate_selection\mod.rs:10:1
+   |
+10 | use serde_json;
+   | ^^^^^^^^^^^^^^^ help: remove it entirely
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_component_path_imports
+
+warning: constants have by default a `'static` lifetime
+  --> apps\harness-crypto\src\generate\solidity\rejection_vectors\interface.rs:26:28
+   |
+26 | pub const DECODE_TARGETS: &'static [DecodeTarget] =
+   |                           -^^^^^^^--------------- help: consider removing `'static`: `&[DecodeTarget]`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#redundant_static_lifetimes
+   = note: `#[warn(clippy::redundant_static_lifetimes)]` on by default
+
+warning: constants have by default a `'static` lifetime
+  --> apps\harness-crypto\src\generate\solidity\settings\interface.rs:55:35
+   |
+55 | pub const SOLIDITY_VECTOR_KINDS: &'static [VectorKind] = &[
+   |                                  -^^^^^^^------------- help: consider removing `'static`: `&[VectorKind]`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#redundant_static_lifetimes
+
+warning: constants have by default a `'static` lifetime
+   --> apps\harness-crypto\src\generate\solidity\settings\interface.rs:221:43
+    |
+221 | const SOLIDITY_VECTOR_KIND_DECLARATIONS: &'static [VectorKindDeclaration] = &[
+    |                                          -^^^^^^^------------------------ help: consider removing `'static`: `&[VectorKindDeclaration]`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#redundant_static_lifetimes
+
+warning: constants have by default a `'static` lifetime
+   --> apps\harness-crypto\src\generate\solidity\settings\interface.rs:304:37
+    |
+304 | const SOLIDITY_SETTING_STATEMENTS: &'static [SettingStatement] = &[
+    |                                    -^^^^^^^------------------- help: consider removing `'static`: `&[SettingStatement]`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#redundant_static_lifetimes
+
+warning: this import is redundant
+ --> apps\harness-crypto\src\generate\admit_generate_selection\integration_test.rs:3:1
+  |
+3 | use serde_json;
+  | ^^^^^^^^^^^^^^^ help: remove it entirely
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_component_path_imports
+  = note: `#[warn(clippy::single_component_path_imports)]` on by default
+
+warning: this import is redundant
+ --> apps\harness-crypto\src\generate\admit_generate_selection\interface.rs:1:1
+  |
+1 | use serde_json;
+  | ^^^^^^^^^^^^^^^ help: remove it entirely
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_component_path_imports
+
+warning: this import is redundant
+ --> apps\harness-crypto\src\generate\admit_generate_selection\test.rs:3:1
+  |
+3 | use serde_json;
+  | ^^^^^^^^^^^^^^^ help: remove it entirely
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_component_path_imports
+
+warning: this import is redundant
+ --> apps\harness-crypto\src\generate\solidity\settings\test.rs:6:1
+  |
+6 | use serde_json;
+  | ^^^^^^^^^^^^^^^ help: remove it entirely
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_component_path_imports
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\config\admit_selections\mock.rs:164:47
+    |
+164 |             build_chain_selection(identifier, ChainSelectionOverrides::default())
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+    = note: `#[warn(clippy::default_constructed_unit_structs)]` on by default
+help: remove this call to `default`
+    |
+164 -             build_chain_selection(identifier, ChainSelectionOverrides::default())
+164 +             build_chain_selection(identifier, ChainSelectionOverrides)
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\config\admit_selections\mock.rs:179:60
+    |
+179 |             build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides::default())
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+179 -             build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides::default())
+179 +             build_verifier_concrete(VERIFIER_CONCRETES[0], VerifierConcreteOverrides)
+    |
+
+warning: use of `unwrap_or_else` to construct default value
+   --> apps\harness-crypto\src\config\layers\mock.rs:601:14
+    |
+601 |             .unwrap_or_else(std::collections::BTreeMap::new),
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `unwrap_or_default()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unwrap_or_default
+    = note: `#[warn(clippy::unwrap_or_default)]` on by default
+
+warning: useless conversion to the same type: `u16`
+   --> apps\harness-crypto\src\generate\solidity\constants\mod.rs:164:43
+    |
+164 |             SolidityConstantValue::Uint16(u16::from(params.statement_version.wire_code())),
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider removing `u16::from()`: `params.statement_version.wire_code()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#useless_conversion
+    = note: `#[warn(clippy::useless_conversion)]` on by default
+
+warning: calling `push_str()` using a single-character string literal
+   --> apps\harness-crypto\src\generate\solidity\render\mod.rs:312:5
+    |
+312 |     text.push_str(".");
+    |     ^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `text.push('.')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_char_add_str
+    = note: `#[warn(clippy::single_char_add_str)]` on by default
+
+warning: calling `push_str()` using a single-character string literal
+   --> apps\harness-crypto\src\generate\solidity\render\mod.rs:314:5
+    |
+314 |     text.push_str(".");
+    |     ^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `text.push('.')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_char_add_str
+
+warning: calling `push_str()` using a single-character string literal
+   --> apps\harness-crypto\src\generate\solidity\render\mod.rs:439:21
+    |
+439 |                     text.push_str("\n");
+    |                     ^^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `text.push('\n')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_char_add_str
+
+warning: calling `push_str()` using a single-character string literal
+   --> apps\harness-crypto\src\generate\solidity\render\mod.rs:447:21
+    |
+447 |                     text.push_str(" ");
+    |                     ^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `text.push(' ')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_char_add_str
+
+warning: calling `push_str()` using a single-character string literal
+   --> apps\harness-crypto\src\generate\solidity\render\mod.rs:452:17
+    |
+452 |                 text.push_str("\n");
+    |                 ^^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `text.push('\n')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_char_add_str
+
+warning: calling `push_str()` using a single-character string literal
+   --> apps\harness-crypto\src\generate\solidity\render\mod.rs:458:17
+    |
+458 |                 text.push_str("\n");
+    |                 ^^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `text.push('\n')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_char_add_str
+
+warning: calling `push_str()` using a single-character string literal
+   --> apps\harness-crypto\src\generate\solidity\render\mod.rs:473:21
+    |
+473 |                     text.push_str(" ");
+    |                     ^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `text.push(' ')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#single_char_add_str
+
+warning: the following explicit lifetimes could be elided: 'a
+   --> apps\harness-crypto\src\generate\solidity\settings\mod.rs:251:20
+    |
+251 | fn resolve_setting<'a>(
+    |                    ^^
+252 |     declaration: &'a GenerateDeclaration,
+    |                   ^^
+...
+255 | ) -> Result<(String, &'a SettingStatement), AdmitSolidityGenerateSettingsErrorReturn> {
+    |                       ^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_lifetimes
+    = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+    |
+251 ~ fn resolve_setting(
+252 ~     declaration: &GenerateDeclaration,
+253 |     setting: GenerateSettingIdentifier,
+254 |     supplied: Option<String>,
+255 ~ ) -> Result<(String, &SettingStatement), AdmitSolidityGenerateSettingsErrorReturn> {
+    |
+
+warning: this `if` statement can be collapsed
+   --> apps\harness-crypto\src\generate\solidity\settings\mod.rs:531:5
+    |
+531 | /     if let Some(kinds) = &document.kinds {
+532 | |         if let Some(text) = kinds.keys().find(|key| {
+533 | |             VectorKind::try_new(VectorKindConstructorParams {
+534 | |                 text: (*key).clone(),
+...   |
+542 | |     }
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+531 ~     if let Some(kinds) = &document.kinds
+532 ~         && let Some(text) = kinds.keys().find(|key| {
+533 |             VectorKind::try_new(VectorKindConstructorParams {
+...
+540 |             });
+541 ~         }
+    |
+
+error: using a potentially dangerous silent `as` conversion
+   --> apps\harness-crypto\src\measure\mock.rs:811:13
+    |
+811 |             admit_chain_composition as AdmitChainCompositionFn,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider using a safe wrapper for this conversion
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#as_conversions
+    = note: requested on the command line with `-D clippy::as-conversions`
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\chain_forms_consumer\mock.rs:106:13
+    |
+106 |             ChainSelectionOverrides::default(),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+106 -             ChainSelectionOverrides::default(),
+106 +             ChainSelectionOverrides,
+    |
+
+warning: using `clone` on type `AdmittedKeyAgreement` which implements the `Copy` trait
+  --> apps\harness-crypto\src\run\chain_forms_consumer\mod.rs:81:28
+   |
+81 |             key_agreement: self.key_agreement.clone(),
+   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `self.key_agreement`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#clone_on_copy
+   = note: `#[warn(clippy::clone_on_copy)]` on by default
+
+error: using a potentially dangerous silent `as` conversion
+   --> apps\harness-crypto\src\run\delivery_proof_consumer\mock.rs:641:17
+    |
+641 |                 admit_chain_composition as AdmitChainCompositionFn,
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider using a safe wrapper for this conversion
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#as_conversions
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\encoding_consumer\mock.rs:100:17
+    |
+100 |                 ChainSelectionOverrides::default(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+100 -                 ChainSelectionOverrides::default(),
+100 +                 ChainSelectionOverrides,
+    |
+
+warning: using `clone` on type `AdmittedKeyAgreement` which implements the `Copy` trait
+  --> apps\harness-crypto\src\run\encoding_consumer\mod.rs:80:28
+   |
+80 |             key_agreement: self.key_agreement.clone(),
+   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `self.key_agreement`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#clone_on_copy
+
+error: using a potentially dangerous silent `as` conversion
+   --> apps\harness-crypto\src\run\kem_consumer\mock.rs:422:17
+    |
+422 |                 admit_chain_composition as AdmitChainCompositionFn,
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider using a safe wrapper for this conversion
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#as_conversions
+
+warning: using `clone` on type `KeyAgreementConcrete` which implements the `Copy` trait
+   --> apps\harness-crypto\src\run\kem_consumer\mod.rs:153:37
+    |
+153 |             key_agreement_concrete: self.key_agreement.concrete.clone(),
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `self.key_agreement.concrete`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#clone_on_copy
+
+warning: using `clone` on type `KeyAgreementConcrete` which implements the `Copy` trait
+   --> apps\harness-crypto\src\run\kem_consumer\mod.rs:174:27
+    |
+174 |                 concrete: self.key_agreement.concrete.clone(),
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `self.key_agreement.concrete`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#clone_on_copy
+
+error: using a potentially dangerous silent `as` conversion
+   --> apps\harness-crypto\src\run\key_agreement_consumer\mock.rs:536:17
+    |
+536 |                 admit_chain_composition as AdmitChainCompositionFn,
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider using a safe wrapper for this conversion
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#as_conversions
+
+warning: use of `default` to create a unit struct
+  --> apps\harness-crypto\src\run\pairing_consumer\mock.rs:94:17
+   |
+94 |                 ChainSelectionOverrides::default(),
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+   |
+94 -                 ChainSelectionOverrides::default(),
+94 +                 ChainSelectionOverrides,
+   |
+
+warning: using `clone` on type `AdmittedKeyAgreement` which implements the `Copy` trait
+   --> apps\harness-crypto\src\run\mod.rs:151:40
+    |
+151 |                         key_agreement: configuration.selections.key_agreement.clone(),
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `configuration.selections.key_agreement`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#clone_on_copy
+
+warning: use of `default` to create a unit struct
+  --> apps\harness-crypto\src\verifier\admit_verifier_selection\mock.rs:55:17
+   |
+55 |                 VerifierConcreteOverrides::default(),
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+   |
+55 -                 VerifierConcreteOverrides::default(),
+55 +                 VerifierConcreteOverrides,
+   |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> apps\harness-crypto\src\verifier\factory\interface.rs:98:18
+    |
+ 98 |           payload: VerifyPayload<
+    |  __________________^
+ 99 | |             '_,
+100 | |             <Self::DeliveryProof as IDeliveryProofAdapter>::Forms,
+101 | |             <<Self::DeliveryProof as IDeliveryProofAdapter>::Pairing as IPairingAdapter>::G1,
+102 | |             <<Self::DeliveryProof as IDeliveryProofAdapter>::Pairing as IPairingAdapter>::G2,
+103 | |             <Self::DeliveryProof as IDeliveryProofAdapter>::Proof,
+104 | |         >,
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+error: using a potentially dangerous silent `as` conversion
+   --> apps\harness-crypto\src\verifier\factory\mock.rs:721:13
+    |
+721 |             admit_chain_composition as AdmitChainCompositionFn,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider using a safe wrapper for this conversion
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#as_conversions
+
+warning: `harness-crypto` (lib) generated 30 warnings
+error: could not compile `harness-crypto` (lib) due to 5 previous errors; 30 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: use of `default` to create a unit struct
+  --> apps\harness-crypto\src\config\admit_selections\integration_test.rs:66:44
+   |
+66 |             build_chain_selection(*member, ChainSelectionOverrides::default())
+   |                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+   = note: `#[warn(clippy::default_constructed_unit_structs)]` on by default
+help: remove this call to `default`
+   |
+66 -             build_chain_selection(*member, ChainSelectionOverrides::default())
+66 +             build_chain_selection(*member, ChainSelectionOverrides)
+   |
+
+warning: use of `default` to create a unit struct
+  --> apps\harness-crypto\src\config\admit_selections\integration_test.rs:76:46
+   |
+76 |             build_verifier_concrete(*member, VerifierConcreteOverrides::default())
+   |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+   |
+76 -             build_verifier_concrete(*member, VerifierConcreteOverrides::default())
+76 +             build_verifier_concrete(*member, VerifierConcreteOverrides)
+   |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\config\admit_selections\integration_test.rs:299:13
+    |
+299 |             ChainSelectionOverrides::default()
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+299 -             ChainSelectionOverrides::default()
+299 +             ChainSelectionOverrides
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\config\admit_selections\mock.rs:164:47
+    |
+164 |             build_chain_selection(identifier, ChainSelectionOverrides::default())
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+164 -             build_chain_selection(identifier, ChainSelectionOverrides::default())
+164 +             build_chain_selection(identifier, ChainSelectionOverrides)
+    |
+
+warning: use of `default` to create a unit struct
+  --> apps\harness-crypto\src\config\admit_selections\test_basic.rs:63:13
+   |
+63 |             ChainSelectionOverrides::default(),
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+   |
+63 -             ChainSelectionOverrides::default(),
+63 +             ChainSelectionOverrides,
+   |
+
+warning: use of `default` to create a unit struct
+  --> apps\harness-crypto\src\config\admit_selections\test_basic.rs:70:13
+   |
+70 |             VerifierConcreteOverrides::default(),
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+   |
+70 -             VerifierConcreteOverrides::default(),
+70 +             VerifierConcreteOverrides,
+   |
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\integration_test.rs:242:22
+    |
+242 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+    = note: `#[warn(clippy::unnecessary_to_owned)]` on by default
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\integration_test.rs:291:22
+    |
+291 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+  --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:97:22
+   |
+97 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:133:22
+    |
+133 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:164:18
+    |
+164 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:217:22
+    |
+217 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:279:22
+    |
+279 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:309:18
+    |
+309 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:350:18
+    |
+350 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_basic.rs:357:18
+    |
+357 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+  --> apps\harness-crypto\src\config\admit_statements\test_error.rs:38:18
+   |
+38 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+  --> apps\harness-crypto\src\config\admit_statements\test_error.rs:75:18
+   |
+75 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:114:14
+    |
+114 |         .get(&ContractSuiteIdentifier::Evm.name().to_string())
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:153:14
+    |
+153 |         .get(&ContractSuiteIdentifier::Evm.name().to_string())
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:159:18
+    |
+159 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:193:18
+    |
+193 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:233:18
+    |
+233 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:270:18
+    |
+270 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:308:18
+    |
+308 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:345:18
+    |
+345 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:381:18
+    |
+381 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:425:22
+    |
+425 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:477:22
+    |
+477 |             .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: unnecessary use of `to_string`
+   --> apps\harness-crypto\src\config\admit_statements\test_error.rs:952:18
+    |
+952 |         .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `ContractSuiteIdentifier::Evm.name()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_to_owned
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\config\integration_test.rs:132:17
+    |
+132 |                 ChainSelectionOverrides::default(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+132 -                 ChainSelectionOverrides::default(),
+132 +                 ChainSelectionOverrides,
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\config\integration_test.rs:156:17
+    |
+156 |                 VerifierConcreteOverrides::default(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+156 -                 VerifierConcreteOverrides::default(),
+156 +                 VerifierConcreteOverrides,
+    |
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\delivery\mint\integration_test.rs:1975:35
+     |
+1975 | ...                   ..Default::default()
+     |                         ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+     = note: `#[warn(clippy::needless_update)]` on by default
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\delivery\mint\integration_test.rs:3458:35
+     |
+3458 | ...                   ..Default::default()
+     |                         ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\delivery\mint\integration_test.rs:3579:35
+     |
+3579 | ...                   ..Default::default()
+     |                         ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\delivery\mint\test_error.rs:207:27
+    |
+207 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\delivery\mint\test_error.rs:300:27
+    |
+300 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\delivery\mint\test_error.rs:492:27
+    |
+492 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\delivery\mint\test_error.rs:591:27
+    |
+591 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\delivery\transfer\integration_test.rs:2441:51
+     |
+2441 | ...                   ..Default::default()
+     |                         ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\delivery\transfer\integration_test.rs:2706:51
+     |
+2706 | ...                   ..Default::default()
+     |                         ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\delivery\transfer\test_error.rs:344:27
+    |
+344 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\delivery\transfer\test_error.rs:543:27
+    |
+543 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\generate\admit_generate_selection\integration_test.rs:305:25
+    |
+305 |                         GenerateConcreteOverrides::default(),
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+305 -                         GenerateConcreteOverrides::default(),
+305 +                         GenerateConcreteOverrides,
+    |
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\factory\integration_test.rs:486:39
+    |
+486 | ...                   ..Default::default()
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\challenge_vectors\integration_test.rs:388:23
+    |
+388 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\challenge_vectors\integration_test.rs:505:23
+    |
+505 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\challenge_vectors\integration_test.rs:708:23
+    |
+708 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\challenge_vectors\integration_test.rs:936:23
+    |
+936 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\generate\solidity\challenge_vectors\integration_test.rs:1076:23
+     |
+1076 |                     ..Default::default()
+     |                       ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: used `assert_eq!` with a literal bool
+   --> apps\harness-crypto\src\generate\solidity\constants\test.rs:646:5
+    |
+646 |     assert_eq!(result.cell_values.second_group_arithmetic, false);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#bool_assert_comparison
+    = note: `#[warn(clippy::bool_assert_comparison)]` on by default
+help: replace it with `assert!(..)`
+    |
+646 -     assert_eq!(result.cell_values.second_group_arithmetic, false);
+646 +     assert!(!result.cell_values.second_group_arithmetic);
+    |
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\generate\solidity\mapping_vectors\test.rs:1464:23
+     |
+1464 |                     ..Default::default()
+     |                       ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\generate\solidity\mapping_vectors\test.rs:1582:23
+     |
+1582 |                     ..Default::default()
+     |                       ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\generate\solidity\mapping_vectors\test.rs:1704:23
+     |
+1704 |                     ..Default::default()
+     |                       ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\generate\solidity\mapping_vectors\test.rs:1826:23
+     |
+1826 |                     ..Default::default()
+     |                       ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\generate\solidity\mapping_vectors\test.rs:1834:23
+     |
+1834 |                     ..Default::default()
+     |                       ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\possession_vectors\test.rs:158:23
+    |
+158 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: this function has too many arguments (8/7)
+   --> apps\harness-crypto\src\generate\solidity\proof_vectors\integration_test.rs:111:1
+    |
+111 | / fn case_params(
+112 | |     pairing_concrete: PairingConcrete,
+113 | |     hash_to_scalar_concrete: HashToScalarConcrete,
+114 | |     encoding_concrete: EncodingConcrete,
+...   |
+119 | |     random_kind: RandomSourceKind,
+120 | | ) -> ProofVectorsCaseParams {
+    | |___________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+    = note: requested on the command line with `-W clippy::too-many-arguments`
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\proof_vectors\test_error.rs:279:23
+    |
+279 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\proof_vectors\test_error.rs:338:27
+    |
+338 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\proof_vectors\test_error.rs:607:27
+    |
+607 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\generate\solidity\proof_vectors\test_error.rs:718:27
+    |
+718 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\measure\integration_test.rs:1194:31
+     |
+1194 | ...                   ..Default::default()
+     |                         ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\report\integration_test.rs:351:47
+    |
+351 | ...                   ..Default::default()
+    |                         ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\chain_forms_consumer\integration_test.rs:288:13
+    |
+288 |             ChainSelectionOverrides::default(),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+288 -             ChainSelectionOverrides::default(),
+288 +             ChainSelectionOverrides,
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\chain_forms_consumer\integration_test.rs:581:37
+    |
+581 | ...                   ChainSelectionOverrides::default(),
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+581 -                                     ChainSelectionOverrides::default(),
+581 +                                     ChainSelectionOverrides,
+    |
+
+warning: this `if` statement can be collapsed
+   --> apps\harness-crypto\src\run\chain_forms_consumer\integration_test.rs:604:37
+    |
+604 | / ...                   if mock_generate {
+605 | | ...                       if let Some(kind) = file.kind {
+606 | | ...                           assert_eq!(file.path, PathBuf::from(kind.name()));
+607 | | ...                       }
+608 | | ...                   }
+    | |_______________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+604 ~                                     if mock_generate
+605 ~                                         && let Some(kind) = file.kind {
+606 |                                             assert_eq!(file.path, PathBuf::from(kind.name()));
+607 ~                                         }
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\chain_forms_consumer\integration_test.rs:868:52
+    |
+868 |                     build_chain_selection(*member, ChainSelectionOverrides::default());
+    |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+868 -                     build_chain_selection(*member, ChainSelectionOverrides::default());
+868 +                     build_chain_selection(*member, ChainSelectionOverrides);
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\chain_forms_consumer\test_basic.rs:242:25
+    |
+242 |                         ChainSelectionOverrides::default(),
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+242 -                         ChainSelectionOverrides::default(),
+242 +                         ChainSelectionOverrides,
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\chain_forms_consumer\test_basic.rs:379:17
+    |
+379 |                 ChainSelectionOverrides::default(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+379 -                 ChainSelectionOverrides::default(),
+379 +                 ChainSelectionOverrides,
+    |
+
+warning: use of `default` to create a unit struct
+  --> apps\harness-crypto\src\run\chain_forms_consumer\test_error.rs:94:25
+   |
+94 |                         ChainSelectionOverrides::default(),
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+   |
+94 -                         ChainSelectionOverrides::default(),
+94 +                         ChainSelectionOverrides,
+   |
+
+warning: using `clone` on type `AdmittedKeyAgreement` which implements the `Copy` trait
+   --> apps\harness-crypto\src\run\encoding_consumer\integration_test.rs:277:41
+    |
+277 |                     key_agreement: Some(self.key_agreement.clone()),
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `self.key_agreement`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#clone_on_copy
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\encoding_consumer\integration_test.rs:362:62
+    |
+362 |                         build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+    |                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+362 -                         build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+362 +                         build_chain_selection(*chain_member, ChainSelectionOverrides);
+    |
+
+warning: using `clone` on type `AdmittedKeyAgreement` which implements the `Copy` trait
+   --> apps\harness-crypto\src\run\encoding_consumer\integration_test.rs:374:64
+    |
+374 | ...                   key_agreement: key_agreement.clone(),
+    |                                      ^^^^^^^^^^^^^^^^^^^^^ help: try dereferencing it: `*key_agreement`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#clone_on_copy
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\encoding_consumer\integration_test.rs:695:58
+    |
+695 |                     build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+695 -                     build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+695 +                     build_chain_selection(*chain_member, ChainSelectionOverrides);
+    |
+
+warning: use of `default` to create a unit struct
+    --> apps\harness-crypto\src\run\encoding_consumer\integration_test.rs:1034:52
+     |
+1034 |         let chain = build_chain_selection(*member, ChainSelectionOverrides::default());
+     |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+     |
+1034 -         let chain = build_chain_selection(*member, ChainSelectionOverrides::default());
+1034 +         let chain = build_chain_selection(*member, ChainSelectionOverrides);
+     |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\encoding_consumer\test_basic.rs:235:17
+    |
+235 |                 ChainSelectionOverrides::default(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+235 -                 ChainSelectionOverrides::default(),
+235 +                 ChainSelectionOverrides,
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\encoding_consumer\test_error.rs:393:25
+    |
+393 |                         ChainSelectionOverrides::default(),
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+393 -                         ChainSelectionOverrides::default(),
+393 +                         ChainSelectionOverrides,
+    |
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\run\generate_consumer\integration_test.rs:911:23
+    |
+911 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\run\generate_consumer\integration_test.rs:1106:35
+     |
+1106 | ...                   ..Default::default()
+     |                         ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\run\key_agreement_consumer\integration_test.rs:362:15
+    |
+362 |             ..Default::default()
+    |               ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:350:56
+    |
+350 |                         build_chain_selection(*member, ChainSelectionOverrides::default()),
+    |                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+350 -                         build_chain_selection(*member, ChainSelectionOverrides::default()),
+350 +                         build_chain_selection(*member, ChainSelectionOverrides),
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\pairing_consumer\integration_test.rs:586:62
+    |
+586 |                         build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+    |                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+586 -                         build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+586 +                         build_chain_selection(*chain_member, ChainSelectionOverrides);
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\run\pairing_consumer\test_basic.rs:243:17
+    |
+243 |                 ChainSelectionOverrides::default(),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+243 -                 ChainSelectionOverrides::default(),
+243 +                 ChainSelectionOverrides,
+    |
+
+warning: use of `default` to create a unit struct
+   --> apps\harness-crypto\src\verifier\admit_verifier_selection\integration_test.rs:156:25
+    |
+156 |                         VerifierConcreteOverrides::default(),
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#default_constructed_unit_structs
+help: remove this call to `default`
+    |
+156 -                         VerifierConcreteOverrides::default(),
+156 +                         VerifierConcreteOverrides,
+    |
+
+error: using a potentially dangerous silent `as` conversion
+   --> apps\harness-crypto\src\verifier\evm\mock.rs:334:13
+    |
+334 |             admit_chain_composition as AdmitChainCompositionFn,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider using a safe wrapper for this conversion
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#as_conversions
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+  --> apps\harness-crypto\src\verifier\evm\test_basic.rs:57:27
+   |
+57 |                         ..Default::default()
+   |                           ^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\verifier\evm\test_basic.rs:135:27
+    |
+135 |                         ..Default::default()
+    |                           ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\verifier\evm\test_basic.rs:212:23
+    |
+212 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\verifier\evm\test_basic.rs:275:23
+    |
+275 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> apps\harness-crypto\src\verifier\evm\test_calldata.rs:1779:23
+     |
+1779 |                     ..Default::default()
+     |                       ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+   --> apps\harness-crypto\src\verifier\evm\test_error.rs:320:23
+    |
+320 |                     ..Default::default()
+    |                       ^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_update
+
+warning: `harness-crypto` (lib test) generated 123 warnings (28 duplicates)
+error: could not compile `harness-crypto` (lib test) due to 6 previous errors; 123 warnings emitted

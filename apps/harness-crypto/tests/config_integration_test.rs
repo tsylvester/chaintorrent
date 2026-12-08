@@ -916,7 +916,7 @@ fn every_member_of_every_declared_set_is_admitted_by_its_own_name() {
         assert_eq!(configuration.selections.chain.identifier, *member);
         assert_eq!(
             configuration.selections.chain.selection,
-            build_chain_selection(*member, ChainSelectionOverrides::default())
+            build_chain_selection(*member, ChainSelectionOverrides)
         );
     }
     for member in VERIFIER_CONCRETES {

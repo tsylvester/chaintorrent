@@ -63,7 +63,7 @@ fn every_member_of_every_declared_set_is_admitted_by_its_own_name() {
         assert_eq!(chain.identifier, *member);
         assert_eq!(
             chain.selection,
-            build_chain_selection(*member, ChainSelectionOverrides::default())
+            build_chain_selection(*member, ChainSelectionOverrides)
         );
     }
     for member in VERIFIER_CONCRETES {
@@ -73,7 +73,7 @@ fn every_member_of_every_declared_set_is_admitted_by_its_own_name() {
         assert_eq!(verifier.identifier, *member);
         assert_eq!(
             verifier.concrete,
-            build_verifier_concrete(*member, VerifierConcreteOverrides::default())
+            build_verifier_concrete(*member, VerifierConcreteOverrides)
         );
     }
     for member in CHAIN_FORMS_CONCRETES {
@@ -294,10 +294,7 @@ fn the_declared_settings_are_admitted_through_the_real_constructors() {
     // Assert
     assert_eq!(
         admitted.chain.selection,
-        build_chain_selection(
-            DECLARED_CHAIN_MEMBERS[0],
-            ChainSelectionOverrides::default()
-        )
+        build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides)
     );
     // the_declared_settings_are_admitted_through_the_real_constructors
 }

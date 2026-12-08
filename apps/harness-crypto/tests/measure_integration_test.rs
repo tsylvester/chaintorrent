@@ -200,7 +200,6 @@ fn every_operation_is_timed_on_every_concrete() {
                             kind: Some(*random_kind),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )
@@ -362,7 +361,6 @@ fn a_draw_refusal_reaches_the_caller_whole() {
                                     kind: Some(random_kind),
                                 },
                             )),
-                            ..Default::default()
                         }),
                         build_measure_case_payload(
                             b"pkg@1.0.0#1",
@@ -520,7 +518,6 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
                             kind: Some(RandomSourceKind::OperatingSystem),
                         },
                     )),
-                    ..Default::default()
                 }),
                 build_measure_case_payload(b"pkg@1.0.0#1", &root, &generate, Default::default()),
             )

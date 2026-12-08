@@ -89,10 +89,7 @@ pub fn build_pairing_consumer_constructor_params<'a>(
             })
         }),
         chain: overrides.chain.unwrap_or_else(|| {
-            build_chain_selection(
-                DECLARED_CHAIN_MEMBERS[0],
-                ChainSelectionOverrides::default(),
-            )
+            build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides)
         }),
         kem: overrides
             .kem

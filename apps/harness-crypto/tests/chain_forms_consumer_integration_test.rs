@@ -255,10 +255,7 @@ fn base_arrangement() -> Arrangement {
     Arrangement {
         statements: default_statements_spec(),
         identity_plan: IdentityPlan::Matching(1),
-        chain: build_chain_selection(
-            DECLARED_CHAIN_MEMBERS[0],
-            ChainSelectionOverrides::default(),
-        ),
+        chain: build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides),
         forms: ChainFormsConcrete::Mock,
         kem: AdmittedKem {
             concrete: KemConcrete::Mock,
@@ -321,7 +318,7 @@ macro_rules! declare_case_consumer {
                         identities: &admitted_identities,
                         chain: self.arrangement.chain.clone(),
                         kem: self.arrangement.kem,
-                        key_agreement: self.arrangement.key_agreement.clone(),
+                        key_agreement: self.arrangement.key_agreement,
                         delivery_proof: self.arrangement.delivery_proof,
                         generate: self.arrangement.generate.clone(),
                         verifier: self.arrangement.verifier.clone(),
@@ -534,13 +531,11 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_chain_forms_whole() 
                         for delivery_proof in delivery_proof_selections() {
                             for generate in generate_selections() {
                                 let mut arrangement = base_arrangement();
-                                arrangement.chain = build_chain_selection(
-                                    *chain_member,
-                                    ChainSelectionOverrides::default(),
-                                );
+                                arrangement.chain =
+                                    build_chain_selection(*chain_member, ChainSelectionOverrides);
                                 arrangement.forms = forms;
                                 arrangement.kem = kem;
-                                arrangement.key_agreement = key_agreement.clone();
+                                arrangement.key_agreement = key_agreement;
                                 arrangement.delivery_proof = delivery_proof;
                                 arrangement.generate = generate.clone();
                                 let mock_generate =
@@ -560,10 +555,8 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_chain_forms_whole() 
                                 let mut paths = HashSet::new();
                                 for file in &success.files {
                                     assert!(paths.insert(file.path.clone()));
-                                    if mock_generate {
-                                        if let Some(kind) = file.kind {
-                                            assert_eq!(file.path, PathBuf::from(kind.name()));
-                                        }
+                                    if mock_generate && let Some(kind) = file.kind {
+                                        assert_eq!(file.path, PathBuf::from(kind.name()));
                                     }
                                 }
                                 if !mock_generate {
@@ -781,8 +774,7 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
             for member in DECLARED_CHAIN_MEMBERS {
                 let mut arrangement = base_arrangement();
                 arrangement.forms = forms;
-                arrangement.chain =
-                    build_chain_selection(*member, ChainSelectionOverrides::default());
+                arrangement.chain = build_chain_selection(*member, ChainSelectionOverrides);
 
                 // Act
                 let result = run_one_case(CaseConsumer { arrangement }, &members, None);
@@ -959,7 +951,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                 identities: &admitted_identities,
                 chain: self.arrangement.chain.clone(),
                 kem: self.arrangement.kem,
-                key_agreement: self.arrangement.key_agreement.clone(),
+                key_agreement: self.arrangement.key_agreement,
                 delivery_proof: self.arrangement.delivery_proof,
                 generate: self.arrangement.generate.clone(),
                 verifier: self.arrangement.verifier.clone(),
@@ -1211,7 +1203,7 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
                 identities: &admitted_identities,
                 chain: self.arrangement.chain.clone(),
                 kem: self.arrangement.kem,
-                key_agreement: self.arrangement.key_agreement.clone(),
+                key_agreement: self.arrangement.key_agreement,
                 delivery_proof: self.arrangement.delivery_proof,
                 generate: self.arrangement.generate.clone(),
                 verifier: self.arrangement.verifier.clone(),

@@ -329,7 +329,6 @@ fn case_params(
                 kind: Some(random_kind),
             },
         )),
-        ..Default::default()
     })
 }
 

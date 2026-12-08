@@ -236,7 +236,7 @@ fn every_declared_kind_admits_its_value_text_to_its_own_variant() {
         let mut payload = build_admit_statements_payload(Default::default());
         let record = payload
             .deployment_records
-            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .get_mut(ContractSuiteIdentifier::Evm.name())
             .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
             .expect("the default deployment record exists");
         record.kind = (*kind).name().to_string();
@@ -283,7 +283,7 @@ fn a_kind_outside_the_declared_sets_is_never_admitted() {
         let mut payload = build_admit_statements_payload(Default::default());
         let record = payload
             .deployment_records
-            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .get_mut(ContractSuiteIdentifier::Evm.name())
             .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
             .expect("the default deployment record exists");
         record.kind = text.to_string();

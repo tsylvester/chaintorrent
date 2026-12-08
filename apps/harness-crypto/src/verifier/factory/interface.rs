@@ -89,19 +89,21 @@ pub enum MockIVerifierAdapterVerifyOnChainErrorReturn {
 
 pub type VerifyOnChainReturn = Result<VerifyOnChainSuccessReturn, VerifyOnChainErrorReturn>;
 
+pub type VerifyOnChainPayload<'a, D> = VerifyPayload<
+    'a,
+    <D as IDeliveryProofAdapter>::Forms,
+    <<D as IDeliveryProofAdapter>::Pairing as IPairingAdapter>::G1,
+    <<D as IDeliveryProofAdapter>::Pairing as IPairingAdapter>::G2,
+    <D as IDeliveryProofAdapter>::Proof,
+>;
+
 pub trait IVerifierAdapter {
     type DeliveryProof: IDeliveryProofAdapter;
 
     fn verify_on_chain(
         &self,
         params: VerifyOnChainParams,
-        payload: VerifyPayload<
-            '_,
-            <Self::DeliveryProof as IDeliveryProofAdapter>::Forms,
-            <<Self::DeliveryProof as IDeliveryProofAdapter>::Pairing as IPairingAdapter>::G1,
-            <<Self::DeliveryProof as IDeliveryProofAdapter>::Pairing as IPairingAdapter>::G2,
-            <Self::DeliveryProof as IDeliveryProofAdapter>::Proof,
-        >,
+        payload: VerifyOnChainPayload<'_, Self::DeliveryProof>,
     ) -> VerifyOnChainReturn;
 }
 

@@ -78,7 +78,7 @@ where
             statements: self.statements,
             identities: self.identities,
             kem: self.kem,
-            key_agreement: self.key_agreement.clone(),
+            key_agreement: self.key_agreement,
             delivery_proof: self.delivery_proof,
             generate: self.generate.clone(),
             verifier: self.verifier.clone(),

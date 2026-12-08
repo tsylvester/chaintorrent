@@ -3,8 +3,6 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use serde_json;
-
 use super::super::super::factory::provides::{
     GenerateDeclarationOverrides, GenerateSettingIdentifier, MOCK_FIXED_LICENSE_SETTING_STATEMENTS,
     VECTOR_KINDS, VectorKind, build_generate_declaration,

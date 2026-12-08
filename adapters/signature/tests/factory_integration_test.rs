@@ -129,10 +129,8 @@ fn every_selection_is_constructed_as_the_concrete_it_names() {
             admit_signature_composition_deps: Some(build_admit_signature_composition_deps(
                 AdmitSignatureCompositionDepsOverrides {
                     lookup_signature_declaration: Some(lookup_signature_declaration),
-                    ..Default::default()
                 },
             )),
-            ..Default::default()
         },
     );
 
@@ -141,7 +139,6 @@ fn every_selection_is_constructed_as_the_concrete_it_names() {
             &build_admit_signature_selection_deps(Default::default()),
             build_admit_signature_selection_params(AdmitSignatureSelectionParamsOverrides {
                 concrete: Some(member),
-                ..Default::default()
             }),
             Value::Null,
         )
@@ -228,7 +225,6 @@ fn every_selection_is_constructed_as_the_concrete_it_names() {
                     kind: Some(RandomSourceKind::Mock(
                         MockIRandomSourceAdapterFailureMode::FillBytesRefused,
                     )),
-                    ..Default::default()
                 },
             )),
         });
@@ -322,10 +318,8 @@ fn every_member_refuses_a_substituted_scheme_before_construction() {
             admit_signature_composition_deps: Some(build_admit_signature_composition_deps(
                 AdmitSignatureCompositionDepsOverrides {
                     lookup_signature_declaration: Some(lookup_signature_declaration),
-                    ..Default::default()
                 },
             )),
-            ..Default::default()
         },
     );
 
@@ -334,7 +328,6 @@ fn every_member_refuses_a_substituted_scheme_before_construction() {
             &build_admit_signature_selection_deps(Default::default()),
             build_admit_signature_selection_params(AdmitSignatureSelectionParamsOverrides {
                 concrete: Some(member),
-                ..Default::default()
             }),
             Value::Null,
         )
@@ -398,7 +391,6 @@ fn every_member_refuses_a_substituted_scheme_before_construction() {
                     kind: Some(RandomSourceKind::Mock(
                         MockIRandomSourceAdapterFailureMode::FillBytesRefused,
                     )),
-                    ..Default::default()
                 },
             )),
         });
@@ -488,7 +480,6 @@ fn every_concrete_refuses_a_secret_key_of_the_wrong_length_with_the_family_flavo
             &build_admit_signature_selection_deps(Default::default()),
             build_admit_signature_selection_params(AdmitSignatureSelectionParamsOverrides {
                 concrete: Some(member),
-                ..Default::default()
             }),
             Value::Null,
         )
@@ -550,10 +541,8 @@ fn every_concrete_refuses_a_secret_key_of_the_wrong_length_with_the_family_flavo
                 admit_signature_composition_deps: Some(build_admit_signature_composition_deps(
                     AdmitSignatureCompositionDepsOverrides {
                         lookup_signature_declaration: Some(lookup_signature_declaration),
-                        ..Default::default()
                     },
                 )),
-                ..Default::default()
             },
         );
         let output = create_signature(
@@ -592,10 +581,8 @@ fn every_concrete_refuses_a_secret_key_of_the_wrong_length_with_the_family_flavo
                 admit_signature_composition_deps: Some(build_admit_signature_composition_deps(
                     AdmitSignatureCompositionDepsOverrides {
                         lookup_signature_declaration: Some(lookup_signature_declaration),
-                        ..Default::default()
                     },
                 )),
-                ..Default::default()
             },
         );
         let output = create_signature(
@@ -634,10 +621,8 @@ fn every_concrete_refuses_a_secret_key_of_the_wrong_length_with_the_family_flavo
                 admit_signature_composition_deps: Some(build_admit_signature_composition_deps(
                     AdmitSignatureCompositionDepsOverrides {
                         lookup_signature_declaration: Some(lookup_signature_declaration),
-                        ..Default::default()
                     },
                 )),
-                ..Default::default()
             },
         );
         let output = create_signature(
@@ -737,10 +722,8 @@ fn every_concrete_leaves_the_borrowed_secret_key_intact() {
             admit_signature_composition_deps: Some(build_admit_signature_composition_deps(
                 AdmitSignatureCompositionDepsOverrides {
                     lookup_signature_declaration: Some(lookup_signature_declaration),
-                    ..Default::default()
                 },
             )),
-            ..Default::default()
         },
     );
 
@@ -749,7 +732,6 @@ fn every_concrete_leaves_the_borrowed_secret_key_intact() {
             &build_admit_signature_selection_deps(Default::default()),
             build_admit_signature_selection_params(AdmitSignatureSelectionParamsOverrides {
                 concrete: Some(member),
-                ..Default::default()
             }),
             Value::Null,
         )

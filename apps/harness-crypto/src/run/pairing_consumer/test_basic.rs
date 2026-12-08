@@ -238,10 +238,8 @@ fn try_new_holds_every_value_it_is_handed() {
                     CanonicalFieldValue::FixedBytes20([1u8; 20]),
                 )]),
             )]);
-            let expected_chain = build_chain_selection(
-                ChainMemberIdentifier::Mock,
-                ChainSelectionOverrides::default(),
-            );
+            let expected_chain =
+                build_chain_selection(ChainMemberIdentifier::Mock, ChainSelectionOverrides);
             let params = build_pairing_consumer_constructor_params(
                 random,
                 &admitted_statements,

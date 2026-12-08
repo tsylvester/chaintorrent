@@ -2438,7 +2438,6 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
                                                 concrete: Some(KeyAgreementConcrete::Mock(
                                                     MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
                                                 )),
-                                                ..Default::default()
                                             },
                                         ),
                                     );
@@ -2703,7 +2702,6 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
                                                 concrete: Some(KeyAgreementConcrete::Mock(
                                                     MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
                                                 )),
-                                                ..Default::default()
                                             },
                                         ),
                                     );

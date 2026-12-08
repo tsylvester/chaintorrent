@@ -54,7 +54,6 @@ fn evm_verifier_try_new_holds_the_configured_verifier_address() {
                     payload.delivery_proof,
                     EvmVerifierConstructorParamsOverrides {
                         verifier_address: Some(CanonicalFieldValue::FixedBytes20([0x42; 20])),
-                        ..Default::default()
                     },
                 ),
                 self.asserter.clone(),
@@ -132,7 +131,6 @@ fn evm_verifier_try_new_refuses_a_verifier_address_of_another_kind() {
                     payload.delivery_proof,
                     EvmVerifierConstructorParamsOverrides {
                         verifier_address: Some(CanonicalFieldValue::Unsigned16(1)),
-                        ..Default::default()
                     },
                 ),
                 self.asserter.clone(),
@@ -209,7 +207,6 @@ fn evm_verifier_try_new_builds_the_http_provider_and_runtime_at_the_chains_endpo
                 payload.delivery_proof,
                 EvmVerifierConstructorParamsOverrides {
                     verifier_address: Some(CanonicalFieldValue::FixedBytes20([0x42; 20])),
-                    ..Default::default()
                 },
             ));
 
@@ -272,7 +269,6 @@ fn evm_verifier_try_new_refuses_an_address_of_another_kind_as_try_new_mocked_doe
                 payload.delivery_proof,
                 EvmVerifierConstructorParamsOverrides {
                     verifier_address: Some(CanonicalFieldValue::Unsigned16(1)),
-                    ..Default::default()
                 },
             ));
 

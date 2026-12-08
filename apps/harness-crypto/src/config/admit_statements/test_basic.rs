@@ -94,7 +94,7 @@ fn admit_statements_admits_a_fixed_width_value_of_each_declared_kind() {
         let mut payload = build_admit_statements_payload(Default::default());
         let record = payload
             .deployment_records
-            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .get_mut(ContractSuiteIdentifier::Evm.name())
             .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
             .expect("the default deployment record exists");
         record.kind = (*kind).name().to_string();
@@ -130,7 +130,7 @@ fn admit_statements_admits_text_and_bytes_canonical_values() {
         let mut payload = build_admit_statements_payload(Default::default());
         let record = payload
             .deployment_records
-            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .get_mut(ContractSuiteIdentifier::Evm.name())
             .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
             .expect("the default deployment record exists");
         record.kind = kind.name().to_string();
@@ -161,7 +161,7 @@ fn admit_statements_admits_a_fixed_width_value_whatever_the_case_of_its_digits()
     let mut payload = build_admit_statements_payload(Default::default());
     let record = payload
         .deployment_records
-        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .get_mut(ContractSuiteIdentifier::Evm.name())
         .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
         .expect("the default deployment record exists");
     record.kind = CanonicalFieldKind::FixedBytes20.name().to_string();
@@ -214,7 +214,7 @@ fn admit_statements_admits_an_unsigned_value_of_each_declared_kind() {
         let mut payload = build_admit_statements_payload(Default::default());
         let record = payload
             .deployment_records
-            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .get_mut(ContractSuiteIdentifier::Evm.name())
             .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
             .expect("the default deployment record exists");
         record.kind = (*kind).name().to_string();
@@ -276,7 +276,7 @@ fn admit_statements_admits_zero_and_the_maximum_of_each_unsigned_kind() {
         let mut payload = build_admit_statements_payload(Default::default());
         let record = payload
             .deployment_records
-            .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+            .get_mut(ContractSuiteIdentifier::Evm.name())
             .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
             .expect("the default deployment record exists");
         record.kind = kind.name().to_string();
@@ -306,7 +306,7 @@ fn admit_statements_admits_a_decimal_text_with_leading_zeros_as_its_integer() {
     let mut payload = build_admit_statements_payload(Default::default());
     let record = payload
         .deployment_records
-        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .get_mut(ContractSuiteIdentifier::Evm.name())
         .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
         .expect("the default deployment record exists");
     record.kind = CanonicalFieldKind::Unsigned256.name().to_string();
@@ -347,14 +347,14 @@ fn admit_statements_admits_each_deployment_record_beneath_its_own_admitted_keys(
     let mut payload = build_admit_statements_payload(Default::default());
     let bn254_record = payload
         .deployment_records
-        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .get_mut(ContractSuiteIdentifier::Evm.name())
         .and_then(|records| records.get_mut(&PairingCurve::Bn254.name().to_string()))
         .expect("the default bn254 deployment record exists");
     bn254_record.kind = CanonicalFieldKind::FixedBytes20.name().to_string();
     bn254_record.value = format!("0x{}", "aa".repeat(20));
     let bls12381_record = payload
         .deployment_records
-        .get_mut(&ContractSuiteIdentifier::Evm.name().to_string())
+        .get_mut(ContractSuiteIdentifier::Evm.name())
         .and_then(|records| records.get_mut(&PairingCurve::Bls12381.name().to_string()))
         .expect("the default bls12381 deployment record exists");
     bls12381_record.kind = CanonicalFieldKind::FixedBytes20.name().to_string();

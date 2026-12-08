@@ -341,7 +341,6 @@ fn transfer_returns_a_refused_key_generation_whole() {
                         concrete: Some(KeyAgreementConcrete::Mock(
                             MockIKeyAgreementAdapterFailureMode::NonceDrawRefused
                         )),
-                        ..Default::default()
                     }
                 )),
                 ..Default::default()
@@ -540,7 +539,6 @@ fn transfer_returns_a_refused_wrap_whole() {
                         concrete: Some(KeyAgreementConcrete::Mock(
                             MockIKeyAgreementAdapterFailureMode::CoinDrawRefused
                         )),
-                        ..Default::default()
                     }
                 )),
                 ..Default::default()

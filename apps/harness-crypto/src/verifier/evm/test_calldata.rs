@@ -1776,7 +1776,6 @@ fn verifier_request_targets_the_verifier_with_the_calldata() {
                 self.asserter.clone(),
                 EvmVerifierConstructorParamsOverrides {
                     verifier_address: Some(CanonicalFieldValue::FixedBytes20([0x42; 20])),
-                    ..Default::default()
                 },
             );
 

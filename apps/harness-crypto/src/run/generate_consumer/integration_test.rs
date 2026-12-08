@@ -908,7 +908,6 @@ fn the_consumer_returns_the_files_the_concrete_wrote_whole_over_every_concrete()
                             )),
                         },
                     )),
-                    ..Default::default()
                 });
 
             // Act
@@ -1103,7 +1102,6 @@ fn a_refused_write_reaches_the_caller_of_create_generate_whole_through_the_consu
                                         )),
                                     },
                                 )),
-                                ..Default::default()
                             });
 
                         // Act

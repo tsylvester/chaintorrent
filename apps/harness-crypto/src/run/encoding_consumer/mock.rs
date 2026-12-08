@@ -95,10 +95,7 @@ pub fn build_encoding_consumer_constructor_params<'a, P: IPairingArithmetic + IP
             })
         }),
         chain: overrides.chain.unwrap_or_else(|| {
-            build_chain_selection(
-                DECLARED_CHAIN_MEMBERS[0],
-                ChainSelectionOverrides::default(),
-            )
+            build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides)
         }),
         kem: overrides.kem.unwrap_or_else(|| {
             build_admitted_kem(AdmittedKemOverrides {

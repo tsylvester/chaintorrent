@@ -483,7 +483,6 @@ fn a_refused_write_returns_the_mock_concretes_own_error() {
                                             kind: Some(*random_source),
                                         },
                                     )),
-                                    ..Default::default()
                                 },
                             );
                             // Act

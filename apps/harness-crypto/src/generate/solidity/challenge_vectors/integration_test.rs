@@ -385,7 +385,6 @@ fn challenge_vectors_emit_a_mint_and_a_transfer_record_per_count_in_order() {
                     count: Some(build_vector_count(VectorCountConstructorParamsOverrides {
                         count: Some(2),
                     })),
-                    ..Default::default()
                 }),
                 build_challenge_vectors_payload(
                     &payload.delivery_proof,
@@ -502,7 +501,6 @@ fn challenge_vectors_place_each_contexts_configured_values_in_its_transcript() {
                     count: Some(build_vector_count(VectorCountConstructorParamsOverrides {
                         count: Some(1),
                     })),
-                    ..Default::default()
                 }),
                 build_challenge_vectors_payload(
                     &payload.delivery_proof,
@@ -705,7 +703,6 @@ fn challenge_vectors_draw_every_transcript_point_from_its_recorded_scalar() {
                     count: Some(build_vector_count(VectorCountConstructorParamsOverrides {
                         count: Some(1),
                     })),
-                    ..Default::default()
                 }),
                 build_challenge_vectors_payload(
                     &payload.delivery_proof,
@@ -933,7 +930,6 @@ fn challenge_vectors_record_the_challenge_the_declared_tag_maps_each_encoding_to
                     count: Some(build_vector_count(VectorCountConstructorParamsOverrides {
                         count: Some(2),
                     })),
-                    ..Default::default()
                 }),
                 build_challenge_vectors_payload(
                     &arranged_delivery_proof,
@@ -1073,7 +1069,6 @@ fn challenge_vectors_return_the_hash_to_scalar_refusal_whole() {
                     count: Some(build_vector_count(VectorCountConstructorParamsOverrides {
                         count: Some(1),
                     })),
-                    ..Default::default()
                 }),
                 build_challenge_vectors_payload(
                     &payload.delivery_proof,

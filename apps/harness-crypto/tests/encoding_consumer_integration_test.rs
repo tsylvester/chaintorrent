@@ -259,7 +259,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_encoding_whole() {
                 chain_forms: self.chain_forms,
                 chain: self.chain.clone(),
                 kem: self.kem,
-                key_agreement: self.key_agreement.clone(),
+                key_agreement: self.key_agreement,
                 delivery_proof: self.delivery_proof,
                 generate: self.generate.clone(),
                 verifier: mock_verifier(MockIVerifierAdapterFailureMode::NoFailure),
@@ -343,8 +343,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_encoding_whole() {
             for selection in &generate_selections {
                 let generate = admitted_generate_for(*selection);
                 for chain_member in DECLARED_CHAIN_MEMBERS {
-                    let chain =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                    let chain = build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for pairing_concrete in PAIRING_CONCRETES {
                         for hash_to_scalar in &hash_to_scalars {
                             for random_kind in RANDOM_SOURCE_KINDS {
@@ -356,7 +355,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_encoding_whole() {
                                                 chain: chain.clone(),
                                                 encoding: *encoding_selection,
                                                 kem: *kem_selection,
-                                                key_agreement: key_agreement.clone(),
+                                                key_agreement: *key_agreement,
                                                 delivery_proof: *delivery_proof,
                                                 generate: generate.clone(),
                                             };
@@ -679,8 +678,7 @@ fn the_encoder_the_factory_hands_the_consumer_is_the_encoder_the_files_are_encod
             (EncodingConcrete::Mock, declared_encoding),
         ] {
             for chain_member in DECLARED_CHAIN_MEMBERS {
-                let chain =
-                    build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                let chain = build_chain_selection(*chain_member, ChainSelectionOverrides);
                 for kind in GENERATE_CONCRETES {
                     let generate = admitted_generate_for(Some(*kind));
                     for pairing_concrete in PAIRING_CONCRETES {
@@ -908,10 +906,7 @@ fn the_contexts_and_the_identities_the_consumer_carries_reach_the_delivery_proof
         concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
-    let chain = build_chain_selection(
-        DECLARED_CHAIN_MEMBERS[0],
-        ChainSelectionOverrides::default(),
-    );
+    let chain = build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides);
 
     for kind in GENERATE_CONCRETES {
         let generate = admitted_generate_for(Some(*kind));
@@ -1079,10 +1074,7 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
         concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
-    let chain = build_chain_selection(
-        DECLARED_CHAIN_MEMBERS[0],
-        ChainSelectionOverrides::default(),
-    );
+    let chain = build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides);
 
     for kind in GENERATE_CONCRETES {
         let mut kinds =
@@ -1342,10 +1334,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
         }
     }
 
-    let chain = build_chain_selection(
-        DECLARED_CHAIN_MEMBERS[0],
-        ChainSelectionOverrides::default(),
-    );
+    let chain = build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides);
     let mut hash_to_scalars: Vec<(HashToScalarConcrete, bool)> = vec![(
         HashToScalarConcrete::Mock(MockIHashToScalarAdapterFailureMode::SamplingRefused),
         true,
@@ -1526,10 +1515,7 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
     }
 
     let hash_to_scalars = keccak256_concretes();
-    let chain = build_chain_selection(
-        DECLARED_CHAIN_MEMBERS[0],
-        ChainSelectionOverrides::default(),
-    );
+    let chain = build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides);
     let mut delivery_proofs: Vec<(DeliveryProofConcrete, bool)> = vec![(
         DeliveryProofConcrete::Mock(MockIDeliveryProofAdapterFailureMode::NonceDrawRefused),
         true,
@@ -1767,10 +1753,7 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
         concrete: build_chain_forms_concrete(CHAIN_FORMS_CONCRETES[0], ChainFormsConcreteOverrides),
         identifier: CHAIN_FORMS_IDENTIFIERS[0],
     };
-    let chain = build_chain_selection(
-        DECLARED_CHAIN_MEMBERS[0],
-        ChainSelectionOverrides::default(),
-    );
+    let chain = build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides);
     let generate_selections: Vec<Option<GenerateConcrete>> = GENERATE_CONCRETES
         .iter()
         .map(|kind| Some(*kind))

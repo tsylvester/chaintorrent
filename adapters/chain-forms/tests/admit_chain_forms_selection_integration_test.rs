@@ -26,7 +26,6 @@ fn admit_chain_forms_selection_selects_each_declared_member_under_no_setting_for
             let params =
                 build_admit_chain_forms_selection_params(AdmitChainFormsSelectionParamsOverrides {
                     concrete: Some(member),
-                    ..Default::default()
                 });
             let result = admit_chain_forms_selection(
                 &ADMIT_CHAIN_FORMS_SELECTION_DEPS,
@@ -40,7 +39,6 @@ fn admit_chain_forms_selection_selects_each_declared_member_under_no_setting_for
                 Ok(build_admit_chain_forms_selection_success_return(
                     AdmitChainFormsSelectionSuccessReturnOverrides {
                         selection: Some(member),
-                        ..Default::default()
                     }
                 ))
             );
@@ -66,7 +64,6 @@ fn admit_chain_forms_selection_selects_the_mock_member_under_no_setting_for_an_o
         let params =
             build_admit_chain_forms_selection_params(AdmitChainFormsSelectionParamsOverrides {
                 concrete: Some(member),
-                ..Default::default()
             });
         let result = admit_chain_forms_selection(
             &ADMIT_CHAIN_FORMS_SELECTION_DEPS,
@@ -110,7 +107,6 @@ fn admit_chain_forms_selection_refuses_each_supplied_document_kind_naming_the_me
             let params =
                 build_admit_chain_forms_selection_params(AdmitChainFormsSelectionParamsOverrides {
                     concrete: Some(member),
-                    ..Default::default()
                 });
             let result = admit_chain_forms_selection(
                 &ADMIT_CHAIN_FORMS_SELECTION_DEPS,

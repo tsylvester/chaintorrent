@@ -23,7 +23,7 @@ impl DecodeTarget {
     }
 }
 
-pub const DECODE_TARGETS: &'static [DecodeTarget] =
+pub const DECODE_TARGETS: &[DecodeTarget] =
     &[DecodeTarget::G1, DecodeTarget::G2, DecodeTarget::Scalar];
 
 pub struct DecodeTargetConstructorParams {

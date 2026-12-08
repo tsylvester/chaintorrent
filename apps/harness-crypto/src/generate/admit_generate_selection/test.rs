@@ -1,7 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use serde_json;
-
 use super::super::factory::provides::{
     GenerateConcrete, GenerateDeclarationOverrides, GenerateSelection, GenerateSettingIdentifier,
     MockIGenerateAdapterFailureMode, build_generate_declaration,

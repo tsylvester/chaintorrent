@@ -237,10 +237,7 @@ fn consume_chain_forms_calls_create_chain_with_each_declared_chain_selection() {
                 ChainFormsConsumerConstructorParamsOverrides {
                     pairing_declaration: Some(payload.pairing_declaration),
                     encoding_declaration: Some(payload.encoding_declaration),
-                    chain: Some(build_chain_selection(
-                        self.member,
-                        ChainSelectionOverrides::default(),
-                    )),
+                    chain: Some(build_chain_selection(self.member, ChainSelectionOverrides)),
                     ..Default::default()
                 },
             );
@@ -374,10 +371,7 @@ fn try_new_holds_every_value_it_is_handed() {
                 concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
                 identifier: VerifierConcreteKind::Mock,
             };
-            let chain = build_chain_selection(
-                ChainMemberIdentifier::Mock,
-                ChainSelectionOverrides::default(),
-            );
+            let chain = build_chain_selection(ChainMemberIdentifier::Mock, ChainSelectionOverrides);
             let params = build_chain_forms_consumer_constructor_params(
                 payload.pairing,
                 payload.hash_to_scalar,

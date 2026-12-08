@@ -230,10 +230,8 @@ fn try_new_holds_every_value_it_is_handed() {
         {
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
-            let expected_chain = build_chain_selection(
-                ChainMemberIdentifier::Mock,
-                ChainSelectionOverrides::default(),
-            );
+            let expected_chain =
+                build_chain_selection(ChainMemberIdentifier::Mock, ChainSelectionOverrides);
             let expected_verifier = AdmittedVerifier {
                 concrete: VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused),
                 identifier: VerifierConcreteKind::Mock,

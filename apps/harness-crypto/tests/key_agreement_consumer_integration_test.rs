@@ -287,7 +287,6 @@ where
                 key_agreement,
                 Default::default(),
             )),
-            ..Default::default()
         }),
         build_create_key_agreement_payload(Default::default()),
     )

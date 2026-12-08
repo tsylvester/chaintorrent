@@ -283,10 +283,7 @@ fn base_arrangement() -> Arrangement {
     Arrangement {
         statements: default_statements_spec(),
         identity_plan: IdentityPlan::Matching(1),
-        chain: build_chain_selection(
-            DECLARED_CHAIN_MEMBERS[0],
-            ChainSelectionOverrides::default(),
-        ),
+        chain: build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides),
         forms: ChainFormsConcrete::Mock,
         kem: AdmittedKem {
             concrete: KemConcrete::Mock,
@@ -576,10 +573,8 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_chain_forms_whole() 
                         for delivery_proof in delivery_proof_selections() {
                             for generate in generate_selections() {
                                 let mut arrangement = base_arrangement();
-                                arrangement.chain = build_chain_selection(
-                                    *chain_member,
-                                    ChainSelectionOverrides::default(),
-                                );
+                                arrangement.chain =
+                                    build_chain_selection(*chain_member, ChainSelectionOverrides);
                                 arrangement.forms = forms;
                                 arrangement.kem = kem;
                                 arrangement.key_agreement = key_agreement;
@@ -601,10 +596,8 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_chain_forms_whole() 
                                 let mut paths = HashSet::new();
                                 for file in &success.files {
                                     assert!(paths.insert(file.path.clone()));
-                                    if mock_generate {
-                                        if let Some(kind) = file.kind {
-                                            assert_eq!(file.path, PathBuf::from(kind.name()));
-                                        }
+                                    if mock_generate && let Some(kind) = file.kind {
+                                        assert_eq!(file.path, PathBuf::from(kind.name()));
                                     }
                                 }
                                 if !mock_generate {
@@ -864,8 +857,7 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
             for member in DECLARED_CHAIN_MEMBERS {
                 let mut arrangement = base_arrangement();
                 arrangement.forms = forms;
-                arrangement.chain =
-                    build_chain_selection(*member, ChainSelectionOverrides::default());
+                arrangement.chain = build_chain_selection(*member, ChainSelectionOverrides);
 
                 // Act
                 let result = run_one_case(CaseConsumer { arrangement }, &members);

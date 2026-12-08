@@ -101,10 +101,7 @@ pub fn build_chain_forms_consumer_constructor_params<
     };
     let chain = match overrides.chain {
         Some(value) => value,
-        None => build_chain_selection(
-            DECLARED_CHAIN_MEMBERS[0],
-            ChainSelectionOverrides::default(),
-        ),
+        None => build_chain_selection(DECLARED_CHAIN_MEMBERS[0], ChainSelectionOverrides),
     };
     let kem = match overrides.kem {
         Some(value) => value,

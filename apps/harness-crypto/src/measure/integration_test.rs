@@ -1191,7 +1191,6 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                             concrete: Some(HashToScalarConcrete::Mock(
                                 MockIHashToScalarAdapterFailureMode::SamplingRefused,
                             )),
-                            ..Default::default()
                         },
                     )),
                     chain: Some(chain_params_for(chain_member)),

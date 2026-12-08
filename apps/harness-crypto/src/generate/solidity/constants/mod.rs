@@ -161,7 +161,7 @@ pub fn constants<'a, P: IPairingReference, E: IEncoderAdapter, F: IChainForms>(
         )?,
         entry(
             "DELIVERY_STATEMENT_VERSION",
-            SolidityConstantValue::Uint16(u16::from(params.statement_version.wire_code())),
+            SolidityConstantValue::Uint16(params.statement_version.wire_code()),
         )?,
     ];
 

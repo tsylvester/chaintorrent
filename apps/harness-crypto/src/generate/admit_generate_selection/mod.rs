@@ -7,8 +7,6 @@ pub mod provides;
 #[cfg(test)]
 mod test;
 
-use serde_json;
-
 #[cfg(any(test, feature = "mocks"))]
 use super::factory::provides::MockIGenerateAdapterFailureMode;
 use super::factory::provides::{GenerateConcrete, GenerateSelection};

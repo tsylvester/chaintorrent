@@ -643,7 +643,7 @@ fn the_record_carries_the_pairings_declared_names_and_verifier_form() {
         .expect("a supported version admits");
     assert_eq!(result.cell_values.curve_name, "bn254");
     assert_eq!(result.cell_values.precompile_encoding, "eip196_eip197");
-    assert_eq!(result.cell_values.second_group_arithmetic, false);
+    assert!(!result.cell_values.second_group_arithmetic);
 }
 // the_record_carries_the_pairings_declared_names_and_verifier_form
 

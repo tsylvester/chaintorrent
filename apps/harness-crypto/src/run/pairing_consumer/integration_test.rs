@@ -347,7 +347,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_pairing_whole() {
                 .map(|member| {
                     (
                         *member,
-                        build_chain_selection(*member, ChainSelectionOverrides::default()),
+                        build_chain_selection(*member, ChainSelectionOverrides),
                     )
                 })
                 .collect();
@@ -583,7 +583,7 @@ fn the_files_are_encoded_under_the_encoding_selection_the_consumer_holds() {
             for pairing_concrete in PAIRING_CONCRETES {
                 for chain_member in DECLARED_CHAIN_MEMBERS {
                     let chain_selection =
-                        build_chain_selection(*chain_member, ChainSelectionOverrides::default());
+                        build_chain_selection(*chain_member, ChainSelectionOverrides);
                     for generate_kind in GENERATE_CONCRETES {
                         let consumer = build_pairing_consumer(
                             payload.random,
