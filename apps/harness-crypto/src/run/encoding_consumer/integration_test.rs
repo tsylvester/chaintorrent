@@ -79,9 +79,8 @@ use crate::run::provides::{
     KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
-    VerifyCostOverrides, build_chain_member_identifier_disagreement, build_verify_cost,
+    VerifyCostOverrides, build_verify_cost,
 };
 
 fn identities_for_scope(scope: IdentityScope) -> AdmittedIdentities {
@@ -1069,46 +1068,11 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
 
                 // Assert
                 let output = result.expect("the case composes").output;
-                if *declared {
-                    assert!(matches!(
-                        output,
-                        Ok(CreateEncodingSuccessReturn { output: Ok(_) })
-                    ));
-                } else {
-                    let Ok(CreateEncodingSuccessReturn {
-                        output:
-                            Err(EncodingConsumerErrorReturn::ChainFormsConsumer(
-                                ChainFormsConsumerErrorReturn::ChainConsumer(
-                                    ChainConsumerErrorReturn::KemConsumer(
-                                        KemConsumerErrorReturn::KeyAgreementConsumer(
-                                            KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                                                DeliveryProofConsumerErrorReturn::VerifierComposition(
-                                                    error,
-                                                ),
-                                            ),
-                                        ),
-                                    ),
-                                ),
-                            )),
-                    }) = output
-                    else {
-                        panic!("expected verifier composition refusal");
-                    };
-                    assert_eq!(
-                        error,
-                        AdmitVerifierCompositionErrorReturn::Incompatible {
-                            chain_forms: None,
-                            chain_member: Some(build_chain_member_identifier_disagreement(
-                                ChainMemberIdentifierDisagreementOverrides {
-                                    required: Some(ChainMemberIdentifier::Base),
-                                    declared: Some(ChainMemberIdentifier::Mock),
-                                },
-                            )),
-                            encoding: None,
-                            verifier_form: None,
-                            contract_suite: None,
-                        },
-                    );
+                assert!(matches!(
+                    output,
+                    Ok(CreateEncodingSuccessReturn { output: Ok(_) })
+                ));
+                if !*declared {
                     for path in [
                         "G1Addition",
                         "G1MultiScalarMultiplication",

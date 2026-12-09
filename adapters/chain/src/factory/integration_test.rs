@@ -3,8 +3,8 @@
 use super::create_chain;
 use super::interface::{
     BatchPageLimitParams, BatchPageLimitPayload, BatchPageLimitSuccessReturn, ChainDeclaration,
-    ChainFormsIdentifier, ChainIdentifierParams, ChainIdentifierPayload,
-    ChainIdentifierSuccessReturn, ChainMemberIdentifier, ChainSelection, ConsumeChainParams,
+    ChainIdentifierParams, ChainIdentifierPayload, ChainIdentifierSuccessReturn,
+    ChainMemberIdentifier, ChainSelection, ChainValueIdentifier, ConsumeChainParams,
     ConsumeChainPayload, CreateChainParams, CreateChainPayload, CreateChainReturn,
     CurrentReferenceAtErrorReturn, CurrentReferenceAtParams, CurrentReferenceAtPayload,
     CurrentReferenceAtReturn, DECLARED_CHAIN_MEMBERS, EndpointParams, EndpointPayload,
@@ -23,9 +23,10 @@ use crate::admit_chain_selection::provides::{
 };
 use crate::lookup_chain_declaration::provides::lookup_chain_declaration;
 use chain_forms::{
-    ConsumeChainFormsParams, ConsumeChainFormsPayload, ConsumeCreateChainFormsCaseParams,
-    ConsumeCreateChainFormsCasePayload, CreateChainFormsParamsOverrides, CreateChainFormsReturn,
-    IChainFormsConsumer, ICreateChainFormsCaseConsumer, build_create_chain_forms_case_deps,
+    ChainFormsIdentifier, ConsumeChainFormsParams, ConsumeChainFormsPayload,
+    ConsumeCreateChainFormsCaseParams, ConsumeCreateChainFormsCasePayload,
+    CreateChainFormsParamsOverrides, CreateChainFormsReturn, IChainFormsConsumer,
+    ICreateChainFormsCaseConsumer, build_create_chain_forms_case_deps,
     build_create_chain_forms_case_params, build_create_chain_forms_case_payload,
     build_create_chain_forms_deps, build_create_chain_forms_params,
     build_create_chain_forms_payload, create_chain_forms, create_chain_forms_case,
@@ -110,8 +111,9 @@ impl<C: IChainConsumer + Clone> ICreateChainFormsCaseConsumer for CaseConsumer<C
 ///   that returns `payload.declaration`.
 /// Act:     `create_chain_forms_case` over the block's case consumer.
 /// Assert:  the result is `Ok`; the declaration's `identifier` equals the
-///   identifier of the member the iteration selected and its `forms_identifier`
-///   equals `ChainFormsIdentifier::EvmV1`, each independently asserted.
+///   identifier of the member the iteration selected, its `value_identifier`
+///   equals `ChainValueIdentifier::Base`, and its `forms_identifier` equals
+///   `ChainFormsIdentifier::EvmV1`, each independently asserted.
 /// Boundary: `create_chain_forms_case`, `create_chain_forms`, `create_chain`
 ///   handed the real `admit_chain_composition` as its handle, the real
 ///   `lookup_chain_declaration` reached through `ADMIT_CHAIN_COMPOSITION_DEPS`
@@ -169,6 +171,7 @@ fn every_declared_member_is_constructed_under_the_declaration_it_owns() {
             .expect("the composition admission admits the member")
             .output;
         assert_eq!(declaration.identifier, identifier);
+        assert_eq!(declaration.value_identifier, ChainValueIdentifier::Base);
         assert_eq!(declaration.forms_identifier, ChainFormsIdentifier::EvmV1);
     }
 }

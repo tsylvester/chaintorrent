@@ -1,4 +1,4 @@
-use chain::{ChainDeclaration, ChainFormsIdentifierDisagreement, ChainMemberIdentifier};
+use chain::{ChainDeclaration, ChainFormsIdentifierDisagreement, ChainValueIdentifier};
 use chain_forms::ChainFormsDeclaration;
 use encoding::EncodingDeclaration;
 use pairing::{PairingDeclaration, VerifierGroupArithmetic};
@@ -40,9 +40,9 @@ pub struct AdmitVerifierCompositionPayload<'a> {
 pub struct AdmitVerifierCompositionSuccessReturn;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ChainMemberIdentifierDisagreement {
-    pub required: ChainMemberIdentifier,
-    pub declared: ChainMemberIdentifier,
+pub struct ChainValueIdentifierDisagreement {
+    pub required: ChainValueIdentifier,
+    pub declared: ChainValueIdentifier,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,7 +61,7 @@ pub struct ContractSuiteDisagreement {
 pub enum AdmitVerifierCompositionErrorReturn {
     Incompatible {
         chain_forms: Option<ChainFormsIdentifierDisagreement>,
-        chain_member: Option<ChainMemberIdentifierDisagreement>,
+        chain_value: Option<ChainValueIdentifierDisagreement>,
         encoding: Option<EncodingIdentifierDisagreement>,
         verifier_form: Option<VerifierFormDisagreement>,
         contract_suite: Option<ContractSuiteDisagreement>,

@@ -7,7 +7,7 @@
 )]
 
 use chain::{
-    AdmitChainCompositionFn, ChainDeclaration, ChainMemberIdentifier, ConsumeChainParams,
+    AdmitChainCompositionFn, ChainDeclaration, ChainValueIdentifier, ConsumeChainParams,
     ConsumeChainPayload, CreateChainDepsOverrides, CreateChainParams, CreateChainPayload,
     FeeDescription, IChainAdapter, IChainConsumer, IChainForms, IEntitlementStateAdapter,
     admit_chain_composition, build_create_chain_deps, build_create_chain_params,
@@ -90,7 +90,7 @@ pub struct VerifierDeclarationOverrides {
     pub adapter_version: Option<u32>,
     pub interface_version: Option<u32>,
     pub chain_forms_identifier: Option<ChainFormsIdentifier>,
-    pub chain_member: Option<ChainMemberIdentifier>,
+    pub chain_value_identifier: Option<ChainValueIdentifier>,
     pub encoding_identifier: Option<EncodingIdentifier>,
     pub contract_suite: Option<ContractSuiteIdentifier>,
     pub settings: Option<&'static [()]>,
@@ -113,9 +113,9 @@ pub fn build_verifier_declaration(overrides: VerifierDeclarationOverrides) -> Ve
         chain_forms_identifier: overrides
             .chain_forms_identifier
             .unwrap_or(ChainFormsIdentifier::EvmV1),
-        chain_member: overrides
-            .chain_member
-            .unwrap_or(ChainMemberIdentifier::Base),
+        chain_value_identifier: overrides
+            .chain_value_identifier
+            .unwrap_or(ChainValueIdentifier::Base),
         encoding_identifier: overrides
             .encoding_identifier
             .unwrap_or(EncodingIdentifier::EthereumAbiV1),
@@ -182,7 +182,7 @@ pub(crate) const MOCK_I_VERIFIER_ADAPTER_DECLARATION: VerifierDeclaration = Veri
     adapter_version: 1,
     interface_version: VERIFIER_INTERFACE_VERSION,
     chain_forms_identifier: ChainFormsIdentifier::EvmV1,
-    chain_member: ChainMemberIdentifier::Base,
+    chain_value_identifier: ChainValueIdentifier::Base,
     encoding_identifier: EncodingIdentifier::EthereumAbiV1,
     contract_suite: ContractSuiteIdentifier::Evm,
     settings: &[],

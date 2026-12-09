@@ -22,9 +22,8 @@ use proof::{
 };
 
 use super::interface::{
-    ChainFormsConsumer, ChainFormsConsumerErrorReturn, ChainFormsConsumerReturn,
-    ConsumeChainFormsConsumerCaseParams, ConsumeChainFormsConsumerCasePayload,
-    IChainFormsConsumerCaseConsumer,
+    ChainFormsConsumer, ChainFormsConsumerReturn, ConsumeChainFormsConsumerCaseParams,
+    ConsumeChainFormsConsumerCasePayload, IChainFormsConsumerCaseConsumer,
 };
 use super::mock::{
     ChainFormsConsumerConstructorParamsOverrides, build_chain_forms_consumer,
@@ -40,14 +39,8 @@ use crate::generate::provides::{
     EmittedFileOverrides, GenerateConcrete, VectorKind, build_create_generate_params,
     build_emitted_file,
 };
-use crate::run::provides::{
-    ChainConsumerErrorReturn, DeliveryProofConsumerErrorReturn, KemConsumerErrorReturn,
-    KeyAgreementConsumerErrorReturn,
-};
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
-    build_chain_member_identifier_disagreement,
 };
 
 /// Contract: Consumed → the files the mock generate concrete returns and the
@@ -294,28 +287,7 @@ fn consume_chain_forms_calls_create_chain_with_each_declared_chain_selection() {
         .output
         .expect("the forms factory admits the mock forms and runs the consumer")
         .output;
-    match mock_output {
-        Err(ChainFormsConsumerErrorReturn::ChainConsumer(
-            ChainConsumerErrorReturn::KemConsumer(KemConsumerErrorReturn::KeyAgreementConsumer(
-                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                    DeliveryProofConsumerErrorReturn::VerifierComposition(error),
-                ),
-            )),
-        )) => match error {
-            AdmitVerifierCompositionErrorReturn::Incompatible { chain_member, .. } => {
-                assert_eq!(
-                    chain_member,
-                    Some(build_chain_member_identifier_disagreement(
-                        ChainMemberIdentifierDisagreementOverrides {
-                            required: Some(ChainMemberIdentifier::Base),
-                            declared: Some(ChainMemberIdentifier::Mock),
-                        },
-                    ))
-                );
-            }
-        },
-        _ => panic!("the mock chain selection reaches verifier composition"),
-    }
+    assert!(mock_output.is_ok());
     // consume_chain_forms_calls_create_chain_with_each_declared_chain_selection
 }
 

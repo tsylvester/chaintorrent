@@ -2,7 +2,7 @@ use alloy::primitives::Address;
 use alloy::providers::DynProvider;
 use alloy::transports::TransportError;
 use chain::{
-    ChainMemberIdentifier, EstimateFeeErrorReturn, IChainAdapter, IEntitlementStateAdapter,
+    ChainValueIdentifier, EstimateFeeErrorReturn, IChainAdapter, IEntitlementStateAdapter,
 };
 #[cfg(test)]
 use chain::{CreateChainErrorReturn, CreateChainParams};
@@ -114,7 +114,7 @@ pub(crate) const EVM_VERIFIER_DECLARATION: VerifierDeclaration = VerifierDeclara
     adapter_version: 1,
     interface_version: VERIFIER_INTERFACE_VERSION,
     chain_forms_identifier: ChainFormsIdentifier::EvmV1,
-    chain_member: ChainMemberIdentifier::Base,
+    chain_value_identifier: ChainValueIdentifier::Base,
     encoding_identifier: EncodingIdentifier::EthereumAbiV1,
     contract_suite: ContractSuiteIdentifier::Evm,
     settings: &[],

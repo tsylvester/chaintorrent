@@ -4,8 +4,9 @@
 use core::sync::atomic::{AtomicUsize, Ordering};
 
 use chain::{
-    ChainMemberIdentifier, CreateChainParamsOverrides, DECLARED_CHAIN_MEMBERS, IChainAdapter,
-    IEntitlementStateAdapter, build_chain_selection, build_create_chain_params,
+    ChainMemberIdentifier, ChainValueIdentifier, CreateChainParamsOverrides,
+    DECLARED_CHAIN_MEMBERS, IChainAdapter, IEntitlementStateAdapter, build_chain_selection,
+    build_create_chain_params,
 };
 use chain_forms::CHAIN_FORMS_CONCRETES;
 use encoding::{CreateEncodingParamsOverrides, ENCODING_CONCRETES, build_create_encoding_params};
@@ -34,7 +35,7 @@ use harness_crypto::{
     ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionDeps,
     AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
     AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
-    AdmitVerifierCompositionReturn, ChainMemberIdentifierDisagreementOverrides,
+    AdmitVerifierCompositionReturn, ChainValueIdentifierDisagreementOverrides,
     ConsumeCreateVerifierCaseParams, ConsumeCreateVerifierCasePayload, ConsumeVerifierParams,
     ConsumeVerifierPayload, ContractSuiteIdentifier, CreateVerifierCaseParamsOverrides,
     CreateVerifierCaseReturn, CreateVerifierChainFormsCaseParamsOverrides,
@@ -47,7 +48,7 @@ use harness_crypto::{
     VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides, VerifierDeclaration,
     VerifierDeclarationOverrides, VerifyOnChainErrorReturn, VerifyOnChainReturn,
     admit_verifier_composition, build_admit_verifier_composition_deps,
-    build_chain_member_identifier_disagreement, build_create_verifier_case_deps,
+    build_chain_value_identifier_disagreement, build_create_verifier_case_deps,
     build_create_verifier_case_params, build_create_verifier_case_payload,
     build_create_verifier_chain_forms_case_params, build_create_verifier_deps,
     build_create_verifier_params, build_create_verifier_payload, build_generate_declaration,
@@ -407,7 +408,7 @@ fn an_adapter_handed_to_the_consumer_declares_the_pairings_verifier_form_and_the
             adapter_version: 1,
             interface_version: 1,
             chain_forms_identifier: chain_forms::ChainFormsIdentifier::EvmV1,
-            chain_member: ChainMemberIdentifier::Base,
+            chain_value_identifier: ChainValueIdentifier::Base,
             encoding_identifier: encoding::EncodingIdentifier::EthereumAbiV1,
             contract_suite: ContractSuiteIdentifier::Evm,
             settings: &[],
@@ -910,8 +911,8 @@ fn create_verifier_carries_the_composition_refusal_unchanged() {
     ) -> AdmitVerifierCompositionReturn {
         let _: AdmitVerifierCompositionFn = refusing_composition;
         Err(AdmitVerifierCompositionErrorReturn::Incompatible {
-            chain_member: Some(build_chain_member_identifier_disagreement(
-                ChainMemberIdentifierDisagreementOverrides::default(),
+            chain_value: Some(build_chain_value_identifier_disagreement(
+                ChainValueIdentifierDisagreementOverrides::default(),
             )),
             chain_forms: None,
             encoding: None,
@@ -979,8 +980,8 @@ fn create_verifier_carries_the_composition_refusal_unchanged() {
     }
 
     let expected = AdmitVerifierCompositionErrorReturn::Incompatible {
-        chain_member: Some(build_chain_member_identifier_disagreement(
-            ChainMemberIdentifierDisagreementOverrides::default(),
+        chain_value: Some(build_chain_value_identifier_disagreement(
+            ChainValueIdentifierDisagreementOverrides::default(),
         )),
         chain_forms: None,
         encoding: None,
@@ -1218,12 +1219,7 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
     }
 
     let expected = AdmitVerifierCompositionErrorReturn::Incompatible {
-        chain_member: Some(build_chain_member_identifier_disagreement(
-            ChainMemberIdentifierDisagreementOverrides {
-                required: Some(ChainMemberIdentifier::Base),
-                declared: Some(ChainMemberIdentifier::Mock),
-            },
-        )),
+        chain_value: None,
         verifier_form: Some(build_verifier_form_disagreement(
             harness_crypto::VerifierFormDisagreementOverrides {
                 required: Some(&[VerifierGroupArithmetic::FirstGroupOnly]),
@@ -1322,7 +1318,7 @@ fn every_declared_member_returns_the_declaration_it_owns() {
             adapter_version: 1,
             interface_version: 1,
             chain_forms_identifier: chain_forms::ChainFormsIdentifier::EvmV1,
-            chain_member: ChainMemberIdentifier::Base,
+            chain_value_identifier: ChainValueIdentifier::Base,
             encoding_identifier: encoding::EncodingIdentifier::EthereumAbiV1,
             contract_suite: ContractSuiteIdentifier::Evm,
             settings: &[],
@@ -1375,7 +1371,7 @@ fn the_mock_member_returns_the_declaration_it_owns() {
             adapter_version: 1,
             interface_version: 1,
             chain_forms_identifier: chain_forms::ChainFormsIdentifier::EvmV1,
-            chain_member: ChainMemberIdentifier::Base,
+            chain_value_identifier: ChainValueIdentifier::Base,
             encoding_identifier: encoding::EncodingIdentifier::EthereumAbiV1,
             contract_suite: ContractSuiteIdentifier::Evm,
             settings: &[],

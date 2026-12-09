@@ -1,7 +1,7 @@
 #![cfg(feature = "mocks")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::ChainMemberIdentifier;
+use chain::ChainValueIdentifier;
 use chain_forms::ChainFormsIdentifier;
 use encoding::EncodingIdentifier;
 use harness_crypto::{
@@ -44,7 +44,7 @@ fn every_declared_member_returns_the_declaration_it_owns() {
             adapter_version: Some(1),
             interface_version: Some(1),
             chain_forms_identifier: Some(ChainFormsIdentifier::EvmV1),
-            chain_member: Some(ChainMemberIdentifier::Base),
+            chain_value_identifier: Some(ChainValueIdentifier::Base),
             encoding_identifier: Some(EncodingIdentifier::EthereumAbiV1),
             contract_suite: Some(harness_crypto::ContractSuiteIdentifier::Evm),
             settings: Some(&[]),
@@ -84,7 +84,7 @@ fn the_mock_member_returns_the_declaration_it_owns() {
         adapter_version: Some(1),
         interface_version: Some(1),
         chain_forms_identifier: Some(ChainFormsIdentifier::EvmV1),
-        chain_member: Some(ChainMemberIdentifier::Base),
+        chain_value_identifier: Some(ChainValueIdentifier::Base),
         encoding_identifier: Some(EncodingIdentifier::EthereumAbiV1),
         contract_suite: Some(harness_crypto::ContractSuiteIdentifier::Evm),
         settings: Some(&[]),

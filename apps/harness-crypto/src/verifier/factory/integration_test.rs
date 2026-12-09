@@ -3,8 +3,10 @@
 use core::sync::atomic::{AtomicUsize, Ordering};
 
 use chain::{
-    ChainMemberIdentifier, CreateChainParamsOverrides, IChainAdapter, IEntitlementStateAdapter,
-    build_chain_selection, build_create_chain_params,
+    ChainMemberIdentifier, ChainValueIdentifier, CreateChainParamsOverrides,
+    DECLARED_CHAIN_MEMBERS, IChainAdapter, IEntitlementStateAdapter, LookupChainDeclarationDeps,
+    LookupChainDeclarationParams, LookupChainDeclarationPayload, build_chain_selection,
+    build_create_chain_params, lookup_chain_declaration,
 };
 use chain_forms::{CHAIN_FORMS_CONCRETES, ChainFormsIdentifier};
 use encoding::{
@@ -34,9 +36,8 @@ use random::{
 
 use super::super::admit_verifier_composition::provides::{
     ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionErrorReturn,
-    ChainMemberIdentifierDisagreementOverrides, VerifierFormDisagreementOverrides,
-    admit_verifier_composition, build_admit_verifier_composition_deps,
-    build_chain_member_identifier_disagreement, build_verifier_form_disagreement,
+    VerifierFormDisagreementOverrides, admit_verifier_composition,
+    build_admit_verifier_composition_deps, build_verifier_form_disagreement,
 };
 use super::super::lookup_verifier_declaration::provides::{
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationFn, LookupVerifierDeclarationParams,
@@ -132,7 +133,18 @@ fn every_concrete_refuses_a_proof_of_the_other_relation_before_any_chain_read() 
             LookupVerifierDeclarationParams { identifier: kind },
             LookupVerifierDeclarationPayload,
         );
-        looked_up.declaration.chain_member
+        let required = looked_up.declaration.chain_value_identifier;
+        *DECLARED_CHAIN_MEMBERS
+            .iter()
+            .find(|&&member| {
+                let Ok(chain_looked_up) = lookup_chain_declaration(
+                    &LookupChainDeclarationDeps,
+                    LookupChainDeclarationParams { identifier: member },
+                    LookupChainDeclarationPayload,
+                );
+                chain_looked_up.declaration.value_identifier == required
+            })
+            .expect("a declared chain member provides the verifier's required chain value")
     }
 
     fn generate_declaration(kind: GenerateConcrete) -> GenerateDeclaration {
@@ -441,15 +453,6 @@ fn a_refused_read_returns_the_mock_concretes_own_error() {
         generate: GenerateConcrete,
     }
 
-    fn required_chain_member(kind: VerifierConcreteKind) -> ChainMemberIdentifier {
-        let Ok(looked_up) = lookup_verifier_declaration(
-            &LookupVerifierDeclarationDeps,
-            LookupVerifierDeclarationParams { identifier: kind },
-            LookupVerifierDeclarationPayload,
-        );
-        looked_up.declaration.chain_member
-    }
-
     fn generate_declaration(kind: GenerateConcrete) -> GenerateDeclaration {
         let Ok(looked_up) = lookup_generate_declaration(
             &LookupGenerateDeclarationDeps,
@@ -605,7 +608,30 @@ fn a_refused_read_returns_the_mock_concretes_own_error() {
     }
 
     let concrete = VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused);
-    let chain_member = required_chain_member(VerifierConcreteKind::Mock);
+    let required_chain_value = lookup_verifier_declaration(
+        &LookupVerifierDeclarationDeps,
+        LookupVerifierDeclarationParams {
+            identifier: VerifierConcreteKind::Mock,
+        },
+        LookupVerifierDeclarationPayload,
+    )
+    .expect("the mock verifier declaration is declared")
+    .declaration
+    .chain_value_identifier;
+    let chain_member = *DECLARED_CHAIN_MEMBERS
+        .iter()
+        .find(|&&member| {
+            lookup_chain_declaration(
+                &LookupChainDeclarationDeps,
+                LookupChainDeclarationParams { identifier: member },
+                LookupChainDeclarationPayload,
+            )
+            .expect("the declared chain member is declared")
+            .declaration
+            .value_identifier
+                == required_chain_value
+        })
+        .expect("a declared chain member provides the verifier's required chain value");
     let mut results = Vec::new();
     for generate in GENERATE_CONCRETES
         .iter()
@@ -813,18 +839,6 @@ fn create_verifier_refuses_a_chain_member_declaring_another_member_identifier() 
         }
     }
 
-    let expected = AdmitVerifierCompositionErrorReturn::Incompatible {
-        chain_member: Some(build_chain_member_identifier_disagreement(
-            ChainMemberIdentifierDisagreementOverrides {
-                required: Some(ChainMemberIdentifier::Base),
-                declared: Some(ChainMemberIdentifier::Mock),
-            },
-        )),
-        chain_forms: None,
-        encoding: None,
-        verifier_form: None,
-        contract_suite: None,
-    };
     let mut results = Vec::new();
     for concrete in VERIFIER_CONCRETES
         .iter()
@@ -874,10 +888,7 @@ fn create_verifier_refuses_a_chain_member_declaring_another_member_identifier() 
 
     // Assert
     for created in results {
-        let Err(CreateVerifierErrorReturn::Composition(error)) = created else {
-            panic!("the composition admission refuses the mismatched chain member")
-        };
-        assert_eq!(error, expected);
+        assert!(created.is_ok());
     }
     // create_verifier_refuses_a_chain_member_declaring_another_member_identifier
 }
@@ -1074,12 +1085,7 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
     }
 
     let expected = AdmitVerifierCompositionErrorReturn::Incompatible {
-        chain_member: Some(build_chain_member_identifier_disagreement(
-            ChainMemberIdentifierDisagreementOverrides {
-                required: Some(ChainMemberIdentifier::Base),
-                declared: Some(ChainMemberIdentifier::Mock),
-            },
-        )),
+        chain_value: None,
         verifier_form: Some(build_verifier_form_disagreement(
             VerifierFormDisagreementOverrides {
                 required: Some(&[VerifierGroupArithmetic::FirstGroupOnly]),
@@ -1182,7 +1188,7 @@ fn every_declared_member_returns_the_declaration_it_owns() {
         adapter_version: 1,
         interface_version: 1,
         chain_forms_identifier: ChainFormsIdentifier::EvmV1,
-        chain_member: ChainMemberIdentifier::Base,
+        chain_value_identifier: ChainValueIdentifier::Base,
         encoding_identifier: EncodingIdentifier::EthereumAbiV1,
         contract_suite: ContractSuiteIdentifier::Evm,
         settings: &[],
@@ -1231,7 +1237,7 @@ fn the_mock_member_returns_the_declaration_it_owns() {
         adapter_version: 1,
         interface_version: 1,
         chain_forms_identifier: ChainFormsIdentifier::EvmV1,
-        chain_member: ChainMemberIdentifier::Base,
+        chain_value_identifier: ChainValueIdentifier::Base,
         encoding_identifier: EncodingIdentifier::EthereumAbiV1,
         contract_suite: ContractSuiteIdentifier::Evm,
         settings: &[],

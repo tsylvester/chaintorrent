@@ -128,10 +128,8 @@ use crate::run::provides::{
     DeliveryProofConsumerSuccessReturn, KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreement,
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    VERIFIER_CONCRETES, VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides,
-    VerifyCost, VerifyOnChainErrorReturn, build_verifier_concrete,
+    VerifierConcrete, VerifierConcreteKind, VerifyCost, VerifyOnChainErrorReturn,
 };
 
 struct CaseMembers {
@@ -488,19 +486,6 @@ fn assert_no_mock_emitted_file_exists() {
     }
 }
 
-fn expected_incompatible() -> AdmitVerifierCompositionErrorReturn {
-    AdmitVerifierCompositionErrorReturn::Incompatible {
-        chain_forms: None,
-        chain_member: Some(ChainMemberIdentifierDisagreement {
-            required: ChainMemberIdentifier::Base,
-            declared: ChainMemberIdentifier::Mock,
-        }),
-        encoding: None,
-        verifier_form: None,
-        contract_suite: None,
-    }
-}
-
 fn expect_success(result: CaseResult) -> DeliveryProofConsumerSuccessReturn {
     result
         .expect("the case composes")
@@ -776,63 +761,6 @@ fn the_kem_selection_the_consumer_carries_is_the_concrete_the_factory_constructs
     // the_kem_selection_the_consumer_carries_is_the_concrete_the_factory_constructs
 }
 
-/// Contract: absorbed entry `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file` —
-///   the verifier composition refusal reaches the caller of `create_chain` inside `KemConsumer` with no file written.
-/// Arrange: each verifier concrete and the mock verifier against the mock chain selection, with the Base selection
-///   as the admitted counterfactual.
-/// Act:     `create_chain`, once per case, through `run_chain_consumer_case`.
-/// Assert:  the composition error equals the whole `ChainMemberIdentifierDisagreement` and the counterfactual holds `Ok`.
-/// Boundary: as the first block states.
-/// Mocked:  as the first block states.
-#[test]
-fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file() {
-    // Arrange
-    let verifier_selections: Vec<AdmittedVerifier> = VERIFIER_CONCRETES
-        .iter()
-        .map(|member| AdmittedVerifier {
-            concrete: build_verifier_concrete(*member, VerifierConcreteOverrides),
-            identifier: *member,
-        })
-        .chain(core::iter::once(mock_verifier(
-            MockIVerifierAdapterFailureMode::NoFailure,
-        )))
-        .collect();
-    let expected_error = expected_incompatible();
-    for members in case_members() {
-        for verifier in &verifier_selections {
-            let mut arrangement = default_arrangement(ChainSelection::Mock {
-                failure_mode: MockIChainAdapterFailureMode::NoFailure,
-            });
-            arrangement.verifier = verifier.clone();
-
-            // Act
-            let refusing = run_one_case(&arrangement, &members, members.random_source);
-
-            // Assert
-            match expect_delivery_error(refusing) {
-                DeliveryProofConsumerErrorReturn::VerifierComposition(error) => {
-                    assert_eq!(error, expected_error)
-                }
-                _ => panic!("the mock chain selection returns the composition refusal"),
-            }
-            assert_no_mock_emitted_file_exists();
-
-            // Act
-            let mut admitted_arrangement = default_arrangement(build_chain_selection(
-                ChainMemberIdentifier::Base,
-                ChainSelectionOverrides,
-            ));
-            admitted_arrangement.verifier =
-                mock_verifier(MockIVerifierAdapterFailureMode::NoFailure);
-            let admitted = run_one_case(&admitted_arrangement, &members, members.random_source);
-
-            // Assert
-            expect_success(admitted);
-        }
-    }
-    // an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file
-}
-
 /// Contract: absorbed entry `a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every_declared_member` —
 ///   the generate factory's missing-kind refusal reaches the caller of `create_chain` with no file written.
 /// Arrange: every declared generate concrete with empty kinds, against the full mock generate counterfactual.
@@ -893,7 +821,6 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
 fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive()
  {
     // Arrange
-    let expected_error = expected_incompatible();
     for members in case_members() {
         for kem in declared_kem_selections() {
             for member in DECLARED_CHAIN_MEMBERS {
@@ -915,15 +842,11 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
             arrangement.identities = identities_of(kem.scope);
 
             // Act
-            let refusing = run_one_case(&arrangement, &members, members.random_source);
+            let mock_admitted = run_one_case(&arrangement, &members, members.random_source);
 
             // Assert
-            match expect_delivery_error(refusing) {
-                DeliveryProofConsumerErrorReturn::VerifierComposition(error) => {
-                    assert_eq!(error, expected_error)
-                }
-                _ => panic!("the mock chain selection returns the composition refusal"),
-            }
+            expect_success(mock_admitted);
+            assert_no_mock_emitted_file_exists();
         }
     }
     // the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive

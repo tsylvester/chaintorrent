@@ -4,8 +4,8 @@
 use chain::{
     ADMIT_CHAIN_COMPOSITION_DEPS, AdmitChainCompositionParamsOverrides, ChainDeclarationOverrides,
     ChainMemberIdentifier, ChainSettingBounds, ChainSettingIdentifier, ChainSettingStatement,
-    ChainSettingStatementOverrides, DECLARED_CHAIN_MEMBERS, FeeEntryDeclaration,
-    FeeEntryDeclarationOverrides, LookupChainDeclarationDepsOverrides,
+    ChainSettingStatementOverrides, ChainValueIdentifier, DECLARED_CHAIN_MEMBERS,
+    FeeEntryDeclaration, FeeEntryDeclarationOverrides, LookupChainDeclarationDepsOverrides,
     LookupChainDeclarationParamsOverrides, LookupChainDeclarationPayloadOverrides,
     admit_chain_composition, build_admit_chain_composition_params,
     build_admit_chain_composition_payload, build_admit_chain_composition_success_return,
@@ -226,6 +226,7 @@ fn every_chain_member_declaration_is_read_without_constructing_the_member_for_an
     let mock_settings: &'static [ChainSettingStatement] = &[];
     let base_expected = build_chain_declaration(ChainDeclarationOverrides {
         identifier: Some(ChainMemberIdentifier::Base),
+        value_identifier: Some(ChainValueIdentifier::Base),
         adapter_version: Some(1),
         interface_version: Some(1),
         forms_identifier: Some(ChainFormsIdentifier::EvmV1),
@@ -235,6 +236,7 @@ fn every_chain_member_declaration_is_read_without_constructing_the_member_for_an
     });
     let mock_expected = build_chain_declaration(ChainDeclarationOverrides {
         identifier: Some(ChainMemberIdentifier::Mock),
+        value_identifier: Some(ChainValueIdentifier::Base),
         adapter_version: Some(1),
         interface_version: Some(1),
         forms_identifier: Some(ChainFormsIdentifier::EvmV1),

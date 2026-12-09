@@ -2,7 +2,7 @@
 
 use core::sync::atomic::{AtomicUsize, Ordering};
 
-use chain::{ChainMemberIdentifier, IChainAdapter, IEntitlementStateAdapter};
+use chain::{ChainValueIdentifier, IChainAdapter, IEntitlementStateAdapter};
 use chain_forms::ChainFormsIdentifier;
 use encoding::{CanonicalFieldValue, EncodingIdentifier};
 use envelope::{KeyAgreementDeclarationOverrides, build_key_agreement_declaration};
@@ -14,8 +14,8 @@ use proof::{
 use super::super::admit_verifier_composition::provides::{
     AdmitVerifierCompositionDeps, AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
     AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
-    AdmitVerifierCompositionReturn, ChainMemberIdentifierDisagreementOverrides,
-    build_admit_verifier_composition_deps, build_chain_member_identifier_disagreement,
+    AdmitVerifierCompositionReturn, ChainValueIdentifierDisagreementOverrides,
+    build_admit_verifier_composition_deps, build_chain_value_identifier_disagreement,
 };
 use super::super::evm::provides::EVM_VERIFIER_DECLARATION;
 use super::super::lookup_verifier_declaration::provides::{
@@ -190,8 +190,8 @@ fn build_verifier_concrete_returns_the_mock_selection_under_no_failure() {
 ///   `FirstGroupOnly` then `BothGroups`, `statement_versions`
 ///   `DeliveryStatementVersionIdentifier::V1`, `adapter_version` `1`,
 ///   `interface_version` `1`, `chain_forms_identifier`
-///   `ChainFormsIdentifier::EvmV1`, `chain_member`
-///   `ChainMemberIdentifier::Base`, `encoding_identifier`
+///   `ChainFormsIdentifier::EvmV1`, `chain_value_identifier`
+///   `ChainValueIdentifier::Base`, `encoding_identifier`
 ///   `EncodingIdentifier::EthereumAbiV1`, `contract_suite`
 ///   `ContractSuiteIdentifier::Evm`, and `settings` `&[]`, each an
 ///   independent literal.
@@ -219,7 +219,7 @@ fn the_evm_declaration_owns_its_typed_identifier_and_provided_values() {
     assert_eq!(actual.adapter_version, 1);
     assert_eq!(actual.interface_version, 1);
     assert_eq!(actual.chain_forms_identifier, ChainFormsIdentifier::EvmV1);
-    assert_eq!(actual.chain_member, ChainMemberIdentifier::Base);
+    assert_eq!(actual.chain_value_identifier, ChainValueIdentifier::Base);
     assert_eq!(
         actual.encoding_identifier,
         EncodingIdentifier::EthereumAbiV1
@@ -235,7 +235,7 @@ fn the_evm_declaration_owns_its_typed_identifier_and_provided_values() {
 ///   and no mock-only value.
 /// Arrange: the constant.
 /// Act:     read its fields.
-/// Assert:  `chain_member` `ChainMemberIdentifier::Base`,
+/// Assert:  `chain_value_identifier` `ChainValueIdentifier::Base`,
 ///   `encoding_identifier` `EncodingIdentifier::EthereumAbiV1`,
 ///   `statement_versions` `DeliveryStatementVersionIdentifier::V1`,
 ///   `contract_suite` `ContractSuiteIdentifier::Evm`,
@@ -251,7 +251,7 @@ fn the_mock_declaration_carries_real_provided_values_and_no_duplicate_name() {
 
     // Assert
     assert_eq!(actual.identifier, VerifierConcreteKind::Mock);
-    assert_eq!(actual.chain_member, ChainMemberIdentifier::Base);
+    assert_eq!(actual.chain_value_identifier, ChainValueIdentifier::Base);
     assert_eq!(
         actual.encoding_identifier,
         EncodingIdentifier::EthereumAbiV1
@@ -516,8 +516,8 @@ fn create_verifier_carries_the_composition_refusal_unchanged() {
         let _: AdmitVerifierCompositionFn = refuse_verifier_composition;
         Err(AdmitVerifierCompositionErrorReturn::Incompatible {
             chain_forms: None,
-            chain_member: Some(build_chain_member_identifier_disagreement(
-                ChainMemberIdentifierDisagreementOverrides::default(),
+            chain_value: Some(build_chain_value_identifier_disagreement(
+                ChainValueIdentifierDisagreementOverrides::default(),
             )),
             encoding: None,
             verifier_form: None,
@@ -527,8 +527,8 @@ fn create_verifier_carries_the_composition_refusal_unchanged() {
 
     let expected = AdmitVerifierCompositionErrorReturn::Incompatible {
         chain_forms: None,
-        chain_member: Some(build_chain_member_identifier_disagreement(
-            ChainMemberIdentifierDisagreementOverrides::default(),
+        chain_value: Some(build_chain_value_identifier_disagreement(
+            ChainValueIdentifierDisagreementOverrides::default(),
         )),
         encoding: None,
         verifier_form: None,

@@ -4,8 +4,8 @@ use super::mock::*;
 use crate::factory::provides::{
     ChainDeclaration, ChainDeclarationOverrides, ChainMemberIdentifier, ChainSettingBounds,
     ChainSettingIdentifier, ChainSettingStatement, ChainSettingStatementOverrides,
-    FeeEntryDeclaration, FeeEntryDeclarationOverrides, build_chain_declaration,
-    build_chain_setting_statement, build_fee_entry_declaration,
+    ChainValueIdentifier, FeeEntryDeclaration, FeeEntryDeclarationOverrides,
+    build_chain_declaration, build_chain_setting_statement, build_fee_entry_declaration,
 };
 use chain_forms::ChainFormsIdentifier;
 use pairing::PrecompileEncoding;
@@ -88,6 +88,7 @@ fn base_returns_its_interface_declaration_without_constructing_the_member() {
     ]));
     let expected: ChainDeclaration = build_chain_declaration(ChainDeclarationOverrides {
         identifier: Some(ChainMemberIdentifier::Base),
+        value_identifier: Some(ChainValueIdentifier::Base),
         adapter_version: Some(1),
         interface_version: Some(1),
         forms_identifier: Some(ChainFormsIdentifier::EvmV1),
@@ -148,6 +149,7 @@ fn mock_returns_its_independent_declaration_without_constructing_the_member() {
     let settings: &'static [ChainSettingStatement] = &[];
     let expected: ChainDeclaration = build_chain_declaration(ChainDeclarationOverrides {
         identifier: Some(ChainMemberIdentifier::Mock),
+        value_identifier: Some(ChainValueIdentifier::Base),
         adapter_version: Some(1),
         interface_version: Some(1),
         forms_identifier: Some(ChainFormsIdentifier::EvmV1),

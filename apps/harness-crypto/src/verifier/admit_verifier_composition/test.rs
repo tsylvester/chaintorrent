@@ -1,6 +1,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use chain::{ChainDeclarationOverrides, ChainMemberIdentifier, build_chain_declaration};
+use chain::{
+    ChainDeclarationOverrides, ChainMemberIdentifier, ChainValueIdentifier, build_chain_declaration,
+};
 use chain_forms::{
     ChainFormsDeclarationOverrides, ChainFormsIdentifier, build_chain_forms_declaration,
 };
@@ -50,7 +52,7 @@ fn declarations_at_every_required_value_are_admitted() {
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides::default());
     let chain = build_chain_declaration(ChainDeclarationOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
+        value_identifier: Some(ChainValueIdentifier::Base),
         ..Default::default()
     });
     let encoder = build_encoding_declaration(
@@ -85,25 +87,20 @@ fn declarations_at_every_required_value_are_admitted() {
 // declarations_at_every_required_value_are_admitted
 
 /// Contract: a chain declaration carrying `ChainMemberIdentifier::Mock`
-///   while the handle's declaration requires `ChainMemberIdentifier::
-///   Base`, every other declaration at a required value →
-///   `Err(Incompatible)` holding the chain member disagreement and no
-///   other.
+///   and `ChainValueIdentifier::Base` while the handle's declaration
+///   requires `ChainValueIdentifier::Base`, every other declaration at
+///   a required value → `Ok(AdmitVerifierCompositionSuccessReturn)`,
+///   comparing the chain family's value identifier rather than its
+///   member identifier.
 /// Arrange: the chain declaration built with `identifier`
-///   `Some(ChainMemberIdentifier::Mock)` and the encoder declaration at
-///   `EthereumAbiV1`, so a refusal that names the declared identifier as
-///   the required one, that also names another disagreement, or that
-///   succeeds, fails.
+///   `Some(ChainMemberIdentifier::Mock)` and `value_identifier`
+///   `Some(ChainValueIdentifier::Base)` and the encoder declaration at
+///   `EthereumAbiV1`.
 /// Act:    `admit_verifier_composition`.
-/// Assert: the result equals `Err(AdmitVerifierCompositionErrorReturn::
-///   Incompatible { chain_forms: None, chain_member: Some(
-///   build_chain_member_identifier_disagreement(
-///   ChainMemberIdentifierDisagreementOverrides { required:
-///   Some(ChainMemberIdentifier::Base), declared:
-///   Some(ChainMemberIdentifier::Mock) })), encoding: None,
-///   verifier_form: None, contract_suite: None })`.
+/// Assert: the result equals `Ok(build_admit_verifier_composition_
+///   success_return(Default::default()))`.
 #[test]
-fn a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers() {
+fn a_mock_chain_member_declaring_the_required_value_identifier_is_admitted() {
     // Arrange
     let deps =
         build_admit_verifier_composition_deps(mock_lookup_verifier_declaration, Default::default());
@@ -111,6 +108,7 @@ fn a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers
     let chain_forms = build_chain_forms_declaration(Default::default());
     let chain = build_chain_declaration(ChainDeclarationOverrides {
         identifier: Some(ChainMemberIdentifier::Mock),
+        value_identifier: Some(ChainValueIdentifier::Base),
         ..Default::default()
     });
     let encoder = build_encoding_declaration(
@@ -137,21 +135,12 @@ fn a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers
     // Assert
     assert_eq!(
         result,
-        Err(AdmitVerifierCompositionErrorReturn::Incompatible {
-            chain_forms: None,
-            chain_member: Some(build_chain_member_identifier_disagreement(
-                ChainMemberIdentifierDisagreementOverrides {
-                    required: Some(ChainMemberIdentifier::Base),
-                    declared: Some(ChainMemberIdentifier::Mock),
-                },
-            )),
-            encoding: None,
-            verifier_form: None,
-            contract_suite: None,
-        })
+        Ok(build_admit_verifier_composition_success_return(
+            Default::default()
+        ))
     );
 }
-// a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers
+// a_mock_chain_member_declaring_the_required_value_identifier_is_admitted
 
 /// Contract: a pairing declaration carrying `VerifierGroupArithmetic::
 ///   BothGroups` while the handle's declaration serves `FirstGroupOnly`
@@ -169,7 +158,7 @@ fn a_chain_member_other_than_the_required_one_is_refused_naming_both_identifiers
 ///   BothGroups)`; the encoder declaration at `EthereumAbiV1`.
 /// Act:    `admit_verifier_composition`.
 /// Assert: the result equals `Err(AdmitVerifierCompositionErrorReturn::
-///   Incompatible { chain_forms: None, chain_member: None, encoding:
+///   Incompatible { chain_forms: None, chain_value: None, encoding:
 ///   None, verifier_form: Some(build_verifier_form_disagreement(
 ///   VerifierFormDisagreementOverrides { required:
 ///   Some(&[VerifierGroupArithmetic::FirstGroupOnly]), declared:
@@ -200,7 +189,7 @@ fn a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_a
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(Default::default());
     let chain = build_chain_declaration(ChainDeclarationOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
+        value_identifier: Some(ChainValueIdentifier::Base),
         ..Default::default()
     });
     let encoder = build_encoding_declaration(
@@ -232,7 +221,7 @@ fn a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_a
         result,
         Err(AdmitVerifierCompositionErrorReturn::Incompatible {
             chain_forms: None,
-            chain_member: None,
+            chain_value: None,
             encoding: None,
             verifier_form: Some(build_verifier_form_disagreement(
                 VerifierFormDisagreementOverrides {
@@ -248,7 +237,7 @@ fn a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_a
 
 /// Contract: the identifier `VerifierConcreteKind::Mock` with
 ///   declarations carrying the values the mock member's declaration
-///   requires — `ChainFormsIdentifier::EvmV1`, `ChainMemberIdentifier::
+///   requires — `ChainFormsIdentifier::EvmV1`, `ChainValueIdentifier::
 ///   Base`, `EncodingIdentifier::EthereumAbiV1`, `ContractSuiteIdentifier
 ///   ::Evm`, and a pairing declaration carrying `VerifierGroupArithmetic
 ///   ::FirstGroupOnly` → `Ok(AdmitVerifierCompositionSuccessReturn)`.
@@ -293,7 +282,7 @@ fn the_mock_member_is_admitted_against_the_values_it_requires() {
         ..Default::default()
     });
     let chain = build_chain_declaration(ChainDeclarationOverrides {
-        identifier: Some(ChainMemberIdentifier::Base),
+        value_identifier: Some(ChainValueIdentifier::Base),
         ..Default::default()
     });
     let encoder = build_encoding_declaration(
@@ -334,24 +323,22 @@ fn the_mock_member_is_admitted_against_the_values_it_requires() {
 // the_mock_member_is_admitted_against_the_values_it_requires
 
 /// Contract: a chain declaration carrying `ChainMemberIdentifier::Mock`
-///   beside a pairing declaration carrying a verifier form the member
-///   does not serve → `Err(Incompatible)` holding the chain member and
-///   verifier form disagreements together, `chain_forms`, `encoding`,
-///   and `contract_suite` `None`.
+///   and `ChainValueIdentifier::Base` beside a pairing declaration
+///   carrying a verifier form the member does not serve →
+///   `Err(Incompatible)` holding the verifier form disagreement and
+///   `None` for `chain_forms`, `chain_value`, `encoding`, and
+///   `contract_suite`.
 /// Arrange: the `lookup_serving_first_group_only` handle of the block
 ///   above, the chain declaration built with `identifier`
-///   `Some(ChainMemberIdentifier::Mock)`, the pairing declaration built
+///   `Some(ChainMemberIdentifier::Mock)` and `value_identifier`
+///   `Some(ChainValueIdentifier::Base)`, the pairing declaration built
 ///   with `verifier_group_arithmetic` `Some(VerifierGroupArithmetic::
 ///   BothGroups)`, and the chain forms, encoder, and generate
 ///   declarations built independently at their required values.
 /// Act:    `admit_verifier_composition`.
 /// Assert: the result equals `Err(AdmitVerifierCompositionErrorReturn::
-///   Incompatible { chain_forms: None, chain_member: Some(
-///   build_chain_member_identifier_disagreement(
-///   ChainMemberIdentifierDisagreementOverrides { required:
-///   Some(ChainMemberIdentifier::Base), declared:
-///   Some(ChainMemberIdentifier::Mock) })), encoding: None,
-///   verifier_form: Some(build_verifier_form_disagreement(
+///   Incompatible { chain_forms: None, chain_value: None, encoding:
+///   None, verifier_form: Some(build_verifier_form_disagreement(
 ///   VerifierFormDisagreementOverrides { required:
 ///   Some(&[VerifierGroupArithmetic::FirstGroupOnly]), declared:
 ///   Some(VerifierGroupArithmetic::BothGroups) })), contract_suite:
@@ -384,6 +371,7 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
     });
     let chain = build_chain_declaration(ChainDeclarationOverrides {
         identifier: Some(ChainMemberIdentifier::Mock),
+        value_identifier: Some(ChainValueIdentifier::Base),
         ..Default::default()
     });
     let encoder = build_encoding_declaration(
@@ -418,12 +406,7 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
         result,
         Err(AdmitVerifierCompositionErrorReturn::Incompatible {
             chain_forms: None,
-            chain_member: Some(build_chain_member_identifier_disagreement(
-                ChainMemberIdentifierDisagreementOverrides {
-                    required: Some(ChainMemberIdentifier::Base),
-                    declared: Some(ChainMemberIdentifier::Mock),
-                },
-            )),
+            chain_value: None,
             encoding: None,
             verifier_form: Some(build_verifier_form_disagreement(
                 VerifierFormDisagreementOverrides {

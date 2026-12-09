@@ -111,10 +111,8 @@ use crate::generate::provides::{
 use crate::measure::provides::MeasureErrorReturn;
 use crate::run::provides::{DeliveryProofConsumerErrorReturn, KeyAgreementConsumerErrorReturn};
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreement,
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    VERIFIER_CONCRETES, VerifierConcrete, VerifierConcreteKind, VerifierConcreteOverrides,
-    VerifyCost, VerifyOnChainErrorReturn, build_verifier_concrete,
+    VerifierConcrete, VerifierConcreteKind, VerifyCost, VerifyOnChainErrorReturn,
 };
 
 /// The member combination of one case of the private surface's crossing.
@@ -392,19 +390,6 @@ fn assert_no_mock_emitted_file_exists() {
     }
 }
 
-fn expected_incompatible() -> AdmitVerifierCompositionErrorReturn {
-    AdmitVerifierCompositionErrorReturn::Incompatible {
-        chain_forms: None,
-        chain_member: Some(ChainMemberIdentifierDisagreement {
-            required: ChainMemberIdentifier::Base,
-            declared: ChainMemberIdentifier::Mock,
-        }),
-        encoding: None,
-        verifier_form: None,
-        contract_suite: None,
-    }
-}
-
 /// The KEM selections of each member of `KEM_CONCRETES` with each scope its
 /// declaration provides, built by `build_kem_concrete`.
 fn declared_kem_selections() -> Vec<CreateKemParams> {
@@ -585,127 +570,6 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_kem_whole() {
 }
 
 /// Contract: own entry
-///   `an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file` —
-///   a chain selection declaring another member than the verifier requires →
-///   the composition refusal reaches the caller of `create_kem` inside
-///   `KemConsumerErrorReturn::KeyAgreementConsumer`, before any factory call,
-///   with no file written.
-/// Arrange: `ChainSelection::Mock { failure_mode:
-///   MockIChainAdapterFailureMode::NoFailure }` for
-///   each member of `VERIFIER_CONCRETES` selected by `AdmittedVerifier {
-///   concrete: build_verifier_concrete(member, Default::default()), identifier: member }`
-///   and `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::NoFailure)`
-///   with the mock `AdmittedGenerate` selection, against
-///   `build_chain_selection(ChainMemberIdentifier::Base, Default::default())`
-///   as the admitted counterfactual.
-/// Act:     `create_kem`, once per case, inside the case consumer.
-/// Assert:  the output matches
-///   `Ok(CreateKemSuccessReturn { output: Err(KemConsumerErrorReturn::KeyAgreementConsumer(KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(DeliveryProofConsumerErrorReturn::VerifierComposition(error)))) })`
-///   where `error` equals the complete `ChainMemberIdentifierDisagreement {
-///   required: Base, declared: Mock }` by `assert_eq!` with no emitted file on
-///   the filesystem, and the counterfactual under `Base` holds `Ok`.
-/// Boundary: as the first block states.
-/// Mocked:  as the first block states.
-#[test]
-fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file() {
-    // Arrange
-    struct CaseConsumer {
-        verifier: AdmittedVerifier,
-    }
-
-    impl IKemConsumerCaseConsumer for CaseConsumer {
-        type Output = CreateKemReturn<KemConsumerReturn>;
-
-        fn consume_kem_consumer_case<P, C, E>(
-            &self,
-            _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            C: IChainAdapter,
-            E: IEncoderAdapter + IDecoderAdapter,
-        {
-            create_kem_once(
-                payload,
-                build_create_kem_params(Default::default()),
-                KemConsumerConstructorParamsOverrides {
-                    generate: Some(default_mock_generate()),
-                    verifier: Some(self.verifier.clone()),
-                    iterations: NonZeroU32::new(3),
-                    ..Default::default()
-                },
-            )
-        }
-    }
-
-    let verifier_selections: Vec<AdmittedVerifier> = VERIFIER_CONCRETES
-        .iter()
-        .map(|member| AdmittedVerifier {
-            concrete: build_verifier_concrete(*member, VerifierConcreteOverrides),
-            identifier: *member,
-        })
-        .chain(core::iter::once(mock_verifier(
-            MockIVerifierAdapterFailureMode::NoFailure,
-        )))
-        .collect();
-    let expected_error = expected_incompatible();
-
-    for members in case_members() {
-        for verifier in &verifier_selections {
-            // Act
-            let refusing = run_one_case(
-                CaseConsumer {
-                    verifier: verifier.clone(),
-                },
-                &members,
-                ChainSelection::Mock {
-                    failure_mode: MockIChainAdapterFailureMode::NoFailure,
-                },
-                members.random_source,
-            );
-
-            // Assert
-            let Ok(KemConsumerCaseSuccessReturn {
-                output:
-                    Ok(CreateKemSuccessReturn {
-                        output:
-                            Err(KemConsumerErrorReturn::KeyAgreementConsumer(
-                                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                                    DeliveryProofConsumerErrorReturn::VerifierComposition(error),
-                                ),
-                            )),
-                    }),
-            }) = refusing
-            else {
-                panic!("the output under `ChainSelection::Mock` is the composition refusal");
-            };
-            assert_eq!(error, expected_error);
-            assert_no_mock_emitted_file_exists();
-
-            // Act
-            let admitted = run_one_case(
-                CaseConsumer {
-                    verifier: mock_verifier(MockIVerifierAdapterFailureMode::NoFailure),
-                },
-                &members,
-                build_chain_selection(ChainMemberIdentifier::Base, ChainSelectionOverrides),
-                members.random_source,
-            );
-
-            // Assert
-            admitted
-                .expect("the case composes")
-                .output
-                .expect("the factory admits the concrete")
-                .output
-                .expect("the counterfactual under `Base` holds `Ok`");
-        }
-    }
-    // an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes_no_file
-}
-
-/// Contract: own entry
 ///   `a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every_declared_member` —
 ///   empty kinds → the refusal `create_generate` returns reaches the caller of
 ///   `create_kem` inside `KemConsumerErrorReturn::KeyAgreementConsumer`, with
@@ -870,8 +734,6 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
         }
     }
 
-    let expected_error = expected_incompatible();
-
     for members in case_members() {
         for kem in declared_kem_selections() {
             for member in DECLARED_CHAIN_MEMBERS {
@@ -893,7 +755,7 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
             }
 
             // Act
-            let refusing = run_one_case(
+            let mock_admitted = run_one_case(
                 CaseConsumer { kem },
                 &members,
                 ChainSelection::Mock {
@@ -903,21 +765,13 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
             );
 
             // Assert
-            let Ok(KemConsumerCaseSuccessReturn {
-                output:
-                    Ok(CreateKemSuccessReturn {
-                        output:
-                            Err(KemConsumerErrorReturn::KeyAgreementConsumer(
-                                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                                    DeliveryProofConsumerErrorReturn::VerifierComposition(error),
-                                ),
-                            )),
-                    }),
-            }) = refusing
-            else {
-                panic!("the output under `ChainSelection::Mock` is the composition refusal");
-            };
-            assert_eq!(error, expected_error);
+            mock_admitted
+                .expect("the case composes")
+                .output
+                .expect("the factory admits the mock concrete")
+                .output
+                .expect("the output under `ChainSelection::Mock` holds `Ok`");
+            assert_no_mock_emitted_file_exists();
         }
     }
     // the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the_verifier_factory_receive

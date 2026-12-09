@@ -24,7 +24,7 @@ use pairing::{IPairingArithmetic, IPairingReference};
 use proof::{DELIVERY_STATEMENT_VERSION_ONE, build_create_delivery_proof_params};
 
 use super::interface::{
-    ChainConsumer, ChainConsumerErrorReturn, ChainConsumerReturn, ConsumeChainConsumerCaseParams,
+    ChainConsumer, ChainConsumerReturn, ConsumeChainConsumerCaseParams,
     ConsumeChainConsumerCasePayload, IChainConsumerCaseConsumer,
 };
 use super::mock::{
@@ -41,13 +41,8 @@ use crate::generate::provides::{
     EmittedFileOverrides, GenerateConcrete, VectorKind, build_create_generate_params,
     build_emitted_file,
 };
-use crate::run::provides::{
-    DeliveryProofConsumerErrorReturn, KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
-};
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
-    build_chain_member_identifier_disagreement,
 };
 
 /// Contract: Construction → `ChainConsumer::try_new(params)` holds every adapter
@@ -457,28 +452,7 @@ fn consume_chain_hands_the_chain_it_received_to_the_composition_admission() {
         .output
         .expect("the first chain factory runs the consumer")
         .output;
-    match first_output {
-        Err(ChainConsumerErrorReturn::KemConsumer(
-            KemConsumerErrorReturn::KeyAgreementConsumer(
-                KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                    DeliveryProofConsumerErrorReturn::VerifierComposition(error),
-                ),
-            ),
-        )) => match error {
-            AdmitVerifierCompositionErrorReturn::Incompatible { chain_member, .. } => {
-                assert_eq!(
-                    chain_member,
-                    Some(build_chain_member_identifier_disagreement(
-                        ChainMemberIdentifierDisagreementOverrides {
-                            required: Some(ChainMemberIdentifier::Base),
-                            declared: Some(ChainMemberIdentifier::Mock),
-                        },
-                    ))
-                );
-            }
-        },
-        _ => panic!("the mock declaration reaches verifier composition"),
-    }
+    assert!(first_output.is_ok());
     let second_output = second
         .expect("the second case composes")
         .output

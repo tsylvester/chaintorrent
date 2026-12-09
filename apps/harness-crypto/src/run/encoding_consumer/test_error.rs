@@ -1,8 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::path::Path;
-
-use chain::{ChainMemberIdentifier, ChainSelectionOverrides, build_chain_selection};
 use encoding::{
     CanonicalFieldKind, CanonicalFieldValue, CreateEncodingDepsOverrides, CreateEncodingReturn,
     CreateEncodingSuccessReturn, FromFieldErrorReturn, IDecoderAdapter, build_create_encoding_deps,
@@ -32,10 +29,8 @@ use crate::run::provides::{
     KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
     VerifierConcrete, VerifierConcreteKind, VerifyOnChainErrorReturn,
-    build_chain_member_identifier_disagreement,
 };
 
 /// Contract: Forms consumer refused → the refusal the `ChainFormsConsumer`
@@ -338,127 +333,4 @@ fn consume_encoding_returns_the_deployment_record_refusal_whole() {
     };
     assert_eq!(curve, PairingCurve::Bn254);
     // consume_encoding_returns_the_deployment_record_refusal_whole
-}
-
-/// Contract: Forms consumer refused (verifier composition) → the verifier
-///   composition refusal reaches the output whole inside
-///   `EncodingConsumerErrorReturn::ChainFormsConsumer`, with no file written.
-/// Arrange: the consumer constructed with `chain` overridden to
-///   `Some(build_chain_selection(ChainMemberIdentifier::Mock,
-///   ChainSelectionOverrides::default()))` and the builder's defaults elsewhere.
-/// Act:     `create_encoding`, once, inside the consumer.
-/// Assert:  destructure `Ok(CreateEncodingSuccessReturn { output:
-///   Err(EncodingConsumerErrorReturn::ChainFormsConsumer(
-///   ChainFormsConsumerErrorReturn::ChainConsumer(
-///   ChainConsumerErrorReturn::KemConsumer(
-///   KemConsumerErrorReturn::KeyAgreementConsumer(
-///   KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-///   DeliveryProofConsumerErrorReturn::VerifierComposition(error))))))) })`,
-///   assert `error` equals the independently built
-///   `AdmitVerifierCompositionErrorReturn::Incompatible` carrying
-///   `chain_member: Some(build_chain_member_identifier_disagreement(
-///   ChainMemberIdentifierDisagreementOverrides { required:
-///   Some(ChainMemberIdentifier::Base), declared:
-///   Some(ChainMemberIdentifier::Mock) }))` and `None` elsewhere by
-///   `assert_eq!`, and assert no emitted file exists.
-#[test]
-fn consume_encoding_returns_the_verifier_composition_refusal_when_the_chain_member_disagrees() {
-    // Arrange
-    struct CaseConsumer;
-
-    impl IEncodingConsumerCaseConsumer for CaseConsumer {
-        type Output = CreateEncodingReturn<EncodingConsumerReturn>;
-
-        fn consume_encoding_consumer_case<P, E>(
-            &self,
-            _params: ConsumeEncodingConsumerCaseParams,
-            payload: ConsumeEncodingConsumerCasePayload<'_, P, E>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IDecoderAdapter,
-        {
-            let admitted_statements = build_admitted_statements(Default::default());
-            let admitted_identities = build_admitted_identities(Default::default());
-            let consumer = build_encoding_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.random,
-                &admitted_statements,
-                &admitted_identities,
-                EncodingConsumerConstructorParamsOverrides {
-                    pairing_declaration: Some(payload.pairing_declaration),
-                    chain: Some(build_chain_selection(
-                        ChainMemberIdentifier::Mock,
-                        ChainSelectionOverrides,
-                    )),
-                    ..Default::default()
-                },
-            );
-            create_encoding(
-                &build_create_encoding_deps(
-                    consumer,
-                    CreateEncodingDepsOverrides {
-                        lookup: Some(lookup_encoding_declaration),
-                    },
-                ),
-                build_create_encoding_params(Default::default()),
-                build_create_encoding_payload(Default::default()),
-            )
-        }
-    }
-
-    let deps = build_encoding_consumer_case_deps(CaseConsumer, Default::default());
-
-    // Act
-    let result = run_encoding_consumer_case(
-        &deps,
-        build_encoding_consumer_case_params(Default::default()),
-        build_encoding_consumer_case_payload(Default::default()),
-    );
-
-    // Assert
-    let output = result.expect("the case composes").output;
-    let Ok(CreateEncodingSuccessReturn {
-        output:
-            Err(EncodingConsumerErrorReturn::ChainFormsConsumer(
-                ChainFormsConsumerErrorReturn::ChainConsumer(
-                    ChainConsumerErrorReturn::KemConsumer(
-                        KemConsumerErrorReturn::KeyAgreementConsumer(
-                            KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                                DeliveryProofConsumerErrorReturn::VerifierComposition(error),
-                            ),
-                        ),
-                    ),
-                ),
-            )),
-    }) = output
-    else {
-        panic!("expected verifier composition refusal");
-    };
-    assert_eq!(
-        error,
-        AdmitVerifierCompositionErrorReturn::Incompatible {
-            chain_forms: None,
-            chain_member: Some(build_chain_member_identifier_disagreement(
-                ChainMemberIdentifierDisagreementOverrides {
-                    required: Some(ChainMemberIdentifier::Base),
-                    declared: Some(ChainMemberIdentifier::Mock),
-                },
-            )),
-            encoding: None,
-            verifier_form: None,
-            contract_suite: None,
-        },
-    );
-    for path in [
-        "g1_addition",
-        "g1_multi_scalar_multiplication",
-        "hash_to_scalar",
-        "decode_rejection",
-        "identity_mapping",
-    ] {
-        assert!(!Path::new(path).exists());
-    }
-    // consume_encoding_returns_the_verifier_composition_refusal_when_the_chain_member_disagrees
 }

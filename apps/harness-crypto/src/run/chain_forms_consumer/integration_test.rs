@@ -106,7 +106,6 @@ use crate::run::provides::{
     KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreement,
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
 };
 
@@ -874,21 +873,7 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
             let result = run_one_case(CaseConsumer { arrangement }, &members);
 
             // Assert
-            match expect_delivery_error(result) {
-                DeliveryProofConsumerErrorReturn::VerifierComposition(
-                    AdmitVerifierCompositionErrorReturn::Incompatible {
-                        chain_member: Some(error),
-                        ..
-                    },
-                ) => assert_eq!(
-                    error,
-                    ChainMemberIdentifierDisagreement {
-                        required: ChainMemberIdentifier::Base,
-                        declared: ChainMemberIdentifier::Mock,
-                    }
-                ),
-                _ => panic!("the mock chain returns the composition refusal"),
-            }
+            expect_success(result);
             assert_no_mock_emitted_file_exists();
         }
     }

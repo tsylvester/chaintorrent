@@ -57,12 +57,11 @@ use random::{
 };
 
 use harness_crypto::{
-    AdmitVerifierCompositionErrorReturn, AdmittedGenerate, AdmittedIdentities,
-    AdmittedIdentitiesOverrides, AdmittedIdentity, AdmittedKem, AdmittedKeyAgreement,
-    AdmittedStatementsOverrides, AdmittedVerifier, ChainConsumerErrorReturn, ChainFormsConsumer,
-    ChainFormsConsumerCaseParams, ChainFormsConsumerCaseParamsOverrides,
-    ChainFormsConsumerCaseReturn, ChainFormsConsumerConstructorParams,
-    ChainFormsConsumerErrorReturn, ChainFormsConsumerReturn, ChainMemberIdentifierDisagreement,
+    AdmittedGenerate, AdmittedIdentities, AdmittedIdentitiesOverrides, AdmittedIdentity,
+    AdmittedKem, AdmittedKeyAgreement, AdmittedStatementsOverrides, AdmittedVerifier,
+    ChainConsumerErrorReturn, ChainFormsConsumer, ChainFormsConsumerCaseParams,
+    ChainFormsConsumerCaseParamsOverrides, ChainFormsConsumerCaseReturn,
+    ChainFormsConsumerConstructorParams, ChainFormsConsumerErrorReturn, ChainFormsConsumerReturn,
     ChallengeVectorDescription, ChallengeVectorDescriptionConstructorParams,
     ConsumeChainFormsConsumerCaseParams, ConsumeChainFormsConsumerCasePayload,
     DeliveryProofConsumerErrorReturn, DeliveryProofConsumerSuccessReturn, GENERATE_CONCRETES,
@@ -791,21 +790,7 @@ fn the_chain_selection_the_consumer_carries_is_the_member_the_factory_constructs
             let result = run_one_case(CaseConsumer { arrangement }, &members, None);
 
             // Assert
-            match expect_delivery_error(result) {
-                DeliveryProofConsumerErrorReturn::VerifierComposition(
-                    AdmitVerifierCompositionErrorReturn::Incompatible {
-                        chain_member: Some(error),
-                        ..
-                    },
-                ) => assert_eq!(
-                    error,
-                    ChainMemberIdentifierDisagreement {
-                        required: ChainMemberIdentifier::Base,
-                        declared: ChainMemberIdentifier::Mock,
-                    }
-                ),
-                _ => panic!("the mock chain returns the composition refusal"),
-            }
+            expect_success(result);
             assert_no_mock_emitted_file_exists();
         }
     }

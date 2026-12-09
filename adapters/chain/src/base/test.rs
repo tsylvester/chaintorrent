@@ -21,18 +21,21 @@ use super::settings::provides::{
 use super::{IEntitlement, IIdentityAccount, Registry};
 use crate::factory::provides::{
     AUTHORIZATION_RESULTS, AttemptContextOverrides, AuthorizationResult, BatchPage,
-    CHAIN_INTERFACE_VERSION, ChainEndpoint, ChainFormsIdentifier, ChainMemberIdentifier,
+    CHAIN_INTERFACE_VERSION, CHAIN_VALUE_IDENTIFIERS, ChainEndpoint, ChainMemberIdentifier,
     ChainMemberIdentifierConstructorParamsOverrides, ChainMemberIdentifierTryNewErrorReturn,
-    CurrentReferenceAtErrorReturn, CurrentReferenceAtParamsOverrides, DECLARED_CHAIN_MEMBERS,
-    EstimateFeeErrorReturn, EvaluateAuthorizationBatchErrorReturn,
-    EvaluateAuthorizationErrorReturn, FeeEntry, FeeQuantity, HandshakeKeyCommitment,
-    HandshakeKeyCommitmentConstructorParamsOverrides, HandshakeKeyCommitmentTryNewErrorReturn,
-    IChainAdapter, IChainForms, IEntitlementStateAdapter, ISettlementAdapter, MockChainIdentifier,
-    MockEntitlement, MockIChainForms, MockIdentity, MockInterval, RecoverEnvelopeErrorReturn,
-    ReferenceAgeErrorReturn, SETTLEMENT_TIERS, SettlementReferenceConstructorParamsOverrides,
-    SettlementTier, TierOfErrorReturn, build_attempt_context, build_batch_page_limit_params,
-    build_batch_page_limit_payload, build_chain_identifier_params, build_chain_identifier_payload,
-    build_chain_member_identifier_constructor_params, build_current_reference_at_params,
+    ChainValueIdentifier, ChainValueIdentifierConstructorParamsOverrides,
+    ChainValueIdentifierTryNewErrorReturn, CurrentReferenceAtErrorReturn,
+    CurrentReferenceAtParamsOverrides, DECLARED_CHAIN_MEMBERS, EstimateFeeErrorReturn,
+    EvaluateAuthorizationBatchErrorReturn, EvaluateAuthorizationErrorReturn, FeeEntry, FeeQuantity,
+    HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParamsOverrides,
+    HandshakeKeyCommitmentTryNewErrorReturn, IChainAdapter, IChainForms, IEntitlementStateAdapter,
+    ISettlementAdapter, MockChainIdentifier, MockEntitlement, MockIChainForms, MockIdentity,
+    MockInterval, RecoverEnvelopeErrorReturn, ReferenceAgeErrorReturn, SETTLEMENT_TIERS,
+    SettlementReferenceConstructorParamsOverrides, SettlementTier, TierOfErrorReturn,
+    build_attempt_context, build_batch_page_limit_params, build_batch_page_limit_payload,
+    build_chain_identifier_params, build_chain_identifier_payload,
+    build_chain_member_identifier_constructor_params,
+    build_chain_value_identifier_constructor_params, build_current_reference_at_params,
     build_current_reference_at_payload, build_endpoint_params, build_endpoint_payload,
     build_entitlement_contract_params, build_entitlement_contract_payload,
     build_estimate_fee_params, build_estimate_fee_payload,
@@ -51,6 +54,7 @@ use alloy::rpc::types::eth::Log;
 use alloy::sol_types::{SolCall, SolEvent};
 use alloy::transports::mock::{Asserter, MockTransport};
 use alloy::transports::{TransportError, TransportFut};
+use chain_forms::ChainFormsIdentifier;
 use encoding::{CanonicalFieldValue, FromFieldParams, ICanonicalField, ToFieldParams};
 use hashing::{RootConstructorParamsOverrides, build_root};
 use pairing::PrecompileEncoding;
@@ -2123,8 +2127,9 @@ fn an_admitted_commitment_reads_back_its_bytes_and_its_scheme() {
 
 /// Contract: `BASE_CHAIN_GAS_PRICE_ORACLE` equals the bytes of
 ///   `0x420000000000000000000000000000000000000f` and `BASE_CHAIN_DECLARATION`
-///   holds `identifier` `ChainMemberIdentifier::Base`, `adapter_version` `1`,
-///   `interface_version` `CHAIN_INTERFACE_VERSION`, `forms_identifier`
+///   holds `identifier` `ChainMemberIdentifier::Base`, `value_identifier`
+///   `ChainValueIdentifier::Base`, `adapter_version` `1`, `interface_version`
+///   `CHAIN_INTERFACE_VERSION`, `forms_identifier`
 ///   `ChainFormsIdentifier::EvmV1`, `precompile_encodings` `Eip196Eip197` and
 ///   `Eip2537`, `fee_entries` `execution_gas` in `gas` and `l1_data_fee` in
 ///   `wei`, and seven settings statements.
@@ -2144,6 +2149,10 @@ fn the_provided_oracle_and_declaration_hold_their_stated_values() {
     assert_eq!(
         BASE_CHAIN_DECLARATION.identifier,
         ChainMemberIdentifier::Base
+    );
+    assert_eq!(
+        BASE_CHAIN_DECLARATION.value_identifier,
+        ChainValueIdentifier::Base
     );
     assert_eq!(BASE_CHAIN_DECLARATION.adapter_version, 1);
     assert_eq!(
@@ -2169,3 +2178,80 @@ fn the_provided_oracle_and_declaration_hold_their_stated_values() {
     assert_eq!(BASE_CHAIN_DECLARATION.settings.len(), 7);
 }
 // the_provided_oracle_and_declaration_hold_their_stated_values
+
+/// Contract: `CHAIN_VALUE_IDENTIFIERS` contains only real provided values
+///   (`ChainValueIdentifier::Base`), with `Base`'s `name()` spelling `base`
+///   and every declared value identifier's spelling distinct.
+/// Arrange: `CHAIN_VALUE_IDENTIFIERS`.
+/// Act:     read the declared slice and collect each member's `name()`
+///   spelling.
+/// Assert:  `CHAIN_VALUE_IDENTIFIERS` equals `[ChainValueIdentifier::Base]`,
+///   `ChainValueIdentifier::Base.name()` equals `"base"`, and no spelling in
+///   `CHAIN_VALUE_IDENTIFIERS` repeats.
+#[test]
+fn the_declared_chain_value_identifiers_hold_only_base_with_distinct_spellings() {
+    // Arrange
+    let identifiers = CHAIN_VALUE_IDENTIFIERS;
+
+    // Act
+    let spellings: Vec<&'static str> = identifiers.iter().map(|value| value.name()).collect();
+
+    // Assert
+    assert_eq!(identifiers, &[ChainValueIdentifier::Base]);
+    assert_eq!(ChainValueIdentifier::Base.name(), "base");
+    for (index, spelling) in spellings.iter().enumerate() {
+        assert!(
+            !spellings[..index].contains(spelling),
+            "the spelling {spelling} repeats"
+        );
+    }
+}
+// the_declared_chain_value_identifiers_hold_only_base_with_distinct_spellings
+
+/// Contract: `ChainValueIdentifier::try_new` admits each declared spelling and
+///   refuses `mock` and any other unknown text with its whole error.
+/// Arrange: `build_chain_value_identifier_constructor_params` with `text`
+///   `base`, then `mock`, then `not-a-chain`.
+/// Act:     `ChainValueIdentifier::try_new` on each.
+/// Assert:  `Ok(ChainValueIdentifier::Base)`, `Err(Unknown { text: "mock" })`,
+///   and `Err(Unknown { text: "not-a-chain" })`, each by `assert_eq!`.
+#[test]
+fn chain_value_identifier_admits_base_and_refuses_mock_and_unknown_text() {
+    // Arrange
+    let admitted = build_chain_value_identifier_constructor_params(
+        ChainValueIdentifierConstructorParamsOverrides {
+            text: Some("base".to_string()),
+        },
+    );
+    let mock = build_chain_value_identifier_constructor_params(
+        ChainValueIdentifierConstructorParamsOverrides {
+            text: Some("mock".to_string()),
+        },
+    );
+    let unknown = build_chain_value_identifier_constructor_params(
+        ChainValueIdentifierConstructorParamsOverrides {
+            text: Some("not-a-chain".to_string()),
+        },
+    );
+
+    // Act
+    let admitted_result = ChainValueIdentifier::try_new(admitted);
+    let mock_result = ChainValueIdentifier::try_new(mock);
+    let unknown_result = ChainValueIdentifier::try_new(unknown);
+
+    // Assert
+    assert_eq!(admitted_result, Ok(ChainValueIdentifier::Base));
+    assert_eq!(
+        mock_result,
+        Err(ChainValueIdentifierTryNewErrorReturn::Unknown {
+            text: "mock".to_string(),
+        })
+    );
+    assert_eq!(
+        unknown_result,
+        Err(ChainValueIdentifierTryNewErrorReturn::Unknown {
+            text: "not-a-chain".to_string(),
+        })
+    );
+}
+// chain_value_identifier_admits_base_and_refuses_mock_and_unknown_text

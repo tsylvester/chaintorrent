@@ -4,7 +4,7 @@ use std::io;
 use super::settings::provides::BaseChainSettings;
 use crate::factory::provides::{
     CHAIN_INTERFACE_VERSION, ChainDeclaration, ChainMemberIdentifier, ChainSettingBounds,
-    ChainSettingIdentifier, ChainSettingStatement, FeeEntryDeclaration,
+    ChainSettingIdentifier, ChainSettingStatement, ChainValueIdentifier, FeeEntryDeclaration,
 };
 use alloy::providers::DynProvider;
 use alloy::transports::TransportError;
@@ -17,6 +17,7 @@ use tokio::runtime::Runtime;
 
 pub(crate) const BASE_CHAIN_DECLARATION: ChainDeclaration = ChainDeclaration {
     identifier: ChainMemberIdentifier::Base,
+    value_identifier: ChainValueIdentifier::Base,
     adapter_version: 1,
     interface_version: CHAIN_INTERFACE_VERSION,
     forms_identifier: ChainFormsIdentifier::EvmV1,

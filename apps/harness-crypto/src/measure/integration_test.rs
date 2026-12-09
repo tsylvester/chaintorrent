@@ -1,9 +1,11 @@
 #![allow(clippy::expect_used, clippy::panic)]
 
 use chain::{
-    ChainMemberIdentifier, CreateChainParams, CreateChainParamsOverrides, FeeDescriptionOverrides,
-    FeeEntryOverrides, FeeQuantityOverrides, IChainAdapter, build_chain_selection,
-    build_create_chain_params, build_fee_description, build_fee_entry, build_fee_quantity,
+    ChainMemberIdentifier, CreateChainParams, CreateChainParamsOverrides, DECLARED_CHAIN_MEMBERS,
+    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides, IChainAdapter,
+    LookupChainDeclarationDeps, LookupChainDeclarationParams, LookupChainDeclarationPayload,
+    build_chain_selection, build_create_chain_params, build_fee_description, build_fee_entry,
+    build_fee_quantity, lookup_chain_declaration,
 };
 use chain_forms::{CHAIN_FORMS_CONCRETES, ChainFormsIdentifier};
 use core::num::NonZeroU32;
@@ -76,7 +78,18 @@ fn verifier_chain_member(kind: VerifierConcreteKind) -> ChainMemberIdentifier {
         LookupVerifierDeclarationParams { identifier: kind },
         LookupVerifierDeclarationPayload,
     );
-    looked_up.declaration.chain_member
+    let required = looked_up.declaration.chain_value_identifier;
+    *DECLARED_CHAIN_MEMBERS
+        .iter()
+        .find(|&&member| {
+            let Ok(chain_looked_up) = lookup_chain_declaration(
+                &LookupChainDeclarationDeps,
+                LookupChainDeclarationParams { identifier: member },
+                LookupChainDeclarationPayload,
+            );
+            chain_looked_up.declaration.value_identifier == required
+        })
+        .expect("a declared chain member provides the verifier's required chain value")
 }
 
 fn chain_params_for(chain_member: ChainMemberIdentifier) -> CreateChainParams {

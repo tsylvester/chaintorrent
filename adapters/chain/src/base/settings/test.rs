@@ -5,20 +5,22 @@ use super::interface::*;
 use super::mock::*;
 use crate::base::interface::{BASE_CHAIN_DECLARATION, BASE_CHAIN_GAS_PRICE_ORACLE};
 use crate::factory::provides::{
-    CHAIN_SETTING_IDENTIFIERS, ChainDeclarationOverrides, ChainFormsIdentifier,
-    ChainMemberIdentifier, ChainSettingIdentifier, FeeEntryDeclaration,
+    CHAIN_SETTING_IDENTIFIERS, ChainDeclarationOverrides, ChainMemberIdentifier,
+    ChainSettingIdentifier, ChainValueIdentifier, FeeEntryDeclaration,
     MOCK_PREFIXED_CHAIN_IDENTIFIER_SETTING_STATEMENTS, build_chain_declaration,
 };
+use chain_forms::ChainFormsIdentifier;
 use pairing::{PRECOMPILE_ENCODINGS, PrecompileEncoding};
 use url::ParseError;
 
-/// Contract: the declaration states the member's typed identity, versions,
-///   forms identifier, and fee entries, and the concrete's interface states
-///   the oracle the member provides.
+/// Contract: the declaration states the member's typed identity, value
+///   identifier, versions, forms identifier, and fee entries, and the
+///   concrete's interface states the oracle the member provides.
 /// Arrange: `BASE_CHAIN_DECLARATION` and `BASE_CHAIN_GAS_PRICE_ORACLE`.
 /// Act:     read their fields.
 /// Assert:  `identifier` equals `ChainMemberIdentifier::Base` with no `name`
-///   field, `adapter_version` equals `1`, `interface_version` equals `1`,
+///   field, `value_identifier` equals `ChainValueIdentifier::Base`,
+///   `adapter_version` equals `1`, `interface_version` equals `1`,
 ///   `forms_identifier` equals `ChainFormsIdentifier::EvmV1`, `fee_entries`
 ///   equals the names `execution_gas` and `l1_data_fee` with the units `gas`
 ///   and `wei`, and `BASE_CHAIN_GAS_PRICE_ORACLE` equals the literal bytes of
@@ -31,6 +33,7 @@ fn the_declaration_names_the_base_member_and_its_bound_forms() {
 
     // Assert
     assert_eq!(declaration.identifier, ChainMemberIdentifier::Base);
+    assert_eq!(declaration.value_identifier, ChainValueIdentifier::Base);
     assert_eq!(declaration.adapter_version, 1);
     assert_eq!(declaration.interface_version, 1);
     assert_eq!(declaration.forms_identifier, ChainFormsIdentifier::EvmV1);

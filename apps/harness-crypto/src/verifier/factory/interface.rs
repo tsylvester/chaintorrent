@@ -1,6 +1,5 @@
 use chain::{
-    ChainDeclaration, ChainMemberIdentifier, FeeDescription, IChainAdapter,
-    IEntitlementStateAdapter,
+    ChainDeclaration, ChainValueIdentifier, FeeDescription, IChainAdapter, IEntitlementStateAdapter,
 };
 #[cfg(any(test, feature = "mocks"))]
 use chain::{CreateChainErrorReturn, CreateChainParams};
@@ -44,7 +43,7 @@ pub struct VerifierDeclaration {
     pub adapter_version: u32,
     pub interface_version: u32,
     pub chain_forms_identifier: ChainFormsIdentifier,
-    pub chain_member: ChainMemberIdentifier,
+    pub chain_value_identifier: ChainValueIdentifier,
     pub encoding_identifier: EncodingIdentifier,
     pub contract_suite: ContractSuiteIdentifier,
     pub settings: &'static [()],

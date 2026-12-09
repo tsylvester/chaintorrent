@@ -6,7 +6,7 @@
     clippy::too_many_arguments
 )]
 
-use chain::{ChainDeclaration, ChainMemberIdentifier};
+use chain::{ChainDeclaration, ChainValueIdentifier};
 use chain_forms::ChainFormsDeclaration;
 use encoding::EncodingDeclaration;
 use pairing::{PairingDeclaration, VerifierGroupArithmetic};
@@ -18,7 +18,7 @@ use super::super::lookup_verifier_declaration::provides::LookupVerifierDeclarati
 use super::interface::{
     AdmitVerifierCompositionDeps, AdmitVerifierCompositionFn, AdmitVerifierCompositionParams,
     AdmitVerifierCompositionPayload, AdmitVerifierCompositionReturn,
-    AdmitVerifierCompositionSuccessReturn, ChainMemberIdentifierDisagreement,
+    AdmitVerifierCompositionSuccessReturn, ChainValueIdentifierDisagreement,
     ContractSuiteDisagreement, VerifierFormDisagreement,
 };
 
@@ -77,17 +77,17 @@ pub fn build_admit_verifier_composition_success_return(
 }
 
 #[derive(Default)]
-pub struct ChainMemberIdentifierDisagreementOverrides {
-    pub required: Option<ChainMemberIdentifier>,
-    pub declared: Option<ChainMemberIdentifier>,
+pub struct ChainValueIdentifierDisagreementOverrides {
+    pub required: Option<ChainValueIdentifier>,
+    pub declared: Option<ChainValueIdentifier>,
 }
 
-pub fn build_chain_member_identifier_disagreement(
-    overrides: ChainMemberIdentifierDisagreementOverrides,
-) -> ChainMemberIdentifierDisagreement {
-    ChainMemberIdentifierDisagreement {
-        required: overrides.required.unwrap_or(ChainMemberIdentifier::Base),
-        declared: overrides.declared.unwrap_or(ChainMemberIdentifier::Mock),
+pub fn build_chain_value_identifier_disagreement(
+    overrides: ChainValueIdentifierDisagreementOverrides,
+) -> ChainValueIdentifierDisagreement {
+    ChainValueIdentifierDisagreement {
+        required: overrides.required.unwrap_or(ChainValueIdentifier::Base),
+        declared: overrides.declared.unwrap_or(ChainValueIdentifier::Base),
     }
 }
 

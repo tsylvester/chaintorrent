@@ -12,7 +12,7 @@ use crate::base::provides::{
 };
 use crate::lookup_chain_declaration::provides::LookupChainDeclarationFn;
 use chain_forms::ChainFormsDeclaration;
-pub use chain_forms::ChainFormsIdentifier;
+use chain_forms::ChainFormsIdentifier;
 pub use chain_forms::IChainForms;
 use domain::DeploymentIdentity;
 use encoding::{CanonicalFieldKind, CanonicalFieldValue, ICanonicalField};
@@ -114,6 +114,44 @@ pub enum ChainMemberIdentifier {
     Mock,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChainValueIdentifier {
+    Base,
+}
+
+pub const CHAIN_VALUE_IDENTIFIERS: &[ChainValueIdentifier] = &[ChainValueIdentifier::Base];
+
+pub struct ChainValueIdentifierConstructorParams {
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ChainValueIdentifierTryNewErrorReturn {
+    Unknown { text: String },
+}
+
+pub type ChainValueIdentifierTryNewReturn =
+    Result<ChainValueIdentifier, ChainValueIdentifierTryNewErrorReturn>;
+
+impl ChainValueIdentifier {
+    pub const fn name(self) -> &'static str {
+        match self {
+            ChainValueIdentifier::Base => "base",
+        }
+    }
+
+    pub fn try_new(
+        params: ChainValueIdentifierConstructorParams,
+    ) -> ChainValueIdentifierTryNewReturn {
+        for value in CHAIN_VALUE_IDENTIFIERS {
+            if value.name() == params.text {
+                return Ok(*value);
+            }
+        }
+        Err(ChainValueIdentifierTryNewErrorReturn::Unknown { text: params.text })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChainEndpoint {
     pub text: String,
@@ -162,6 +200,7 @@ pub struct FeeEntryDeclaration {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChainDeclaration {
     pub identifier: ChainMemberIdentifier,
+    pub value_identifier: ChainValueIdentifier,
     pub adapter_version: u32,
     pub interface_version: u32,
     pub forms_identifier: ChainFormsIdentifier,

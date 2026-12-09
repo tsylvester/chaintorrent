@@ -1,4 +1,2 @@
-    Checking signature v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\signature)
-    Checking hash-to-scalar v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\hash-to-scalar)
-    Checking chain-forms v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\chain-forms)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.03s
+    Checking harness-crypto v0.0.0 (C:\Users\Tim\ChainTorrent\apps\harness-crypto)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.37s

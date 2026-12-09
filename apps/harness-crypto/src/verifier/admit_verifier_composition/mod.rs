@@ -19,7 +19,7 @@ use interface::{
     AdmitVerifierCompositionDeps, AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
     AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
     AdmitVerifierCompositionReturn, AdmitVerifierCompositionSuccessReturn,
-    ChainMemberIdentifierDisagreement, ContractSuiteDisagreement, VerifierFormDisagreement,
+    ChainValueIdentifierDisagreement, ContractSuiteDisagreement, VerifierFormDisagreement,
 };
 
 pub fn admit_verifier_composition(
@@ -44,14 +44,15 @@ pub fn admit_verifier_composition(
         } else {
             None
         };
-    let chain_member = if looked_up.declaration.chain_member != payload.chain.identifier {
-        Some(ChainMemberIdentifierDisagreement {
-            required: looked_up.declaration.chain_member,
-            declared: payload.chain.identifier,
-        })
-    } else {
-        None
-    };
+    let chain_value =
+        if looked_up.declaration.chain_value_identifier != payload.chain.value_identifier {
+            Some(ChainValueIdentifierDisagreement {
+                required: looked_up.declaration.chain_value_identifier,
+                declared: payload.chain.value_identifier,
+            })
+        } else {
+            None
+        };
     let encoding = if looked_up.declaration.encoding_identifier != payload.encoder.identifier {
         Some(EncodingIdentifierDisagreement {
             required: looked_up.declaration.encoding_identifier,
@@ -82,14 +83,14 @@ pub fn admit_verifier_composition(
         None
     };
     if chain_forms.is_some()
-        || chain_member.is_some()
+        || chain_value.is_some()
         || encoding.is_some()
         || verifier_form.is_some()
         || contract_suite.is_some()
     {
         Err(AdmitVerifierCompositionErrorReturn::Incompatible {
             chain_forms,
-            chain_member,
+            chain_value,
             encoding,
             verifier_form,
             contract_suite,

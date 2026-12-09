@@ -11,11 +11,11 @@ use core::marker::PhantomData;
 use super::interface::{
     AttemptContext, AuthorizationResult, BatchPage, BatchPageLimitParams, BatchPageLimitPayload,
     BatchPageLimitReturn, BatchPageLimitSuccessReturn, CHAIN_INTERFACE_VERSION, ChainDeclaration,
-    ChainEndpoint, ChainFormsIdentifier, ChainIdentifierParams, ChainIdentifierPayload,
-    ChainIdentifierReturn, ChainIdentifierSuccessReturn, ChainMemberIdentifier,
-    ChainMemberIdentifierConstructorParams, ChainSelection, ChainSettingBounds,
-    ChainSettingIdentifier, ChainSettingStatement, ConsumeChainParams, ConsumeChainPayload,
-    CreateChainDeps, CreateChainParams, CreateChainPayload, CreateChainReturn,
+    ChainEndpoint, ChainIdentifierParams, ChainIdentifierPayload, ChainIdentifierReturn,
+    ChainIdentifierSuccessReturn, ChainMemberIdentifier, ChainMemberIdentifierConstructorParams,
+    ChainSelection, ChainSettingBounds, ChainSettingIdentifier, ChainSettingStatement,
+    ChainValueIdentifier, ChainValueIdentifierConstructorParams, ConsumeChainParams,
+    ConsumeChainPayload, CreateChainDeps, CreateChainParams, CreateChainPayload, CreateChainReturn,
     CreateChainSuccessReturn, CurrentReferenceAtErrorReturn, CurrentReferenceAtParams,
     CurrentReferenceAtPayload, CurrentReferenceAtReturn, CurrentReferenceAtSuccessReturn,
     EndpointParams, EndpointPayload, EndpointReturn, EndpointSuccessReturn,
@@ -46,7 +46,7 @@ use crate::lookup_chain_declaration::provides::{
     LookupChainDeclarationFn, mock_lookup_chain_declaration,
 };
 use chain_forms::{
-    CHAIN_FORMS_INTERFACE_VERSION, ChainFormsConcrete, ChainFormsDeclaration,
+    CHAIN_FORMS_INTERFACE_VERSION, ChainFormsConcrete, ChainFormsDeclaration, ChainFormsIdentifier,
     DeriveKeyIdentifierParams, DeriveKeyIdentifierPayload, DeriveKeyIdentifierReturn,
     DeriveKeyIdentifierSuccessReturn, IIdentityForm, IntentMemberNames, SignedIntentParams,
     SignedIntentPayload, SignedIntentReturn, SignedIntentSuccessReturn,
@@ -161,6 +161,7 @@ pub fn build_chain_setting_statement(
 #[derive(Default)]
 pub struct ChainDeclarationOverrides {
     pub identifier: Option<ChainMemberIdentifier>,
+    pub value_identifier: Option<ChainValueIdentifier>,
     pub adapter_version: Option<u32>,
     pub interface_version: Option<u32>,
     pub forms_identifier: Option<ChainFormsIdentifier>,
@@ -174,6 +175,9 @@ pub fn build_chain_declaration(overrides: ChainDeclarationOverrides) -> ChainDec
         identifier: overrides
             .identifier
             .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.identifier),
+        value_identifier: overrides
+            .value_identifier
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.value_identifier),
         adapter_version: overrides
             .adapter_version
             .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.adapter_version),
@@ -1164,6 +1168,40 @@ pub fn invalidate_chain_member_identifier_constructor_params(
 }
 
 #[derive(Default)]
+pub struct ChainValueIdentifierConstructorParamsOverrides {
+    pub text: Option<String>,
+}
+
+pub fn build_chain_value_identifier_constructor_params(
+    overrides: ChainValueIdentifierConstructorParamsOverrides,
+) -> ChainValueIdentifierConstructorParams {
+    ChainValueIdentifierConstructorParams {
+        text: overrides
+            .text
+            .unwrap_or_else(|| ChainValueIdentifier::Base.name().to_string()),
+    }
+}
+
+#[derive(Default)]
+pub struct ChainValueIdentifierConstructorParamsCorruptions {
+    pub text: Option<Value>,
+}
+
+pub fn invalidate_chain_value_identifier_constructor_params(
+    corruptions: ChainValueIdentifierConstructorParamsCorruptions,
+) -> Value {
+    let params = build_chain_value_identifier_constructor_params(
+        ChainValueIdentifierConstructorParamsOverrides::default(),
+    );
+    let mut fields = Map::new();
+    fields.insert("text".into(), Value::String(params.text));
+    if let Some(text) = corruptions.text {
+        fields.insert("text".into(), text);
+    }
+    Value::Object(fields)
+}
+
+#[derive(Default)]
 pub struct HandshakeKeyCommitmentConstructorParamsOverrides {
     pub bytes: Option<[u8; 32]>,
     pub scheme: Option<SignatureSchemeIdentifier>,
@@ -1189,6 +1227,7 @@ pub fn build_handshake_key_commitment(
 
 pub(crate) const MOCK_I_CHAIN_ADAPTER_DECLARATION: ChainDeclaration = ChainDeclaration {
     identifier: ChainMemberIdentifier::Mock,
+    value_identifier: ChainValueIdentifier::Base,
     adapter_version: 1,
     interface_version: CHAIN_INTERFACE_VERSION,
     forms_identifier: ChainFormsIdentifier::EvmV1,

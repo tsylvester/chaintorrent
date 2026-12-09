@@ -2,8 +2,10 @@
 #![allow(clippy::expect_used, clippy::panic)]
 
 use chain::{
-    ChainMemberIdentifier, CreateChainParams, CreateChainParamsOverrides, IChainAdapter,
-    build_chain_selection, build_create_chain_params,
+    ChainMemberIdentifier, CreateChainParams, CreateChainParamsOverrides, DECLARED_CHAIN_MEMBERS,
+    IChainAdapter, LookupChainDeclarationDeps, LookupChainDeclarationParams,
+    LookupChainDeclarationPayload, build_chain_selection, build_create_chain_params,
+    lookup_chain_declaration,
 };
 use chain_forms::ChainFormsConcrete;
 use core::time::Duration;
@@ -59,7 +61,18 @@ fn verifier_chain_member() -> ChainMemberIdentifier {
         },
         LookupVerifierDeclarationPayload,
     );
-    looked_up.declaration.chain_member
+    let required = looked_up.declaration.chain_value_identifier;
+    *DECLARED_CHAIN_MEMBERS
+        .iter()
+        .find(|&&member| {
+            let Ok(chain_looked_up) = lookup_chain_declaration(
+                &LookupChainDeclarationDeps,
+                LookupChainDeclarationParams { identifier: member },
+                LookupChainDeclarationPayload,
+            );
+            chain_looked_up.declaration.value_identifier == required
+        })
+        .expect("a declared chain member provides the verifier's required chain value")
 }
 
 fn chain_params_for(chain_member: ChainMemberIdentifier) -> CreateChainParams {

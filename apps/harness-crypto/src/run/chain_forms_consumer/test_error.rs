@@ -1,8 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::path::Path;
-
-use chain::{ChainMemberIdentifier, ChainSelectionOverrides, build_chain_selection};
 use chain_forms::{
     CreateChainFormsParamsOverrides, CreateChainFormsReturn, CreateChainFormsSuccessReturn,
     build_create_chain_forms_deps, build_create_chain_forms_params,
@@ -34,130 +31,9 @@ use crate::run::provides::{
     KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
-    AdmitVerifierCompositionErrorReturn, ChainMemberIdentifierDisagreementOverrides,
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
     VerifierConcrete, VerifierConcreteKind, VerifyOnChainErrorReturn,
-    build_chain_member_identifier_disagreement,
 };
-
-/// Contract: Chain consumer refused (verifier composition) → the verifier
-///   composition refusal reaches the output whole inside
-///   `ChainFormsConsumerErrorReturn::ChainConsumer`, with no file written.
-/// Arrange: the consumer constructed with `chain` overridden to
-///   `Some(build_chain_selection(ChainMemberIdentifier::Mock,
-///   ChainSelectionOverrides::default()))` and the builder's defaults
-///   elsewhere.
-/// Act:     `create_chain_forms`, once, inside the consumer.
-/// Assert:  destructure `Ok(CreateChainFormsSuccessReturn { output:
-///   Err(ChainFormsConsumerErrorReturn::ChainConsumer(
-///   ChainConsumerErrorReturn::KemConsumer(KemConsumerErrorReturn::
-///   KeyAgreementConsumer(KeyAgreementConsumerErrorReturn::
-///   DeliveryProofConsumer(DeliveryProofConsumerErrorReturn::
-///   VerifierComposition(error)))))) })`, assert `error` equals the
-///   independently built `AdmitVerifierCompositionErrorReturn::Incompatible`
-///   carrying `chain_member: Some(build_chain_member_identifier_disagreement(
-///   ChainMemberIdentifierDisagreementOverrides { required:
-///   Some(ChainMemberIdentifier::Base), declared:
-///   Some(ChainMemberIdentifier::Mock) }))` and `None` elsewhere by
-///   `assert_eq!`, and assert no emitted file exists.
-#[test]
-fn consume_chain_forms_returns_the_verifier_composition_refusal_when_the_chain_member_disagrees() {
-    // Arrange
-    struct CaseConsumer;
-
-    impl IChainFormsConsumerCaseConsumer for CaseConsumer {
-        type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
-
-        fn consume_chain_forms_consumer_case<P, E>(
-            &self,
-            _params: ConsumeChainFormsConsumerCaseParams,
-            payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
-        ) -> Self::Output
-        where
-            P: IPairingArithmetic + IPairingReference,
-            E: IEncoderAdapter + IDecoderAdapter,
-        {
-            let admitted_statements = build_admitted_statements(Default::default());
-            let admitted_identities = build_admitted_identities(Default::default());
-            let consumer = build_chain_forms_consumer(
-                payload.pairing,
-                payload.hash_to_scalar,
-                payload.encoder,
-                payload.random,
-                &admitted_statements,
-                &admitted_identities,
-                ChainFormsConsumerConstructorParamsOverrides {
-                    pairing_declaration: Some(payload.pairing_declaration),
-                    encoding_declaration: Some(payload.encoding_declaration),
-                    chain: Some(build_chain_selection(
-                        ChainMemberIdentifier::Mock,
-                        ChainSelectionOverrides,
-                    )),
-                    ..Default::default()
-                },
-            );
-
-            // Act
-            create_chain_forms(
-                &build_create_chain_forms_deps(consumer, payload.encoder, Default::default()),
-                build_create_chain_forms_params(CreateChainFormsParamsOverrides {
-                    encoder: Some(payload.encoding_declaration.concrete),
-                    ..Default::default()
-                }),
-                build_create_chain_forms_payload(Default::default()),
-            )
-        }
-    }
-
-    let deps = build_chain_forms_consumer_case_deps(CaseConsumer, Default::default());
-
-    // Act
-    let result = run_chain_forms_consumer_case(
-        &deps,
-        build_chain_forms_consumer_case_params(Default::default()),
-        build_chain_forms_consumer_case_payload(Default::default()),
-    );
-
-    // Assert
-    let Ok(CreateChainFormsSuccessReturn {
-        output:
-            Err(ChainFormsConsumerErrorReturn::ChainConsumer(ChainConsumerErrorReturn::KemConsumer(
-                KemConsumerErrorReturn::KeyAgreementConsumer(
-                    KeyAgreementConsumerErrorReturn::DeliveryProofConsumer(
-                        DeliveryProofConsumerErrorReturn::VerifierComposition(error),
-                    ),
-                ),
-            ))),
-    }) = result.expect("the case composes").output
-    else {
-        panic!("the verifier composition refusal reaches the output");
-    };
-    assert_eq!(
-        error,
-        AdmitVerifierCompositionErrorReturn::Incompatible {
-            chain_forms: None,
-            chain_member: Some(build_chain_member_identifier_disagreement(
-                ChainMemberIdentifierDisagreementOverrides {
-                    required: Some(ChainMemberIdentifier::Base),
-                    declared: Some(ChainMemberIdentifier::Mock),
-                },
-            )),
-            encoding: None,
-            verifier_form: None,
-            contract_suite: None,
-        }
-    );
-    for path in [
-        "g1_addition",
-        "g1_multi_scalar_multiplication",
-        "hash_to_scalar",
-        "decode_rejection",
-        "identity_mapping",
-    ] {
-        assert!(!Path::new(path).exists());
-    }
-    // consume_chain_forms_returns_the_verifier_composition_refusal_when_the_chain_member_disagrees
-}
 
 /// Contract: Chain consumer refused → the refusal the chain consumer returns
 ///   is the output whole, inside `ChainFormsConsumerErrorReturn::ChainConsumer`.
