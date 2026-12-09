@@ -386,8 +386,8 @@ fn the_entries_carry_the_mint_and_transfer_field_sequences_over_the_chain_forms(
                     [
                         "bytes32", "uint16", "uint256", "bytes20", "bytes32", "bytes32", "uint256",
                         "uint256", "uint64", "uint64", "uint16", "bytes20", "bytes20", "bytes",
-                        "bytes", "bytes", "bytes", "bytes", "bytes", "bytes", "uint64", "bytes",
-                        "bytes", "bytes", "bytes", "bytes",
+                        "bytes", "bytes", "bytes", "bytes", "bytes", "uint64", "bytes", "bytes",
+                        "bytes", "bytes", "bytes",
                     ]
                     .join(","),
                 ),

@@ -72,8 +72,8 @@ use crate::verifier::provides::{
 ///   `Some(VectorKind::G1MultiScalarMultiplication)`,
 ///   `Some(VectorKind::HashToScalar)`, `Some(VectorKind::DecodeRejection)`,
 ///   and `Some(VectorKind::IdentityMapping)` and independent `PathBuf::from`
-///   literal paths `"g1_addition"`, `"g1_multi_scalar_multiplication"`,
-///   `"hash_to_scalar"`, `"decode_rejection"`, and `"identity_mapping"`, and
+///   literal paths `"G1Addition"`, `"G1MultiScalarMultiplication"`,
+///   `"HashToScalar"`, `"DecodeRejection"`, and `"IdentityMapping"`, and
 ///   the expected `VerifyCost` built independently with `FeeDescription`
 ///   entries `execution_gas` in `gas` `1` and `l1_data_fee` in `wei` `2`
 ///   rather than `build_verify_cost(Default::default())`.
@@ -116,27 +116,27 @@ fn consume_pairing_returns_the_files_and_the_measurement_both_steps_computed() {
             let expected_files = vec![
                 build_emitted_file(EmittedFileOverrides {
                     kind: Some(Some(VectorKind::G1Addition)),
-                    path: Some(PathBuf::from("g1_addition")),
+                    path: Some(PathBuf::from("G1Addition")),
                     purposes: None,
                 }),
                 build_emitted_file(EmittedFileOverrides {
                     kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
-                    path: Some(PathBuf::from("g1_multi_scalar_multiplication")),
+                    path: Some(PathBuf::from("G1MultiScalarMultiplication")),
                     purposes: None,
                 }),
                 build_emitted_file(EmittedFileOverrides {
                     kind: Some(Some(VectorKind::HashToScalar)),
-                    path: Some(PathBuf::from("hash_to_scalar")),
+                    path: Some(PathBuf::from("HashToScalar")),
                     purposes: None,
                 }),
                 build_emitted_file(EmittedFileOverrides {
                     kind: Some(Some(VectorKind::DecodeRejection)),
-                    path: Some(PathBuf::from("decode_rejection")),
+                    path: Some(PathBuf::from("DecodeRejection")),
                     purposes: None,
                 }),
                 build_emitted_file(EmittedFileOverrides {
                     kind: Some(Some(VectorKind::IdentityMapping)),
-                    path: Some(PathBuf::from("identity_mapping")),
+                    path: Some(PathBuf::from("IdentityMapping")),
                     purposes: None,
                 }),
             ];

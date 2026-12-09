@@ -883,6 +883,7 @@ fn a_reverting_chain_returns_rejected_for_a_real_proof() {
             assert_eq!(asserter.read_q().len(), 1);
 
             // Arrange
+            let asserter = Asserter::default();
             asserter.push_success(&Bytes::from(vec![0x60]));
             asserter.push_failure(ErrorPayload {
                 code: 3,
@@ -893,6 +894,13 @@ fn a_reverting_chain_returns_rejected_for_a_real_proof() {
                 ),
             });
             asserter.push_success(&Bytes::from(vec![0x60]));
+            let subject = build_evm_verifier(
+                payload.pairing,
+                payload.chain,
+                payload.delivery_proof,
+                asserter.clone(),
+                Default::default(),
+            );
             let transfer = build_algebraic_transfer_statement::<P, D::Forms>(
                 payload.pairing,
                 Default::default(),
@@ -1069,7 +1077,6 @@ fn a_real_proof_of_the_other_relation_is_refused_before_any_chain_read() {
             assert_eq!(asserter.read_q().len(), 1);
 
             // Arrange
-            asserter.push_success(&Bytes::from(vec![0x60]));
             let proved = payload.delivery_proof.prove_mint(
                 ProveMintParams,
                 build_prove_mint_payload(payload.pairing, &mint, Default::default()),

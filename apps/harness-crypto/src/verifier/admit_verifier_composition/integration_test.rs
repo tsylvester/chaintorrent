@@ -63,7 +63,10 @@ fn every_declared_member_is_admitted_against_the_values_it_requires() {
                 });
             let chain_forms =
                 build_chain_forms_declaration(ChainFormsDeclarationOverrides::default());
-            let chain = build_chain_declaration(Default::default());
+            let chain = build_chain_declaration(ChainDeclarationOverrides {
+                identifier: Some(ChainMemberIdentifier::Base),
+                ..Default::default()
+            });
             let encoder = build_encoding_declaration(
                 mock_type_name,
                 EncodingDeclarationOverrides {

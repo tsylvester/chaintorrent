@@ -7,7 +7,7 @@
 )]
 
 use super::super::factory::provides::{
-    GenerateConcrete, GenerateDeclaration, GenerateDeclarationOverrides, build_generate_declaration,
+    GenerateConcrete, GenerateDeclaration, MOCK_I_GENERATE_ADAPTER_DECLARATION,
 };
 use super::interface::{
     LookupGenerateDeclarationDeps, LookupGenerateDeclarationFn, LookupGenerateDeclarationParams,
@@ -57,7 +57,7 @@ pub fn build_lookup_generate_declaration_success_return(
     LookupGenerateDeclarationSuccessReturn {
         declaration: overrides
             .declaration
-            .unwrap_or_else(|| build_generate_declaration(GenerateDeclarationOverrides::default())),
+            .unwrap_or(MOCK_I_GENERATE_ADAPTER_DECLARATION),
     }
 }
 

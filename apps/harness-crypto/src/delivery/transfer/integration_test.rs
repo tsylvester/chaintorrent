@@ -2206,6 +2206,10 @@ fn a_delivered_credential_opens_valid_for_its_recipient_and_invalid_for_another_
 ///   within it `a_key_pair_restored_from_its_components_opens_the_envelope`,
 ///   `an_envelope_rebuilt_from_its_components_opens`, and
 ///   `a_possession_rebuilt_from_its_components_is_admitted` are proven.
+/// Arrange: the mint-side key agreement selected through `mint.key_agreement`
+///   as the family's mock concrete under `NoFailure`, and the transfer-side
+///   key agreement selected under `NonceDrawRefused`; each member of
+///   `PAIRING_CONCRETES` crossed with each scope of the KEM declarations.
 #[test]
 fn a_refused_nonce_draw_returns_the_mock_error_whole() {
     struct Consumer {
@@ -2409,6 +2413,11 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let mint_key_agreement = build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+        concrete: Some(KeyAgreementConcrete::Mock(
+            MockIKeyAgreementAdapterFailureMode::NoFailure,
+        )),
+    });
     for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
             for h2s_concrete in HASH_TO_SCALAR_CONCRETES
@@ -2421,40 +2430,36 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
                 {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
                         for kem_selection in declared_kem_selections() {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
-                                for proof_concrete in DELIVERY_PROOF_CONCRETES {
-                                    let mut overrides = success_overrides(
-                                        *pairing_concrete,
-                                        *h2s_concrete,
-                                        encoding_selection,
-                                        *forms_concrete,
-                                        kem_selection,
-                                        key_agreement_selection,
-                                        *proof_concrete,
-                                    );
-                                    overrides.key_agreement = Some(
-                                        build_create_key_agreement_params(
-                                            CreateKeyAgreementParamsOverrides {
-                                                concrete: Some(KeyAgreementConcrete::Mock(
-                                                    MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
-                                                )),
-                                            },
-                                        ),
-                                    );
-                                    let returned = run_transfer_case(
-                                        &build_transfer_case_deps(
-                                            Consumer { purpose },
-                                            Default::default(),
-                                        ),
-                                        build_transfer_case_params(overrides),
-                                        build_transfer_case_payload(
-                                            b"pkg@1.0.0#1",
-                                            &root,
-                                            Default::default(),
-                                        ),
-                                    );
-                                    assert!(returned.is_ok());
-                                }
+                            for proof_concrete in DELIVERY_PROOF_CONCRETES {
+                                let mut overrides = success_overrides(
+                                    *pairing_concrete,
+                                    *h2s_concrete,
+                                    encoding_selection,
+                                    *forms_concrete,
+                                    kem_selection,
+                                    &mint_key_agreement,
+                                    *proof_concrete,
+                                );
+                                overrides.key_agreement = Some(build_create_key_agreement_params(
+                                    CreateKeyAgreementParamsOverrides {
+                                        concrete: Some(KeyAgreementConcrete::Mock(
+                                            MockIKeyAgreementAdapterFailureMode::NonceDrawRefused,
+                                        )),
+                                    },
+                                ));
+                                let returned = run_transfer_case(
+                                    &build_transfer_case_deps(
+                                        Consumer { purpose },
+                                        Default::default(),
+                                    ),
+                                    build_transfer_case_params(overrides),
+                                    build_transfer_case_payload(
+                                        b"pkg@1.0.0#1",
+                                        &root,
+                                        Default::default(),
+                                    ),
+                                );
+                                assert!(returned.is_ok());
                             }
                         }
                     }
@@ -2470,6 +2475,10 @@ fn a_refused_nonce_draw_returns_the_mock_error_whole() {
 ///   `Err(TransferErrorReturn::KeyAgreementEnvelope(WrapToErrorReturn::Mock(
 ///   MockIKeyAgreementAdapterWrapToErrorReturn::CoinDrawRefused)))`; the same
 ///   rebuild entries are proven within it.
+/// Arrange: the mint-side key agreement selected through `mint.key_agreement`
+///   as the family's mock concrete under `NoFailure`, and the transfer-side
+///   key agreement selected under `CoinDrawRefused`; each member of
+///   `PAIRING_CONCRETES` crossed with each scope of the KEM declarations.
 #[test]
 fn a_refused_coin_draw_returns_the_mock_error_whole() {
     struct Consumer {
@@ -2673,6 +2682,11 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
     let root = build_root(RootConstructorParamsOverrides {
         bytes: Some([0x44; 32]),
     });
+    let mint_key_agreement = build_create_key_agreement_params(CreateKeyAgreementParamsOverrides {
+        concrete: Some(KeyAgreementConcrete::Mock(
+            MockIKeyAgreementAdapterFailureMode::NoFailure,
+        )),
+    });
     for purpose in TRANSFER_PURPOSES {
         for pairing_concrete in PAIRING_CONCRETES {
             for h2s_concrete in HASH_TO_SCALAR_CONCRETES
@@ -2685,40 +2699,36 @@ fn a_refused_coin_draw_returns_the_mock_error_whole() {
                 {
                     for forms_concrete in CHAIN_FORMS_CONCRETES {
                         for kem_selection in declared_kem_selections() {
-                            for key_agreement_selection in DECLARED_KEY_AGREEMENT_SELECTIONS {
-                                for proof_concrete in DELIVERY_PROOF_CONCRETES {
-                                    let mut overrides = success_overrides(
-                                        *pairing_concrete,
-                                        *h2s_concrete,
-                                        encoding_selection,
-                                        *forms_concrete,
-                                        kem_selection,
-                                        key_agreement_selection,
-                                        *proof_concrete,
-                                    );
-                                    overrides.key_agreement = Some(
-                                        build_create_key_agreement_params(
-                                            CreateKeyAgreementParamsOverrides {
-                                                concrete: Some(KeyAgreementConcrete::Mock(
-                                                    MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
-                                                )),
-                                            },
-                                        ),
-                                    );
-                                    let returned = run_transfer_case(
-                                        &build_transfer_case_deps(
-                                            Consumer { purpose },
-                                            Default::default(),
-                                        ),
-                                        build_transfer_case_params(overrides),
-                                        build_transfer_case_payload(
-                                            b"pkg@1.0.0#1",
-                                            &root,
-                                            Default::default(),
-                                        ),
-                                    );
-                                    assert!(returned.is_ok());
-                                }
+                            for proof_concrete in DELIVERY_PROOF_CONCRETES {
+                                let mut overrides = success_overrides(
+                                    *pairing_concrete,
+                                    *h2s_concrete,
+                                    encoding_selection,
+                                    *forms_concrete,
+                                    kem_selection,
+                                    &mint_key_agreement,
+                                    *proof_concrete,
+                                );
+                                overrides.key_agreement = Some(build_create_key_agreement_params(
+                                    CreateKeyAgreementParamsOverrides {
+                                        concrete: Some(KeyAgreementConcrete::Mock(
+                                            MockIKeyAgreementAdapterFailureMode::CoinDrawRefused,
+                                        )),
+                                    },
+                                ));
+                                let returned = run_transfer_case(
+                                    &build_transfer_case_deps(
+                                        Consumer { purpose },
+                                        Default::default(),
+                                    ),
+                                    build_transfer_case_params(overrides),
+                                    build_transfer_case_payload(
+                                        b"pkg@1.0.0#1",
+                                        &root,
+                                        Default::default(),
+                                    ),
+                                );
+                                assert!(returned.is_ok());
                             }
                         }
                     }

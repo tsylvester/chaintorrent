@@ -33,10 +33,10 @@ use super::mock::*;
 ///   at their default responses.
 /// Act:     `calldata`.
 /// Assert:  the first four bytes equal the first four bytes of
-///   `keccak256("verifyMint((bytes32,uint16,uint256,bytes20,bytes32,
+///   `keccak256("verifyMint(((bytes32,uint16,uint256,bytes20,bytes32,
 ///   bytes32,uint256,uint256,uint64,uint64,uint16,bytes20,bytes20,
 ///   uint64),bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes),(uint256,
-///   uint256,uint256,uint256,uint256,uint256,bytes))")`, a text
+///   uint256,uint256,uint256,uint256,bytes))")`, a text
 ///   independent of the interface.
 /// Collaborators: the pairing's, hash-to-scalar's, encoding's,
 ///   chain-forms', chain's, delivery-proof's, and random-source's mock
@@ -89,7 +89,7 @@ fn calldata_selects_verify_mint_for_a_mint_statement() {
             assert_eq!(
                 calldata[..4],
                 keccak256(
-                    "verifyMint((bytes32,uint16,uint256,bytes20,bytes32,bytes32,uint256,uint256,uint64,uint64,uint16,bytes20,bytes20,uint64),bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes),(uint256,uint256,uint256,uint256,uint256,bytes))"
+                    "verifyMint(((bytes32,uint16,uint256,bytes20,bytes32,bytes32,uint256,uint256,uint64,uint64,uint16,bytes20,bytes20,uint64),bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes),(uint256,uint256,uint256,uint256,uint256,bytes))"
                 )[..4]
             );
         }
@@ -120,7 +120,7 @@ fn calldata_selects_verify_mint_for_a_mint_statement() {
 ///   components at their default responses.
 /// Act:     `calldata`.
 /// Assert:  the first four bytes equal those of
-///   `keccak256("verifyTransfer((bytes32,uint16,uint256,bytes20,bytes32,
+///   `keccak256("verifyTransfer(((bytes32,uint16,uint256,bytes20,bytes32,
 ///   bytes32,uint256,uint256,uint64,uint64,uint16,bytes20,bytes20,
 ///   uint64),bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,
 ///   bytes,bytes,bytes,bytes),(uint256,uint256,uint256,uint256,uint256,
@@ -178,7 +178,7 @@ fn calldata_selects_verify_transfer_for_a_transfer_statement() {
             assert_eq!(
                 calldata[..4],
                 keccak256(
-                    "verifyTransfer((bytes32,uint16,uint256,bytes20,bytes32,bytes32,uint256,uint256,uint64,uint64,uint16,bytes20,bytes20,uint64),bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes),(uint256,uint256,uint256,uint256,uint256,uint256,bytes))"
+                    "verifyTransfer(((bytes32,uint16,uint256,bytes20,bytes32,bytes32,uint256,uint256,uint64,uint64,uint16,bytes20,bytes20,uint64),bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes,bytes),(uint256,uint256,uint256,uint256,uint256,uint256,bytes))"
                 )[..4]
             );
         }
@@ -541,8 +541,19 @@ fn calldata_encodes_each_group_element_of_a_mint_statement_into_its_member() {
                 self.asserter.clone(),
                 Default::default(),
             );
-            let statement =
-                build_algebraic_mint_statement::<P, D::Forms>(payload.pairing, Default::default());
+            let statement = build_algebraic_mint_statement::<P, D::Forms>(
+                payload.pairing,
+                AlgebraicMintStatementOverrides {
+                    hpub: Some(
+                        build_mint_second_group_first_messages(
+                            payload.pairing,
+                            MintSecondGroupFirstMessagesOverrides::default(),
+                        )
+                        .hpub,
+                    ),
+                    ..Default::default()
+                },
+            );
             let wire = build_delivery_proof_wire_components(payload.pairing, Default::default());
             let components = DeliveryProofComponents::MintBothGroups {
                 challenge: wire.challenge,

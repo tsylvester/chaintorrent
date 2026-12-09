@@ -178,27 +178,27 @@ fn run_returns_the_files_each_cells_consumer_returned() {
     let expected_files = vec![
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1Addition)),
-            path: Some(PathBuf::from("g1_addition")),
+            path: Some(PathBuf::from("G1Addition")),
             purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::G1MultiScalarMultiplication)),
-            path: Some(PathBuf::from("g1_multi_scalar_multiplication")),
+            path: Some(PathBuf::from("G1MultiScalarMultiplication")),
             purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::HashToScalar)),
-            path: Some(PathBuf::from("hash_to_scalar")),
+            path: Some(PathBuf::from("HashToScalar")),
             purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::DecodeRejection)),
-            path: Some(PathBuf::from("decode_rejection")),
+            path: Some(PathBuf::from("DecodeRejection")),
             purposes: Some(Vec::new()),
         }),
         build_emitted_file(EmittedFileOverrides {
             kind: Some(Some(VectorKind::IdentityMapping)),
-            path: Some(PathBuf::from("identity_mapping")),
+            path: Some(PathBuf::from("IdentityMapping")),
             purposes: Some(Vec::new()),
         }),
     ];

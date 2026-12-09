@@ -76,8 +76,9 @@ use kem::{
     lookup_kem_declaration,
 };
 use pairing::{
-    CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference, PAIRING_CONCRETES,
-    PairingConcrete, PairingCurve, build_create_pairing_params,
+    CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference,
+    LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
+    PAIRING_CONCRETES, PairingConcrete, build_create_pairing_params, lookup_pairing_declaration,
 };
 use proof::{
     ADMIT_PROOF_COMPOSITION_DEPS, CreateDeliveryProofDepsOverrides,
@@ -652,7 +653,7 @@ fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes
             // Act
             let admitted = run_one_case(
                 CaseConsumer {
-                    verifier: verifier.clone(),
+                    verifier: mock_verifier(MockIVerifierAdapterFailureMode::NoFailure),
                     proof: members.delivery_proof,
                 },
                 &members,
@@ -1340,7 +1341,14 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
         else {
             panic!("the output is the refusal naming the curve");
         };
-        assert_eq!(curve, PairingCurve::Bn254);
+        let Ok(expected) = lookup_pairing_declaration(
+            &LookupPairingDeclarationDeps,
+            LookupPairingDeclarationParams {
+                concrete: members.pairing,
+            },
+            LookupPairingDeclarationPayload,
+        );
+        assert_eq!(curve, expected.declaration.curve);
     }
     // a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_the_emission
 }

@@ -49,7 +49,10 @@ fn declarations_at_every_required_value_are_admitted() {
         build_admit_verifier_composition_deps(mock_lookup_verifier_declaration, Default::default());
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides::default());
-    let chain = build_chain_declaration(Default::default());
+    let chain = build_chain_declaration(ChainDeclarationOverrides {
+        identifier: Some(ChainMemberIdentifier::Base),
+        ..Default::default()
+    });
     let encoder = build_encoding_declaration(
         mock_type_name,
         EncodingDeclarationOverrides {
@@ -196,7 +199,10 @@ fn a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_a
         build_admit_verifier_composition_deps(lookup_serving_first_group_only, Default::default());
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(Default::default());
-    let chain = build_chain_declaration(Default::default());
+    let chain = build_chain_declaration(ChainDeclarationOverrides {
+        identifier: Some(ChainMemberIdentifier::Base),
+        ..Default::default()
+    });
     let encoder = build_encoding_declaration(
         mock_type_name,
         EncodingDeclarationOverrides {

@@ -1100,17 +1100,22 @@ fn challenge_vectors_return_the_hash_to_scalar_refusal_whole() {
          encoding_concrete,
          forms_concrete,
          random_kind| {
+            let mut params = case_params(
+                pairing_concrete,
+                HashToScalarConcrete::Mock(MockIHashToScalarAdapterFailureMode::SamplingRefused),
+                encoding_concrete,
+                forms_concrete,
+                random_kind,
+            );
+            params.hash_to_scalar =
+                build_create_hash_to_scalar_params(CreateHashToScalarParamsOverrides {
+                    concrete: Some(HashToScalarConcrete::Mock(
+                        MockIHashToScalarAdapterFailureMode::SamplingRefused,
+                    )),
+                });
             let result = run_challenge_vectors_case(
                 &build_challenge_vectors_case_deps(Consumer, Default::default()),
-                case_params(
-                    pairing_concrete,
-                    HashToScalarConcrete::Mock(
-                        MockIHashToScalarAdapterFailureMode::SamplingRefused,
-                    ),
-                    encoding_concrete,
-                    forms_concrete,
-                    random_kind,
-                ),
+                params,
                 case_payload(
                     None,
                     None,

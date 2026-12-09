@@ -822,7 +822,8 @@ fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes
                 ChainMemberIdentifier::Base,
                 ChainSelectionOverrides,
             ));
-            admitted_arrangement.verifier = verifier.clone();
+            admitted_arrangement.verifier =
+                mock_verifier(MockIVerifierAdapterFailureMode::NoFailure);
             let admitted = run_one_case(&admitted_arrangement, &members, members.random_source);
 
             // Assert

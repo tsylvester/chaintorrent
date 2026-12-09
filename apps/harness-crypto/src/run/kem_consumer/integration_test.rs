@@ -686,7 +686,7 @@ fn an_incompatible_verifier_selection_returns_the_composition_refusal_and_writes
             // Act
             let admitted = run_one_case(
                 CaseConsumer {
-                    verifier: verifier.clone(),
+                    verifier: mock_verifier(MockIVerifierAdapterFailureMode::NoFailure),
                 },
                 &members,
                 build_chain_selection(ChainMemberIdentifier::Base, ChainSelectionOverrides),

@@ -60,7 +60,7 @@ use crate::verifier::provides::{
 ///   MintErrorReturn::KemDerivation(error)))))))))) })` and assert `error`
 ///   equals `DeriveIdentityErrorReturn::HashToScalar(
 ///   HashToScalarErrorReturn::Sampling(
-///   SampleUniformScalarErrorReturn::WrongLength { expected: 48, actual: 0 }))`
+///   SampleUniformScalarErrorReturn::WrongLength { expected: 64, actual: 0 }))`
 ///   by `assert_eq!`.
 #[test]
 fn consume_pairing_returns_the_hash_to_scalar_sampling_refusal_whole() {
@@ -138,7 +138,7 @@ fn consume_pairing_returns_the_hash_to_scalar_sampling_refusal_whole() {
                 error,
                 DeriveIdentityErrorReturn::HashToScalar(HashToScalarErrorReturn::Sampling(
                     SampleUniformScalarErrorReturn::WrongLength {
-                        expected: 48,
+                        expected: 64,
                         actual: 0,
                     },
                 )),

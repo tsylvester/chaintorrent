@@ -1619,13 +1619,9 @@ impl ISampleUniformScalar for MockScalar {
                 actual,
             });
         }
-        let residue = u128::from_be_bytes(
-            payload.uniform.expose()[48..]
-                .try_into()
-                .expect("a 64-byte input's low sixteen bytes are sixteen bytes"),
-        ) % u128::from(MOCK_GROUP_ORDER);
-        let residue =
-            u64::try_from(residue).expect("a residue below the u64 group order fits a u64");
+        let residue = payload.uniform.expose().iter().fold(0u64, |residue, byte| {
+            (residue * 256 + u64::from(*byte)) % MOCK_GROUP_ORDER
+        });
         let Ok(scalar) = Secret::try_new(SecretConstructorParams {
             value: MockScalar { residue },
         });

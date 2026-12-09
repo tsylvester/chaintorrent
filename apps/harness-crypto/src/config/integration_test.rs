@@ -174,7 +174,7 @@ fn the_shipped_defaults_configure_the_harness() {
     let terms = Some(build_msm_term_count(
         MsmTermCountConstructorParamsOverrides { count: Some(4) },
     ));
-    let expected_kinds: Vec<VectorKindConfiguration> = declaration
+    let mut expected_kinds: Vec<VectorKindConfiguration> = declaration
         .kinds
         .iter()
         .map(|declared| {
@@ -216,6 +216,7 @@ fn the_shipped_defaults_configure_the_harness() {
             }
         })
         .collect();
+    expected_kinds.sort_by_key(|configuration| configuration.kind.name());
     let expected_measurement = MeasurementSettings {
         iterations: NonZeroU32::MIN.saturating_add(99),
         conditions: build_report_text(ReportTextConstructorParamsOverrides {
