@@ -577,8 +577,12 @@ pub struct FeeEntryOverrides {
 
 pub fn build_fee_entry(overrides: FeeEntryOverrides) -> FeeEntry {
     FeeEntry {
-        name: overrides.name.unwrap_or("execution_gas"),
-        unit: overrides.unit.unwrap_or("gas"),
+        name: overrides
+            .name
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.fee_entries[0].name),
+        unit: overrides
+            .unit
+            .unwrap_or(MOCK_I_CHAIN_ADAPTER_DECLARATION.fee_entries[0].unit),
         quantity: overrides
             .quantity
             .unwrap_or_else(|| build_fee_quantity(Default::default())),
@@ -592,9 +596,26 @@ pub struct FeeDescriptionOverrides {
 
 pub fn build_fee_description(overrides: FeeDescriptionOverrides) -> FeeDescription {
     FeeDescription {
-        entries: overrides
-            .entries
-            .unwrap_or_else(|| vec![build_fee_entry(Default::default())]),
+        entries: overrides.entries.unwrap_or_else(|| {
+            MOCK_I_CHAIN_ADAPTER_DECLARATION
+                .fee_entries
+                .iter()
+                .enumerate()
+                .map(|(index, entry)| {
+                    build_fee_entry(FeeEntryOverrides {
+                        name: Some(entry.name),
+                        unit: Some(entry.unit),
+                        quantity: Some(build_fee_quantity(FeeQuantityOverrides {
+                            value: Some(
+                                u128::try_from(index + 1).expect(
+                                    "a fee entry index fits a u128 on every supported target",
+                                ),
+                            ),
+                        })),
+                    })
+                })
+                .collect()
+        }),
     }
 }
 
@@ -1433,22 +1454,7 @@ impl<F: IChainForms> IChainAdapter for MockIChainAdapter<F> {
                 MockIChainAdapterEstimateFeeErrorReturn::TransportRefused,
             ));
         }
-        let entries = MOCK_I_CHAIN_ADAPTER_DECLARATION
-            .fee_entries
-            .iter()
-            .enumerate()
-            .map(|(index, entry)| FeeEntry {
-                name: entry.name,
-                unit: entry.unit,
-                quantity: FeeQuantity {
-                    value: u128::try_from(index + 1)
-                        .expect("a fee entry index fits a u128 on every supported target"),
-                },
-            })
-            .collect();
-        Ok(EstimateFeeSuccessReturn {
-            description: FeeDescription { entries },
-        })
+        Ok(build_estimate_fee_success_return(Default::default()))
     }
 
     fn recover_envelope(
