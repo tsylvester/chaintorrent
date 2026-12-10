@@ -63,15 +63,17 @@ use proof::{
 };
 use random::{
     ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
-    IRandomSourceAdapter, IRandomSourceConsumer, build_create_random_source_deps,
-    build_create_random_source_params, build_create_random_source_payload, create_random_source,
+    FillBytesErrorReturn, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params,
+    build_create_random_source_payload, create_random_source,
 };
 
 use super::interface::{
     AdmittedKemIdentity, ConsumeMintCaseParams, ConsumeMintCasePayload, DeliveryHolder,
-    IMintCaseConsumer, MintCaseDeps, MintCaseErrorReturn, MintCaseParams, MintCasePayload,
-    MintCaseReturn, MintCaseSuccessReturn, MintChainFormsCaseParams, MintDelivery, MintDeps,
-    MintErrorReturn, MintFn, MintParams, MintPayload, MintReturn, MintSuccessReturn, MintWitnesses,
+    IMintAdapter, IMintCaseConsumer, MintAdapterPayload, MintCaseDeps, MintCaseErrorReturn,
+    MintCaseParams, MintCasePayload, MintCaseReturn, MintCaseSuccessReturn,
+    MintChainFormsCaseParams, MintDelivery, MintDeps, MintErrorReturn, MintFn, MintParams,
+    MintPayload, MintReturn, MintSuccessReturn, MintWitnesses, MockIMintAdapterFailureMode,
     RunMintCaseFn,
 };
 
@@ -136,6 +138,89 @@ pub fn build_mint_deps<
         key_agreement,
         delivery_proof,
         random,
+    }
+}
+
+#[derive(Default)]
+pub struct MintAdapterPayloadOverrides<'a> {
+    pub identity: Option<AdmittedKemIdentity<'a>>,
+}
+
+pub fn build_mint_adapter_payload<
+    'a,
+    K: ICredentialKemAdapter,
+    A: IKeyAgreementAdapter<Pairing = K::Pairing>,
+    D: IDeliveryProofAdapter<Pairing = K::Pairing>,
+    R: IRandomSourceAdapter,
+>(
+    kem: &'a K,
+    key_agreement: &'a A,
+    delivery_proof: &'a D,
+    random: &'a R,
+    context: &'a DeliveryContext<D::Forms, MintPurpose>,
+    overrides: MintAdapterPayloadOverrides<'a>,
+) -> MintAdapterPayload<'a, K, A, D, R> {
+    MintAdapterPayload {
+        kem,
+        key_agreement,
+        delivery_proof,
+        random,
+        context,
+        identity: overrides
+            .identity
+            .unwrap_or_else(|| build_admitted_kem_identity(Default::default())),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockIMintAdapter {
+    failure_mode: MockIMintAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockIMintAdapterOverrides {
+    pub failure_mode: Option<MockIMintAdapterFailureMode>,
+}
+
+pub fn build_mock_i_mint_adapter(overrides: MockIMintAdapterOverrides) -> MockIMintAdapter {
+    MockIMintAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(MockIMintAdapterFailureMode::NoFailure),
+    }
+}
+
+impl IMintAdapter for MockIMintAdapter {
+    fn mint_delivery<P, K, A, D, R>(
+        &self,
+        params: MintParams,
+        payload: MintAdapterPayload<'_, K, A, D, R>,
+    ) -> MintReturn<P, K, A, D>
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        R: IRandomSourceAdapter,
+    {
+        match self.failure_mode {
+            MockIMintAdapterFailureMode::RandomSourceRefused => Err(MintErrorReturn::RandomSource(
+                FillBytesErrorReturn::MockIRandomSourceAdapter,
+            )),
+            MockIMintAdapterFailureMode::NoFailure => mock_mint(
+                &MintDeps {
+                    kem: payload.kem,
+                    key_agreement: payload.key_agreement,
+                    delivery_proof: payload.delivery_proof,
+                    random: payload.random,
+                },
+                params,
+                MintPayload {
+                    context: payload.context,
+                    identity: payload.identity,
+                },
+            ),
+        }
     }
 }
 

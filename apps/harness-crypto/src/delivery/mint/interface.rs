@@ -118,6 +118,45 @@ pub type MintFn<'a, P, K, A, D> = fn(
     MintPayload<'_, <D as IDeliveryProofAdapter>::Forms>,
 ) -> MintReturn<P, K, A, D>;
 
+pub struct MintAdapterPayload<
+    'a,
+    K: ICredentialKemAdapter,
+    A: IKeyAgreementAdapter<Pairing = K::Pairing>,
+    D: IDeliveryProofAdapter<Pairing = K::Pairing>,
+    R: IRandomSourceAdapter,
+> {
+    pub kem: &'a K,
+    pub key_agreement: &'a A,
+    pub delivery_proof: &'a D,
+    pub random: &'a R,
+    pub context: &'a DeliveryContext<D::Forms, MintPurpose>,
+    pub identity: AdmittedKemIdentity<'a>,
+}
+
+pub trait IMintAdapter {
+    fn mint_delivery<P, K, A, D, R>(
+        &self,
+        params: MintParams,
+        payload: MintAdapterPayload<'_, K, A, D, R>,
+    ) -> MintReturn<P, K, A, D>
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        R: IRandomSourceAdapter;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MintAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockIMintAdapterFailureMode {
+    NoFailure,
+    RandomSourceRefused,
+}
+
 #[cfg(any(test, feature = "mocks"))]
 pub struct ConsumeMintCaseParams;
 

@@ -63,8 +63,9 @@ use proof::{
 };
 use random::{
     ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceParams,
-    IRandomSourceAdapter, IRandomSourceConsumer, build_create_random_source_deps,
-    build_create_random_source_params, build_create_random_source_payload, create_random_source,
+    FillBytesErrorReturn, IRandomSourceAdapter, IRandomSourceConsumer,
+    build_create_random_source_deps, build_create_random_source_params,
+    build_create_random_source_payload, create_random_source,
 };
 
 use crate::delivery::mint::provides::{
@@ -73,11 +74,11 @@ use crate::delivery::mint::provides::{
 };
 
 use super::interface::{
-    ConsumeTransferCaseParams, ConsumeTransferCasePayload, ITransferCaseConsumer,
-    RunTransferCaseFn, TransferCaseDeps, TransferCaseErrorReturn, TransferCaseParams,
-    TransferCasePayload, TransferCaseReturn, TransferCaseSuccessReturn, TransferDelivery,
-    TransferDeps, TransferErrorReturn, TransferFn, TransferParams, TransferPayload, TransferReturn,
-    TransferSuccessReturn, TransferWitnesses,
+    ConsumeTransferCaseParams, ConsumeTransferCasePayload, ITransferAdapter, ITransferCaseConsumer,
+    MockITransferAdapterFailureMode, RunTransferCaseFn, TransferAdapterPayload, TransferCaseDeps,
+    TransferCaseErrorReturn, TransferCaseParams, TransferCasePayload, TransferCaseReturn,
+    TransferCaseSuccessReturn, TransferDelivery, TransferDeps, TransferErrorReturn, TransferFn,
+    TransferParams, TransferPayload, TransferReturn, TransferSuccessReturn, TransferWitnesses,
 };
 
 #[derive(Default)]
@@ -130,6 +131,96 @@ pub fn build_transfer_deps<
         key_agreement,
         delivery_proof,
         random,
+    }
+}
+
+#[derive(Default)]
+pub struct TransferAdapterPayloadOverrides;
+
+pub fn build_transfer_adapter_payload<
+    'a,
+    K: ICredentialKemAdapter,
+    A: IKeyAgreementAdapter<Pairing = K::Pairing>,
+    D: IDeliveryProofAdapter<Pairing = K::Pairing>,
+    R: IRandomSourceAdapter,
+>(
+    kem: &'a K,
+    key_agreement: &'a A,
+    delivery_proof: &'a D,
+    random: &'a R,
+    context: &'a DeliveryContext<D::Forms, TransferPurpose>,
+    parameter_set: &'a K::ParameterSet,
+    identity_element: &'a K::IdentityElement,
+    holder: &'a DeliveryHolder<A>,
+    _overrides: TransferAdapterPayloadOverrides,
+) -> TransferAdapterPayload<'a, K, A, D, R> {
+    TransferAdapterPayload {
+        kem,
+        key_agreement,
+        delivery_proof,
+        random,
+        context,
+        parameter_set,
+        identity_element,
+        holder,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockITransferAdapter {
+    failure_mode: MockITransferAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockITransferAdapterOverrides {
+    pub failure_mode: Option<MockITransferAdapterFailureMode>,
+}
+
+pub fn build_mock_i_transfer_adapter(
+    overrides: MockITransferAdapterOverrides,
+) -> MockITransferAdapter {
+    MockITransferAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(MockITransferAdapterFailureMode::NoFailure),
+    }
+}
+
+impl ITransferAdapter for MockITransferAdapter {
+    fn transfer_delivery<P, K, A, D, R>(
+        &self,
+        params: TransferParams,
+        payload: TransferAdapterPayload<'_, K, A, D, R>,
+    ) -> TransferReturn<P, K, A, D>
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        R: IRandomSourceAdapter,
+    {
+        match self.failure_mode {
+            MockITransferAdapterFailureMode::RandomSourceRefused => {
+                Err(TransferErrorReturn::RandomSource(
+                    FillBytesErrorReturn::MockIRandomSourceAdapter,
+                ))
+            }
+            MockITransferAdapterFailureMode::NoFailure => mock_transfer(
+                &TransferDeps {
+                    kem: payload.kem,
+                    key_agreement: payload.key_agreement,
+                    delivery_proof: payload.delivery_proof,
+                    random: payload.random,
+                },
+                params,
+                TransferPayload {
+                    context: payload.context,
+                    parameter_set: payload.parameter_set,
+                    identity_element: payload.identity_element,
+                    holder: payload.holder,
+                },
+            ),
+        }
     }
 }
 

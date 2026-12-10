@@ -105,6 +105,47 @@ pub type TransferFn<'a, P, K, A, D> = fn(
     TransferPayload<'_, K, A, <D as IDeliveryProofAdapter>::Forms>,
 ) -> TransferReturn<P, K, A, D>;
 
+pub struct TransferAdapterPayload<
+    'a,
+    K: ICredentialKemAdapter,
+    A: IKeyAgreementAdapter<Pairing = K::Pairing>,
+    D: IDeliveryProofAdapter<Pairing = K::Pairing>,
+    R: IRandomSourceAdapter,
+> {
+    pub kem: &'a K,
+    pub key_agreement: &'a A,
+    pub delivery_proof: &'a D,
+    pub random: &'a R,
+    pub context: &'a DeliveryContext<D::Forms, TransferPurpose>,
+    pub parameter_set: &'a K::ParameterSet,
+    pub identity_element: &'a K::IdentityElement,
+    pub holder: &'a DeliveryHolder<A>,
+}
+
+pub trait ITransferAdapter {
+    fn transfer_delivery<P, K, A, D, R>(
+        &self,
+        params: TransferParams,
+        payload: TransferAdapterPayload<'_, K, A, D, R>,
+    ) -> TransferReturn<P, K, A, D>
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        R: IRandomSourceAdapter;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TransferAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockITransferAdapterFailureMode {
+    NoFailure,
+    RandomSourceRefused,
+}
+
 #[cfg(any(test, feature = "mocks"))]
 pub trait ITransferCaseConsumer {
     type Output;

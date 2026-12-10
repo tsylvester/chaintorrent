@@ -30,9 +30,11 @@ use random::{FillBytesParams, FillBytesPayload};
 
 use crate::delivery::mint::provides::DeliveryHolder;
 use interface::{
-    TransferDelivery, TransferDeps, TransferErrorReturn, TransferParams, TransferPayload,
-    TransferReturn, TransferSuccessReturn, TransferWitnesses,
+    ITransferAdapter, TransferAdapter, TransferAdapterPayload, TransferDelivery, TransferDeps,
+    TransferErrorReturn, TransferParams, TransferPayload, TransferReturn, TransferSuccessReturn,
+    TransferWitnesses,
 };
+use random::IRandomSourceAdapter;
 
 pub fn transfer<'a, P, K, A, D>(
     deps: &TransferDeps<'a, K, A, D>,
@@ -216,4 +218,35 @@ where
             draws,
         },
     })
+}
+
+impl ITransferAdapter for TransferAdapter {
+    fn transfer_delivery<P, K, A, D, R>(
+        &self,
+        params: TransferParams,
+        payload: TransferAdapterPayload<'_, K, A, D, R>,
+    ) -> TransferReturn<P, K, A, D>
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        R: IRandomSourceAdapter,
+    {
+        transfer(
+            &TransferDeps {
+                kem: payload.kem,
+                key_agreement: payload.key_agreement,
+                delivery_proof: payload.delivery_proof,
+                random: payload.random,
+            },
+            params,
+            TransferPayload {
+                context: payload.context,
+                parameter_set: payload.parameter_set,
+                identity_element: payload.identity_element,
+                holder: payload.holder,
+            },
+        )
+    }
 }

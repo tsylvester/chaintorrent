@@ -27,9 +27,10 @@ use proof::{AlgebraicMintStatement, IDeliveryProofAdapter, ProveMintParams, Prov
 use random::{FillBytesParams, FillBytesPayload};
 
 use interface::{
-    DeliveryHolder, MintDelivery, MintDeps, MintErrorReturn, MintParams, MintPayload, MintReturn,
-    MintSuccessReturn, MintWitnesses,
+    DeliveryHolder, IMintAdapter, MintAdapter, MintAdapterPayload, MintDelivery, MintDeps,
+    MintErrorReturn, MintParams, MintPayload, MintReturn, MintSuccessReturn, MintWitnesses,
 };
+use random::IRandomSourceAdapter;
 
 pub fn mint<'a, P, K, A, D>(
     deps: &MintDeps<'a, K, A, D>,
@@ -218,4 +219,33 @@ where
             draws,
         },
     })
+}
+
+impl IMintAdapter for MintAdapter {
+    fn mint_delivery<P, K, A, D, R>(
+        &self,
+        params: MintParams,
+        payload: MintAdapterPayload<'_, K, A, D, R>,
+    ) -> MintReturn<P, K, A, D>
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        R: IRandomSourceAdapter,
+    {
+        mint(
+            &MintDeps {
+                kem: payload.kem,
+                key_agreement: payload.key_agreement,
+                delivery_proof: payload.delivery_proof,
+                random: payload.random,
+            },
+            params,
+            MintPayload {
+                context: payload.context,
+                identity: payload.identity,
+            },
+        )
+    }
 }
