@@ -68,20 +68,21 @@ use encoding::{
     LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
 use envelope::{
-    EnvelopeAlgebra, GenerateKeysErrorReturn, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
-    MockIKeyAgreementAdapterFailureMode, MockIKeyAgreementAdapterGenerateKeysErrorReturn,
-    build_key_agreement_concrete,
+    CreateKeyAgreementAdapter, EnvelopeAlgebra, GenerateKeysErrorReturn, KEY_AGREEMENT_CONCRETES,
+    KeyAgreementConcrete, LookupEnvelopeDeclarationAdapter, MockIKeyAgreementAdapterFailureMode,
+    MockIKeyAgreementAdapterGenerateKeysErrorReturn, build_key_agreement_concrete,
 };
 use hash_to_scalar::{
     CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, lookup_hash_to_scalar_declaration,
+    HashToScalarIdentifier, IHashToScalarAdapter, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    DeriveIdentityErrorReturn, IdentityScope, KEM_CONCRETES, KemConcrete, LookupKemDeclarationDeps,
-    LookupKemDeclarationParams, LookupKemDeclarationPayload, build_kem_concrete,
-    lookup_kem_declaration,
+    CreateKemAdapter, DeriveIdentityErrorReturn, IdentityScope, KEM_CONCRETES, KemConcrete,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
+    build_kem_concrete, lookup_kem_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference,
@@ -90,14 +91,14 @@ use pairing::{
     lookup_pairing_declaration,
 };
 use proof::{
-    DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete,
-    DeliveryRelation, DeliveryStatementVersionIdentifier, MockIDeliveryProofAdapterFailureMode,
-    MockIDeliveryProofAdapterProveMintErrorReturn, ProveMintErrorReturn,
-    build_create_delivery_proof_params,
+    CreateDeliveryProofAdapter, DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_ONE,
+    DeliveryProofConcrete, DeliveryRelation, DeliveryStatementVersionIdentifier,
+    MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveMintErrorReturn,
+    ProveMintErrorReturn, build_create_delivery_proof_params,
 };
 use random::{
-    CreateRandomSourceParams, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
-    RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParams, FillBytesErrorReturn, IRandomSourceAdapter,
+    MockIRandomSourceAdapterFailureMode, RANDOM_SOURCE_KINDS, RandomSourceKind,
 };
 
 use super::interface::{
@@ -115,21 +116,24 @@ use crate::config::provides::{
     AdmittedVerifier, CanonicalDeliveryContextOverrides, build_admitted_identities,
     build_admitted_statements, build_canonical_delivery_context,
 };
-use crate::delivery::provides::MintErrorReturn;
+use crate::delivery::provides::{MintAdapter, MintErrorReturn, TransferAdapter};
 use crate::generate::provides::{
-    CreateGenerateErrorReturn, EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete,
-    GenerateConcreteOverrides, GenerateSelection, MockIGenerateAdapterEmitErrorReturn,
+    AdmitGenerateCompositionAdapter, CreateGenerateAdapter, CreateGenerateErrorReturn,
+    EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete, GenerateConcreteOverrides,
+    GenerateSelection, LookupGenerateDeclarationAdapter, MockIGenerateAdapterEmitErrorReturn,
     MockIGenerateAdapterFailureMode, VectorKind, build_create_generate_params,
     build_generate_concrete,
 };
-use crate::measure::provides::MeasureErrorReturn;
+use crate::measure::provides::{MeasureAdapter, MeasureErrorReturn};
 use crate::run::provides::{
-    AdmitContextsErrorReturn, DeliveryContextField, DeliveryProofConsumerErrorReturn,
-    DeliveryProofConsumerSuccessReturn, KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
+    AdmitContextsAdapter, AdmitContextsErrorReturn, DeliveryContextField,
+    DeliveryProofConsumerErrorReturn, DeliveryProofConsumerSuccessReturn, KemConsumerErrorReturn,
+    KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
-    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    VerifierConcrete, VerifierConcreteKind, VerifyCost, VerifyOnChainErrorReturn,
+    AdmitVerifierCompositionAdapter, CreateVerifierAdapter, MockIVerifierAdapterFailureMode,
+    MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifierConcreteKind,
+    VerifyCost, VerifyOnChainErrorReturn,
 };
 
 struct CaseMembers {
@@ -262,13 +266,15 @@ fn copy_encoding_declaration(declaration: &EncodingDeclaration) -> EncodingDecla
     }
 }
 
-fn create_chain_once<P, E, F>(
-    payload: ConsumeChainConsumerCasePayload<'_, P, E, F>,
+fn create_chain_once<P, H, E, R, F>(
+    payload: ConsumeChainConsumerCasePayload<'_, P, H, E, R, F>,
     arrangement: &CaseArrangement,
 ) -> CreateChainReturn<ChainConsumerReturn>
 where
     P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     F: IChainForms,
 {
     let statements = arrangement.statements.clone();
@@ -278,6 +284,19 @@ where
         payload.hash_to_scalar,
         payload.encoder,
         payload.random,
+        &MintAdapter,
+        &TransferAdapter,
+        &MeasureAdapter,
+        &LookupGenerateDeclarationAdapter,
+        &AdmitVerifierCompositionAdapter,
+        &AdmitGenerateCompositionAdapter,
+        &CreateGenerateAdapter,
+        &CreateVerifierAdapter,
+        &LookupEnvelopeDeclarationAdapter,
+        &CreateDeliveryProofAdapter,
+        &CreateKeyAgreementAdapter,
+        &AdmitContextsAdapter,
+        &CreateKemAdapter,
         &statements,
         &identities,
         super::mock::ChainConsumerConstructorParamsOverrides {
@@ -312,14 +331,16 @@ where
 impl IChainConsumerCaseConsumer for CaseConsumer {
     type Output = CreateChainReturn<ChainConsumerReturn>;
 
-    fn consume_chain_consumer_case<P, E, F>(
+    fn consume_chain_consumer_case<P, H, E, R, F>(
         &self,
         _params: ConsumeChainConsumerCaseParams,
-        payload: ConsumeChainConsumerCasePayload<'_, P, E, F>,
+        payload: ConsumeChainConsumerCasePayload<'_, P, H, E, R, F>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
+        H: IHashToScalarAdapter<P::Scalar>,
         E: IEncoderAdapter + IDecoderAdapter,
+        R: IRandomSourceAdapter,
         F: IChainForms,
     {
         create_chain_once(payload, &self.arrangement)

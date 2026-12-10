@@ -12,18 +12,20 @@ use pairing::IPairingAdapter;
 use proof::IDeliveryProofAdapter;
 
 use super::admit_verifier_composition::provides::{
-    AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
+    AdmitVerifierCompositionDeps, AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
+    admit_verifier_composition,
 };
 use super::evm::provides::{EvmVerifier, EvmVerifierConstructorParams};
 use super::lookup_verifier_declaration::provides::{
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationParams,
-    LookupVerifierDeclarationPayload,
+    LookupVerifierDeclarationPayload, lookup_verifier_declaration,
 };
 
 use self::interface::{
-    ConsumeVerifierParams, ConsumeVerifierPayload, CreateVerifierDeps, CreateVerifierErrorReturn,
+    ConsumeVerifierParams, ConsumeVerifierPayload, CreateVerifierAdapter,
+    CreateVerifierAdapterPayload, CreateVerifierDeps, CreateVerifierErrorReturn,
     CreateVerifierParams, CreateVerifierPayload, CreateVerifierReturn, CreateVerifierSuccessReturn,
-    IVerifierConsumer, VerifierConcrete, VerifierConcreteKind,
+    ICreateVerifierAdapter, IVerifierConsumer, VerifierConcrete, VerifierConcreteKind,
 };
 #[cfg(any(test, feature = "mocks"))]
 use self::mock::{MockIVerifierAdapter, MockIVerifierAdapterConstructorParams};
@@ -105,5 +107,41 @@ pub fn create_verifier<
             );
             Ok(CreateVerifierSuccessReturn { output })
         }
+    }
+}
+
+impl ICreateVerifierAdapter for CreateVerifierAdapter {
+    fn create_verifier_adapter<P, C, D, K>(
+        &self,
+        params: CreateVerifierParams,
+        payload: CreateVerifierAdapterPayload<'_, P, C, D, K>,
+    ) -> CreateVerifierReturn<K::Output>
+    where
+        P: IPairingAdapter,
+        C: IChainAdapter,
+        D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
+        K: IVerifierConsumer<D>,
+    {
+        let admit_verifier_composition_deps = AdmitVerifierCompositionDeps {
+            lookup_verifier_declaration,
+        };
+        create_verifier(
+            &CreateVerifierDeps {
+                pairing: payload.pairing,
+                chain: payload.chain,
+                delivery_proof: payload.delivery_proof,
+                chain_forms: payload.chain_forms,
+                chain_declaration: payload.chain_declaration,
+                pairing_declaration: payload.pairing_declaration,
+                encoder: payload.encoder,
+                generate: payload.generate,
+                admit_verifier_composition,
+                admit_verifier_composition_deps: &admit_verifier_composition_deps,
+                lookup_verifier_declaration,
+                consumer: payload.consumer,
+            },
+            params,
+            CreateVerifierPayload,
+        )
     }
 }

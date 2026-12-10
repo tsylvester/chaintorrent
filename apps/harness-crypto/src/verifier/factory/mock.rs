@@ -58,13 +58,15 @@ use random::{
 
 use super::interface::{
     ConsumeCreateVerifierCaseParams, ConsumeCreateVerifierCasePayload, ConsumeVerifierParams,
-    ConsumeVerifierPayload, CreateVerifierCaseDeps, CreateVerifierCaseErrorReturn,
-    CreateVerifierCaseParams, CreateVerifierCasePayload, CreateVerifierCaseReturn,
-    CreateVerifierCaseSuccessReturn, CreateVerifierChainFormsCaseParams, CreateVerifierDeps,
-    CreateVerifierFn, CreateVerifierParams, CreateVerifierPayload, CreateVerifierReturn,
-    CreateVerifierSuccessReturn, ICreateVerifierCaseConsumer, IVerifierAdapter, IVerifierConsumer,
-    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    RunCreateVerifierCaseFn, VERIFIER_INTERFACE_VERSION, VerifierConcrete, VerifierConcreteKind,
+    ConsumeVerifierPayload, CreateVerifierAdapterPayload, CreateVerifierCaseDeps,
+    CreateVerifierCaseErrorReturn, CreateVerifierCaseParams, CreateVerifierCasePayload,
+    CreateVerifierCaseReturn, CreateVerifierCaseSuccessReturn, CreateVerifierChainFormsCaseParams,
+    CreateVerifierDeps, CreateVerifierErrorReturn, CreateVerifierFn, CreateVerifierParams,
+    CreateVerifierPayload, CreateVerifierReturn, CreateVerifierSuccessReturn,
+    ICreateVerifierAdapter, ICreateVerifierCaseConsumer, IVerifierAdapter, IVerifierConsumer,
+    MockICreateVerifierAdapterFailureMode, MockIVerifierAdapterFailureMode,
+    MockIVerifierAdapterVerifyOnChainErrorReturn, RunCreateVerifierCaseFn,
+    VERIFIER_INTERFACE_VERSION, VerifierConcrete, VerifierConcreteKind,
     VerifierConcreteKindConstructorParams, VerifierDeclaration, VerifyCost,
     VerifyOnChainErrorReturn, VerifyOnChainParams, VerifyOnChainReturn, VerifyOnChainSuccessReturn,
 };
@@ -450,6 +452,115 @@ where
         output,
         Default::default(),
     ))
+}
+
+#[derive(Default)]
+pub struct CreateVerifierAdapterPayloadOverrides;
+
+pub fn build_create_verifier_adapter_payload<'a, P, C, D, K>(
+    pairing: &'a P,
+    chain: &'a C,
+    delivery_proof: &'a D,
+    chain_forms: &'a ChainFormsDeclaration,
+    chain_declaration: &'a ChainDeclaration,
+    pairing_declaration: &'a PairingDeclaration,
+    encoder: &'a EncodingDeclaration,
+    generate: &'a GenerateDeclaration,
+    consumer: K,
+    _overrides: CreateVerifierAdapterPayloadOverrides,
+) -> CreateVerifierAdapterPayload<'a, P, C, D, K>
+where
+    P: IPairingAdapter,
+    C: IChainAdapter,
+    D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
+    K: IVerifierConsumer<D>,
+{
+    CreateVerifierAdapterPayload {
+        pairing,
+        chain,
+        delivery_proof,
+        chain_forms,
+        chain_declaration,
+        pairing_declaration,
+        encoder,
+        generate,
+        consumer,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockICreateVerifierAdapter {
+    failure_mode: MockICreateVerifierAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateVerifierAdapterOverrides {
+    pub failure_mode: Option<MockICreateVerifierAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_verifier_adapter(
+    overrides: MockICreateVerifierAdapterOverrides,
+) -> MockICreateVerifierAdapter {
+    MockICreateVerifierAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(MockICreateVerifierAdapterFailureMode::NoFailure),
+    }
+}
+
+impl ICreateVerifierAdapter for MockICreateVerifierAdapter {
+    fn create_verifier_adapter<P, C, D, K>(
+        &self,
+        params: CreateVerifierParams,
+        payload: CreateVerifierAdapterPayload<'_, P, C, D, K>,
+    ) -> CreateVerifierReturn<K::Output>
+    where
+        P: IPairingAdapter,
+        C: IChainAdapter,
+        D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
+        K: IVerifierConsumer<D>,
+    {
+        match self.failure_mode {
+            MockICreateVerifierAdapterFailureMode::UnsupportedStatementVersion => {
+                Err(CreateVerifierErrorReturn::UnsupportedStatementVersion {
+                    version: params.statement_version,
+                })
+            }
+            MockICreateVerifierAdapterFailureMode::NoFailure => {
+                if let VerifierConcrete::Mock(failure_mode) = params.concrete
+                    && failure_mode != MockIVerifierAdapterFailureMode::NoFailure
+                {
+                    let adapter = build_mock_i_verifier_adapter(
+                        payload.delivery_proof,
+                        MockIVerifierAdapterConstructorParamsOverrides {
+                            failure_mode: Some(failure_mode),
+                        },
+                    );
+                    let output = payload.consumer.consume_verifier(
+                        build_consume_verifier_params(Default::default()),
+                        build_consume_verifier_payload(adapter, Default::default()),
+                    );
+                    return Ok(build_create_verifier_success_return(
+                        output,
+                        Default::default(),
+                    ));
+                }
+                let deps = build_create_verifier_deps(
+                    payload.pairing,
+                    payload.chain,
+                    payload.delivery_proof,
+                    payload.chain_forms,
+                    payload.chain_declaration,
+                    payload.pairing_declaration,
+                    payload.encoder,
+                    payload.generate,
+                    payload.consumer,
+                    Default::default(),
+                );
+                mock_create_verifier(&deps, params, CreateVerifierPayload)
+            }
+        }
+    }
 }
 
 #[derive(Default)]

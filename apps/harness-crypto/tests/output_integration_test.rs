@@ -13,39 +13,102 @@
 //     every_declared_destination_kind_is_admitted_to_its_own_variant
 //     a_destination_list_keeps_the_order_the_document_holds
 
+use chain::{CreateChainAdapter, LookupChainDeclarationAdapter};
+use chain_forms::CreateChainFormsAdapter;
 use core::num::NonZeroU32;
 use core::time::Duration;
-use encoding::{CanonicalFieldValue, ENCODING_CONCRETES};
+use encoding::{CanonicalFieldValue, CreateEncodingAdapter, ENCODING_CONCRETES};
+use envelope::{CreateKeyAgreementAdapter, LookupEnvelopeDeclarationAdapter};
 use harness_crypto::{
-    AdmitOutputPayloadOverrides, AdmittedEncoding, AdmittedGenerate, AdmittedGenerateOverrides,
+    AdmitContextsAdapter, AdmitGenerateCompositionAdapter, AdmitOutputPayloadOverrides,
+    AdmitVerifierCompositionAdapter, AdmittedEncoding, AdmittedGenerate, AdmittedGenerateOverrides,
     AdmittedOutputOverrides, AdmittedSelections, AdmittedSelectionsOverrides,
-    AdmittedVerifierOverrides, CellOutcome, ContractSuiteIdentifier, DESTINATION_KINDS,
-    DeliveryMeasurement, DestinationKind, DestinationTableOverrides, GENERATE_CONCRETES,
-    HarnessConfiguration, HarnessConfigurationOverrides, LookupVerifierDeclarationDeps,
-    LookupVerifierDeclarationParams, LookupVerifierDeclarationPayload, MeasurementSettings,
-    MockIVerifierAdapterFailureMode, OutputDestination, OutputErrorReturn, OutputParamsOverrides,
-    OutputPayloadOverrides, OutputTableOverrides, PairOutcome, ReportAdjustmentOverrides,
-    ReportDefaultsOverrides, ReportDestination, ReportSettings,
-    ReportTextConstructorParamsOverrides, RunDeps, RunErrorReturn, RunParams, RunPayload,
-    RunSuccessReturn, VerifierConcrete, VerifierConcreteKind, VerifyCost, admit_output,
-    build_admit_output_deps, build_admit_output_params, build_admit_output_payload,
-    build_admitted_chain, build_admitted_generate, build_admitted_output,
-    build_admitted_selections, build_admitted_verifier, build_destination_table,
-    build_generate_concrete, build_generate_kind_configurations, build_harness_configuration,
-    build_output_deps, build_output_params, build_output_payload, build_output_table,
-    build_report_adjustment, build_report_defaults, build_report_text, lookup_verifier_declaration,
-    output, run,
+    AdmittedVerifierOverrides, CellOutcome, ContractSuiteIdentifier, CreateGenerateAdapter,
+    CreateVerifierAdapter, DESTINATION_KINDS, DeliveryMeasurement, DestinationKind,
+    DestinationTableOverrides, GENERATE_CONCRETES, HarnessConfiguration,
+    HarnessConfigurationOverrides, LookupGenerateDeclarationAdapter,
+    LookupVerifierDeclarationAdapter, LookupVerifierDeclarationDeps,
+    LookupVerifierDeclarationParams, LookupVerifierDeclarationPayload, MeasureAdapter,
+    MeasurementSettings, MintAdapter, MockIVerifierAdapterFailureMode, OutputDestination,
+    OutputErrorReturn, OutputParamsOverrides, OutputPayloadOverrides, OutputTableOverrides,
+    PairOutcome, ReportAdapter, ReportAdjustmentOverrides, ReportDefaultsOverrides,
+    ReportDestination, ReportSettings, ReportTextConstructorParamsOverrides, RunDeps,
+    RunErrorReturn, RunParams, RunPayload, RunSuccessReturn, TransferAdapter, VerifierConcrete,
+    VerifierConcreteKind, VerifyCost, admit_output, build_admit_output_deps,
+    build_admit_output_params, build_admit_output_payload, build_admitted_chain,
+    build_admitted_generate, build_admitted_output, build_admitted_selections,
+    build_admitted_verifier, build_destination_table, build_generate_concrete,
+    build_generate_kind_configurations, build_harness_configuration, build_output_deps,
+    build_output_params, build_output_payload, build_output_table, build_report_adjustment,
+    build_report_defaults, build_report_text, lookup_verifier_declaration, output, run,
 };
+use hash_to_scalar::CreateHashToScalarAdapter;
+use kem::CreateKemAdapter;
 use pairing::{
-    LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
-    PAIRING_CONCRETES, PairingConcrete, PairingCurve, TARGET_GROUP_ENCODING_IDENTIFIERS,
+    CreatePairingAdapter, LookupPairingDeclarationAdapter, LookupPairingDeclarationDeps,
+    LookupPairingDeclarationParams, LookupPairingDeclarationPayload, PAIRING_CONCRETES,
+    PairingConcrete, PairingCurve, TARGET_GROUP_ENCODING_IDENTIFIERS,
     TargetGroupEncodingIdentifier, lookup_pairing_declaration,
 };
-use random::RandomSourceKind;
+use proof::CreateDeliveryProofAdapter;
+use random::{CreateRandomSourceAdapter, RandomSourceKind};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env::temp_dir;
 use std::path::{Path, PathBuf};
+
+fn real_run_deps() -> RunDeps<
+    'static,
+    CreateRandomSourceAdapter,
+    LookupChainDeclarationAdapter,
+    LookupPairingDeclarationAdapter,
+    CreatePairingAdapter,
+    ReportAdapter,
+    MintAdapter,
+    TransferAdapter,
+    MeasureAdapter,
+    LookupGenerateDeclarationAdapter,
+    AdmitVerifierCompositionAdapter,
+    AdmitGenerateCompositionAdapter,
+    CreateGenerateAdapter,
+    CreateVerifierAdapter,
+    LookupEnvelopeDeclarationAdapter,
+    CreateDeliveryProofAdapter,
+    CreateKeyAgreementAdapter,
+    AdmitContextsAdapter,
+    CreateKemAdapter,
+    CreateChainAdapter,
+    CreateChainFormsAdapter,
+    CreateHashToScalarAdapter,
+    LookupVerifierDeclarationAdapter,
+    CreateEncodingAdapter,
+> {
+    RunDeps {
+        create_random_source: &CreateRandomSourceAdapter,
+        lookup_chain_declaration: &LookupChainDeclarationAdapter,
+        lookup_pairing_declaration: &LookupPairingDeclarationAdapter,
+        create_pairing: &CreatePairingAdapter,
+        report: &ReportAdapter,
+        mint_adapter: &MintAdapter,
+        transfer_adapter: &TransferAdapter,
+        measure: &MeasureAdapter,
+        lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+        admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+        admit_generate_composition: &AdmitGenerateCompositionAdapter,
+        create_generate: &CreateGenerateAdapter,
+        create_verifier: &CreateVerifierAdapter,
+        lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+        create_delivery_proof: &CreateDeliveryProofAdapter,
+        create_key_agreement: &CreateKeyAgreementAdapter,
+        admit_contexts: &AdmitContextsAdapter,
+        create_kem: &CreateKemAdapter,
+        create_chain: &CreateChainAdapter,
+        create_chain_forms: &CreateChainFormsAdapter,
+        create_hash_to_scalar: &CreateHashToScalarAdapter,
+        lookup_verifier_declaration: &LookupVerifierDeclarationAdapter,
+        create_encoding: &CreateEncodingAdapter,
+    }
+}
 
 fn work_directory(name: &str) -> PathBuf {
     let directory = temp_dir().join(format!(
@@ -387,7 +450,7 @@ fn a_successful_runs_outcome_is_written_with_every_value_it_holds() {
             })
             .collect();
         let outcome = run(
-            &RunDeps,
+            &real_run_deps(),
             RunParams,
             RunPayload {
                 configuration: configuration(
@@ -474,7 +537,7 @@ fn a_run_refused_at_any_cell_is_written_with_every_cells_outcome() {
                 )]),
             )]);
             let outcome = run(
-                &RunDeps,
+                &real_run_deps(),
                 RunParams,
                 RunPayload {
                     configuration: configuration(
@@ -561,7 +624,7 @@ fn the_run_returns_a_measurement_per_pair_and_an_outcome_per_cell() {
             })
             .collect();
         let outcome = run(
-            &RunDeps,
+            &real_run_deps(),
             RunParams,
             RunPayload {
                 configuration: configuration(
@@ -641,7 +704,7 @@ fn each_completed_cell_is_reported_under_its_names_with_the_configured_defaults(
             primary_curve: Some(PairingCurve::Bn254),
         });
         let outcome = run(
-            &RunDeps,
+            &real_run_deps(),
             RunParams,
             RunPayload {
                 configuration: configuration(
@@ -749,7 +812,7 @@ fn every_refused_cell_is_its_outcome_once_in_iteration_order() {
             )]),
         )]);
         let outcome = run(
-            &RunDeps,
+            &real_run_deps(),
             RunParams,
             RunPayload {
                 configuration: configuration(

@@ -15,13 +15,13 @@ use super::interface::{
     ChainIdentifierSuccessReturn, ChainMemberIdentifier, ChainMemberIdentifierConstructorParams,
     ChainSelection, ChainSettingBounds, ChainSettingIdentifier, ChainSettingStatement,
     ChainValueIdentifier, ChainValueIdentifierConstructorParams, ConsumeChainParams,
-    ConsumeChainPayload, CreateChainDeps, CreateChainParams, CreateChainPayload, CreateChainReturn,
-    CreateChainSuccessReturn, CurrentReferenceAtErrorReturn, CurrentReferenceAtParams,
-    CurrentReferenceAtPayload, CurrentReferenceAtReturn, CurrentReferenceAtSuccessReturn,
-    EndpointParams, EndpointPayload, EndpointReturn, EndpointSuccessReturn,
-    EntitlementContractParams, EntitlementContractPayload, EntitlementContractReturn,
-    EntitlementContractSuccessReturn, EstimateFeeErrorReturn, EstimateFeeParams,
-    EstimateFeePayload, EstimateFeeReturn, EstimateFeeSuccessReturn,
+    ConsumeChainPayload, CreateChainDeps, CreateChainErrorReturn, CreateChainParams,
+    CreateChainPayload, CreateChainReturn, CreateChainSuccessReturn, CurrentReferenceAtErrorReturn,
+    CurrentReferenceAtParams, CurrentReferenceAtPayload, CurrentReferenceAtReturn,
+    CurrentReferenceAtSuccessReturn, EndpointParams, EndpointPayload, EndpointReturn,
+    EndpointSuccessReturn, EntitlementContractParams, EntitlementContractPayload,
+    EntitlementContractReturn, EntitlementContractSuccessReturn, EstimateFeeErrorReturn,
+    EstimateFeeParams, EstimateFeePayload, EstimateFeeReturn, EstimateFeeSuccessReturn,
     EvaluateAuthorizationBatchErrorReturn, EvaluateAuthorizationBatchParams,
     EvaluateAuthorizationBatchPayload, EvaluateAuthorizationBatchReturn,
     EvaluateAuthorizationBatchSuccessReturn, EvaluateAuthorizationErrorReturn,
@@ -1605,4 +1605,72 @@ pub fn mock_create_chain<F: IChainForms, C: IChainConsumer>(
         output,
         Default::default(),
     ))
+}
+
+#[derive(Default)]
+pub struct CreateChainAdapterPayloadOverrides;
+
+pub fn build_create_chain_adapter_payload<'a, C: IChainConsumer>(
+    forms: &'a chain_forms::ChainFormsDeclaration,
+    consumer: C,
+    _overrides: CreateChainAdapterPayloadOverrides,
+) -> super::interface::CreateChainAdapterPayload<'a, C> {
+    super::interface::CreateChainAdapterPayload { forms, consumer }
+}
+
+pub struct MockICreateChainAdapter {
+    failure_mode: super::interface::MockICreateChainAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateChainAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreateChainAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_chain_adapter(
+    overrides: MockICreateChainAdapterOverrides,
+) -> MockICreateChainAdapter {
+    MockICreateChainAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreateChainAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreateChainAdapter for MockICreateChainAdapter {
+    fn create_chain<F: IChainForms, C: IChainConsumer>(
+        &self,
+        params: CreateChainParams,
+        payload: super::interface::CreateChainAdapterPayload<'_, C>,
+    ) -> CreateChainReturn<C::Output> {
+        match self.failure_mode {
+            super::interface::MockICreateChainAdapterFailureMode::NoFailure => {
+                let adapter = if let ChainSelection::Mock { failure_mode } = params.selection {
+                    build_mock_i_chain_adapter::<F>(MockIChainAdapterOverrides {
+                        failure_mode: Some(failure_mode),
+                    })
+                } else {
+                    build_mock_i_chain_adapter::<F>(Default::default())
+                };
+                let output = payload.consumer.consume_chain(
+                    build_consume_chain_params(Default::default()),
+                    build_consume_chain_payload(adapter, Default::default()),
+                );
+                Ok(build_create_chain_success_return(
+                    output,
+                    Default::default(),
+                ))
+            }
+            super::interface::MockICreateChainAdapterFailureMode::Incompatible => {
+                Err(CreateChainErrorReturn::Composition(
+                    crate::admit_chain_composition::provides::AdmitChainCompositionErrorReturn::Incompatible {
+                        forms: crate::admit_chain_composition::provides::ChainFormsIdentifierDisagreement {
+                            required: chain_forms::ChainFormsIdentifier::EvmV1,
+                            declared: payload.forms.identifier,
+                        },
+                    },
+                ))
+            }
+        }
+    }
 }

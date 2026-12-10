@@ -7,9 +7,10 @@ use super::interface::{
     ConsumeCreateChainFormsCaseParams, ConsumeCreateChainFormsCasePayload,
     CreateChainFormsCaseDeps, CreateChainFormsCaseErrorReturn, CreateChainFormsCaseParams,
     CreateChainFormsCasePayload, CreateChainFormsCaseReturn, CreateChainFormsCaseSuccessReturn,
-    CreateChainFormsDeps, CreateChainFormsParams, CreateChainFormsPayload, CreateChainFormsReturn,
-    CreateChainFormsSuccessReturn, DeriveKeyIdentifierParams, DeriveKeyIdentifierPayload,
-    DeriveKeyIdentifierReturn, DeriveKeyIdentifierSuccessReturn, IChainForms, IChainFormsConsumer,
+    CreateChainFormsDeps, CreateChainFormsErrorReturn, CreateChainFormsParams,
+    CreateChainFormsPayload, CreateChainFormsReturn, CreateChainFormsSuccessReturn,
+    DeriveKeyIdentifierParams, DeriveKeyIdentifierPayload, DeriveKeyIdentifierReturn,
+    DeriveKeyIdentifierSuccessReturn, IChainForms, IChainFormsConsumer,
     ICreateChainFormsCaseConsumer, IIdentityForm, IntentMemberNames, SignedIntentParams,
     SignedIntentPayload, SignedIntentReturn, SignedIntentSuccessReturn,
 };
@@ -717,4 +718,69 @@ pub fn mock_create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter>(
         output,
         Default::default(),
     ))
+}
+
+#[derive(Default)]
+pub struct CreateChainFormsAdapterPayloadOverrides;
+
+pub fn build_create_chain_forms_adapter_payload<'a, C: IChainFormsConsumer, E: IEncoderAdapter>(
+    encoder: &'a E,
+    consumer: C,
+    _overrides: CreateChainFormsAdapterPayloadOverrides,
+) -> super::interface::CreateChainFormsAdapterPayload<'a, C, E> {
+    super::interface::CreateChainFormsAdapterPayload { encoder, consumer }
+}
+
+pub struct MockICreateChainFormsAdapter {
+    failure_mode: super::interface::MockICreateChainFormsAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateChainFormsAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreateChainFormsAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_chain_forms_adapter(
+    overrides: MockICreateChainFormsAdapterOverrides,
+) -> MockICreateChainFormsAdapter {
+    MockICreateChainFormsAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreateChainFormsAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreateChainFormsAdapter for MockICreateChainFormsAdapter {
+    fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter>(
+        &self,
+        params: CreateChainFormsParams,
+        payload: super::interface::CreateChainFormsAdapterPayload<'_, C, E>,
+    ) -> CreateChainFormsReturn<C::Output> {
+        match self.failure_mode {
+            super::interface::MockICreateChainFormsAdapterFailureMode::NoFailure => {
+                let forms: MockIChainForms = build_mock_i_chain_forms(MockIChainFormsOverrides);
+                let output = payload.consumer.consume_chain_forms(
+                    build_consume_chain_forms_params(Default::default()),
+                    build_consume_chain_forms_payload(
+                        forms,
+                        ConsumeChainFormsPayloadOverrides {
+                            declaration: Some(MOCK_I_CHAIN_FORMS_DECLARATION),
+                        },
+                    ),
+                );
+                Ok(build_create_chain_forms_success_return(
+                    output,
+                    Default::default(),
+                ))
+            }
+            super::interface::MockICreateChainFormsAdapterFailureMode::Incompatible => Err(
+                CreateChainFormsErrorReturn::Composition(
+                    crate::admit_chain_forms_composition::provides::AdmitChainFormsCompositionErrorReturn::Incompatible {
+                        concrete: params.concrete,
+                        disagreements: Vec::new(),
+                    },
+                ),
+            ),
+        }
+    }
 }

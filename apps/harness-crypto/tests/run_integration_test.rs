@@ -48,23 +48,28 @@
 //         ← end-to-end, after `contracts/evm/deploy` executes
 
 use chain::{
-    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides, build_fee_description,
-    build_fee_entry, build_fee_quantity,
+    CreateChainAdapter, FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides,
+    LookupChainDeclarationAdapter, build_fee_description, build_fee_entry, build_fee_quantity,
 };
+use chain_forms::CreateChainFormsAdapter;
 use core::num::NonZeroU32;
 use core::time::Duration;
-use encoding::{CanonicalFieldValue, ENCODING_CONCRETES};
+use encoding::{CanonicalFieldValue, CreateEncodingAdapter, ENCODING_CONCRETES};
+use envelope::{CreateKeyAgreementAdapter, LookupEnvelopeDeclarationAdapter};
 use harness_crypto::{
+    AdmitContextsAdapter, AdmitGenerateCompositionAdapter, AdmitVerifierCompositionAdapter,
     AdmittedEncoding, AdmittedGenerate, AdmittedGenerateOverrides, AdmittedOutputOverrides,
     AdmittedSelections, AdmittedSelectionsOverrides, AdmittedVerifierOverrides, CellOutcome,
     ChainConsumerErrorReturn, ChainFormsConsumerErrorReturn, ConfigDeps, ConfigPayload,
-    ContractSuiteIdentifier, DeliveryProofConsumerErrorReturn, EncodingConsumerErrorReturn,
-    GENERATE_CONCRETES, HarnessConfiguration, HarnessConfigurationOverrides,
-    KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn, MeasurementSettings,
-    MockIVerifierAdapterFailureMode, PairOutcome, PairingConsumerErrorReturn,
+    ContractSuiteIdentifier, CreateGenerateAdapter, CreateVerifierAdapter,
+    DeliveryProofConsumerErrorReturn, EncodingConsumerErrorReturn, GENERATE_CONCRETES,
+    HarnessConfiguration, HarnessConfigurationOverrides, KemConsumerErrorReturn,
+    KeyAgreementConsumerErrorReturn, LookupGenerateDeclarationAdapter,
+    LookupVerifierDeclarationAdapter, MeasureAdapter, MeasurementSettings, MintAdapter,
+    MockIVerifierAdapterFailureMode, PairOutcome, PairingConsumerErrorReturn, ReportAdapter,
     ReportAdjustmentOverrides, ReportDefaultsOverrides, ReportDestination, ReportSettings,
     ReportTextConstructorParamsOverrides, RunCellRefusal, RunDeps, RunErrorReturn, RunPairRefusal,
-    RunParams, RunPayload, RunSuccessReturn, SHIPPED_DEFAULTS, VerifierConcrete,
+    RunParams, RunPayload, RunSuccessReturn, SHIPPED_DEFAULTS, TransferAdapter, VerifierConcrete,
     VerifierConcreteKind, VerifyCost, VerifyCostOverrides, admit_generate, admit_output,
     admit_selections, admit_statements, build_admitted_chain, build_admitted_generate,
     build_admitted_output, build_admitted_selections, build_admitted_verifier,
@@ -72,19 +77,78 @@ use harness_crypto::{
     build_report_adjustment, build_report_defaults, build_report_text, build_verify_cost, config,
     layers, run,
 };
+use hash_to_scalar::CreateHashToScalarAdapter;
+use kem::CreateKemAdapter;
 use pairing::{
-    AdmitPairingCompositionErrorReturn, CreatePairingErrorReturn, LookupPairingDeclarationDeps,
-    LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
-    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete, PairingCurve,
-    PairingDisagreement, SampleUniformScalarErrorReturn, TARGET_GROUP_ENCODING_IDENTIFIERS,
-    TargetGroupEncodingIdentifier, lookup_pairing_declaration,
+    AdmitPairingCompositionErrorReturn, CreatePairingAdapter, CreatePairingErrorReturn,
+    LookupPairingDeclarationAdapter, LookupPairingDeclarationDeps, LookupPairingDeclarationParams,
+    LookupPairingDeclarationPayload, MockIPairingAdapterFailureMode, PAIRING_CONCRETES,
+    PairingConcrete, PairingCurve, PairingDisagreement, SampleUniformScalarErrorReturn,
+    TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier, lookup_pairing_declaration,
 };
-use random::{FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode, RandomSourceKind};
+use proof::CreateDeliveryProofAdapter;
+use random::{
+    CreateRandomSourceAdapter, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::env::temp_dir;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+
+fn real_run_deps() -> RunDeps<
+    'static,
+    CreateRandomSourceAdapter,
+    LookupChainDeclarationAdapter,
+    LookupPairingDeclarationAdapter,
+    CreatePairingAdapter,
+    ReportAdapter,
+    MintAdapter,
+    TransferAdapter,
+    MeasureAdapter,
+    LookupGenerateDeclarationAdapter,
+    AdmitVerifierCompositionAdapter,
+    AdmitGenerateCompositionAdapter,
+    CreateGenerateAdapter,
+    CreateVerifierAdapter,
+    LookupEnvelopeDeclarationAdapter,
+    CreateDeliveryProofAdapter,
+    CreateKeyAgreementAdapter,
+    AdmitContextsAdapter,
+    CreateKemAdapter,
+    CreateChainAdapter,
+    CreateChainFormsAdapter,
+    CreateHashToScalarAdapter,
+    LookupVerifierDeclarationAdapter,
+    CreateEncodingAdapter,
+> {
+    RunDeps {
+        create_random_source: &CreateRandomSourceAdapter,
+        lookup_chain_declaration: &LookupChainDeclarationAdapter,
+        lookup_pairing_declaration: &LookupPairingDeclarationAdapter,
+        create_pairing: &CreatePairingAdapter,
+        report: &ReportAdapter,
+        mint_adapter: &MintAdapter,
+        transfer_adapter: &TransferAdapter,
+        measure: &MeasureAdapter,
+        lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+        admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+        admit_generate_composition: &AdmitGenerateCompositionAdapter,
+        create_generate: &CreateGenerateAdapter,
+        create_verifier: &CreateVerifierAdapter,
+        lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+        create_delivery_proof: &CreateDeliveryProofAdapter,
+        create_key_agreement: &CreateKeyAgreementAdapter,
+        admit_contexts: &AdmitContextsAdapter,
+        create_kem: &CreateKemAdapter,
+        create_chain: &CreateChainAdapter,
+        create_chain_forms: &CreateChainFormsAdapter,
+        create_hash_to_scalar: &CreateHashToScalarAdapter,
+        lookup_verifier_declaration: &LookupVerifierDeclarationAdapter,
+        create_encoding: &CreateEncodingAdapter,
+    }
+}
 
 /// A fresh directory unique to one public integration block and process.
 fn work_directory(name: &str) -> PathBuf {
@@ -291,7 +355,7 @@ fn the_run_returns_a_measurement_per_pair_and_an_outcome_per_cell() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { benchmarks, cells }) = result else {
@@ -421,7 +485,7 @@ fn each_cell_is_composed_with_the_deployment_record_its_curves_name_looks_up() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -527,7 +591,7 @@ fn an_incompatible_cell_is_its_outcome_and_the_next_cell_runs() {
             };
 
             // Act
-            let result = run(&RunDeps, RunParams, payload);
+            let result = run(&real_run_deps(), RunParams, payload);
 
             // Assert
             let Ok(RunSuccessReturn { benchmarks, cells }) = result else {
@@ -625,7 +689,7 @@ fn each_completed_cell_is_reported_under_its_names_with_the_configured_defaults(
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -764,7 +828,7 @@ fn a_pairs_refusal_of_a_stage_before_its_cells_is_its_outcome_whole() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let (benchmarks, cells) = match (case, result) {
@@ -888,7 +952,7 @@ fn every_refused_cell_is_its_outcome_once_in_iteration_order() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -1010,7 +1074,7 @@ fn the_shipped_defaults_reach_no_deployed_verifier() {
 
     // Act
     let result = run(
-        &RunDeps,
+        &real_run_deps(),
         RunParams,
         RunPayload {
             configuration: created.configuration,
@@ -1135,14 +1199,15 @@ fn decode_lines(selection: encoding::EncodingConcrete, lines: &[String]) -> Deco
         description: &description,
         lines,
     };
-    let Ok(created) = encoding::create_encoding(
+    let created = encoding::create_encoding(
         &encoding::CreateEncodingDeps {
             consumer,
             lookup: encoding::lookup_encoding_declaration,
         },
         encoding::CreateEncodingParams { selection },
         encoding::CreateEncodingPayload,
-    );
+    )
+    .expect("the encoding factory constructs the selected real encoding concrete");
     created.output
 }
 
@@ -1174,7 +1239,7 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_pairing_whole() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -1242,7 +1307,7 @@ fn the_files_are_encoded_under_the_encoding_selection_the_consumer_holds() {
             };
 
             // Act
-            let result = run(&RunDeps, RunParams, payload);
+            let result = run(&real_run_deps(), RunParams, payload);
 
             // Assert
             let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -1329,7 +1394,7 @@ fn the_contexts_and_the_identities_the_consumer_carries_reach_the_delivery_proof
             };
 
             // Act
-            let result = run(&RunDeps, RunParams, payload);
+            let result = run(&real_run_deps(), RunParams, payload);
 
             // Assert
             let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -1439,7 +1504,7 @@ fn a_kinds_configured_count_reaches_the_concrete_as_the_records_its_file_holds()
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -1508,7 +1573,7 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -1585,7 +1650,7 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -1650,7 +1715,7 @@ fn the_consumer_receives_the_concrete_the_params_name() {
     };
 
     // Act
-    let result = run(&RunDeps, RunParams, payload);
+    let result = run(&real_run_deps(), RunParams, payload);
 
     // Assert
     let Ok(RunSuccessReturn { benchmarks, .. }) = result else {
@@ -1700,7 +1765,7 @@ fn a_sampled_scalar_encodes_through_secret() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { benchmarks, .. }) = result else {
@@ -1744,7 +1809,7 @@ fn a_sampling_refusal_reaches_the_caller_unchanged() {
     };
 
     // Act
-    let result = run(&RunDeps, RunParams, payload);
+    let result = run(&real_run_deps(), RunParams, payload);
 
     // Assert
     let Err(RunErrorReturn::Cells { benchmarks, cells }) = result else {
@@ -1797,7 +1862,7 @@ fn every_operation_is_timed_on_every_concrete() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { benchmarks, .. }) = result else {
@@ -1872,7 +1937,7 @@ fn the_document_records_every_value_a_measurement_holds() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -1972,7 +2037,7 @@ fn report_every_operation_is_timed_on_every_concrete() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -2043,7 +2108,7 @@ fn the_measurement_carries_the_iteration_count_its_means_were_computed_from() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -2094,7 +2159,7 @@ fn every_object_is_sized_by_the_encodings_of_its_elements() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -2167,7 +2232,7 @@ fn every_accepted_delivery_reports_the_cost_the_verifier_returned() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {

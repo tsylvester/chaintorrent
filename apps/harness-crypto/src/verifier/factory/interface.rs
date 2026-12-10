@@ -225,6 +225,47 @@ pub type CreateVerifierFn<'a, P, C, D, K> =
         CreateVerifierPayload,
     ) -> CreateVerifierReturn<<K as IVerifierConsumer<D>>::Output>;
 
+pub struct CreateVerifierAdapterPayload<
+    'a,
+    P: IPairingAdapter,
+    C: IChainAdapter,
+    D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
+    K: IVerifierConsumer<D>,
+> {
+    pub pairing: &'a P,
+    pub chain: &'a C,
+    pub delivery_proof: &'a D,
+    pub chain_forms: &'a ChainFormsDeclaration,
+    pub chain_declaration: &'a ChainDeclaration,
+    pub pairing_declaration: &'a PairingDeclaration,
+    pub encoder: &'a EncodingDeclaration,
+    pub generate: &'a GenerateDeclaration,
+    pub consumer: K,
+}
+
+pub trait ICreateVerifierAdapter {
+    fn create_verifier_adapter<P, C, D, K>(
+        &self,
+        params: CreateVerifierParams,
+        payload: CreateVerifierAdapterPayload<'_, P, C, D, K>,
+    ) -> CreateVerifierReturn<K::Output>
+    where
+        P: IPairingAdapter,
+        C: IChainAdapter,
+        D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
+        K: IVerifierConsumer<D>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CreateVerifierAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateVerifierAdapterFailureMode {
+    NoFailure,
+    UnsupportedStatementVersion,
+}
+
 #[cfg(any(test, feature = "mocks"))]
 pub trait ICreateVerifierCaseConsumer {
     type Output;

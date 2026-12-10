@@ -95,6 +95,8 @@ pub enum CreateRandomSourceErrorReturn {
     OperatingSystem(Infallible),
     #[cfg(any(test, feature = "mocks"))]
     MockIRandomSourceAdapter(Infallible),
+    #[cfg(any(test, feature = "mocks"))]
+    MockICreateRandomSourceAdapter,
 }
 
 pub type CreateRandomSourceReturn<O> =
@@ -108,3 +110,24 @@ pub type CreateRandomSourceFn<C> =
     ) -> CreateRandomSourceReturn<<C as IRandomSourceConsumer>::Output>;
 
 pub const RANDOM_SOURCE_KINDS: &[RandomSourceKind] = &[RandomSourceKind::OperatingSystem];
+
+pub struct CreateRandomSourceAdapterPayload<C: IRandomSourceConsumer> {
+    pub consumer: C,
+}
+
+pub trait ICreateRandomSourceAdapter {
+    fn create_random_source<C: IRandomSourceConsumer>(
+        &self,
+        params: CreateRandomSourceParams,
+        payload: CreateRandomSourceAdapterPayload<C>,
+    ) -> CreateRandomSourceReturn<C::Output>;
+}
+
+pub struct CreateRandomSourceAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateRandomSourceAdapterFailureMode {
+    NoFailure,
+    Refused,
+}

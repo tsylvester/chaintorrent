@@ -69,12 +69,15 @@ use super::interface::{
     IDeliveryProofConsumerCaseConsumer, RunDeliveryProofConsumerCaseFn,
 };
 use crate::config::provides::{AdmittedGenerate, AdmittedVerifier};
-use crate::delivery::provides::AdmittedKemIdentity;
+use crate::delivery::provides::{AdmittedKemIdentity, IMintAdapter, ITransferAdapter};
 use crate::generate::provides::{
-    GenerateConcrete, GenerateSelection, build_create_generate_params,
+    GenerateConcrete, GenerateSelection, IAdmitGenerateCompositionAdapter, ICreateGenerateAdapter,
+    ILookupGenerateDeclarationAdapter, build_create_generate_params,
 };
+use crate::measure::provides::IMeasureAdapter;
 use crate::verifier::provides::{
-    MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind,
+    IAdmitVerifierCompositionAdapter, ICreateVerifierAdapter, MockIVerifierAdapterFailureMode,
+    VerifierConcrete, VerifierConcreteKind,
 };
 use kem::{KemIdentity, SetupScope};
 
@@ -97,24 +100,42 @@ pub fn build_delivery_proof_consumer_constructor_params<
     'a,
     P: IPairingArithmetic + IPairingReference,
     C,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
     F: IChainForms,
 >(
     pairing: &'a P,
     chain: &'a C,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoder: &'a E,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
     kem: &'a K,
     key_agreement: &'a A,
+    mint_adapter: &'a M,
+    transfer_adapter: &'a T,
+    measure: &'a Me,
+    lookup_generate_declaration: &'a Lg,
+    admit_verifier_composition: &'a Av,
+    admit_generate_composition: &'a Ag,
+    create_generate: &'a Cg,
+    create_verifier: &'a Cv,
     mint: DeliveryContext<F, MintPurpose>,
     transfer: DeliveryContext<F, TransferPurpose>,
     identities: Vec<AdmittedKemIdentity<'a>>,
     proof_identity: AdmittedKemIdentity<'a>,
     overrides: DeliveryProofConsumerConstructorParamsOverrides,
-) -> DeliveryProofConsumerConstructorParams<'a, P, C, E, K, A, F>
+) -> DeliveryProofConsumerConstructorParams<'a, P, C, H, E, R, K, A, M, T, Me, Lg, Av, Ag, Cg, Cv, F>
 where
     C: IChainAdapter + IEntitlementStateAdapter<Forms = F>,
 {
@@ -127,6 +148,14 @@ where
         random,
         kem,
         key_agreement,
+        mint_adapter,
+        transfer_adapter,
+        measure,
+        lookup_generate_declaration,
+        admit_verifier_composition,
+        admit_generate_composition,
+        create_generate,
+        create_verifier,
         pairing_declaration: overrides
             .pairing_declaration
             .unwrap_or_else(|| build_pairing_declaration(Default::default())),
@@ -176,24 +205,42 @@ pub fn build_delivery_proof_consumer<
     'a,
     P: IPairingArithmetic + IPairingReference,
     C,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
     F: IChainForms,
 >(
     pairing: &'a P,
     chain: &'a C,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoder: &'a E,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
     kem: &'a K,
     key_agreement: &'a A,
+    mint_adapter: &'a M,
+    transfer_adapter: &'a T,
+    measure: &'a Me,
+    lookup_generate_declaration: &'a Lg,
+    admit_verifier_composition: &'a Av,
+    admit_generate_composition: &'a Ag,
+    create_generate: &'a Cg,
+    create_verifier: &'a Cv,
     mint: DeliveryContext<F, MintPurpose>,
     transfer: DeliveryContext<F, TransferPurpose>,
     identities: Vec<AdmittedKemIdentity<'a>>,
     proof_identity: AdmittedKemIdentity<'a>,
     overrides: DeliveryProofConsumerConstructorParamsOverrides,
-) -> DeliveryProofConsumer<'a, P, C, E, K, A, F>
+) -> DeliveryProofConsumer<'a, P, C, H, E, R, K, A, M, T, Me, Lg, Av, Ag, Cg, Cv, F>
 where
     C: IChainAdapter + IEntitlementStateAdapter<Forms = F>,
 {
@@ -206,6 +253,14 @@ where
             random,
             kem,
             key_agreement,
+            mint_adapter,
+            transfer_adapter,
+            measure,
+            lookup_generate_declaration,
+            admit_verifier_composition,
+            admit_generate_composition,
+            create_generate,
+            create_verifier,
             mint,
             transfer,
             identities,
@@ -314,16 +369,18 @@ pub fn build_consume_delivery_proof_consumer_case_payload<
     'a,
     P: IPairingArithmetic + IPairingReference,
     C: IChainAdapter,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
 >(
     pairing: &'a P,
     chain: &'a C,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoder: &'a E,
     decoder: &'a E,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
     kem: &'a K,
     key_agreement: &'a A,
     identities: Vec<AdmittedKemIdentity<'a>>,
@@ -335,7 +392,7 @@ pub fn build_consume_delivery_proof_consumer_case_payload<
     key_agreement_concrete: KeyAgreementConcrete,
     envelope_declaration: KeyAgreementDeclaration,
     _overrides: ConsumeDeliveryProofConsumerCasePayloadOverrides<'a>,
-) -> ConsumeDeliveryProofConsumerCasePayload<'a, P, C, E, K, A> {
+) -> ConsumeDeliveryProofConsumerCasePayload<'a, P, C, H, E, R, K, A> {
     ConsumeDeliveryProofConsumerCasePayload {
         pairing,
         chain,
@@ -376,16 +433,16 @@ fn copy_encoding_declaration(declaration: &EncodingDeclaration) -> EncodingDecla
     }
 }
 
-struct CaseAtKeyAgreement<'a, P: IPairingArithmetic, Ch: IChainAdapter, E, K, C>
+struct CaseAtKeyAgreement<'a, P, Ch, H, E, R, K, C>
 where
     C: IDeliveryProofConsumerCaseConsumer,
 {
     pairing: &'a P,
     chain: &'a Ch,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoder: &'a E,
     decoder: &'a E,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
     kem: &'a K,
     consumer: &'a C,
     pairing_declaration: PairingDeclaration,
@@ -397,11 +454,14 @@ where
     identities: Vec<AdmittedKemIdentity<'a>>,
 }
 
-impl<'a, P, Ch, E, K, C> IKeyAgreementConsumer<P> for CaseAtKeyAgreement<'a, P, Ch, E, K, C>
+impl<'a, P, Ch, H, E, R, K, C> IKeyAgreementConsumer<P>
+    for CaseAtKeyAgreement<'a, P, Ch, H, E, R, K, C>
 where
     P: IPairingArithmetic + IPairingReference,
     Ch: IChainAdapter,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     C: IDeliveryProofConsumerCaseConsumer,
 {
@@ -448,16 +508,16 @@ where
     }
 }
 
-struct CaseAtKem<'a, P: IPairingArithmetic, Ch: IChainAdapter, E, C>
+struct CaseAtKem<'a, P, Ch, H, E, R, C>
 where
     C: IDeliveryProofConsumerCaseConsumer,
 {
     pairing: &'a P,
     chain: &'a Ch,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoder: &'a E,
     decoder: &'a E,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
     kem: &'a CreateKemParams,
     key_agreement: &'a CreateKeyAgreementParams,
     case_payload: &'a DeliveryProofConsumerCasePayload<'a>,
@@ -468,11 +528,13 @@ where
     chain_forms_declaration: ChainFormsDeclaration,
 }
 
-impl<'a, P, Ch, E, C> IKemConsumer<P> for CaseAtKem<'a, P, Ch, E, C>
+impl<'a, P, Ch, H, E, R, C> IKemConsumer<P> for CaseAtKem<'a, P, Ch, H, E, R, C>
 where
     P: IPairingArithmetic + IPairingReference,
     Ch: IChainAdapter,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     C: IDeliveryProofConsumerCaseConsumer,
 {
     type Output = DeliveryProofConsumerCaseReturn<C::Output>;
@@ -540,15 +602,15 @@ where
     }
 }
 
-struct CaseAtChain<'a, P: IPairingArithmetic, E, C>
+struct CaseAtChain<'a, P, H, E, R, C>
 where
     C: IDeliveryProofConsumerCaseConsumer,
 {
     pairing: &'a P,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoder: &'a E,
     decoder: &'a E,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
     kem: &'a CreateKemParams,
     key_agreement: &'a CreateKeyAgreementParams,
     case_payload: &'a DeliveryProofConsumerCasePayload<'a>,
@@ -558,10 +620,12 @@ where
     chain_forms_declaration: ChainFormsDeclaration,
 }
 
-impl<'a, P, E, C> IChainConsumer for CaseAtChain<'a, P, E, C>
+impl<'a, P, H, E, R, C> IChainConsumer for CaseAtChain<'a, P, H, E, R, C>
 where
     P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     C: IDeliveryProofConsumerCaseConsumer,
 {
     type Output = DeliveryProofConsumerCaseReturn<C::Output>;
@@ -605,15 +669,15 @@ where
     }
 }
 
-struct CaseAtChainForms<'a, P: IPairingArithmetic, E, C>
+struct CaseAtChainForms<'a, P, H, E, R, C>
 where
     C: IDeliveryProofConsumerCaseConsumer,
 {
     pairing: &'a P,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoder: &'a E,
     decoder: &'a E,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
     chain: &'a CreateChainParams,
     kem: &'a CreateKemParams,
     key_agreement: &'a CreateKeyAgreementParams,
@@ -623,10 +687,12 @@ where
     encoding_declaration: EncodingDeclaration,
 }
 
-impl<'a, P, E, C> IChainFormsConsumer for CaseAtChainForms<'a, P, E, C>
+impl<'a, P, H, E, R, C> IChainFormsConsumer for CaseAtChainForms<'a, P, H, E, R, C>
 where
     P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     C: IDeliveryProofConsumerCaseConsumer,
 {
     type Output = DeliveryProofConsumerCaseReturn<C::Output>;
@@ -669,13 +735,13 @@ where
     }
 }
 
-struct CaseAtEncoding<'a, P: IPairingArithmetic, C>
+struct CaseAtEncoding<'a, P, H, R, C>
 where
     C: IDeliveryProofConsumerCaseConsumer,
 {
     pairing: &'a P,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
-    random: &'a dyn IRandomSourceAdapter,
+    hash_to_scalar: &'a H,
+    random: &'a R,
     chain_forms: &'a DeliveryProofConsumerChainFormsCaseParams,
     chain: &'a CreateChainParams,
     kem: &'a CreateKemParams,
@@ -685,9 +751,11 @@ where
     pairing_declaration: PairingDeclaration,
 }
 
-impl<'a, P, C> IEncodingConsumer for CaseAtEncoding<'a, P, C>
+impl<'a, P, H, R, C> IEncodingConsumer for CaseAtEncoding<'a, P, H, R, C>
 where
     P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
+    R: IRandomSourceAdapter,
     C: IDeliveryProofConsumerCaseConsumer,
 {
     type Output = DeliveryProofConsumerCaseReturn<C::Output>;
@@ -733,12 +801,12 @@ where
     }
 }
 
-struct CaseAtRandomSource<'a, P: IPairingArithmetic, C>
+struct CaseAtRandomSource<'a, P, H, C>
 where
     C: IDeliveryProofConsumerCaseConsumer,
 {
     pairing: &'a P,
-    hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    hash_to_scalar: &'a H,
     encoding: &'a CreateEncodingParams,
     chain_forms: &'a DeliveryProofConsumerChainFormsCaseParams,
     chain: &'a CreateChainParams,
@@ -749,9 +817,10 @@ where
     pairing_declaration: PairingDeclaration,
 }
 
-impl<P, C> IRandomSourceConsumer for CaseAtRandomSource<'_, P, C>
+impl<P, H, C> IRandomSourceConsumer for CaseAtRandomSource<'_, P, H, C>
 where
     P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
     C: IDeliveryProofConsumerCaseConsumer,
 {
     type Output = DeliveryProofConsumerCaseReturn<C::Output>;

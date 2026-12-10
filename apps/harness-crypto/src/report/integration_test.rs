@@ -16,9 +16,9 @@ use encoding::{
 use envelope::{CreateKeyAgreementParams, IKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES};
 use hash_to_scalar::{
     CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params,
-    lookup_hash_to_scalar_declaration,
+    HashToScalarIdentifier, IHashToScalarAdapter, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    build_create_hash_to_scalar_params, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -35,7 +35,8 @@ use proof::{
     build_create_delivery_proof_params, build_delivery_context,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS,
+    build_create_random_source_params,
 };
 use serde_json::{Value, json};
 use std::env::temp_dir;
@@ -47,6 +48,7 @@ use super::mock::{
     build_report_payload,
 };
 use super::report;
+use crate::delivery::provides::{MintAdapter, TransferAdapter};
 use crate::generate::provides::build_generate_declaration;
 use crate::measure::provides::{
     ConsumeMeasureCaseParams, ConsumeMeasureCasePayload, DeliveryMeasurement, IMeasureCaseConsumer,
@@ -171,19 +173,22 @@ fn the_document_records_every_value_a_measurement_holds() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = Result<Outcome, MeasureErrorReturn>;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let pairing_declaration = payload.pairing_declaration;
             let pairing = payload.pairing;
@@ -212,7 +217,7 @@ fn the_document_records_every_value_a_measurement_holds() {
                 DELIVERY_PURPOSE_TRANSFER,
                 Default::default(),
             );
-            let measured = measure::<P, K, A, D, V>(
+            let measured = measure(
                 &build_measure_deps(
                     pairing,
                     kem,
@@ -220,6 +225,8 @@ fn the_document_records_every_value_a_measurement_holds() {
                     delivery_proof,
                     verifier,
                     random,
+                    &MintAdapter,
+                    &TransferAdapter,
                     Default::default(),
                 ),
                 build_measure_params(MeasureParamsOverrides {

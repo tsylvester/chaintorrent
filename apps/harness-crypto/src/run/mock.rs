@@ -1,12 +1,20 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
-use encoding::{CanonicalFieldValue, EncodingConcrete};
+use chain::{ICreateChainAdapter, ILookupChainDeclarationAdapter};
+use chain_forms::ICreateChainFormsAdapter;
+use encoding::{CanonicalFieldValue, EncodingConcrete, ICreateEncodingAdapter};
+use envelope::{ICreateKeyAgreementAdapter, ILookupEnvelopeDeclarationAdapter};
+use hash_to_scalar::ICreateHashToScalarAdapter;
+use kem::ICreateKemAdapter;
 use pairing::{
-    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete, PairingCurve,
-    TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier,
+    ICreatePairingAdapter, ILookupPairingDeclarationAdapter, MockIPairingAdapterFailureMode,
+    PAIRING_CONCRETES, PairingConcrete, PairingCurve, TARGET_GROUP_ENCODING_IDENTIFIERS,
+    TargetGroupEncodingIdentifier,
 };
-use random::{MockIRandomSourceAdapterFailureMode, RandomSourceKind};
+use proof::ICreateDeliveryProofAdapter;
+use random::{ICreateRandomSourceAdapter, MockIRandomSourceAdapterFailureMode, RandomSourceKind};
 
+use super::admit_contexts::provides::IAdmitContextsAdapter;
 use super::interface::{
     CellOutcome, PairOutcome, RunCellOutcome, RunCurveOutcome, RunDeps, RunFn, RunPairOutcome,
     RunParams, RunPayload, RunReturn, RunSuccessReturn,
@@ -24,15 +32,18 @@ use crate::config::provides::{
     build_admitted_verifier, build_harness_configuration, build_measurement_settings,
     build_report_settings,
 };
+use crate::delivery::provides::{IMintAdapter, ITransferAdapter};
 use crate::generate::provides::{
-    ContractSuiteIdentifier, EmittedFile, GenerateConcrete, build_create_generate_params,
+    ContractSuiteIdentifier, EmittedFile, GenerateConcrete, IAdmitGenerateCompositionAdapter,
+    ICreateGenerateAdapter, ILookupGenerateDeclarationAdapter, build_create_generate_params,
     build_emitted_file,
 };
-use crate::measure::provides::{DeliveryMeasurement, build_delivery_measurement};
+use crate::measure::provides::{DeliveryMeasurement, IMeasureAdapter, build_delivery_measurement};
 use crate::report::provides::{
-    ReportSuccessReturn, ReportText, build_report_success_return, build_report_text,
+    IReportAdapter, ReportSuccessReturn, ReportText, build_report_success_return, build_report_text,
 };
 use crate::verifier::provides::{
+    IAdmitVerifierCompositionAdapter, ICreateVerifierAdapter, ILookupVerifierDeclarationAdapter,
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind,
 };
 use core::num::NonZeroU32;
@@ -41,8 +52,107 @@ use std::collections::BTreeMap;
 #[derive(Default)]
 pub struct RunDepsOverrides;
 
-pub fn build_run_deps(_overrides: RunDepsOverrides) -> RunDeps {
-    RunDeps
+pub fn build_run_deps<
+    'a,
+    Crs: ICreateRandomSourceAdapter,
+    Lc: ILookupChainDeclarationAdapter,
+    Lp: ILookupPairingDeclarationAdapter,
+    Cp: ICreatePairingAdapter,
+    Rp: IReportAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
+    Le: ILookupEnvelopeDeclarationAdapter,
+    Cd: ICreateDeliveryProofAdapter,
+    Ck: ICreateKeyAgreementAdapter,
+    Ac: IAdmitContextsAdapter,
+    Ckm: ICreateKemAdapter,
+    Cc: ICreateChainAdapter,
+    Cf: ICreateChainFormsAdapter,
+    Chs: ICreateHashToScalarAdapter,
+    Lv: ILookupVerifierDeclarationAdapter,
+    Ce: ICreateEncodingAdapter,
+>(
+    create_random_source: &'a Crs,
+    lookup_chain_declaration: &'a Lc,
+    lookup_pairing_declaration: &'a Lp,
+    create_pairing: &'a Cp,
+    report: &'a Rp,
+    mint_adapter: &'a M,
+    transfer_adapter: &'a T,
+    measure: &'a Me,
+    lookup_generate_declaration: &'a Lg,
+    admit_verifier_composition: &'a Av,
+    admit_generate_composition: &'a Ag,
+    create_generate: &'a Cg,
+    create_verifier: &'a Cv,
+    lookup_envelope_declaration: &'a Le,
+    create_delivery_proof: &'a Cd,
+    create_key_agreement: &'a Ck,
+    admit_contexts: &'a Ac,
+    create_kem: &'a Ckm,
+    create_chain: &'a Cc,
+    create_chain_forms: &'a Cf,
+    create_hash_to_scalar: &'a Chs,
+    lookup_verifier_declaration: &'a Lv,
+    create_encoding: &'a Ce,
+    _overrides: RunDepsOverrides,
+) -> RunDeps<
+    'a,
+    Crs,
+    Lc,
+    Lp,
+    Cp,
+    Rp,
+    M,
+    T,
+    Me,
+    Lg,
+    Av,
+    Ag,
+    Cg,
+    Cv,
+    Le,
+    Cd,
+    Ck,
+    Ac,
+    Ckm,
+    Cc,
+    Cf,
+    Chs,
+    Lv,
+    Ce,
+> {
+    RunDeps {
+        create_random_source,
+        lookup_chain_declaration,
+        lookup_pairing_declaration,
+        create_pairing,
+        report,
+        mint_adapter,
+        transfer_adapter,
+        measure,
+        lookup_generate_declaration,
+        admit_verifier_composition,
+        admit_generate_composition,
+        create_generate,
+        create_verifier,
+        lookup_envelope_declaration,
+        create_delivery_proof,
+        create_key_agreement,
+        admit_contexts,
+        create_kem,
+        create_chain,
+        create_chain_forms,
+        create_hash_to_scalar,
+        lookup_verifier_declaration,
+        create_encoding,
+    }
 }
 
 #[derive(Default)]
@@ -205,7 +315,86 @@ pub fn build_run_success_return(overrides: RunSuccessReturnOverrides) -> RunSucc
     }
 }
 
-pub fn mock_run(_deps: &RunDeps, _params: RunParams, _payload: RunPayload) -> RunReturn {
-    let _: RunFn = mock_run;
+pub fn mock_run<
+    'a,
+    Crs: ICreateRandomSourceAdapter,
+    Lc: ILookupChainDeclarationAdapter,
+    Lp: ILookupPairingDeclarationAdapter,
+    Cp: ICreatePairingAdapter,
+    Rp: IReportAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
+    Le: ILookupEnvelopeDeclarationAdapter,
+    Cd: ICreateDeliveryProofAdapter,
+    Ck: ICreateKeyAgreementAdapter,
+    Ac: IAdmitContextsAdapter,
+    Ckm: ICreateKemAdapter,
+    Cc: ICreateChainAdapter,
+    Cf: ICreateChainFormsAdapter,
+    Chs: ICreateHashToScalarAdapter,
+    Lv: ILookupVerifierDeclarationAdapter,
+    Ce: ICreateEncodingAdapter,
+>(
+    _deps: &RunDeps<
+        'a,
+        Crs,
+        Lc,
+        Lp,
+        Cp,
+        Rp,
+        M,
+        T,
+        Me,
+        Lg,
+        Av,
+        Ag,
+        Cg,
+        Cv,
+        Le,
+        Cd,
+        Ck,
+        Ac,
+        Ckm,
+        Cc,
+        Cf,
+        Chs,
+        Lv,
+        Ce,
+    >,
+    _params: RunParams,
+    _payload: RunPayload,
+) -> RunReturn {
+    let _: RunFn<
+        'a,
+        Crs,
+        Lc,
+        Lp,
+        Cp,
+        Rp,
+        M,
+        T,
+        Me,
+        Lg,
+        Av,
+        Ag,
+        Cg,
+        Cv,
+        Le,
+        Cd,
+        Ck,
+        Ac,
+        Ckm,
+        Cc,
+        Cf,
+        Chs,
+        Lv,
+        Ce,
+    > = mock_run;
     Ok(build_run_success_return(Default::default()))
 }

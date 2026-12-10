@@ -6,15 +6,22 @@
 //   `a_run_refused_at_any_cell_is_written_with_every_cells_outcome`
 //       proven by the block of the same name.
 
+use chain::{CreateChainAdapter, LookupChainDeclarationAdapter};
+use chain_forms::CreateChainFormsAdapter;
 use core::num::NonZeroU32;
 use core::time::Duration;
-use encoding::{CanonicalFieldValue, ENCODING_CONCRETES};
+use encoding::{CanonicalFieldValue, CreateEncodingAdapter, ENCODING_CONCRETES};
+use envelope::{CreateKeyAgreementAdapter, LookupEnvelopeDeclarationAdapter};
+use hash_to_scalar::CreateHashToScalarAdapter;
+use kem::CreateKemAdapter;
 use pairing::{
-    LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
-    PAIRING_CONCRETES, PairingConcrete, TARGET_GROUP_ENCODING_IDENTIFIERS,
-    TargetGroupEncodingIdentifier, lookup_pairing_declaration,
+    CreatePairingAdapter, LookupPairingDeclarationAdapter, LookupPairingDeclarationDeps,
+    LookupPairingDeclarationParams, LookupPairingDeclarationPayload, PAIRING_CONCRETES,
+    PairingConcrete, TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier,
+    lookup_pairing_declaration,
 };
-use random::RandomSourceKind;
+use proof::CreateDeliveryProofAdapter;
+use random::{CreateRandomSourceAdapter, RandomSourceKind};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env::temp_dir;
@@ -35,20 +42,77 @@ use crate::config::provides::{
     build_admitted_selections, build_admitted_verifier, build_destination_table,
     build_harness_configuration, build_output_table,
 };
+use crate::delivery::provides::{MintAdapter, TransferAdapter};
 use crate::generate::provides::{
-    ContractSuiteIdentifier, GENERATE_CONCRETES, build_generate_concrete,
+    AdmitGenerateCompositionAdapter, ContractSuiteIdentifier, CreateGenerateAdapter,
+    GENERATE_CONCRETES, LookupGenerateDeclarationAdapter, build_generate_concrete,
     build_generate_kind_configurations,
 };
-use crate::measure::provides::DeliveryMeasurement;
-use crate::report::provides::{ReportDestination, build_report_text};
+use crate::measure::provides::{DeliveryMeasurement, MeasureAdapter};
+use crate::report::provides::{ReportAdapter, ReportDestination, build_report_text};
 use crate::run::provides::{
-    CellOutcome, PairOutcome, RunDeps, RunErrorReturn, RunParams, RunPayload, run,
+    AdmitContextsAdapter, CellOutcome, PairOutcome, RunDeps, RunErrorReturn, RunParams, RunPayload,
+    run,
 };
 use crate::verifier::provides::{
+    AdmitVerifierCompositionAdapter, CreateVerifierAdapter, LookupVerifierDeclarationAdapter,
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationParams,
     LookupVerifierDeclarationPayload, MockIVerifierAdapterFailureMode, VerifierConcrete,
     VerifierConcreteKind, VerifyCost, lookup_verifier_declaration,
 };
+
+fn real_run_deps() -> RunDeps<
+    'static,
+    CreateRandomSourceAdapter,
+    LookupChainDeclarationAdapter,
+    LookupPairingDeclarationAdapter,
+    CreatePairingAdapter,
+    ReportAdapter,
+    MintAdapter,
+    TransferAdapter,
+    MeasureAdapter,
+    LookupGenerateDeclarationAdapter,
+    AdmitVerifierCompositionAdapter,
+    AdmitGenerateCompositionAdapter,
+    CreateGenerateAdapter,
+    CreateVerifierAdapter,
+    LookupEnvelopeDeclarationAdapter,
+    CreateDeliveryProofAdapter,
+    CreateKeyAgreementAdapter,
+    AdmitContextsAdapter,
+    CreateKemAdapter,
+    CreateChainAdapter,
+    CreateChainFormsAdapter,
+    CreateHashToScalarAdapter,
+    LookupVerifierDeclarationAdapter,
+    CreateEncodingAdapter,
+> {
+    RunDeps {
+        create_random_source: &CreateRandomSourceAdapter,
+        lookup_chain_declaration: &LookupChainDeclarationAdapter,
+        lookup_pairing_declaration: &LookupPairingDeclarationAdapter,
+        create_pairing: &CreatePairingAdapter,
+        report: &ReportAdapter,
+        mint_adapter: &MintAdapter,
+        transfer_adapter: &TransferAdapter,
+        measure: &MeasureAdapter,
+        lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+        admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+        admit_generate_composition: &AdmitGenerateCompositionAdapter,
+        create_generate: &CreateGenerateAdapter,
+        create_verifier: &CreateVerifierAdapter,
+        lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+        create_delivery_proof: &CreateDeliveryProofAdapter,
+        create_key_agreement: &CreateKeyAgreementAdapter,
+        admit_contexts: &AdmitContextsAdapter,
+        create_kem: &CreateKemAdapter,
+        create_chain: &CreateChainAdapter,
+        create_chain_forms: &CreateChainFormsAdapter,
+        create_hash_to_scalar: &CreateHashToScalarAdapter,
+        lookup_verifier_declaration: &LookupVerifierDeclarationAdapter,
+        create_encoding: &CreateEncodingAdapter,
+    }
+}
 
 fn work_directory(name: &str) -> PathBuf {
     let directory = temp_dir().join(format!("chaintorrent-output-{name}-{}", std::process::id()));
@@ -364,7 +428,7 @@ fn a_successful_runs_outcome_is_written_with_every_value_it_holds() {
             })
             .collect();
         let outcome = run(
-            &RunDeps,
+            &real_run_deps(),
             RunParams,
             RunPayload {
                 configuration: configuration(
@@ -462,7 +526,7 @@ fn a_run_refused_at_any_cell_is_written_with_every_cells_outcome() {
                 )]),
             )]);
             let outcome = run(
-                &RunDeps,
+                &real_run_deps(),
                 RunParams,
                 RunPayload {
                     configuration: configuration(

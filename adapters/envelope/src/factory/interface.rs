@@ -620,3 +620,41 @@ pub enum MockIKeyAgreementAdapterGenerateKeysErrorReturn {
 pub enum MockIKeyAgreementAdapterWrapToErrorReturn {
     CoinDrawRefused,
 }
+
+pub struct CreateKeyAgreementAdapterPayload<
+    'a,
+    P: IPairingArithmetic,
+    H: IHashToScalarAdapter<P::Scalar>,
+    E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    C: IKeyAgreementConsumer<P>,
+> {
+    pub pairing: &'a P,
+    pub hash_to_scalar: &'a H,
+    pub encoder: &'a E,
+    pub random: &'a R,
+    pub consumer: C,
+}
+
+pub trait ICreateKeyAgreementAdapter {
+    fn create_key_agreement<
+        P: IPairingArithmetic,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        C: IKeyAgreementConsumer<P>,
+    >(
+        &self,
+        params: CreateKeyAgreementParams,
+        payload: CreateKeyAgreementAdapterPayload<'_, P, H, E, R, C>,
+    ) -> CreateKeyAgreementReturn<C::Output>;
+}
+
+pub struct CreateKeyAgreementAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateKeyAgreementAdapterFailureMode {
+    NoFailure,
+    PairingElGamal,
+}

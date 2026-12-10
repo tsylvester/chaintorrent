@@ -9,19 +9,22 @@ mod test;
 
 use crate::admit_chain_composition::provides::{
     AdmitChainCompositionDeps, AdmitChainCompositionParams, AdmitChainCompositionPayload,
+    admit_chain_composition,
 };
 use crate::base::provides::{BaseChain, BaseChainConstructorParams};
 use crate::lookup_chain_declaration::provides::{
     LookupChainDeclarationDeps, LookupChainDeclarationParams, LookupChainDeclarationPayload,
+    lookup_chain_declaration,
 };
 use interface::{
     AuthorizationResult, ChainMemberIdentifier, ChainMemberIdentifierConstructorParams,
     ChainMemberIdentifierTryNewErrorReturn, ChainMemberIdentifierTryNewReturn, ChainSelection,
-    ChainSettingIdentifier, ConsumeChainParams, ConsumeChainPayload, CreateChainDeps,
-    CreateChainErrorReturn, CreateChainParams, CreateChainPayload, CreateChainReturn,
-    CreateChainSuccessReturn, DECLARED_CHAIN_MEMBERS, HandshakeKeyCommitment,
-    HandshakeKeyCommitmentConstructorParams, HandshakeKeyCommitmentTryNewErrorReturn,
-    HandshakeKeyCommitmentTryNewReturn, IChainConsumer, IChainForms, SettlementTier,
+    ChainSettingIdentifier, ConsumeChainParams, ConsumeChainPayload, CreateChainAdapter,
+    CreateChainAdapterPayload, CreateChainDeps, CreateChainErrorReturn, CreateChainParams,
+    CreateChainPayload, CreateChainReturn, CreateChainSuccessReturn, DECLARED_CHAIN_MEMBERS,
+    HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParams,
+    HandshakeKeyCommitmentTryNewErrorReturn, HandshakeKeyCommitmentTryNewReturn, IChainConsumer,
+    IChainForms, ICreateChainAdapter, SettlementTier,
 };
 #[cfg(any(test, feature = "mocks"))]
 use mock::{MockIChainAdapterOverrides, build_mock_i_chain_adapter};
@@ -180,5 +183,25 @@ pub fn create_chain<F: IChainForms, C: IChainConsumer>(
                 ),
             })
         }
+    }
+}
+
+impl ICreateChainAdapter for CreateChainAdapter {
+    fn create_chain<F: IChainForms, C: IChainConsumer>(
+        &self,
+        params: CreateChainParams,
+        payload: CreateChainAdapterPayload<'_, C>,
+    ) -> CreateChainReturn<C::Output> {
+        create_chain::<F, C>(
+            &CreateChainDeps {
+                admit_chain_composition,
+                lookup_chain_declaration,
+                consumer: payload.consumer,
+            },
+            params,
+            CreateChainPayload {
+                forms: payload.forms,
+            },
+        )
     }
 }

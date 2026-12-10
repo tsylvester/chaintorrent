@@ -285,3 +285,25 @@ pub type CreateChainFormsCaseFn<K> =
         CreateChainFormsCaseParams,
         CreateChainFormsCasePayload,
     ) -> CreateChainFormsCaseReturn<<K as ICreateChainFormsCaseConsumer>::Output>;
+
+pub struct CreateChainFormsAdapterPayload<'a, C: IChainFormsConsumer, E: IEncoderAdapter> {
+    pub encoder: &'a E,
+    pub consumer: C,
+}
+
+pub trait ICreateChainFormsAdapter {
+    fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter>(
+        &self,
+        params: CreateChainFormsParams,
+        payload: CreateChainFormsAdapterPayload<'_, C, E>,
+    ) -> CreateChainFormsReturn<C::Output>;
+}
+
+pub struct CreateChainFormsAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateChainFormsAdapterFailureMode {
+    NoFailure,
+    Incompatible,
+}

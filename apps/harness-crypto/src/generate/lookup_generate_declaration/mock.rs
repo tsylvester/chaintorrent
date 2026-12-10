@@ -10,9 +10,9 @@ use super::super::factory::provides::{
     GenerateConcrete, GenerateDeclaration, MOCK_I_GENERATE_ADAPTER_DECLARATION,
 };
 use super::interface::{
-    LookupGenerateDeclarationDeps, LookupGenerateDeclarationFn, LookupGenerateDeclarationParams,
-    LookupGenerateDeclarationPayload, LookupGenerateDeclarationReturn,
-    LookupGenerateDeclarationSuccessReturn,
+    ILookupGenerateDeclarationAdapter, LookupGenerateDeclarationDeps, LookupGenerateDeclarationFn,
+    LookupGenerateDeclarationParams, LookupGenerateDeclarationPayload,
+    LookupGenerateDeclarationReturn, LookupGenerateDeclarationSuccessReturn,
 };
 
 #[derive(Default)]
@@ -70,4 +70,26 @@ pub fn mock_lookup_generate_declaration(
     Ok(build_lookup_generate_declaration_success_return(
         Default::default(),
     ))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockILookupGenerateDeclarationAdapter;
+
+#[derive(Default)]
+pub struct MockILookupGenerateDeclarationAdapterOverrides;
+
+pub fn build_mock_i_lookup_generate_declaration_adapter(
+    _overrides: MockILookupGenerateDeclarationAdapterOverrides,
+) -> MockILookupGenerateDeclarationAdapter {
+    MockILookupGenerateDeclarationAdapter
+}
+
+impl ILookupGenerateDeclarationAdapter for MockILookupGenerateDeclarationAdapter {
+    fn lookup_declaration(
+        &self,
+        params: LookupGenerateDeclarationParams,
+        payload: LookupGenerateDeclarationPayload,
+    ) -> LookupGenerateDeclarationReturn {
+        mock_lookup_generate_declaration(&LookupGenerateDeclarationDeps, params, payload)
+    }
 }

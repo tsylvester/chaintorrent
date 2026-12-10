@@ -8,7 +8,8 @@ use proof::{DeliveryContext, IDeliveryProofAdapter, MintPurpose, TransferPurpose
 use random::IRandomSourceAdapter;
 
 use super::interface::{VerifierConsumer, VerifierConsumerConstructorParams};
-use crate::delivery::provides::AdmittedKemIdentity;
+use crate::delivery::provides::{AdmittedKemIdentity, IMintAdapter, ITransferAdapter};
+use crate::measure::provides::IMeasureAdapter;
 
 #[derive(Default)]
 pub struct VerifierConsumerConstructorParamsOverrides {
@@ -21,23 +22,33 @@ pub fn build_verifier_consumer_constructor_params<
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
     D: IDeliveryProofAdapter<Pairing = P>,
+    R: IRandomSourceAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
 >(
     pairing: &'a P,
     kem: &'a K,
     key_agreement: &'a A,
     delivery_proof: &'a D,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
+    mint_adapter: &'a M,
+    transfer_adapter: &'a T,
+    measure: &'a Me,
     mint: DeliveryContext<D::Forms, MintPurpose>,
     transfer: DeliveryContext<D::Forms, TransferPurpose>,
     identity: AdmittedKemIdentity<'a>,
     overrides: VerifierConsumerConstructorParamsOverrides,
-) -> VerifierConsumerConstructorParams<'a, P, K, A, D> {
+) -> VerifierConsumerConstructorParams<'a, P, K, A, D, R, M, T, Me> {
     VerifierConsumerConstructorParams {
         pairing,
         kem,
         key_agreement,
         delivery_proof,
         random,
+        mint_adapter,
+        transfer_adapter,
+        measure,
         mint,
         transfer,
         identity,
@@ -51,23 +62,33 @@ pub fn build_verifier_consumer<
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
     D: IDeliveryProofAdapter<Pairing = P>,
+    R: IRandomSourceAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
 >(
     pairing: &'a P,
     kem: &'a K,
     key_agreement: &'a A,
     delivery_proof: &'a D,
-    random: &'a dyn IRandomSourceAdapter,
+    random: &'a R,
+    mint_adapter: &'a M,
+    transfer_adapter: &'a T,
+    measure: &'a Me,
     mint: DeliveryContext<D::Forms, MintPurpose>,
     transfer: DeliveryContext<D::Forms, TransferPurpose>,
     identity: AdmittedKemIdentity<'a>,
     overrides: VerifierConsumerConstructorParamsOverrides,
-) -> VerifierConsumer<'a, P, K, A, D> {
+) -> VerifierConsumer<'a, P, K, A, D, R, M, T, Me> {
     let Ok(consumer) = VerifierConsumer::try_new(build_verifier_consumer_constructor_params(
         pairing,
         kem,
         key_agreement,
         delivery_proof,
         random,
+        mint_adapter,
+        transfer_adapter,
+        measure,
         mint,
         transfer,
         identity,

@@ -1,9 +1,9 @@
 #![allow(dead_code)]
 
 use super::interface::{
-    LookupEnvelopeDeclarationDeps, LookupEnvelopeDeclarationFn, LookupEnvelopeDeclarationParams,
-    LookupEnvelopeDeclarationPayload, LookupEnvelopeDeclarationReturn,
-    LookupEnvelopeDeclarationSuccessReturn,
+    ILookupEnvelopeDeclarationAdapter, LookupEnvelopeDeclarationDeps, LookupEnvelopeDeclarationFn,
+    LookupEnvelopeDeclarationParams, LookupEnvelopeDeclarationPayload,
+    LookupEnvelopeDeclarationReturn, LookupEnvelopeDeclarationSuccessReturn,
 };
 use crate::factory::provides::{
     KeyAgreementConcrete, KeyAgreementDeclaration, MockIKeyAgreementAdapterFailureMode,
@@ -87,4 +87,26 @@ pub fn mock_lookup_envelope_declaration(
     Ok(build_lookup_envelope_declaration_success_return(
         Default::default(),
     ))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockILookupEnvelopeDeclarationAdapter;
+
+#[derive(Default)]
+pub struct MockILookupEnvelopeDeclarationAdapterOverrides;
+
+pub fn build_mock_i_lookup_envelope_declaration_adapter(
+    _overrides: MockILookupEnvelopeDeclarationAdapterOverrides,
+) -> MockILookupEnvelopeDeclarationAdapter {
+    MockILookupEnvelopeDeclarationAdapter
+}
+
+impl ILookupEnvelopeDeclarationAdapter for MockILookupEnvelopeDeclarationAdapter {
+    fn lookup_declaration(
+        &self,
+        params: LookupEnvelopeDeclarationParams,
+        payload: LookupEnvelopeDeclarationPayload,
+    ) -> LookupEnvelopeDeclarationReturn {
+        mock_lookup_envelope_declaration(&LookupEnvelopeDeclarationDeps, params, payload)
+    }
 }

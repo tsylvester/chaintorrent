@@ -21,3 +21,20 @@ pub type LookupPairingDeclarationFn = fn(
     LookupPairingDeclarationParams,
     LookupPairingDeclarationPayload,
 ) -> LookupPairingDeclarationReturn;
+
+pub trait ILookupPairingDeclarationAdapter {
+    fn lookup_pairing_declaration(
+        &self,
+        params: LookupPairingDeclarationParams,
+        payload: LookupPairingDeclarationPayload,
+    ) -> LookupPairingDeclarationReturn;
+}
+
+pub struct LookupPairingDeclarationAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockILookupPairingDeclarationAdapterFailureMode {
+    NoFailure,
+    ByCurve,
+}

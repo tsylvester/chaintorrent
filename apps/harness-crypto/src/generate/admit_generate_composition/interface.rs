@@ -51,3 +51,21 @@ pub type AdmitGenerateCompositionFn = for<'a> fn(
     AdmitGenerateCompositionParams,
     AdmitGenerateCompositionPayload<'a>,
 ) -> AdmitGenerateCompositionReturn;
+
+pub trait IAdmitGenerateCompositionAdapter {
+    fn admit_composition(
+        &self,
+        params: AdmitGenerateCompositionParams,
+        payload: AdmitGenerateCompositionPayload<'_>,
+    ) -> AdmitGenerateCompositionReturn;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AdmitGenerateCompositionAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockIAdmitGenerateCompositionAdapterFailureMode {
+    NoFailure,
+    Incompatible,
+}

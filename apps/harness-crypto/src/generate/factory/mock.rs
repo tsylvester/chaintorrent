@@ -84,19 +84,21 @@ use super::super::solidity::provides::{
 };
 use super::interface::{
     ConsumeCreateGenerateCaseParams, ConsumeCreateGenerateCasePayload, ConsumeGenerateParams,
-    ConsumeGeneratePayload, ContractSuiteIdentifier, CreateGenerateCaseDeps,
-    CreateGenerateCaseErrorReturn, CreateGenerateCaseParams, CreateGenerateCasePayload,
-    CreateGenerateCaseReturn, CreateGenerateCaseSuccessReturn, CreateGenerateChainFormsCaseParams,
-    CreateGenerateDeps, CreateGenerateFn, CreateGenerateParams, CreateGeneratePayload,
-    CreateGenerateReturn, CreateGenerateSuccessReturn, EmitErrorReturn, EmitParams, EmitPayload,
-    EmitReturn, EmitSuccessReturn, EmittedFile, EmittedPurpose, GENERATE_INTERFACE_VERSION,
-    GenerateConcrete, GenerateDeclaration, GenerateSelection, GenerateSettingIdentifier,
+    ConsumeGeneratePayload, ContractSuiteIdentifier, CreateGenerateAdapterPayload,
+    CreateGenerateCaseDeps, CreateGenerateCaseErrorReturn, CreateGenerateCaseParams,
+    CreateGenerateCasePayload, CreateGenerateCaseReturn, CreateGenerateCaseSuccessReturn,
+    CreateGenerateChainFormsCaseParams, CreateGenerateDeps, CreateGenerateErrorReturn,
+    CreateGenerateFn, CreateGenerateParams, CreateGeneratePayload, CreateGenerateReturn,
+    CreateGenerateSuccessReturn, EmitErrorReturn, EmitParams, EmitPayload, EmitReturn,
+    EmitSuccessReturn, EmittedFile, EmittedPurpose, GENERATE_INTERFACE_VERSION, GenerateConcrete,
+    GenerateDeclaration, GenerateSelection, GenerateSettingIdentifier, ICreateGenerateAdapter,
     ICreateGenerateCaseConsumer, IGenerateAdapter, IGenerateConsumer,
-    MockIGenerateAdapterEmitErrorReturn, MockIGenerateAdapterFailureMode, MsmTermCount,
-    MsmTermCountConstructorParams, RunCreateGenerateCaseFn, SettingBounds, SettingDisposition,
-    SettingStatement, SettingVersion, VectorCount, VectorCountConstructorParams, VectorKind,
-    VectorKindConfiguration, VectorKindDeclaration, VectorKindQuantities, VectorKindSettings,
-    VectorKindSize, VectorKindSizing,
+    MockICreateGenerateAdapterFailureMode, MockIGenerateAdapterEmitErrorReturn,
+    MockIGenerateAdapterFailureMode, MsmTermCount, MsmTermCountConstructorParams,
+    RunCreateGenerateCaseFn, SettingBounds, SettingDisposition, SettingStatement, SettingVersion,
+    VectorCount, VectorCountConstructorParams, VectorKind, VectorKindConfiguration,
+    VectorKindDeclaration, VectorKindQuantities, VectorKindSettings, VectorKindSize,
+    VectorKindSizing,
 };
 use crate::delivery::provides::{AdmittedKemIdentity, build_admitted_kem_identity};
 
@@ -1097,6 +1099,141 @@ pub fn mock_create_generate<
         output,
         Default::default(),
     ))
+}
+
+#[derive(Default)]
+pub struct CreateGenerateAdapterPayloadOverrides;
+
+pub fn build_create_generate_adapter_payload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
+    E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    K: ICredentialKemAdapter<Pairing = P>,
+    A: IKeyAgreementAdapter<Pairing = P>,
+    D: IDeliveryProofAdapter<Pairing = P>,
+    C: IGenerateConsumer<D::Forms>,
+>(
+    pairing: &'a P,
+    pairing_concrete: PairingConcrete,
+    hash_to_scalar: &'a H,
+    encoder: &'a E,
+    encoding_concrete: EncodingConcrete,
+    random: &'a R,
+    kem: &'a K,
+    kem_concrete: KemConcrete,
+    key_agreement: &'a A,
+    key_agreement_concrete: KeyAgreementConcrete,
+    delivery_proof: &'a D,
+    delivery_proof_concrete: DeliveryProofConcrete,
+    chain_forms_concrete: ChainFormsConcrete,
+    consumer: C,
+    _overrides: CreateGenerateAdapterPayloadOverrides,
+) -> CreateGenerateAdapterPayload<'a, P, H, E, R, K, A, D, C> {
+    CreateGenerateAdapterPayload {
+        pairing,
+        pairing_concrete,
+        hash_to_scalar,
+        encoder,
+        encoding_concrete,
+        random,
+        kem,
+        kem_concrete,
+        key_agreement,
+        key_agreement_concrete,
+        delivery_proof,
+        delivery_proof_concrete,
+        chain_forms_concrete,
+        consumer,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockICreateGenerateAdapter {
+    failure_mode: MockICreateGenerateAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateGenerateAdapterOverrides {
+    pub failure_mode: Option<MockICreateGenerateAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_generate_adapter(
+    overrides: MockICreateGenerateAdapterOverrides,
+) -> MockICreateGenerateAdapter {
+    MockICreateGenerateAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(MockICreateGenerateAdapterFailureMode::NoFailure),
+    }
+}
+
+impl ICreateGenerateAdapter for MockICreateGenerateAdapter {
+    fn create_generate_adapter<P, H, E, R, K, A, D, C>(
+        &self,
+        params: CreateGenerateParams,
+        payload: CreateGenerateAdapterPayload<'_, P, H, E, R, K, A, D, C>,
+    ) -> CreateGenerateReturn<C::Output>
+    where
+        P: IPairingArithmetic + IPairingReference,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        C: IGenerateConsumer<D::Forms>,
+    {
+        match self.failure_mode {
+            MockICreateGenerateAdapterFailureMode::MissingKind => {
+                Err(CreateGenerateErrorReturn::MissingKind {
+                    kind: VectorKind::G1Addition,
+                })
+            }
+            MockICreateGenerateAdapterFailureMode::NoFailure => {
+                if let GenerateSelection::Mock(failure_mode) = params.concrete
+                    && failure_mode != MockIGenerateAdapterFailureMode::NoFailure
+                {
+                    let adapter = build_mock_i_generate_adapter::<D::Forms>(
+                        MockIGenerateAdapterConstructorParamsOverrides {
+                            failure_mode: Some(failure_mode),
+                        },
+                    );
+                    let output = payload.consumer.consume_generate(
+                        build_consume_generate_params(Default::default()),
+                        build_consume_generate_payload(
+                            adapter,
+                            MOCK_I_GENERATE_ADAPTER_DECLARATION,
+                            Default::default(),
+                        ),
+                    );
+                    return Ok(build_create_generate_success_return(
+                        output,
+                        Default::default(),
+                    ));
+                }
+                let deps = build_create_generate_deps(
+                    payload.pairing,
+                    payload.pairing_concrete,
+                    payload.hash_to_scalar,
+                    payload.encoder,
+                    payload.encoding_concrete,
+                    payload.random,
+                    payload.kem,
+                    payload.kem_concrete,
+                    payload.key_agreement,
+                    payload.key_agreement_concrete,
+                    payload.delivery_proof,
+                    payload.delivery_proof_concrete,
+                    payload.chain_forms_concrete,
+                    payload.consumer,
+                    Default::default(),
+                );
+                mock_create_generate(&deps, params, CreateGeneratePayload)
+            }
+        }
+    }
 }
 
 #[derive(Default)]

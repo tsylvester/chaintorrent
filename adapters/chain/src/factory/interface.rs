@@ -743,3 +743,25 @@ pub type CreateChainFn<C> = for<'a> fn(
     CreateChainParams,
     CreateChainPayload<'a>,
 ) -> CreateChainReturn<<C as IChainConsumer>::Output>;
+
+pub struct CreateChainAdapterPayload<'a, C: IChainConsumer> {
+    pub forms: &'a ChainFormsDeclaration,
+    pub consumer: C,
+}
+
+pub trait ICreateChainAdapter {
+    fn create_chain<F: IChainForms, C: IChainConsumer>(
+        &self,
+        params: CreateChainParams,
+        payload: CreateChainAdapterPayload<'_, C>,
+    ) -> CreateChainReturn<C::Output>;
+}
+
+pub struct CreateChainAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateChainAdapterFailureMode {
+    NoFailure,
+    Incompatible,
+}

@@ -13,13 +13,15 @@ use crate::generate::provides::EncodingIdentifierDisagreement;
 
 use super::lookup_verifier_declaration::provides::{
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationParams,
-    LookupVerifierDeclarationPayload,
+    LookupVerifierDeclarationPayload, lookup_verifier_declaration,
 };
 use interface::{
-    AdmitVerifierCompositionDeps, AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
+    AdmitVerifierCompositionAdapter, AdmitVerifierCompositionDeps,
+    AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
     AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
     AdmitVerifierCompositionReturn, AdmitVerifierCompositionSuccessReturn,
-    ChainValueIdentifierDisagreement, ContractSuiteDisagreement, VerifierFormDisagreement,
+    ChainValueIdentifierDisagreement, ContractSuiteDisagreement, IAdmitVerifierCompositionAdapter,
+    VerifierFormDisagreement,
 };
 
 pub fn admit_verifier_composition(
@@ -97,5 +99,21 @@ pub fn admit_verifier_composition(
         })
     } else {
         Ok(AdmitVerifierCompositionSuccessReturn)
+    }
+}
+
+impl IAdmitVerifierCompositionAdapter for AdmitVerifierCompositionAdapter {
+    fn admit_composition(
+        &self,
+        params: AdmitVerifierCompositionParams,
+        payload: AdmitVerifierCompositionPayload<'_>,
+    ) -> AdmitVerifierCompositionReturn {
+        admit_verifier_composition(
+            &AdmitVerifierCompositionDeps {
+                lookup_verifier_declaration,
+            },
+            params,
+            payload,
+        )
     }
 }

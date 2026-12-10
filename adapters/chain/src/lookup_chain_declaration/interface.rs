@@ -23,3 +23,19 @@ pub type LookupChainDeclarationFn = fn(
     LookupChainDeclarationParams,
     LookupChainDeclarationPayload,
 ) -> LookupChainDeclarationReturn;
+
+pub trait ILookupChainDeclarationAdapter {
+    fn lookup_chain_declaration(
+        &self,
+        params: LookupChainDeclarationParams,
+        payload: LookupChainDeclarationPayload,
+    ) -> LookupChainDeclarationReturn;
+}
+
+pub struct LookupChainDeclarationAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockILookupChainDeclarationAdapterFailureMode {
+    NoFailure,
+}

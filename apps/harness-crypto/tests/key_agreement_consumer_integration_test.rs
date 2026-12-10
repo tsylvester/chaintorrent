@@ -30,14 +30,16 @@ use encoding::{
 };
 use envelope::{
     CreateKeyAgreementParamsOverrides, CreateKeyAgreementReturn, KEY_AGREEMENT_CONCRETES,
-    KeyAgreementConcrete, build_create_key_agreement_deps, build_create_key_agreement_params,
-    build_create_key_agreement_payload, build_key_agreement_concrete, create_key_agreement,
+    KeyAgreementConcrete, LookupEnvelopeDeclarationAdapter, build_create_key_agreement_deps,
+    build_create_key_agreement_params, build_create_key_agreement_payload,
+    build_key_agreement_concrete, create_key_agreement,
 };
 use hash_to_scalar::{
     CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarErrorReturn, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
-    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
-    MockIHashToScalarAdapterFailureMode, lookup_hash_to_scalar_declaration,
+    HashToScalarErrorReturn, HashToScalarIdentifier, IHashToScalarAdapter,
+    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, MockIHashToScalarAdapterFailureMode,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -52,24 +54,28 @@ use pairing::{
     build_create_pairing_params, lookup_pairing_declaration,
 };
 use proof::{
-    DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER,
-    DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, MintPurpose,
+    CreateDeliveryProofAdapter, DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT,
+    DELIVERY_PURPOSE_TRANSFER, DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, MintPurpose,
     MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveMintErrorReturn,
     ProveMintErrorReturn, TransferPurpose, build_delivery_context,
 };
-use random::{CreateRandomSourceParams, RANDOM_SOURCE_KINDS, RandomSourceKind};
+use random::{
+    CreateRandomSourceParams, IRandomSourceAdapter, RANDOM_SOURCE_KINDS, RandomSourceKind,
+};
 
 use harness_crypto::{
-    AdmittedGenerate, AdmittedVerifier, ConsumeKeyAgreementConsumerCaseParams,
-    ConsumeKeyAgreementConsumerCasePayload, DeliveryProofConsumerErrorReturn, GenerateConcrete,
-    IKeyAgreementConsumerCaseConsumer, KeyAgreementConsumer,
-    KeyAgreementConsumerCaseParamsOverrides, KeyAgreementConsumerChainFormsCaseParams,
-    KeyAgreementConsumerConstructorParams, KeyAgreementConsumerErrorReturn,
-    KeyAgreementConsumerReturn, MeasureErrorReturn, MintErrorReturn,
-    MockIVerifierAdapterFailureMode, VectorKind, VerifierConcrete, VerifierConcreteKind,
-    VerifyCost, build_create_generate_params, build_key_agreement_consumer_case_deps,
-    build_key_agreement_consumer_case_params, build_key_agreement_consumer_case_payload,
-    run_key_agreement_consumer_case,
+    AdmitGenerateCompositionAdapter, AdmitVerifierCompositionAdapter, AdmittedGenerate,
+    AdmittedVerifier, ConsumeKeyAgreementConsumerCaseParams,
+    ConsumeKeyAgreementConsumerCasePayload, CreateGenerateAdapter, CreateVerifierAdapter,
+    DeliveryProofConsumerErrorReturn, GenerateConcrete, IKeyAgreementConsumerCaseConsumer,
+    KeyAgreementConsumer, KeyAgreementConsumerCaseParamsOverrides,
+    KeyAgreementConsumerChainFormsCaseParams, KeyAgreementConsumerConstructorParams,
+    KeyAgreementConsumerErrorReturn, KeyAgreementConsumerReturn, LookupGenerateDeclarationAdapter,
+    MeasureAdapter, MeasureErrorReturn, MintAdapter, MintErrorReturn,
+    MockIVerifierAdapterFailureMode, TransferAdapter, VectorKind, VerifierConcrete,
+    VerifierConcreteKind, VerifyCost, build_create_generate_params,
+    build_key_agreement_consumer_case_deps, build_key_agreement_consumer_case_params,
+    build_key_agreement_consumer_case_payload, run_key_agreement_consumer_case,
 };
 
 /// The member combination of one case of the crossing: the corrected real
@@ -228,8 +234,8 @@ fn run_one_case<C: IKeyAgreementConsumerCaseConsumer>(
 /// `key_agreement_concrete`, and the block's single `create_key_agreement`
 /// call with `CreateKeyAgreementParams` built via
 /// `build_key_agreement_concrete`.
-fn create_key_agreement_once<P, C, E, K>(
-    payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+fn create_key_agreement_once<P, C, H, E, R, K>(
+    payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, H, E, R, K>,
     key_agreement: KeyAgreementConcrete,
     delivery_proof: DeliveryProofConcrete,
     generate: AdmittedGenerate,
@@ -239,7 +245,9 @@ fn create_key_agreement_once<P, C, E, K>(
 where
     P: IPairingArithmetic + IPairingReference,
     C: IChainAdapter,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
 {
     type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
@@ -250,6 +258,16 @@ where
         encoder: payload.encoder,
         random: payload.random,
         kem: payload.kem,
+        mint_adapter: &MintAdapter,
+        transfer_adapter: &TransferAdapter,
+        measure: &MeasureAdapter,
+        lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+        admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+        admit_generate_composition: &AdmitGenerateCompositionAdapter,
+        create_generate: &CreateGenerateAdapter,
+        create_verifier: &CreateVerifierAdapter,
+        lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+        create_delivery_proof: &CreateDeliveryProofAdapter,
         pairing_declaration: payload.pairing_declaration,
         chain_declaration: payload.chain_declaration,
         encoding_declaration: payload.encoding_declaration,
@@ -362,15 +380,17 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_key_agreement_whole(
     impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKeyAgreementReturn<KeyAgreementConsumerReturn>;
 
-        fn consume_key_agreement_consumer_case<P, C, E, K>(
+        fn consume_key_agreement_consumer_case<P, C, H, E, R, K>(
             &self,
             _params: ConsumeKeyAgreementConsumerCaseParams,
-            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, H, E, R, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
         {
             create_key_agreement_once(
@@ -464,15 +484,17 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
     impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKeyAgreementReturn<KeyAgreementConsumerReturn>;
 
-        fn consume_key_agreement_consumer_case<P, C, E, K>(
+        fn consume_key_agreement_consumer_case<P, C, H, E, R, K>(
             &self,
             _params: ConsumeKeyAgreementConsumerCaseParams,
-            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, H, E, R, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
         {
             create_key_agreement_once(
@@ -582,15 +604,17 @@ fn a_nonce_draw_refusal_reaches_the_caller_whole() {
     impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKeyAgreementReturn<KeyAgreementConsumerReturn>;
 
-        fn consume_key_agreement_consumer_case<P, C, E, K>(
+        fn consume_key_agreement_consumer_case<P, C, H, E, R, K>(
             &self,
             _params: ConsumeKeyAgreementConsumerCaseParams,
-            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, H, E, R, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
         {
             create_key_agreement_once(
@@ -692,15 +716,17 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
     impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKeyAgreementReturn<KeyAgreementConsumerReturn>;
 
-        fn consume_key_agreement_consumer_case<P, C, E, K>(
+        fn consume_key_agreement_consumer_case<P, C, H, E, R, K>(
             &self,
             _params: ConsumeKeyAgreementConsumerCaseParams,
-            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, H, E, R, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
         {
             create_key_agreement_once(

@@ -76,3 +76,16 @@ pub enum ReportErrorReturn {
 pub type ReportReturn = Result<ReportSuccessReturn, ReportErrorReturn>;
 
 pub type ReportFn = fn(&ReportDeps, ReportParams, ReportPayload) -> ReportReturn;
+
+pub trait IReportAdapter {
+    fn report_cell(&self, params: ReportParams, payload: ReportPayload) -> ReportReturn;
+}
+
+pub struct ReportAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockIReportAdapterFailureMode {
+    NoFailure,
+    FileRefused,
+}

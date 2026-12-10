@@ -672,3 +672,31 @@ pub type RunCreateKemCaseFn<C> = fn(
     CreateKemCaseParams,
     CreateKemCasePayload,
 ) -> CreateKemCaseReturn<<C as ICreateKemCaseConsumer>::Output>;
+
+pub struct CreateKemAdapterPayload<
+    'a,
+    P: IPairingArithmetic,
+    H: IHashToScalarAdapter<P::Scalar>,
+    C: IKemConsumer<P>,
+> {
+    pub pairing: &'a P,
+    pub hash_to_scalar: &'a H,
+    pub consumer: C,
+}
+
+pub trait ICreateKemAdapter {
+    fn create_kem<P: IPairingArithmetic, H: IHashToScalarAdapter<P::Scalar>, C: IKemConsumer<P>>(
+        &self,
+        params: CreateKemParams,
+        payload: CreateKemAdapterPayload<'_, P, H, C>,
+    ) -> CreateKemReturn<C::Output>;
+}
+
+pub struct CreateKemAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateKemAdapterFailureMode {
+    NoFailure,
+    Incompatible,
+}

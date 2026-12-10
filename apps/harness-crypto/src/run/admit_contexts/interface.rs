@@ -40,3 +40,21 @@ pub type AdmitContextsFn<F, Purpose> = for<'a> fn(
     AdmitContextsParams,
     AdmitContextsPayload<'a, Purpose>,
 ) -> AdmitContextsReturn<F, Purpose>;
+
+pub trait IAdmitContextsAdapter {
+    fn admit_contexts<F: IChainForms, Purpose>(
+        &self,
+        params: AdmitContextsParams,
+        payload: AdmitContextsPayload<'_, Purpose>,
+    ) -> AdmitContextsReturn<F, Purpose>;
+}
+
+pub struct AdmitContextsAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockIAdmitContextsAdapterFailureMode {
+    NoFailure,
+    MintRefused,
+    TransferRefused,
+}

@@ -10,6 +10,7 @@ use crate::factory::provides::KeyAgreementConcrete;
 use crate::factory::provides::{KeyAgreementDeclaration, MOCK_I_KEY_AGREEMENT_ADAPTER_DECLARATION};
 use crate::pairing_elgamal::provides::PAIRING_ELGAMAL_DECLARATION;
 use interface::{
+    ILookupEnvelopeDeclarationAdapter, LookupEnvelopeDeclarationAdapter,
     LookupEnvelopeDeclarationDeps, LookupEnvelopeDeclarationParams,
     LookupEnvelopeDeclarationPayload, LookupEnvelopeDeclarationReturn,
     LookupEnvelopeDeclarationSuccessReturn,
@@ -29,4 +30,14 @@ pub fn lookup_envelope_declaration(
         },
     };
     Ok(LookupEnvelopeDeclarationSuccessReturn { declaration })
+}
+
+impl ILookupEnvelopeDeclarationAdapter for LookupEnvelopeDeclarationAdapter {
+    fn lookup_declaration(
+        &self,
+        params: LookupEnvelopeDeclarationParams,
+        payload: LookupEnvelopeDeclarationPayload,
+    ) -> LookupEnvelopeDeclarationReturn {
+        lookup_envelope_declaration(&LookupEnvelopeDeclarationDeps, params, payload)
+    }
 }

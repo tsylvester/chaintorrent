@@ -11,16 +11,19 @@ use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::{
     CreateKeyAgreementReturn, KeyAgreementConcrete, MockIKeyAgreementAdapterFailureMode,
     build_create_key_agreement_deps, build_create_key_agreement_params,
-    build_create_key_agreement_payload, create_key_agreement,
+    build_create_key_agreement_payload, build_mock_i_lookup_envelope_declaration_adapter,
+    create_key_agreement,
 };
+use hash_to_scalar::IHashToScalarAdapter;
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{ICredentialKemAdapter, KemIdentity, SetupScope};
 use pairing::{IPairingArithmetic, IPairingReference};
 use proof::{
     DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DELIVERY_STATEMENT_VERSION_ONE,
     DeliveryContextOverrides, DeliveryStatementVersionIdentifier, MintPurpose, TransferPurpose,
-    build_delivery_context,
+    build_delivery_context, build_mock_i_create_delivery_proof_adapter,
 };
+use random::IRandomSourceAdapter;
 
 use super::interface::{
     ConsumeKeyAgreementConsumerCaseParams, ConsumeKeyAgreementConsumerCasePayload,
@@ -33,9 +36,16 @@ use super::mock::{
     run_key_agreement_consumer_case,
 };
 use crate::config::provides::AdmittedVerifier;
-use crate::generate::provides::{EmittedFileOverrides, VectorKind, build_emitted_file};
+use crate::delivery::provides::{build_mock_i_mint_adapter, build_mock_i_transfer_adapter};
+use crate::generate::provides::{
+    EmittedFileOverrides, VectorKind, build_emitted_file,
+    build_mock_i_admit_generate_composition_adapter, build_mock_i_create_generate_adapter,
+    build_mock_i_lookup_generate_declaration_adapter,
+};
+use crate::measure::provides::build_mock_i_measure_adapter;
 use crate::verifier::provides::{
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
+    build_mock_i_admit_verifier_composition_adapter, build_mock_i_create_verifier_adapter,
 };
 
 /// Contract: Consumed → the files the mock generate concrete returns and the
@@ -111,18 +121,35 @@ fn consume_key_agreement_returns_the_files_and_the_measurement_both_steps_comput
     impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKeyAgreementReturn<KeyAgreementConsumerReturn>;
 
-        fn consume_key_agreement_consumer_case<P, C, E, K>(
+        fn consume_key_agreement_consumer_case<P, C, H, E, R, K>(
             &self,
             _params: ConsumeKeyAgreementConsumerCaseParams,
-            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, H, E, R, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
         {
             type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let measure_adapter = build_mock_i_measure_adapter(Default::default());
+            let lookup_generate_declaration =
+                build_mock_i_lookup_generate_declaration_adapter(Default::default());
+            let admit_verifier_composition =
+                build_mock_i_admit_verifier_composition_adapter(Default::default());
+            let admit_generate_composition =
+                build_mock_i_admit_generate_composition_adapter(Default::default());
+            let create_generate = build_mock_i_create_generate_adapter(Default::default());
+            let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+            let lookup_envelope_declaration =
+                build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+            let create_delivery_proof =
+                build_mock_i_create_delivery_proof_adapter(Default::default());
             let consumer = build_key_agreement_consumer(
                 payload.pairing,
                 payload.chain,
@@ -130,6 +157,16 @@ fn consume_key_agreement_returns_the_files_and_the_measurement_both_steps_comput
                 payload.encoder,
                 payload.random,
                 payload.kem,
+                &mint_adapter,
+                &transfer_adapter,
+                &measure_adapter,
+                &lookup_generate_declaration,
+                &admit_verifier_composition,
+                &admit_generate_composition,
+                &create_generate,
+                &create_verifier,
+                &lookup_envelope_declaration,
+                &create_delivery_proof,
                 build_delivery_context::<Forms<C>, MintPurpose>(
                     DELIVERY_PURPOSE_MINT,
                     Default::default(),
@@ -231,18 +268,35 @@ fn try_new_holds_every_value_it_is_handed() {
     impl IKeyAgreementConsumerCaseConsumer for CaseConsumer {
         type Output = ();
 
-        fn consume_key_agreement_consumer_case<P, C, E, K>(
+        fn consume_key_agreement_consumer_case<P, C, H, E, R, K>(
             &self,
             _params: ConsumeKeyAgreementConsumerCaseParams,
-            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, E, K>,
+            payload: ConsumeKeyAgreementConsumerCasePayload<'_, P, C, H, E, R, K>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
         {
             type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let measure_adapter = build_mock_i_measure_adapter(Default::default());
+            let lookup_generate_declaration =
+                build_mock_i_lookup_generate_declaration_adapter(Default::default());
+            let admit_verifier_composition =
+                build_mock_i_admit_verifier_composition_adapter(Default::default());
+            let admit_generate_composition =
+                build_mock_i_admit_generate_composition_adapter(Default::default());
+            let create_generate = build_mock_i_create_generate_adapter(Default::default());
+            let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+            let lookup_envelope_declaration =
+                build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+            let create_delivery_proof =
+                build_mock_i_create_delivery_proof_adapter(Default::default());
             let mint = build_delivery_context::<Forms<C>, MintPurpose>(
                 MintPurpose::Replacement,
                 DeliveryContextOverrides {
@@ -270,6 +324,16 @@ fn try_new_holds_every_value_it_is_handed() {
                 payload.encoder,
                 payload.random,
                 payload.kem,
+                &mint_adapter,
+                &transfer_adapter,
+                &measure_adapter,
+                &lookup_generate_declaration,
+                &admit_verifier_composition,
+                &admit_generate_composition,
+                &create_generate,
+                &create_verifier,
+                &lookup_envelope_declaration,
+                &create_delivery_proof,
                 mint,
                 transfer,
                 payload.identities.clone(),
@@ -334,11 +398,36 @@ fn try_new_holds_every_value_it_is_handed() {
             assert!(core::ptr::eq(consumer.chain, payload.chain));
             assert!(core::ptr::eq(consumer.encoder, payload.encoder));
             assert!(core::ptr::eq(consumer.kem, payload.kem));
-            assert!(core::ptr::addr_eq(
+            assert!(core::ptr::eq(
                 consumer.hash_to_scalar,
                 payload.hash_to_scalar
             ));
-            assert!(core::ptr::addr_eq(consumer.random, payload.random));
+            assert!(core::ptr::eq(consumer.random, payload.random));
+            assert!(core::ptr::eq(consumer.mint_adapter, &mint_adapter));
+            assert!(core::ptr::eq(consumer.transfer_adapter, &transfer_adapter));
+            assert!(core::ptr::eq(consumer.measure, &measure_adapter));
+            assert!(core::ptr::eq(
+                consumer.lookup_generate_declaration,
+                &lookup_generate_declaration
+            ));
+            assert!(core::ptr::eq(
+                consumer.admit_verifier_composition,
+                &admit_verifier_composition
+            ));
+            assert!(core::ptr::eq(
+                consumer.admit_generate_composition,
+                &admit_generate_composition
+            ));
+            assert!(core::ptr::eq(consumer.create_generate, &create_generate));
+            assert!(core::ptr::eq(consumer.create_verifier, &create_verifier));
+            assert!(core::ptr::eq(
+                consumer.lookup_envelope_declaration,
+                &lookup_envelope_declaration
+            ));
+            assert!(core::ptr::eq(
+                consumer.create_delivery_proof,
+                &create_delivery_proof
+            ));
             assert_eq!(consumer.identities.len(), payload.identities.len());
             for (held, expected) in consumer
                 .identities

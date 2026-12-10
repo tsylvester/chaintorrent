@@ -9,9 +9,10 @@ mod test;
 
 use crate::os::provides::{OsRandomSource, OsRandomSourceConstructorParams};
 use interface::{
-    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceDeps,
-    CreateRandomSourceParams, CreateRandomSourcePayload, CreateRandomSourceReturn,
-    CreateRandomSourceSuccessReturn, IRandomSourceConsumer, RandomSourceKind,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceAdapter,
+    CreateRandomSourceAdapterPayload, CreateRandomSourceDeps, CreateRandomSourceParams,
+    CreateRandomSourcePayload, CreateRandomSourceReturn, CreateRandomSourceSuccessReturn,
+    ICreateRandomSourceAdapter, IRandomSourceConsumer, RandomSourceKind,
 };
 #[cfg(any(test, feature = "mocks"))]
 use mock::{MockIRandomSourceAdapter, MockIRandomSourceAdapterConstructorParams};
@@ -44,5 +45,21 @@ pub fn create_random_source<C: IRandomSourceConsumer>(
                 ),
             })
         }
+    }
+}
+
+impl ICreateRandomSourceAdapter for CreateRandomSourceAdapter {
+    fn create_random_source<C: IRandomSourceConsumer>(
+        &self,
+        params: CreateRandomSourceParams,
+        payload: CreateRandomSourceAdapterPayload<C>,
+    ) -> CreateRandomSourceReturn<C::Output> {
+        create_random_source(
+            &CreateRandomSourceDeps {
+                consumer: payload.consumer,
+            },
+            params,
+            CreateRandomSourcePayload,
+        )
     }
 }

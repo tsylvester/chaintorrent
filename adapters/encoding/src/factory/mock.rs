@@ -728,3 +728,53 @@ pub fn mock_create_encoding<C: IEncodingConsumer>(
         Default::default(),
     ))
 }
+
+#[derive(Default)]
+pub struct CreateEncodingAdapterPayloadOverrides;
+
+pub fn build_create_encoding_adapter_payload<C>(
+    consumer: C,
+    _overrides: CreateEncodingAdapterPayloadOverrides,
+) -> super::interface::CreateEncodingAdapterPayload<C> {
+    super::interface::CreateEncodingAdapterPayload { consumer }
+}
+
+pub struct MockICreateEncodingAdapter {
+    failure_mode: super::interface::MockICreateEncodingAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateEncodingAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreateEncodingAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_encoding_adapter(
+    overrides: MockICreateEncodingAdapterOverrides,
+) -> MockICreateEncodingAdapter {
+    MockICreateEncodingAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreateEncodingAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreateEncodingAdapter for MockICreateEncodingAdapter {
+    fn create_encoding<C: IEncodingConsumer>(
+        &self,
+        params: CreateEncodingParams,
+        payload: super::interface::CreateEncodingAdapterPayload<C>,
+    ) -> CreateEncodingReturn<C::Output> {
+        match self.failure_mode {
+            super::interface::MockICreateEncodingAdapterFailureMode::NoFailure => {
+                mock_create_encoding(
+                    &build_create_encoding_deps(payload.consumer, Default::default()),
+                    params,
+                    CreateEncodingPayload,
+                )
+            }
+            super::interface::MockICreateEncodingAdapterFailureMode::Refused => {
+                Err(super::interface::CreateEncodingErrorReturn::MockICreateEncodingAdapter)
+            }
+        }
+    }
+}

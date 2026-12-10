@@ -18,19 +18,27 @@
 //       proven by the block of the same name.
 
 use chain::{
-    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides, build_fee_description,
-    build_fee_entry, build_fee_quantity,
+    CreateChainAdapter, FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantityOverrides,
+    LookupChainDeclarationAdapter, build_fee_description, build_fee_entry, build_fee_quantity,
 };
+use chain_forms::CreateChainFormsAdapter;
 use core::num::NonZeroU32;
-use encoding::{CanonicalFieldValue, ENCODING_CONCRETES};
+use encoding::{CanonicalFieldValue, CreateEncodingAdapter, ENCODING_CONCRETES};
+use envelope::{CreateKeyAgreementAdapter, LookupEnvelopeDeclarationAdapter};
+use hash_to_scalar::CreateHashToScalarAdapter;
+use kem::CreateKemAdapter;
 use pairing::{
-    AdmitPairingCompositionErrorReturn, CreatePairingErrorReturn, LookupPairingDeclarationDeps,
-    LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
-    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete, PairingCurve,
-    PairingDisagreement, SampleUniformScalarErrorReturn, TARGET_GROUP_ENCODING_IDENTIFIERS,
-    TargetGroupEncodingIdentifier, lookup_pairing_declaration,
+    AdmitPairingCompositionErrorReturn, CreatePairingAdapter, CreatePairingErrorReturn,
+    LookupPairingDeclarationAdapter, LookupPairingDeclarationDeps, LookupPairingDeclarationParams,
+    LookupPairingDeclarationPayload, MockIPairingAdapterFailureMode, PAIRING_CONCRETES,
+    PairingConcrete, PairingCurve, PairingDisagreement, SampleUniformScalarErrorReturn,
+    TARGET_GROUP_ENCODING_IDENTIFIERS, TargetGroupEncodingIdentifier, lookup_pairing_declaration,
 };
-use random::{FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode, RandomSourceKind};
+use proof::CreateDeliveryProofAdapter;
+use random::{
+    CreateRandomSourceAdapter, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
+    RandomSourceKind,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::env::temp_dir;
@@ -49,24 +57,81 @@ use crate::config::provides::{
     build_admitted_chain, build_admitted_generate, build_admitted_output,
     build_admitted_selections, build_admitted_verifier, build_harness_configuration,
 };
+use crate::delivery::provides::{MintAdapter, TransferAdapter};
 use crate::generate::provides::{
-    ContractSuiteIdentifier, GENERATE_CONCRETES, build_generate_concrete,
+    AdmitGenerateCompositionAdapter, ContractSuiteIdentifier, CreateGenerateAdapter,
+    GENERATE_CONCRETES, LookupGenerateDeclarationAdapter, build_generate_concrete,
     build_generate_kind_configurations,
 };
+use crate::measure::provides::MeasureAdapter;
 use crate::report::provides::{
-    ReportAdjustmentOverrides, ReportDefaultsOverrides, ReportDestination,
+    ReportAdapter, ReportAdjustmentOverrides, ReportDefaultsOverrides, ReportDestination,
     ReportTextConstructorParamsOverrides, build_report_adjustment, build_report_defaults,
     build_report_text,
 };
 use crate::run::provides::{
-    ChainConsumerErrorReturn, ChainFormsConsumerErrorReturn, DeliveryProofConsumerErrorReturn,
-    EncodingConsumerErrorReturn, KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
-    PairingConsumerErrorReturn,
+    AdmitContextsAdapter, ChainConsumerErrorReturn, ChainFormsConsumerErrorReturn,
+    DeliveryProofConsumerErrorReturn, EncodingConsumerErrorReturn, KemConsumerErrorReturn,
+    KeyAgreementConsumerErrorReturn, PairingConsumerErrorReturn,
 };
 use crate::verifier::provides::{
+    AdmitVerifierCompositionAdapter, CreateVerifierAdapter, LookupVerifierDeclarationAdapter,
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
     VerifyCostOverrides, build_verify_cost,
 };
+
+fn real_run_deps() -> RunDeps<
+    'static,
+    CreateRandomSourceAdapter,
+    LookupChainDeclarationAdapter,
+    LookupPairingDeclarationAdapter,
+    CreatePairingAdapter,
+    ReportAdapter,
+    MintAdapter,
+    TransferAdapter,
+    MeasureAdapter,
+    LookupGenerateDeclarationAdapter,
+    AdmitVerifierCompositionAdapter,
+    AdmitGenerateCompositionAdapter,
+    CreateGenerateAdapter,
+    CreateVerifierAdapter,
+    LookupEnvelopeDeclarationAdapter,
+    CreateDeliveryProofAdapter,
+    CreateKeyAgreementAdapter,
+    AdmitContextsAdapter,
+    CreateKemAdapter,
+    CreateChainAdapter,
+    CreateChainFormsAdapter,
+    CreateHashToScalarAdapter,
+    LookupVerifierDeclarationAdapter,
+    CreateEncodingAdapter,
+> {
+    RunDeps {
+        create_random_source: &CreateRandomSourceAdapter,
+        lookup_chain_declaration: &LookupChainDeclarationAdapter,
+        lookup_pairing_declaration: &LookupPairingDeclarationAdapter,
+        create_pairing: &CreatePairingAdapter,
+        report: &ReportAdapter,
+        mint_adapter: &MintAdapter,
+        transfer_adapter: &TransferAdapter,
+        measure: &MeasureAdapter,
+        lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+        admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+        admit_generate_composition: &AdmitGenerateCompositionAdapter,
+        create_generate: &CreateGenerateAdapter,
+        create_verifier: &CreateVerifierAdapter,
+        lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+        create_delivery_proof: &CreateDeliveryProofAdapter,
+        create_key_agreement: &CreateKeyAgreementAdapter,
+        admit_contexts: &AdmitContextsAdapter,
+        create_kem: &CreateKemAdapter,
+        create_chain: &CreateChainAdapter,
+        create_chain_forms: &CreateChainFormsAdapter,
+        create_hash_to_scalar: &CreateHashToScalarAdapter,
+        lookup_verifier_declaration: &LookupVerifierDeclarationAdapter,
+        create_encoding: &CreateEncodingAdapter,
+    }
+}
 
 /// A fresh directory unique to one integration block and this process.
 fn work_directory(name: &str) -> PathBuf {
@@ -269,7 +334,7 @@ fn the_run_returns_a_measurement_per_pair_and_an_outcome_per_cell() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { benchmarks, cells }) = result else {
@@ -400,7 +465,7 @@ fn each_cell_is_composed_with_the_deployment_record_its_curves_name_looks_up() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -507,7 +572,7 @@ fn an_incompatible_cell_is_its_outcome_and_the_next_cell_runs() {
             };
 
             // Act
-            let result = run(&RunDeps, RunParams, payload);
+            let result = run(&real_run_deps(), RunParams, payload);
 
             // Assert
             let Ok(RunSuccessReturn { benchmarks, cells }) = result else {
@@ -606,7 +671,7 @@ fn each_completed_cell_is_reported_under_its_names_with_the_configured_defaults(
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Ok(RunSuccessReturn { cells, .. }) = result else {
@@ -741,7 +806,7 @@ fn a_pairs_refusal_of_a_stage_before_its_cells_is_its_outcome_whole() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let (benchmarks, cells) = match (case, result) {
@@ -866,7 +931,7 @@ fn every_refused_cell_is_its_outcome_once_in_iteration_order() {
         };
 
         // Act
-        let result = run(&RunDeps, RunParams, payload);
+        let result = run(&real_run_deps(), RunParams, payload);
 
         // Assert
         let Err(RunErrorReturn::Cells { cells, .. }) = result else {

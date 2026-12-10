@@ -14,10 +14,11 @@ use super::super::lookup_generate_declaration::provides::{
     LookupGenerateDeclarationFn, mock_lookup_generate_declaration,
 };
 use super::interface::{
-    AdmitGenerateCompositionDeps, AdmitGenerateCompositionFn, AdmitGenerateCompositionParams,
-    AdmitGenerateCompositionPayload, AdmitGenerateCompositionReturn,
-    AdmitGenerateCompositionSuccessReturn, ChainFormsIdentifierDisagreement,
-    EncodingIdentifierDisagreement,
+    AdmitGenerateCompositionDeps, AdmitGenerateCompositionErrorReturn, AdmitGenerateCompositionFn,
+    AdmitGenerateCompositionParams, AdmitGenerateCompositionPayload,
+    AdmitGenerateCompositionReturn, AdmitGenerateCompositionSuccessReturn,
+    ChainFormsIdentifierDisagreement, EncodingIdentifierDisagreement,
+    IAdmitGenerateCompositionAdapter, MockIAdmitGenerateCompositionAdapterFailureMode,
 };
 
 #[derive(Default)]
@@ -114,4 +115,50 @@ pub fn mock_admit_generate_composition(
     Ok(build_admit_generate_composition_success_return(
         Default::default(),
     ))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockIAdmitGenerateCompositionAdapter {
+    failure_mode: MockIAdmitGenerateCompositionAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockIAdmitGenerateCompositionAdapterOverrides {
+    pub failure_mode: Option<MockIAdmitGenerateCompositionAdapterFailureMode>,
+}
+
+pub fn build_mock_i_admit_generate_composition_adapter(
+    overrides: MockIAdmitGenerateCompositionAdapterOverrides,
+) -> MockIAdmitGenerateCompositionAdapter {
+    MockIAdmitGenerateCompositionAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(MockIAdmitGenerateCompositionAdapterFailureMode::NoFailure),
+    }
+}
+
+impl IAdmitGenerateCompositionAdapter for MockIAdmitGenerateCompositionAdapter {
+    fn admit_composition(
+        &self,
+        params: AdmitGenerateCompositionParams,
+        payload: AdmitGenerateCompositionPayload<'_>,
+    ) -> AdmitGenerateCompositionReturn {
+        match self.failure_mode {
+            MockIAdmitGenerateCompositionAdapterFailureMode::Incompatible => {
+                Err(AdmitGenerateCompositionErrorReturn::Incompatible {
+                    chain_forms: Some(
+                        build_chain_forms_identifier_disagreement(Default::default()),
+                    ),
+                    encoding: None,
+                })
+            }
+            MockIAdmitGenerateCompositionAdapterFailureMode::NoFailure => {
+                mock_admit_generate_composition(
+                    &build_admit_generate_composition_deps(Default::default()),
+                    params,
+                    payload,
+                )
+            }
+        }
+    }
 }

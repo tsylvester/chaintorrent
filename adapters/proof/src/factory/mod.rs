@@ -9,21 +9,26 @@ mod test;
 
 use chain_forms::IChainForms;
 use encoding::IEncoderAdapter;
+use hash_to_scalar::IHashToScalarAdapter;
 use pairing::IPairingArithmetic;
+use random::IRandomSourceAdapter;
 
 use self::interface::{
-    ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload, CreateDeliveryProofDeps,
-    CreateDeliveryProofErrorReturn, CreateDeliveryProofParams, CreateDeliveryProofPayload,
-    CreateDeliveryProofReturn, CreateDeliveryProofSuccessReturn, DeliveryProofConcrete,
+    ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload, CreateDeliveryProofAdapter,
+    CreateDeliveryProofAdapterPayload, CreateDeliveryProofDeps, CreateDeliveryProofErrorReturn,
+    CreateDeliveryProofParams, CreateDeliveryProofPayload, CreateDeliveryProofReturn,
+    CreateDeliveryProofSuccessReturn, DeliveryProofConcrete, ICreateDeliveryProofAdapter,
     IDeliveryProofConsumer,
 };
 #[cfg(any(test, feature = "mocks"))]
 use self::mock::{MockIDeliveryProofAdapter, MockIDeliveryProofAdapterConstructorParams};
 use crate::admit_proof_composition::provides::{
-    AdmitProofCompositionParams, AdmitProofCompositionPayload,
+    AdmitProofCompositionDeps, AdmitProofCompositionParams, AdmitProofCompositionPayload,
+    admit_proof_composition,
 };
 use crate::lookup_proof_declaration::provides::{
     LookupProofDeclarationDeps, LookupProofDeclarationParams, LookupProofDeclarationPayload,
+    lookup_proof_declaration,
 };
 use crate::schnorr_fs::provides::{
     SchnorrFsDeliveryProof, SchnorrFsDeliveryProofConstructorParams,
@@ -103,5 +108,41 @@ pub fn create_delivery_proof<
             );
             Ok(CreateDeliveryProofSuccessReturn { output })
         }
+    }
+}
+
+impl ICreateDeliveryProofAdapter for CreateDeliveryProofAdapter {
+    fn create_delivery_proof_adapter<P, H, E, R, F, C>(
+        &self,
+        params: CreateDeliveryProofParams,
+        payload: CreateDeliveryProofAdapterPayload<'_, P, H, E, R, F, C>,
+    ) -> CreateDeliveryProofReturn<C::Output>
+    where
+        P: IPairingArithmetic,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        F: IChainForms,
+        C: IDeliveryProofConsumer<P, F>,
+    {
+        create_delivery_proof(
+            &CreateDeliveryProofDeps {
+                pairing: payload.pairing,
+                hash_to_scalar: payload.hash_to_scalar,
+                encoder: payload.encoder,
+                random: payload.random,
+                lookup_proof_declaration,
+                admit_proof_composition,
+                admit_proof_composition_deps: AdmitProofCompositionDeps {
+                    lookup: lookup_proof_declaration,
+                },
+                consumer: payload.consumer,
+            },
+            params,
+            CreateDeliveryProofPayload {
+                envelope_declaration: payload.envelope_declaration,
+                pairing_declaration: payload.pairing_declaration,
+            },
+        )
     }
 }

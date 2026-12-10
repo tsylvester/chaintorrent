@@ -9,45 +9,49 @@ mod test;
 
 use chain_forms::{
     LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
-    LookupChainFormsDeclarationPayload,
+    LookupChainFormsDeclarationPayload, lookup_chain_forms_declaration,
 };
 use core::num::NonZeroU32;
 use encoding::{
     IEncoderAdapter, LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
-    LookupEncodingDeclarationPayload,
+    LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
 use envelope::{
     IKeyAgreementAdapter, LookupEnvelopeDeclarationDeps, LookupEnvelopeDeclarationParams,
-    LookupEnvelopeDeclarationPayload,
+    LookupEnvelopeDeclarationPayload, lookup_envelope_declaration,
 };
+use hash_to_scalar::IHashToScalarAdapter;
 use kem::{
     ICredentialKemAdapter, LookupKemDeclarationDeps, LookupKemDeclarationParams,
-    LookupKemDeclarationPayload,
+    LookupKemDeclarationPayload, lookup_kem_declaration,
 };
 use pairing::{
     IPairingArithmetic, IPairingReference, LookupPairingDeclarationDeps,
-    LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
+    LookupPairingDeclarationParams, LookupPairingDeclarationPayload, lookup_pairing_declaration,
 };
 use proof::{
     IDeliveryProofAdapter, LookupProofDeclarationDeps, LookupProofDeclarationParams,
-    LookupProofDeclarationPayload,
+    LookupProofDeclarationPayload, lookup_proof_declaration,
 };
+use random::IRandomSourceAdapter;
 
 use super::admit_generate_composition::provides::{
-    AdmitGenerateCompositionParams, AdmitGenerateCompositionPayload,
+    AdmitGenerateCompositionDeps, AdmitGenerateCompositionParams, AdmitGenerateCompositionPayload,
+    admit_generate_composition,
 };
 use super::lookup_generate_declaration::provides::{
     LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams,
-    LookupGenerateDeclarationPayload,
+    LookupGenerateDeclarationPayload, lookup_generate_declaration,
 };
 use super::solidity::provides::{
     SolidityGenerate, SolidityGenerateConstructorParams, challenge_vectors, constants,
     group_vectors, mapping_vectors, possession_vectors, proof_vectors, rejection_vectors, render,
 };
 use interface::{
-    ConsumeGenerateParams, ConsumeGeneratePayload, CreateGenerateDeps, CreateGenerateErrorReturn,
+    ConsumeGenerateParams, ConsumeGeneratePayload, CreateGenerateAdapter,
+    CreateGenerateAdapterPayload, CreateGenerateDeps, CreateGenerateErrorReturn,
     CreateGenerateParams, CreateGeneratePayload, CreateGenerateReturn, CreateGenerateSuccessReturn,
-    GenerateConcrete, GenerateSelection, IGenerateConsumer, MsmTermCount,
+    GenerateConcrete, GenerateSelection, ICreateGenerateAdapter, IGenerateConsumer, MsmTermCount,
     MsmTermCountConstructorParams, MsmTermCountTryNewErrorReturn, MsmTermCountTryNewReturn,
     VectorCount, VectorCountConstructorParams, VectorCountTryNewErrorReturn,
     VectorCountTryNewReturn, VectorKindQuantity, VectorKindSettings, VectorKindSize,
@@ -342,4 +346,54 @@ pub fn create_generate<
         }
     };
     Ok(CreateGenerateSuccessReturn { output })
+}
+
+impl ICreateGenerateAdapter for CreateGenerateAdapter {
+    fn create_generate_adapter<P, H, E, R, K, A, D, C>(
+        &self,
+        params: CreateGenerateParams,
+        payload: CreateGenerateAdapterPayload<'_, P, H, E, R, K, A, D, C>,
+    ) -> CreateGenerateReturn<C::Output>
+    where
+        P: IPairingArithmetic + IPairingReference,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        C: IGenerateConsumer<D::Forms>,
+    {
+        create_generate(
+            &CreateGenerateDeps {
+                pairing: payload.pairing,
+                pairing_concrete: payload.pairing_concrete,
+                hash_to_scalar: payload.hash_to_scalar,
+                encoder: payload.encoder,
+                encoding_concrete: payload.encoding_concrete,
+                random: payload.random,
+                kem: payload.kem,
+                kem_concrete: payload.kem_concrete,
+                key_agreement: payload.key_agreement,
+                key_agreement_concrete: payload.key_agreement_concrete,
+                delivery_proof: payload.delivery_proof,
+                delivery_proof_concrete: payload.delivery_proof_concrete,
+                chain_forms_concrete: payload.chain_forms_concrete,
+                lookup_generate_declaration,
+                lookup_pairing_declaration,
+                lookup_encoding_declaration,
+                lookup_chain_forms_declaration,
+                lookup_kem_declaration,
+                lookup_envelope_declaration,
+                lookup_proof_declaration,
+                admit_generate_composition,
+                admit_generate_composition_deps: AdmitGenerateCompositionDeps {
+                    lookup_generate_declaration,
+                },
+                consumer: payload.consumer,
+            },
+            params,
+            CreateGeneratePayload,
+        )
+    }
 }

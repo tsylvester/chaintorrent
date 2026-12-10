@@ -4,15 +4,16 @@ use super::interface::{
     CapsuleComponents, CapsuleComponentsParams, CapsuleComponentsPayload, CapsuleComponentsReturn,
     CapsuleComponentsSuccessReturn, CapsuleFromComponentsParams, CapsuleFromComponentsPayload,
     CapsuleFromComponentsReturn, CapsuleFromComponentsSuccessReturn, ConsumeCreateKemCaseParams,
-    ConsumeCreateKemCasePayload, ConsumeKemParams, ConsumeKemPayload, CreateKemCaseDeps,
-    CreateKemCaseErrorReturn, CreateKemCaseParams, CreateKemCasePayload, CreateKemCaseReturn,
-    CreateKemCaseSuccessReturn, CreateKemDeps, CreateKemFn, CreateKemParams, CreateKemPayload,
-    CreateKemReturn, CreateKemSuccessReturn, CredentialComponents, CredentialComponentsParams,
-    CredentialComponentsPayload, CredentialComponentsReturn, CredentialComponentsSuccessReturn,
-    CredentialFromComponentsParams, CredentialFromComponentsPayload,
-    CredentialFromComponentsReturn, CredentialFromComponentsSuccessReturn, DecapsulateParams,
-    DecapsulatePayload, DecapsulateReturn, DecapsulateSuccessReturn, DeriveIdentityErrorReturn,
-    DeriveIdentityParams, DeriveIdentityPayload, DeriveIdentityReturn, DeriveIdentitySuccessReturn,
+    ConsumeCreateKemCasePayload, ConsumeKemParams, ConsumeKemPayload, CreateKemAdapterPayload,
+    CreateKemCaseDeps, CreateKemCaseErrorReturn, CreateKemCaseParams, CreateKemCasePayload,
+    CreateKemCaseReturn, CreateKemCaseSuccessReturn, CreateKemDeps, CreateKemErrorReturn,
+    CreateKemFn, CreateKemParams, CreateKemPayload, CreateKemReturn, CreateKemSuccessReturn,
+    CredentialComponents, CredentialComponentsParams, CredentialComponentsPayload,
+    CredentialComponentsReturn, CredentialComponentsSuccessReturn, CredentialFromComponentsParams,
+    CredentialFromComponentsPayload, CredentialFromComponentsReturn,
+    CredentialFromComponentsSuccessReturn, DecapsulateParams, DecapsulatePayload,
+    DecapsulateReturn, DecapsulateSuccessReturn, DeriveIdentityErrorReturn, DeriveIdentityParams,
+    DeriveIdentityPayload, DeriveIdentityReturn, DeriveIdentitySuccessReturn,
     EncapsulateErrorReturn, EncapsulateParams, EncapsulatePayload, EncapsulateReturn,
     EncapsulateSuccessReturn, EncapsulatedValue, ICreateKemCaseConsumer, ICredentialKemAdapter,
     IKemConsumer, IdentityElementComponents, IdentityElementComponentsParams,
@@ -2661,5 +2662,85 @@ pub fn run_create_kem_case<C: ICreateKemCaseConsumer>(
     ) {
         Ok(success) => success.output,
         Err(error) => Err(CreateKemCaseErrorReturn::CreatePairing(error)),
+    }
+}
+
+#[derive(Default)]
+pub struct CreateKemAdapterPayloadOverrides;
+
+pub fn build_create_kem_adapter_payload<
+    'a,
+    P: IPairingArithmetic,
+    H: IHashToScalarAdapter<P::Scalar>,
+    C: IKemConsumer<P>,
+>(
+    pairing: &'a P,
+    hash_to_scalar: &'a H,
+    consumer: C,
+    _overrides: CreateKemAdapterPayloadOverrides,
+) -> CreateKemAdapterPayload<'a, P, H, C> {
+    CreateKemAdapterPayload {
+        pairing,
+        hash_to_scalar,
+        consumer,
+    }
+}
+
+pub struct MockICreateKemAdapter {
+    failure_mode: super::interface::MockICreateKemAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateKemAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreateKemAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_kem_adapter(
+    overrides: MockICreateKemAdapterOverrides,
+) -> MockICreateKemAdapter {
+    MockICreateKemAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreateKemAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreateKemAdapter for MockICreateKemAdapter {
+    fn create_kem<P: IPairingArithmetic, H: IHashToScalarAdapter<P::Scalar>, C: IKemConsumer<P>>(
+        &self,
+        params: CreateKemParams,
+        payload: CreateKemAdapterPayload<'_, P, H, C>,
+    ) -> CreateKemReturn<C::Output> {
+        match self.failure_mode {
+            super::interface::MockICreateKemAdapterFailureMode::NoFailure => {
+                let tag = build_domain_tag(DomainTagConstructorParamsOverrides {
+                    bytes: Some(MOCK_I_CREDENTIAL_KEM_ADAPTER_IDENTITY_TAG.to_vec()),
+                });
+                let Ok(adapter) = MockICredentialKemAdapter::try_new(
+                    MockICredentialKemAdapterConstructorParams {
+                        pairing: payload.pairing,
+                        hash_to_scalar: payload.hash_to_scalar,
+                        tag,
+                    },
+                );
+                let output = payload.consumer.consume_kem(
+                    build_consume_kem_params(Default::default()),
+                    ConsumeKemPayload {
+                        adapter,
+                        scope: params.scope,
+                    },
+                );
+                Ok(build_create_kem_success_return(output, Default::default()))
+            }
+            super::interface::MockICreateKemAdapterFailureMode::Incompatible => Err(
+                CreateKemErrorReturn::Composition(
+                    crate::admit_kem_composition::provides::AdmitKemCompositionErrorReturn::Incompatible {
+                        concrete: params.concrete,
+                        declared: &[],
+                        required: params.scope,
+                    },
+                ),
+            ),
+        }
     }
 }

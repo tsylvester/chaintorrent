@@ -8,7 +8,8 @@ pub mod provides;
 mod test;
 
 use crate::admit_pairing_composition::provides::{
-    AdmitPairingCompositionParams, AdmitPairingCompositionPayload,
+    ADMIT_PAIRING_COMPOSITION_DEPS, AdmitPairingCompositionParams, AdmitPairingCompositionPayload,
+    admit_pairing_composition,
 };
 use crate::bls12_381_arkworks::provides::{
     Bls12381ArkworksPairing, Bls12381ArkworksPairingConstructorParams,
@@ -24,11 +25,13 @@ use crate::bn254_halo2curves::provides::{
 };
 use crate::lookup_pairing_declaration::provides::{
     LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
+    lookup_pairing_declaration,
 };
 use interface::{
-    ConsumePairingParams, ConsumePairingPayload, CreatePairingDeps, CreatePairingErrorReturn,
-    CreatePairingParams, CreatePairingPayload, CreatePairingReturn, CreatePairingSuccessReturn,
-    IPairingConsumer, PairingConcrete,
+    ConsumePairingParams, ConsumePairingPayload, CreatePairingAdapter, CreatePairingAdapterPayload,
+    CreatePairingDeps, CreatePairingErrorReturn, CreatePairingParams, CreatePairingPayload,
+    CreatePairingReturn, CreatePairingSuccessReturn, ICreatePairingAdapter, IPairingConsumer,
+    PairingConcrete,
 };
 #[cfg(any(test, feature = "mocks"))]
 use mock::{MockIPairingAdapter, MockIPairingAdapterConstructorParams};
@@ -126,5 +129,24 @@ pub fn create_pairing<C: IPairingConsumer>(
                 ),
             })
         }
+    }
+}
+
+impl ICreatePairingAdapter for CreatePairingAdapter {
+    fn create_pairing<C: IPairingConsumer>(
+        &self,
+        params: CreatePairingParams,
+        payload: CreatePairingAdapterPayload<C>,
+    ) -> CreatePairingReturn<C::Output> {
+        create_pairing(
+            &CreatePairingDeps {
+                consumer: payload.consumer,
+                lookup_pairing_declaration,
+                admit_pairing_composition,
+                admit_pairing_composition_deps: ADMIT_PAIRING_COMPOSITION_DEPS,
+            },
+            params,
+            CreatePairingPayload,
+        )
     }
 }

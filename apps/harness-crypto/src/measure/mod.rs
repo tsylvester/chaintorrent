@@ -16,9 +16,9 @@ use envelope::{
     KeyPairComponents,
 };
 use interface::{
-    DeliveryCosts, DeliveryMeasurement, DeliveryOperationTimings, DeliverySizes,
-    MeasureErrorReturn, MeasureFn, MeasureParams, MeasurePayload, MeasureReturn,
-    MeasureSuccessReturn, RejectedDelivery,
+    DeliveryCosts, DeliveryMeasurement, DeliveryOperationTimings, DeliverySizes, IMeasureAdapter,
+    MeasureAdapter, MeasureAdapterPayload, MeasureDeps, MeasureErrorReturn, MeasureFn,
+    MeasureParams, MeasurePayload, MeasureReturn, MeasureSuccessReturn, RejectedDelivery,
 };
 use kem::{
     CapsuleComponents, CapsuleComponentsParams, CapsuleComponentsPayload, DecapsulateParams,
@@ -34,21 +34,19 @@ use proof::{
     ProofComponentsParams, ProofComponentsPayload, ProveMintParams, ProveMintPayload,
     ProveTransferParams, ProveTransferPayload, VerifyParams, VerifyPayload,
 };
-use random::{FillBytesParams, FillBytesPayload};
+use random::{FillBytesParams, FillBytesPayload, IRandomSourceAdapter};
 use std::time::Instant;
 
 use crate::delivery::provides::{
-    MintDeps, MintParams, MintPayload, TransferDeps, TransferParams, TransferPayload, mint,
-    transfer,
+    IMintAdapter, ITransferAdapter, MintAdapterPayload, MintParams, TransferAdapterPayload,
+    TransferParams,
 };
 use crate::verifier::provides::{
     IVerifierAdapter, VerifyOnChainParams, VerifyOnChainSuccessReturn,
 };
 
-use interface::MeasureDeps;
-
-pub fn measure<'a, P, K, A, D, V>(
-    deps: &MeasureDeps<'a, P, K, A, D, V>,
+pub fn measure<'a, P, K, A, D, V, R, M, T>(
+    deps: &MeasureDeps<'a, P, K, A, D, V, R, M, T>,
     params: MeasureParams,
     payload: MeasurePayload<'_, D::Forms>,
 ) -> MeasureReturn
@@ -58,23 +56,24 @@ where
     A: IKeyAgreementAdapter<Pairing = P>,
     D: IDeliveryProofAdapter<Pairing = P>,
     V: IVerifierAdapter<DeliveryProof = D>,
+    R: IRandomSourceAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
 {
-    let _: MeasureFn<'a, P, K, A, D, V> = measure;
+    let _: MeasureFn<'a, P, K, A, D, V, R, M, T> = measure;
     let mut prove_mint_total = Duration::ZERO;
     let mut prove_transfer_total = Duration::ZERO;
     let mut verify_mint_total = Duration::ZERO;
     let mut verify_transfer_total = Duration::ZERO;
     let mut decapsulate_total = Duration::ZERO;
     for _ in 0..params.iterations.get() {
-        let minted = match mint::<P, K, A, D>(
-            &MintDeps {
+        let minted = match deps.mint.mint_delivery(
+            MintParams,
+            MintAdapterPayload {
                 kem: deps.kem,
                 key_agreement: deps.key_agreement,
                 delivery_proof: deps.delivery_proof,
                 random: deps.random,
-            },
-            MintParams,
-            MintPayload {
                 context: payload.mint,
                 identity: payload.identity,
             },
@@ -82,15 +81,13 @@ where
             Ok(minted) => minted,
             Err(error) => return Err(MeasureErrorReturn::Mint(error)),
         };
-        let transferred = match transfer::<P, K, A, D>(
-            &TransferDeps {
+        let transferred = match deps.transfer.transfer_delivery(
+            TransferParams,
+            TransferAdapterPayload {
                 kem: deps.kem,
                 key_agreement: deps.key_agreement,
                 delivery_proof: deps.delivery_proof,
                 random: deps.random,
-            },
-            TransferParams,
-            TransferPayload {
                 context: payload.transfer,
                 parameter_set: &minted.delivery.parameter_set,
                 identity_element: &minted.delivery.identity_element,
@@ -264,15 +261,13 @@ where
         verify_transfer: verify_transfer_total / params.iterations.get(),
         decapsulate: decapsulate_total / params.iterations.get(),
     };
-    let minted = match mint::<P, K, A, D>(
-        &MintDeps {
+    let minted = match deps.mint.mint_delivery(
+        MintParams,
+        MintAdapterPayload {
             kem: deps.kem,
             key_agreement: deps.key_agreement,
             delivery_proof: deps.delivery_proof,
             random: deps.random,
-        },
-        MintParams,
-        MintPayload {
             context: payload.mint,
             identity: payload.identity,
         },
@@ -280,15 +275,13 @@ where
         Ok(minted) => minted,
         Err(error) => return Err(MeasureErrorReturn::Mint(error)),
     };
-    let transferred = match transfer::<P, K, A, D>(
-        &TransferDeps {
+    let transferred = match deps.transfer.transfer_delivery(
+        TransferParams,
+        TransferAdapterPayload {
             kem: deps.kem,
             key_agreement: deps.key_agreement,
             delivery_proof: deps.delivery_proof,
             random: deps.random,
-        },
-        TransferParams,
-        TransferPayload {
             context: payload.transfer,
             parameter_set: &minted.delivery.parameter_set,
             identity_element: &minted.delivery.identity_element,
@@ -533,4 +526,41 @@ where
             },
         },
     })
+}
+
+impl IMeasureAdapter for MeasureAdapter {
+    fn measure_delivery<P, K, A, D, V, R, M, T>(
+        &self,
+        params: MeasureParams,
+        payload: MeasureAdapterPayload<'_, P, K, A, D, V, R, M, T>,
+    ) -> MeasureReturn
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        V: IVerifierAdapter<DeliveryProof = D>,
+        R: IRandomSourceAdapter,
+        M: IMintAdapter,
+        T: ITransferAdapter,
+    {
+        measure(
+            &MeasureDeps {
+                pairing: payload.pairing,
+                kem: payload.kem,
+                key_agreement: payload.key_agreement,
+                delivery_proof: payload.delivery_proof,
+                verifier: payload.verifier,
+                random: payload.random,
+                mint: payload.mint_adapter,
+                transfer: payload.transfer_adapter,
+            },
+            params,
+            MeasurePayload {
+                mint: payload.mint,
+                transfer: payload.transfer,
+                identity: payload.identity,
+            },
+        )
+    }
 }

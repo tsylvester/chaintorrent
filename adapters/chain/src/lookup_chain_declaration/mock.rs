@@ -63,3 +63,36 @@ pub fn mock_lookup_chain_declaration(
 }
 
 const _: LookupChainDeclarationFn = mock_lookup_chain_declaration;
+
+pub struct MockILookupChainDeclarationAdapter {
+    failure_mode: super::interface::MockILookupChainDeclarationAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockILookupChainDeclarationAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockILookupChainDeclarationAdapterFailureMode>,
+}
+
+pub fn build_mock_i_lookup_chain_declaration_adapter(
+    overrides: MockILookupChainDeclarationAdapterOverrides,
+) -> MockILookupChainDeclarationAdapter {
+    MockILookupChainDeclarationAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockILookupChainDeclarationAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ILookupChainDeclarationAdapter for MockILookupChainDeclarationAdapter {
+    fn lookup_chain_declaration(
+        &self,
+        params: LookupChainDeclarationParams,
+        payload: LookupChainDeclarationPayload,
+    ) -> LookupChainDeclarationReturn {
+        match self.failure_mode {
+            super::interface::MockILookupChainDeclarationAdapterFailureMode::NoFailure => {
+                mock_lookup_chain_declaration(&LookupChainDeclarationDeps, params, payload)
+            }
+        }
+    }
+}

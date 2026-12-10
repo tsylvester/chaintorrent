@@ -13,6 +13,7 @@ use crate::factory::provides::PairingConcrete;
 #[cfg(any(test, feature = "mocks"))]
 use crate::factory::provides::{MOCK_I_PAIRING_ADAPTER_DECLARATION, PairingDeclaration};
 use interface::{
+    ILookupPairingDeclarationAdapter, LookupPairingDeclarationAdapter,
     LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
     LookupPairingDeclarationReturn, LookupPairingDeclarationSuccessReturn,
 };
@@ -48,5 +49,15 @@ pub fn lookup_pairing_declaration(
                 interface_version: MOCK_I_PAIRING_ADAPTER_DECLARATION.interface_version,
             },
         }),
+    }
+}
+
+impl ILookupPairingDeclarationAdapter for LookupPairingDeclarationAdapter {
+    fn lookup_pairing_declaration(
+        &self,
+        params: LookupPairingDeclarationParams,
+        payload: LookupPairingDeclarationPayload,
+    ) -> LookupPairingDeclarationReturn {
+        lookup_pairing_declaration(&LookupPairingDeclarationDeps, params, payload)
     }
 }

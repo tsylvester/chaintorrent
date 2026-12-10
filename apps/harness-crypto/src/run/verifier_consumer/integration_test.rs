@@ -27,9 +27,9 @@ use envelope::{
 };
 use hash_to_scalar::{
     CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params,
-    lookup_hash_to_scalar_declaration,
+    HashToScalarIdentifier, IHashToScalarAdapter, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    build_create_hash_to_scalar_params, lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -49,29 +49,31 @@ use proof::{
     MintPurpose, TransferPurpose, build_create_delivery_proof_params, build_delivery_context,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
-    RANDOM_SOURCE_KINDS, RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
+    MockIRandomSourceAdapterFailureMode, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    build_create_random_source_params,
 };
 
-use super::interface::{VerifierConsumer, VerifierConsumerReturn};
+use super::interface::VerifierConsumerReturn;
 use super::mock::{VerifierConsumerConstructorParamsOverrides, build_verifier_consumer};
-use crate::delivery::provides::MintErrorReturn;
+use crate::delivery::provides::{MintAdapter, MintErrorReturn, TransferAdapter};
 use crate::generate::provides::{GenerateDeclaration, build_generate_declaration};
 use crate::measure::provides::{
-    ConsumeMeasureCaseParams, ConsumeMeasureCasePayload, IMeasureCaseConsumer,
+    ConsumeMeasureCaseParams, ConsumeMeasureCasePayload, IMeasureCaseConsumer, MeasureAdapter,
     MeasureCaseParamsOverrides, MeasureChainFormsCaseParamsOverrides, MeasureErrorReturn,
     build_measure_case_deps, build_measure_case_params, build_measure_case_payload,
     build_measure_chain_forms_case_params, run_measure_case,
 };
 use crate::verifier::provides::{
-    ADMIT_VERIFIER_COMPOSITION_DEPS, CreateVerifierDepsOverrides, CreateVerifierParamsOverrides,
-    CreateVerifierReturn, CreateVerifierSuccessReturn, IVerifierAdapter,
-    LookupVerifierDeclarationDeps, LookupVerifierDeclarationParams,
+    AdmitVerifierCompositionDepsOverrides, CreateVerifierDepsOverrides,
+    CreateVerifierParamsOverrides, CreateVerifierReturn, CreateVerifierSuccessReturn,
+    IVerifierAdapter, LookupVerifierDeclarationDeps, LookupVerifierDeclarationParams,
     LookupVerifierDeclarationPayload, MockIVerifierAdapterFailureMode,
     MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifierConcreteKind,
     VerifyCost, VerifyCostOverrides, VerifyOnChainErrorReturn, admit_verifier_composition,
-    build_create_verifier_deps, build_create_verifier_params, build_create_verifier_payload,
-    build_verify_cost, create_verifier, lookup_verifier_declaration,
+    build_admit_verifier_composition_deps, build_create_verifier_deps,
+    build_create_verifier_params, build_create_verifier_payload, build_verify_cost,
+    create_verifier, lookup_verifier_declaration,
 };
 
 fn verifier_kind(concrete: &VerifierConcrete) -> VerifierConcreteKind {
@@ -307,19 +309,22 @@ fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
     impl IMeasureCaseConsumer for Consumer<'_> {
         type Output = CreateVerifierReturn<VerifierConsumerReturn>;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let chain_forms_declaration = lookup_chain_forms_declaration(
                 &LookupChainFormsDeclarationDeps,
@@ -348,12 +353,15 @@ fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
             )
             .expect("the selected encoding concrete declares")
             .declaration;
-            let consumer: VerifierConsumer<'_, P, K, A, D> = build_verifier_consumer(
+            let consumer = build_verifier_consumer(
                 payload.pairing,
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
                 payload.random,
+                &MintAdapter,
+                &TransferAdapter,
+                &MeasureAdapter,
                 build_delivery_context::<C::Forms, MintPurpose>(
                     DELIVERY_PURPOSE_MINT,
                     Default::default(),
@@ -367,6 +375,10 @@ fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
                     iterations: Some(self.iterations),
                 },
             );
+            let admit_deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
             create_verifier(
                 &build_create_verifier_deps(
                     payload.pairing,
@@ -380,7 +392,7 @@ fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
                     consumer,
                     CreateVerifierDepsOverrides {
                         admit_verifier_composition: Some(admit_verifier_composition),
-                        admit_verifier_composition_deps: Some(&ADMIT_VERIFIER_COMPOSITION_DEPS),
+                        admit_verifier_composition_deps: Some(&admit_deps),
                         lookup_verifier_declaration: Some(lookup_verifier_declaration),
                     },
                 ),
@@ -470,19 +482,22 @@ fn the_measurement_measure_returns_reaches_the_caller_of_create_verifier_whole()
     impl IMeasureCaseConsumer for Consumer<'_> {
         type Output = CreateVerifierReturn<VerifierConsumerReturn>;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let chain_forms_declaration = lookup_chain_forms_declaration(
                 &LookupChainFormsDeclarationDeps,
@@ -511,12 +526,15 @@ fn the_measurement_measure_returns_reaches_the_caller_of_create_verifier_whole()
             )
             .expect("the selected encoding concrete declares")
             .declaration;
-            let consumer: VerifierConsumer<'_, P, K, A, D> = build_verifier_consumer(
+            let consumer = build_verifier_consumer(
                 payload.pairing,
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
                 payload.random,
+                &MintAdapter,
+                &TransferAdapter,
+                &MeasureAdapter,
                 build_delivery_context::<C::Forms, MintPurpose>(
                     DELIVERY_PURPOSE_MINT,
                     Default::default(),
@@ -577,6 +595,10 @@ fn the_measurement_measure_returns_reaches_the_caller_of_create_verifier_whole()
             };
             let expected_mint = 5 * scalar_length + first_messages;
             let expected_transfer = 6 * scalar_length + first_messages;
+            let admit_deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
             let returned = create_verifier(
                 &build_create_verifier_deps(
                     payload.pairing,
@@ -590,7 +612,7 @@ fn the_measurement_measure_returns_reaches_the_caller_of_create_verifier_whole()
                     consumer,
                     CreateVerifierDepsOverrides {
                         admit_verifier_composition: Some(admit_verifier_composition),
-                        admit_verifier_composition_deps: Some(&ADMIT_VERIFIER_COMPOSITION_DEPS),
+                        admit_verifier_composition_deps: Some(&admit_deps),
                         lookup_verifier_declaration: Some(lookup_verifier_declaration),
                     },
                 ),
@@ -689,19 +711,22 @@ fn a_refused_draw_reaches_the_caller_of_create_verifier_whole_through_the_consum
     impl IMeasureCaseConsumer for Consumer<'_> {
         type Output = CreateVerifierReturn<VerifierConsumerReturn>;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let chain_forms_declaration = lookup_chain_forms_declaration(
                 &LookupChainFormsDeclarationDeps,
@@ -730,12 +755,15 @@ fn a_refused_draw_reaches_the_caller_of_create_verifier_whole_through_the_consum
             )
             .expect("the selected encoding concrete declares")
             .declaration;
-            let consumer: VerifierConsumer<'_, P, K, A, D> = build_verifier_consumer(
+            let consumer = build_verifier_consumer(
                 payload.pairing,
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
                 payload.random,
+                &MintAdapter,
+                &TransferAdapter,
+                &MeasureAdapter,
                 build_delivery_context::<C::Forms, MintPurpose>(
                     DELIVERY_PURPOSE_MINT,
                     Default::default(),
@@ -747,6 +775,10 @@ fn a_refused_draw_reaches_the_caller_of_create_verifier_whole_through_the_consum
                 payload.identity,
                 Default::default(),
             );
+            let admit_deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
             create_verifier(
                 &build_create_verifier_deps(
                     payload.pairing,
@@ -760,7 +792,7 @@ fn a_refused_draw_reaches_the_caller_of_create_verifier_whole_through_the_consum
                     consumer,
                     CreateVerifierDepsOverrides {
                         admit_verifier_composition: Some(admit_verifier_composition),
-                        admit_verifier_composition_deps: Some(&ADMIT_VERIFIER_COMPOSITION_DEPS),
+                        admit_verifier_composition_deps: Some(&admit_deps),
                         lookup_verifier_declaration: Some(lookup_verifier_declaration),
                     },
                 ),
@@ -857,19 +889,22 @@ fn a_refused_chain_read_reaches_the_caller_of_create_verifier_whole_with_the_rel
     impl IMeasureCaseConsumer for Consumer<'_> {
         type Output = CreateVerifierReturn<VerifierConsumerReturn>;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let chain_forms_declaration = lookup_chain_forms_declaration(
                 &LookupChainFormsDeclarationDeps,
@@ -898,12 +933,15 @@ fn a_refused_chain_read_reaches_the_caller_of_create_verifier_whole_with_the_rel
             )
             .expect("the selected encoding concrete declares")
             .declaration;
-            let consumer: VerifierConsumer<'_, P, K, A, D> = build_verifier_consumer(
+            let consumer = build_verifier_consumer(
                 payload.pairing,
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
                 payload.random,
+                &MintAdapter,
+                &TransferAdapter,
+                &MeasureAdapter,
                 build_delivery_context::<C::Forms, MintPurpose>(
                     DELIVERY_PURPOSE_MINT,
                     Default::default(),
@@ -915,6 +953,10 @@ fn a_refused_chain_read_reaches_the_caller_of_create_verifier_whole_with_the_rel
                 payload.identity,
                 Default::default(),
             );
+            let admit_deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
             create_verifier(
                 &build_create_verifier_deps(
                     payload.pairing,
@@ -928,7 +970,7 @@ fn a_refused_chain_read_reaches_the_caller_of_create_verifier_whole_with_the_rel
                     consumer,
                     CreateVerifierDepsOverrides {
                         admit_verifier_composition: Some(admit_verifier_composition),
-                        admit_verifier_composition_deps: Some(&ADMIT_VERIFIER_COMPOSITION_DEPS),
+                        admit_verifier_composition_deps: Some(&admit_deps),
                         lookup_verifier_declaration: Some(lookup_verifier_declaration),
                     },
                 ),

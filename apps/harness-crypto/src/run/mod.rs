@@ -20,49 +20,195 @@ mod test_error;
 mod verifier_consumer;
 
 use chain::{
-    LookupChainDeclarationDeps, LookupChainDeclarationParams, LookupChainDeclarationPayload,
-    LookupChainDeclarationSuccessReturn, lookup_chain_declaration,
+    ICreateChainAdapter, ILookupChainDeclarationAdapter, LookupChainDeclarationParams,
+    LookupChainDeclarationPayload, LookupChainDeclarationSuccessReturn,
 };
+use chain_forms::ICreateChainFormsAdapter;
+use encoding::ICreateEncodingAdapter;
+use envelope::{ICreateKeyAgreementAdapter, ILookupEnvelopeDeclarationAdapter};
+use hash_to_scalar::ICreateHashToScalarAdapter;
+use kem::ICreateKemAdapter;
 use pairing::{
-    ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingDeps, CreatePairingParams, CreatePairingPayload,
-    LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
-    LookupPairingDeclarationSuccessReturn, admit_pairing_composition, create_pairing,
-    lookup_pairing_declaration,
+    CreatePairingAdapterPayload, CreatePairingParams, ICreatePairingAdapter,
+    ILookupPairingDeclarationAdapter, LookupPairingDeclarationParams,
+    LookupPairingDeclarationPayload, LookupPairingDeclarationSuccessReturn,
 };
+use proof::ICreateDeliveryProofAdapter;
 use random::{
-    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceDeps,
-    CreateRandomSourceParams, CreateRandomSourcePayload, CreateRandomSourceSuccessReturn,
-    IRandomSourceAdapter, IRandomSourceConsumer, create_random_source,
+    ConsumeRandomSourceParams, ConsumeRandomSourcePayload, CreateRandomSourceAdapterPayload,
+    CreateRandomSourceParams, CreateRandomSourceSuccessReturn, ICreateRandomSourceAdapter,
+    IRandomSourceAdapter, IRandomSourceConsumer,
 };
 
 use crate::benchmark::provides::{PairingBenchmark, PairingBenchmarkConstructorParams};
-use crate::report::provides::{ReportDeps, ReportParams, ReportPayload, report};
-use crate::run::provides::{PairingConsumer, PairingConsumerConstructorParams};
+use crate::delivery::provides::{IMintAdapter, ITransferAdapter};
+use crate::generate::provides::{
+    IAdmitGenerateCompositionAdapter, ICreateGenerateAdapter, ILookupGenerateDeclarationAdapter,
+};
+use crate::measure::provides::IMeasureAdapter;
+use crate::report::provides::{IReportAdapter, ReportParams, ReportPayload};
+use crate::run::provides::{
+    IAdmitContextsAdapter, PairingConsumer, PairingConsumerConstructorParams,
+};
+use crate::verifier::provides::{
+    IAdmitVerifierCompositionAdapter, ICreateVerifierAdapter, ILookupVerifierDeclarationAdapter,
+};
 use interface::{
     CellOutcome, PairOutcome, RandomSourceStage, RunCellOutcome, RunCellRefusal, RunDeps,
     RunErrorReturn, RunFn, RunPairOutcome, RunPairRefusal, RunParams, RunPayload, RunReturn,
     RunSuccessReturn,
 };
 
-pub fn run(_deps: &RunDeps, _params: RunParams, payload: RunPayload) -> RunReturn {
-    let _: RunFn = run;
-    match create_random_source(
-        &CreateRandomSourceDeps {
-            consumer: RandomSourceStage {
-                configuration: &payload.configuration,
-            },
-        },
+pub fn run<
+    'a,
+    Crs: ICreateRandomSourceAdapter,
+    Lc: ILookupChainDeclarationAdapter,
+    Lp: ILookupPairingDeclarationAdapter,
+    Cp: ICreatePairingAdapter,
+    Rp: IReportAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
+    Le: ILookupEnvelopeDeclarationAdapter,
+    Cd: ICreateDeliveryProofAdapter,
+    Ck: ICreateKeyAgreementAdapter,
+    Ac: IAdmitContextsAdapter,
+    Ckm: ICreateKemAdapter,
+    Cc: ICreateChainAdapter,
+    Cf: ICreateChainFormsAdapter,
+    Chs: ICreateHashToScalarAdapter,
+    Lv: ILookupVerifierDeclarationAdapter,
+    Ce: ICreateEncodingAdapter,
+>(
+    deps: &RunDeps<
+        'a,
+        Crs,
+        Lc,
+        Lp,
+        Cp,
+        Rp,
+        M,
+        T,
+        Me,
+        Lg,
+        Av,
+        Ag,
+        Cg,
+        Cv,
+        Le,
+        Cd,
+        Ck,
+        Ac,
+        Ckm,
+        Cc,
+        Cf,
+        Chs,
+        Lv,
+        Ce,
+    >,
+    _params: RunParams,
+    payload: RunPayload,
+) -> RunReturn {
+    let _: RunFn<
+        'a,
+        Crs,
+        Lc,
+        Lp,
+        Cp,
+        Rp,
+        M,
+        T,
+        Me,
+        Lg,
+        Av,
+        Ag,
+        Cg,
+        Cv,
+        Le,
+        Cd,
+        Ck,
+        Ac,
+        Ckm,
+        Cc,
+        Cf,
+        Chs,
+        Lv,
+        Ce,
+    > = run;
+    match deps.create_random_source.create_random_source(
         CreateRandomSourceParams {
             kind: payload.configuration.selections.random_source,
         },
-        CreateRandomSourcePayload,
+        CreateRandomSourceAdapterPayload {
+            consumer: RandomSourceStage {
+                deps,
+                configuration: &payload.configuration,
+            },
+        },
     ) {
         Ok(CreateRandomSourceSuccessReturn { output }) => output,
         Err(error) => Err(RunErrorReturn::RandomSource(error)),
     }
 }
 
-impl IRandomSourceConsumer for RandomSourceStage<'_> {
+impl<
+    Crs: ICreateRandomSourceAdapter,
+    Lc: ILookupChainDeclarationAdapter,
+    Lp: ILookupPairingDeclarationAdapter,
+    Cp: ICreatePairingAdapter,
+    Rp: IReportAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
+    Le: ILookupEnvelopeDeclarationAdapter,
+    Cd: ICreateDeliveryProofAdapter,
+    Ck: ICreateKeyAgreementAdapter,
+    Ac: IAdmitContextsAdapter,
+    Ckm: ICreateKemAdapter,
+    Cc: ICreateChainAdapter,
+    Cf: ICreateChainFormsAdapter,
+    Chs: ICreateHashToScalarAdapter,
+    Lv: ILookupVerifierDeclarationAdapter,
+    Ce: ICreateEncodingAdapter,
+> IRandomSourceConsumer
+    for RandomSourceStage<
+        '_,
+        '_,
+        Crs,
+        Lc,
+        Lp,
+        Cp,
+        Rp,
+        M,
+        T,
+        Me,
+        Lg,
+        Av,
+        Ag,
+        Cg,
+        Cv,
+        Le,
+        Cd,
+        Ck,
+        Ac,
+        Ckm,
+        Cc,
+        Cf,
+        Chs,
+        Lv,
+        Ce,
+    >
+{
     type Output = RunReturn;
 
     fn consume_random_source<K: IRandomSourceAdapter>(
@@ -73,8 +219,7 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
         let configuration = self.configuration;
         let Ok(LookupChainDeclarationSuccessReturn {
             declaration: chain_declaration,
-        }) = lookup_chain_declaration(
-            &LookupChainDeclarationDeps,
+        }) = self.deps.lookup_chain_declaration.lookup_chain_declaration(
             LookupChainDeclarationParams {
                 identifier: configuration.selections.chain.identifier,
             },
@@ -85,11 +230,13 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
         for concrete in configuration.selections.pairing_concretes.iter().copied() {
             let Ok(LookupPairingDeclarationSuccessReturn {
                 declaration: pairing_declaration,
-            }) = lookup_pairing_declaration(
-                &LookupPairingDeclarationDeps,
-                LookupPairingDeclarationParams { concrete },
-                LookupPairingDeclarationPayload,
-            );
+            }) = self
+                .deps
+                .lookup_pairing_declaration
+                .lookup_pairing_declaration(
+                    LookupPairingDeclarationParams { concrete },
+                    LookupPairingDeclarationPayload,
+                );
             for target_group_encoding in configuration
                 .selections
                 .target_group_encodings
@@ -100,13 +247,7 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
                     random: &source_payload.source,
                     iterations: configuration.benchmark_iterations,
                 });
-                match create_pairing(
-                    &CreatePairingDeps {
-                        consumer,
-                        lookup_pairing_declaration,
-                        admit_pairing_composition,
-                        admit_pairing_composition_deps: ADMIT_PAIRING_COMPOSITION_DEPS,
-                    },
+                match self.deps.create_pairing.create_pairing(
                     CreatePairingParams {
                         concrete,
                         required_curve: pairing_declaration.curve,
@@ -117,7 +258,7 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
                             .to_vec(),
                         required_target_group_encoding: target_group_encoding,
                     },
-                    CreatePairingPayload,
+                    CreatePairingAdapterPayload { consumer },
                 ) {
                     Err(error) => benchmarks.push(PairOutcome::Incompatible {
                         concrete,
@@ -142,6 +283,24 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
                 for cell_encoding in configuration.selections.encodings.iter().copied() {
                     let Ok(consumer) = PairingConsumer::try_new(PairingConsumerConstructorParams {
                         random: &source_payload.source,
+                        mint_adapter: self.deps.mint_adapter,
+                        transfer_adapter: self.deps.transfer_adapter,
+                        measure: self.deps.measure,
+                        lookup_generate_declaration: self.deps.lookup_generate_declaration,
+                        admit_verifier_composition: self.deps.admit_verifier_composition,
+                        admit_generate_composition: self.deps.admit_generate_composition,
+                        create_generate: self.deps.create_generate,
+                        create_verifier: self.deps.create_verifier,
+                        lookup_envelope_declaration: self.deps.lookup_envelope_declaration,
+                        create_delivery_proof: self.deps.create_delivery_proof,
+                        create_key_agreement: self.deps.create_key_agreement,
+                        admit_contexts: self.deps.admit_contexts,
+                        create_kem: self.deps.create_kem,
+                        create_chain: self.deps.create_chain,
+                        create_chain_forms: self.deps.create_chain_forms,
+                        create_hash_to_scalar: self.deps.create_hash_to_scalar,
+                        lookup_verifier_declaration: self.deps.lookup_verifier_declaration,
+                        create_encoding: self.deps.create_encoding,
                         statements: &configuration.statements,
                         identities: &configuration.identities,
                         hash_to_scalar: configuration.selections.hash_to_scalar,
@@ -160,13 +319,7 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
                             .statement_version,
                         iterations: configuration.measurement.iterations,
                     });
-                    let output = match create_pairing(
-                        &CreatePairingDeps {
-                            consumer,
-                            lookup_pairing_declaration,
-                            admit_pairing_composition,
-                            admit_pairing_composition_deps: ADMIT_PAIRING_COMPOSITION_DEPS,
-                        },
+                    let output = match self.deps.create_pairing.create_pairing(
                         CreatePairingParams {
                             concrete,
                             required_curve: pairing_declaration.curve,
@@ -177,7 +330,7 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
                                 .to_vec(),
                             required_target_group_encoding: target_group_encoding,
                         },
-                        CreatePairingPayload,
+                        CreatePairingAdapterPayload { consumer },
                     ) {
                         Ok(success) => success.output,
                         Err(error) => {
@@ -202,8 +355,7 @@ impl IRandomSourceConsumer for RandomSourceStage<'_> {
                             continue;
                         }
                     };
-                    match report(
-                        &ReportDeps,
+                    match self.deps.report.report_cell(
                         ReportParams {
                             destinations: configuration.output.report_destinations.clone(),
                         },

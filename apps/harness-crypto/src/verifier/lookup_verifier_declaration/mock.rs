@@ -72,3 +72,36 @@ pub fn mock_lookup_verifier_declaration(
         Default::default(),
     ))
 }
+
+pub struct MockILookupVerifierDeclarationAdapter {
+    failure_mode: super::interface::MockILookupVerifierDeclarationAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockILookupVerifierDeclarationAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockILookupVerifierDeclarationAdapterFailureMode>,
+}
+
+pub fn build_mock_i_lookup_verifier_declaration_adapter(
+    overrides: MockILookupVerifierDeclarationAdapterOverrides,
+) -> MockILookupVerifierDeclarationAdapter {
+    MockILookupVerifierDeclarationAdapter {
+        failure_mode: overrides.failure_mode.unwrap_or(
+            super::interface::MockILookupVerifierDeclarationAdapterFailureMode::NoFailure,
+        ),
+    }
+}
+
+impl super::interface::ILookupVerifierDeclarationAdapter for MockILookupVerifierDeclarationAdapter {
+    fn lookup_verifier_declaration(
+        &self,
+        params: LookupVerifierDeclarationParams,
+        payload: LookupVerifierDeclarationPayload,
+    ) -> LookupVerifierDeclarationReturn {
+        match self.failure_mode {
+            super::interface::MockILookupVerifierDeclarationAdapterFailureMode::NoFailure => {
+                mock_lookup_verifier_declaration(&LookupVerifierDeclarationDeps, params, payload)
+            }
+        }
+    }
+}

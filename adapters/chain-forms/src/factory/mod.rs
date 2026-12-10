@@ -13,21 +13,23 @@ use self::interface::{
     ChainFormsConcreteTryNewReturn, ChainFormsDeclaration, ChainFormsIdentifier,
     ChainFormsIdentifierConstructorParams, ChainFormsIdentifierTryNewErrorReturn,
     ChainFormsIdentifierTryNewReturn, ConsumeChainFormsParams, ConsumeChainFormsPayload,
-    CreateChainFormsDeps, CreateChainFormsErrorReturn, CreateChainFormsParams,
-    CreateChainFormsPayload, CreateChainFormsReturn, CreateChainFormsSuccessReturn,
-    IChainFormsConsumer,
+    CreateChainFormsAdapter, CreateChainFormsAdapterPayload, CreateChainFormsDeps,
+    CreateChainFormsErrorReturn, CreateChainFormsParams, CreateChainFormsPayload,
+    CreateChainFormsReturn, CreateChainFormsSuccessReturn, IChainFormsConsumer,
+    ICreateChainFormsAdapter,
 };
 #[cfg(test)]
 use self::mock::create_chain_forms_case;
 #[cfg(any(test, feature = "mocks"))]
 use self::mock::{MockIChainFormsOverrides, build_mock_i_chain_forms};
 use crate::admit_chain_forms_composition::provides::{
-    AdmitChainFormsCompositionParams, AdmitChainFormsCompositionPayload,
+    ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, AdmitChainFormsCompositionParams,
+    AdmitChainFormsCompositionPayload, admit_chain_forms_composition,
 };
 use crate::evm::provides::{EvmForms, EvmFormsConstructorParams};
 use crate::lookup_chain_forms_declaration::provides::{
     LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
-    LookupChainFormsDeclarationPayload,
+    LookupChainFormsDeclarationPayload, lookup_chain_forms_declaration,
 };
 use encoding::IEncoderAdapter;
 
@@ -120,5 +122,25 @@ impl ChainFormsIdentifier {
             }
         }
         Err(ChainFormsIdentifierTryNewErrorReturn::Unknown { text: params.text })
+    }
+}
+
+impl ICreateChainFormsAdapter for CreateChainFormsAdapter {
+    fn create_chain_forms<C: IChainFormsConsumer, E: IEncoderAdapter>(
+        &self,
+        params: CreateChainFormsParams,
+        payload: CreateChainFormsAdapterPayload<'_, C, E>,
+    ) -> CreateChainFormsReturn<C::Output> {
+        create_chain_forms(
+            &CreateChainFormsDeps {
+                consumer: payload.consumer,
+                encoder: payload.encoder,
+                lookup_chain_forms_declaration,
+                admit_chain_forms_composition,
+                admit_chain_forms_composition_deps: ADMIT_CHAIN_FORMS_COMPOSITION_DEPS,
+            },
+            params,
+            CreateChainFormsPayload,
+        )
     }
 }

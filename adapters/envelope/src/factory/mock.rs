@@ -2,9 +2,10 @@
 
 use super::interface::{
     ConsumeCreateKeyAgreementCaseParams, ConsumeCreateKeyAgreementCasePayload,
-    ConsumeKeyAgreementParams, ConsumeKeyAgreementPayload, CreateKeyAgreementCaseDeps,
-    CreateKeyAgreementCaseErrorReturn, CreateKeyAgreementCaseParams, CreateKeyAgreementCasePayload,
-    CreateKeyAgreementCaseReturn, CreateKeyAgreementCaseSuccessReturn, CreateKeyAgreementDeps,
+    ConsumeKeyAgreementParams, ConsumeKeyAgreementPayload, CreateKeyAgreementAdapterPayload,
+    CreateKeyAgreementCaseDeps, CreateKeyAgreementCaseErrorReturn, CreateKeyAgreementCaseParams,
+    CreateKeyAgreementCasePayload, CreateKeyAgreementCaseReturn,
+    CreateKeyAgreementCaseSuccessReturn, CreateKeyAgreementDeps, CreateKeyAgreementErrorReturn,
     CreateKeyAgreementFn, CreateKeyAgreementParams, CreateKeyAgreementPayload,
     CreateKeyAgreementReturn, CreateKeyAgreementSuccessReturn, EnvelopeAlgebra,
     EnvelopeAlgebraConstructorParams, EnvelopeCoins, EnvelopeComponents, EnvelopeComponentsParams,
@@ -2963,5 +2964,106 @@ pub fn run_create_key_agreement_case<C: ICreateKeyAgreementCaseConsumer>(
     ) {
         Ok(success) => success.output,
         Err(error) => Err(CreateKeyAgreementCaseErrorReturn::Pairing(error)),
+    }
+}
+
+#[derive(Default)]
+pub struct CreateKeyAgreementAdapterPayloadOverrides;
+
+pub fn build_create_key_agreement_adapter_payload<
+    'a,
+    P: IPairingArithmetic,
+    H: IHashToScalarAdapter<P::Scalar>,
+    E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    C: IKeyAgreementConsumer<P>,
+>(
+    pairing: &'a P,
+    hash_to_scalar: &'a H,
+    encoder: &'a E,
+    random: &'a R,
+    consumer: C,
+    _overrides: CreateKeyAgreementAdapterPayloadOverrides,
+) -> CreateKeyAgreementAdapterPayload<'a, P, H, E, R, C> {
+    CreateKeyAgreementAdapterPayload {
+        pairing,
+        hash_to_scalar,
+        encoder,
+        random,
+        consumer,
+    }
+}
+
+pub struct MockICreateKeyAgreementAdapter {
+    failure_mode: super::interface::MockICreateKeyAgreementAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateKeyAgreementAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreateKeyAgreementAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_key_agreement_adapter(
+    overrides: MockICreateKeyAgreementAdapterOverrides,
+) -> MockICreateKeyAgreementAdapter {
+    MockICreateKeyAgreementAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreateKeyAgreementAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreateKeyAgreementAdapter for MockICreateKeyAgreementAdapter {
+    fn create_key_agreement<
+        P: IPairingArithmetic,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        C: IKeyAgreementConsumer<P>,
+    >(
+        &self,
+        params: CreateKeyAgreementParams,
+        payload: CreateKeyAgreementAdapterPayload<'_, P, H, E, R, C>,
+    ) -> CreateKeyAgreementReturn<C::Output> {
+        match self.failure_mode {
+            super::interface::MockICreateKeyAgreementAdapterFailureMode::NoFailure => {
+                if let KeyAgreementConcrete::Mock(inner_mode) = params.concrete
+                    && inner_mode != MockIKeyAgreementAdapterFailureMode::NoFailure
+                {
+                    let adapter = build_mock_i_key_agreement_adapter(
+                        payload.pairing,
+                        MockIKeyAgreementAdapterConstructorParamsOverrides {
+                            failure_mode: Some(inner_mode),
+                        },
+                    );
+                    let output = payload.consumer.consume_key_agreement(
+                        build_consume_key_agreement_params(Default::default()),
+                        build_consume_key_agreement_payload(adapter, Default::default()),
+                    );
+                    return Ok(build_create_key_agreement_success_return(
+                        output,
+                        Default::default(),
+                    ));
+                }
+                mock_create_key_agreement(
+                    &CreateKeyAgreementDeps {
+                        pairing: payload.pairing,
+                        hash_to_scalar: payload.hash_to_scalar,
+                        encoder: payload.encoder,
+                        random: payload.random,
+                        consumer: payload.consumer,
+                    },
+                    params,
+                    build_create_key_agreement_payload(Default::default()),
+                )
+            }
+            super::interface::MockICreateKeyAgreementAdapterFailureMode::PairingElGamal => Err(
+                CreateKeyAgreementErrorReturn::PairingElGamal(
+                    crate::pairing_elgamal::provides::PairingElGamalKeyAgreementTryNewErrorReturn::PossessionG1Tag(
+                        hash_to_scalar::DomainTagTryNewErrorReturn::Empty,
+                    ),
+                ),
+            ),
+        }
     }
 }

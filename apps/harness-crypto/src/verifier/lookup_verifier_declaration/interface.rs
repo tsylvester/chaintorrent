@@ -24,3 +24,19 @@ pub type LookupVerifierDeclarationFn = fn(
     LookupVerifierDeclarationParams,
     LookupVerifierDeclarationPayload,
 ) -> LookupVerifierDeclarationReturn;
+
+pub trait ILookupVerifierDeclarationAdapter {
+    fn lookup_verifier_declaration(
+        &self,
+        params: LookupVerifierDeclarationParams,
+        payload: LookupVerifierDeclarationPayload,
+    ) -> LookupVerifierDeclarationReturn;
+}
+
+pub struct LookupVerifierDeclarationAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockILookupVerifierDeclarationAdapterFailureMode {
+    NoFailure,
+}

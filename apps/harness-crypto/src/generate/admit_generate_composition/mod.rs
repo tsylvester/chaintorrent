@@ -9,13 +9,15 @@ mod test;
 
 use super::lookup_generate_declaration::provides::{
     LookupGenerateDeclarationDeps, LookupGenerateDeclarationParams,
-    LookupGenerateDeclarationPayload,
+    LookupGenerateDeclarationPayload, lookup_generate_declaration,
 };
 use interface::{
-    AdmitGenerateCompositionDeps, AdmitGenerateCompositionErrorReturn, AdmitGenerateCompositionFn,
+    AdmitGenerateCompositionAdapter, AdmitGenerateCompositionDeps,
+    AdmitGenerateCompositionErrorReturn, AdmitGenerateCompositionFn,
     AdmitGenerateCompositionParams, AdmitGenerateCompositionPayload,
     AdmitGenerateCompositionReturn, AdmitGenerateCompositionSuccessReturn,
     ChainFormsIdentifierDisagreement, EncodingIdentifierDisagreement,
+    IAdmitGenerateCompositionAdapter,
 };
 
 pub fn admit_generate_composition(
@@ -55,5 +57,21 @@ pub fn admit_generate_composition(
         })
     } else {
         Ok(AdmitGenerateCompositionSuccessReturn)
+    }
+}
+
+impl IAdmitGenerateCompositionAdapter for AdmitGenerateCompositionAdapter {
+    fn admit_composition(
+        &self,
+        params: AdmitGenerateCompositionParams,
+        payload: AdmitGenerateCompositionPayload<'_>,
+    ) -> AdmitGenerateCompositionReturn {
+        admit_generate_composition(
+            &AdmitGenerateCompositionDeps {
+                lookup_generate_declaration,
+            },
+            params,
+            payload,
+        )
     }
 }

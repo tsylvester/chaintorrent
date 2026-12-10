@@ -63,3 +63,61 @@ pub fn mock_lookup_pairing_declaration(
         Default::default(),
     ))
 }
+
+pub struct MockILookupPairingDeclarationAdapter {
+    failure_mode: super::interface::MockILookupPairingDeclarationAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockILookupPairingDeclarationAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockILookupPairingDeclarationAdapterFailureMode>,
+}
+
+pub fn build_mock_i_lookup_pairing_declaration_adapter(
+    overrides: MockILookupPairingDeclarationAdapterOverrides,
+) -> MockILookupPairingDeclarationAdapter {
+    MockILookupPairingDeclarationAdapter {
+        failure_mode: overrides.failure_mode.unwrap_or(
+            super::interface::MockILookupPairingDeclarationAdapterFailureMode::NoFailure,
+        ),
+    }
+}
+
+impl super::interface::ILookupPairingDeclarationAdapter for MockILookupPairingDeclarationAdapter {
+    fn lookup_pairing_declaration(
+        &self,
+        params: LookupPairingDeclarationParams,
+        payload: LookupPairingDeclarationPayload,
+    ) -> LookupPairingDeclarationReturn {
+        match self.failure_mode {
+            super::interface::MockILookupPairingDeclarationAdapterFailureMode::NoFailure => {
+                mock_lookup_pairing_declaration(&LookupPairingDeclarationDeps, params, payload)
+            }
+            super::interface::MockILookupPairingDeclarationAdapterFailureMode::ByCurve => {
+                let (curve, target_group_encoding, precompile_encoding) = match params.concrete {
+                    PairingConcrete::Bls12381Arkworks | PairingConcrete::Bls12381Halo2curves => (
+                        crate::factory::provides::PairingCurve::Bls12381,
+                        crate::factory::provides::TargetGroupEncodingIdentifier::Bls12381V1,
+                        crate::factory::provides::PrecompileEncoding::Eip2537,
+                    ),
+                    _ => (
+                        crate::factory::provides::PairingCurve::Bn254,
+                        crate::factory::provides::TargetGroupEncodingIdentifier::Bn254V1,
+                        crate::factory::provides::PrecompileEncoding::Eip196Eip197,
+                    ),
+                };
+                Ok(build_lookup_pairing_declaration_success_return(
+                    LookupPairingDeclarationSuccessReturnOverrides {
+                        declaration: Some(build_pairing_declaration(PairingDeclarationOverrides {
+                            concrete: Some(params.concrete),
+                            curve: Some(curve),
+                            target_group_encoding: Some(target_group_encoding),
+                            precompile_encoding: Some(precompile_encoding),
+                            ..Default::default()
+                        })),
+                    },
+                ))
+            }
+        }
+    }
+}

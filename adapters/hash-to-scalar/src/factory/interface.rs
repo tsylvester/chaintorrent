@@ -129,6 +129,8 @@ pub enum CreateHashToScalarErrorReturn {
     Keccak256(Infallible),
     #[cfg(any(test, feature = "mocks"))]
     Mock(Infallible),
+    #[cfg(any(test, feature = "mocks"))]
+    MockICreateHashToScalarAdapter,
 }
 
 pub type CreateHashToScalarReturn<O> =
@@ -140,3 +142,24 @@ pub type CreateHashToScalarFn<S, C> =
         CreateHashToScalarParams,
         CreateHashToScalarPayload,
     ) -> CreateHashToScalarReturn<<C as IHashToScalarConsumer<S>>::Output>;
+
+pub struct CreateHashToScalarAdapterPayload<C> {
+    pub consumer: C,
+}
+
+pub trait ICreateHashToScalarAdapter {
+    fn create_hash_to_scalar<S: ISampleUniformScalar + Clone, C: IHashToScalarConsumer<S>>(
+        &self,
+        params: CreateHashToScalarParams,
+        payload: CreateHashToScalarAdapterPayload<C>,
+    ) -> CreateHashToScalarReturn<C::Output>;
+}
+
+pub struct CreateHashToScalarAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateHashToScalarAdapterFailureMode {
+    NoFailure,
+    Refused,
+}

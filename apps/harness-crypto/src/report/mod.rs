@@ -10,9 +10,9 @@ mod test_basic;
 mod test_error;
 
 use interface::{
-    ReportDeps, ReportDestination, ReportErrorReturn, ReportFn, ReportParams, ReportPayload,
-    ReportReturn, ReportSuccessReturn, ReportText, ReportTextConstructorParams,
-    ReportTextTryNewErrorReturn, ReportTextTryNewReturn,
+    IReportAdapter, ReportAdapter, ReportDeps, ReportDestination, ReportErrorReturn, ReportFn,
+    ReportParams, ReportPayload, ReportReturn, ReportSuccessReturn, ReportText,
+    ReportTextConstructorParams, ReportTextTryNewErrorReturn, ReportTextTryNewReturn,
 };
 use serde_json::{Value, json};
 use std::io::Write;
@@ -124,4 +124,10 @@ pub fn report(_deps: &ReportDeps, params: ReportParams, payload: ReportPayload) 
         }
     }
     Ok(ReportSuccessReturn { document })
+}
+
+impl IReportAdapter for ReportAdapter {
+    fn report_cell(&self, params: ReportParams, payload: ReportPayload) -> ReportReturn {
+        report(&ReportDeps, params, payload)
+    }
 }

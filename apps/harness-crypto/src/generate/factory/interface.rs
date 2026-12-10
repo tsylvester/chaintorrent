@@ -777,6 +777,60 @@ pub type CreateGenerateFn<'a, P, E, K, A, D, C> = fn(
     <C as IGenerateConsumer<<D as IDeliveryProofAdapter>::Forms>>::Output,
 >;
 
+pub struct CreateGenerateAdapterPayload<
+    'a,
+    P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
+    E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    K: ICredentialKemAdapter<Pairing = P>,
+    A: IKeyAgreementAdapter<Pairing = P>,
+    D: IDeliveryProofAdapter<Pairing = P>,
+    C: IGenerateConsumer<D::Forms>,
+> {
+    pub pairing: &'a P,
+    pub pairing_concrete: PairingConcrete,
+    pub hash_to_scalar: &'a H,
+    pub encoder: &'a E,
+    pub encoding_concrete: EncodingConcrete,
+    pub random: &'a R,
+    pub kem: &'a K,
+    pub kem_concrete: KemConcrete,
+    pub key_agreement: &'a A,
+    pub key_agreement_concrete: KeyAgreementConcrete,
+    pub delivery_proof: &'a D,
+    pub delivery_proof_concrete: DeliveryProofConcrete,
+    pub chain_forms_concrete: ChainFormsConcrete,
+    pub consumer: C,
+}
+
+pub trait ICreateGenerateAdapter {
+    fn create_generate_adapter<P, H, E, R, K, A, D, C>(
+        &self,
+        params: CreateGenerateParams,
+        payload: CreateGenerateAdapterPayload<'_, P, H, E, R, K, A, D, C>,
+    ) -> CreateGenerateReturn<C::Output>
+    where
+        P: IPairingArithmetic + IPairingReference,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        C: IGenerateConsumer<D::Forms>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CreateGenerateAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateGenerateAdapterFailureMode {
+    NoFailure,
+    MissingKind,
+}
+
 #[cfg(any(test, feature = "mocks"))]
 pub trait ICreateGenerateCaseConsumer {
     type Output;

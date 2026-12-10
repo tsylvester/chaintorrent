@@ -6,9 +6,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use chain::{
-    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, DECLARED_CHAIN_MEMBERS,
-    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, build_chain_selection,
-    build_fee_description, build_fee_entry,
+    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, CreateChainAdapter,
+    DECLARED_CHAIN_MEMBERS, FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity,
+    build_chain_selection, build_fee_description, build_fee_entry,
 };
 use chain_forms::{
     ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, CHAIN_FORMS_CONCRETES, ChainFormsConcrete,
@@ -24,21 +24,23 @@ use encoding::{
     lookup_encoding_declaration,
 };
 use envelope::{
-    EnvelopeAlgebra, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
-    MockIKeyAgreementAdapterFailureMode, build_key_agreement_concrete,
+    CreateKeyAgreementAdapter, EnvelopeAlgebra, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
+    LookupEnvelopeDeclarationAdapter, MockIKeyAgreementAdapterFailureMode,
+    build_key_agreement_concrete,
 };
 use hash_to_scalar::{
     CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarErrorReturn, HashToScalarIdentifier, LookupHashToScalarDeclarationDeps,
-    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
-    MockIHashToScalarAdapterFailureMode, build_create_hash_to_scalar_params,
-    build_hash_to_scalar_concrete, lookup_hash_to_scalar_declaration,
+    HashToScalarErrorReturn, HashToScalarIdentifier, IHashToScalarAdapter,
+    LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
+    LookupHashToScalarDeclarationPayload, MockIHashToScalarAdapterFailureMode,
+    build_create_hash_to_scalar_params, build_hash_to_scalar_concrete,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    DeriveIdentityErrorReturn, IdentityScope, KEM_CONCRETES, KemConcrete, LookupKemDeclarationDeps,
-    LookupKemDeclarationParams, LookupKemDeclarationPayload, SetupErrorReturn, build_kem_concrete,
-    lookup_kem_declaration,
+    CreateKemAdapter, DeriveIdentityErrorReturn, IdentityScope, KEM_CONCRETES, KemConcrete,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
+    SetupErrorReturn, build_kem_concrete, lookup_kem_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference, ISampleUniformScalar,
@@ -46,17 +48,18 @@ use pairing::{
     build_create_pairing_params, build_pairing_concrete,
 };
 use proof::{
-    DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete,
-    DeliveryStatementVersionIdentifier, MintPurpose, MockIDeliveryProofAdapterFailureMode,
-    MockIDeliveryProofAdapterProveMintErrorReturn, ProveMintErrorReturn, TransferPurpose,
-    build_delivery_proof_concrete,
+    CreateDeliveryProofAdapter, DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_ONE,
+    DeliveryProofConcrete, DeliveryStatementVersionIdentifier, MintPurpose,
+    MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveMintErrorReturn,
+    ProveMintErrorReturn, TransferPurpose, build_delivery_proof_concrete,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS, RandomSourceKind,
     build_create_random_source_params, build_random_source_kind,
 };
 
 use harness_crypto::{
+    AdmitContextsAdapter, AdmitGenerateCompositionAdapter, AdmitVerifierCompositionAdapter,
     AdmittedGenerate, AdmittedIdentities, AdmittedIdentitiesOverrides, AdmittedIdentity,
     AdmittedKem, AdmittedKeyAgreement, AdmittedStatementsOverrides, AdmittedVerifier,
     ChainConsumerErrorReturn, ChainFormsConsumer, ChainFormsConsumerCaseParams,
@@ -64,17 +67,19 @@ use harness_crypto::{
     ChainFormsConsumerConstructorParams, ChainFormsConsumerErrorReturn, ChainFormsConsumerReturn,
     ChallengeVectorDescription, ChallengeVectorDescriptionConstructorParams,
     ConsumeChainFormsConsumerCaseParams, ConsumeChainFormsConsumerCasePayload,
-    DeliveryProofConsumerErrorReturn, DeliveryProofConsumerSuccessReturn, GENERATE_CONCRETES,
-    GenerateConcrete, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides,
-    GenerateSelection, IChainFormsConsumerCaseConsumer, KemConsumerErrorReturn,
-    KeyAgreementConsumerErrorReturn, MeasureErrorReturn, MintErrorReturn,
-    MockIGenerateAdapterFailureMode, MockIVerifierAdapterFailureMode,
-    VectorCountConstructorParamsOverrides, VectorKind, VectorKindConfigurationOverrides,
-    VectorKindQuantitiesOverrides, VerifierConcrete, VerifierConcreteKind, VerifyCost,
-    build_admitted_identities, build_admitted_statements, build_chain_forms_consumer_case_deps,
-    build_chain_forms_consumer_case_params, build_chain_forms_consumer_case_payload,
-    build_generate_concrete, build_generate_kind_configurations, build_vector_count,
-    build_vector_kind_configuration, build_vector_kind_quantities, run_chain_forms_consumer_case,
+    CreateGenerateAdapter, CreateVerifierAdapter, DeliveryProofConsumerErrorReturn,
+    DeliveryProofConsumerSuccessReturn, GENERATE_CONCRETES, GenerateConcrete,
+    GenerateConcreteOverrides, GenerateKindConfigurationsOverrides, GenerateSelection,
+    IChainFormsConsumerCaseConsumer, KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
+    LookupGenerateDeclarationAdapter, MeasureAdapter, MeasureErrorReturn, MintAdapter,
+    MintErrorReturn, MockIGenerateAdapterFailureMode, MockIVerifierAdapterFailureMode,
+    TransferAdapter, VectorCountConstructorParamsOverrides, VectorKind,
+    VectorKindConfigurationOverrides, VectorKindQuantitiesOverrides, VerifierConcrete,
+    VerifierConcreteKind, VerifyCost, build_admitted_identities, build_admitted_statements,
+    build_chain_forms_consumer_case_deps, build_chain_forms_consumer_case_params,
+    build_chain_forms_consumer_case_payload, build_generate_concrete,
+    build_generate_kind_configurations, build_vector_count, build_vector_kind_configuration,
+    build_vector_kind_quantities, run_chain_forms_consumer_case,
 };
 
 #[derive(Clone, Copy)]
@@ -287,14 +292,16 @@ macro_rules! declare_case_consumer {
         impl IChainFormsConsumerCaseConsumer for $name {
             type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
 
-            fn consume_chain_forms_consumer_case<P, E>(
+            fn consume_chain_forms_consumer_case<P, H, E, R>(
                 &self,
                 _params: ConsumeChainFormsConsumerCaseParams,
-                $payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
+                $payload: ConsumeChainFormsConsumerCasePayload<'_, P, H, E, R>,
             ) -> Self::Output
             where
                 P: IPairingArithmetic + IPairingReference,
+                H: IHashToScalarAdapter<P::Scalar>,
                 E: IEncoderAdapter + IDecoderAdapter,
+                R: IRandomSourceAdapter,
             {
                 let admitted_statements = build_admitted_statements(AdmittedStatementsOverrides {
                     mint_purpose: Some(self.arrangement.statements.mint_purpose),
@@ -311,6 +318,20 @@ macro_rules! declare_case_consumer {
                         hash_to_scalar: $payload.hash_to_scalar,
                         encoder: $payload.encoder,
                         random: $payload.random,
+                        mint_adapter: &MintAdapter,
+                        transfer_adapter: &TransferAdapter,
+                        measure: &MeasureAdapter,
+                        lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+                        admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+                        admit_generate_composition: &AdmitGenerateCompositionAdapter,
+                        create_generate: &CreateGenerateAdapter,
+                        create_verifier: &CreateVerifierAdapter,
+                        lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+                        create_delivery_proof: &CreateDeliveryProofAdapter,
+                        create_key_agreement: &CreateKeyAgreementAdapter,
+                        admit_contexts: &AdmitContextsAdapter,
+                        create_kem: &CreateKemAdapter,
+                        create_chain: &CreateChainAdapter,
                         pairing_declaration: $payload.pairing_declaration,
                         encoding_declaration: $payload.encoding_declaration,
                         statements: &admitted_statements,
@@ -909,14 +930,16 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
     impl IChainFormsConsumerCaseConsumer for CaseConsumer {
         type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
 
-        fn consume_chain_forms_consumer_case<P, E>(
+        fn consume_chain_forms_consumer_case<P, H, E, R>(
             &self,
             _params: ConsumeChainFormsConsumerCaseParams,
-            payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
+            payload: ConsumeChainFormsConsumerCasePayload<'_, P, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             let admitted_statements = build_admitted_statements(AdmittedStatementsOverrides {
                 mint_purpose: Some(self.arrangement.statements.mint_purpose),
@@ -930,6 +953,20 @@ fn a_hash_to_scalar_refusal_reaches_the_caller_whole() {
                 hash_to_scalar: payload.hash_to_scalar,
                 encoder: payload.encoder,
                 random: payload.random,
+                mint_adapter: &MintAdapter,
+                transfer_adapter: &TransferAdapter,
+                measure: &MeasureAdapter,
+                lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+                admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+                admit_generate_composition: &AdmitGenerateCompositionAdapter,
+                create_generate: &CreateGenerateAdapter,
+                create_verifier: &CreateVerifierAdapter,
+                lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+                create_delivery_proof: &CreateDeliveryProofAdapter,
+                create_key_agreement: &CreateKeyAgreementAdapter,
+                admit_contexts: &AdmitContextsAdapter,
+                create_kem: &CreateKemAdapter,
+                create_chain: &CreateChainAdapter,
                 pairing_declaration: payload.pairing_declaration,
                 encoding_declaration: payload.encoding_declaration,
                 statements: &admitted_statements,
@@ -1161,14 +1198,16 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
     impl IChainFormsConsumerCaseConsumer for CaseConsumer {
         type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
 
-        fn consume_chain_forms_consumer_case<P, E>(
+        fn consume_chain_forms_consumer_case<P, H, E, R>(
             &self,
             _params: ConsumeChainFormsConsumerCaseParams,
-            payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
+            payload: ConsumeChainFormsConsumerCasePayload<'_, P, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             let admitted_statements = build_admitted_statements(AdmittedStatementsOverrides {
                 mint_purpose: Some(self.arrangement.statements.mint_purpose),
@@ -1182,6 +1221,20 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
                 hash_to_scalar: payload.hash_to_scalar,
                 encoder: payload.encoder,
                 random: payload.random,
+                mint_adapter: &MintAdapter,
+                transfer_adapter: &TransferAdapter,
+                measure: &MeasureAdapter,
+                lookup_generate_declaration: &LookupGenerateDeclarationAdapter,
+                admit_verifier_composition: &AdmitVerifierCompositionAdapter,
+                admit_generate_composition: &AdmitGenerateCompositionAdapter,
+                create_generate: &CreateGenerateAdapter,
+                create_verifier: &CreateVerifierAdapter,
+                lookup_envelope_declaration: &LookupEnvelopeDeclarationAdapter,
+                create_delivery_proof: &CreateDeliveryProofAdapter,
+                create_key_agreement: &CreateKeyAgreementAdapter,
+                admit_contexts: &AdmitContextsAdapter,
+                create_kem: &CreateKemAdapter,
+                create_chain: &CreateChainAdapter,
                 pairing_declaration: payload.pairing_declaration,
                 encoding_declaration: payload.encoding_declaration,
                 statements: &admitted_statements,

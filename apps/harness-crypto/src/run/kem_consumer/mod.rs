@@ -13,23 +13,30 @@ use chain::{IChainAdapter, IEntitlementStateAdapter};
 use chain_forms::IChainForms;
 use encoding::{EncodingDeclaration, IEncoderAdapter};
 use envelope::{
-    CreateKeyAgreementDeps, CreateKeyAgreementParams, CreateKeyAgreementPayload,
-    create_key_agreement,
+    CreateKeyAgreementAdapterPayload, CreateKeyAgreementParams, ICreateKeyAgreementAdapter,
+    ILookupEnvelopeDeclarationAdapter,
 };
+use hash_to_scalar::IHashToScalarAdapter;
 use kem::{
     ConsumeKemParams, ConsumeKemPayload, ICredentialKemAdapter, IKemConsumer, KemIdentity,
     SetupScope,
 };
 use pairing::{IPairingArithmetic, IPairingReference};
+use proof::ICreateDeliveryProofAdapter;
+use random::IRandomSourceAdapter;
 
+use crate::config::provides::{AdmittedIdentities, AdmittedIdentity};
+use crate::delivery::provides::{AdmittedKemIdentity, IMintAdapter, ITransferAdapter};
+use crate::generate::provides::{
+    IAdmitGenerateCompositionAdapter, ICreateGenerateAdapter, ILookupGenerateDeclarationAdapter,
+};
+use crate::measure::provides::IMeasureAdapter;
 use crate::run::provides::{KeyAgreementConsumer, KeyAgreementConsumerConstructorParams};
+use crate::verifier::provides::{IAdmitVerifierCompositionAdapter, ICreateVerifierAdapter};
 use interface::{
     KemConsumer, KemConsumerConstructorParams, KemConsumerErrorReturn, KemConsumerReturn,
     KemConsumerTryNewReturn, PairedIdentities,
 };
-
-use crate::config::provides::{AdmittedIdentities, AdmittedIdentity};
-use crate::delivery::provides::AdmittedKemIdentity;
 
 #[cfg(test)]
 pub(super) fn pair_identities(identities: &AdmittedIdentities) -> PairedIdentities<'_> {
@@ -79,22 +86,67 @@ fn pair_identities_impl<'a>(
     }
 }
 
-impl<'a, P, C, E, F> KemConsumer<'a, P, C, E, F>
+impl<'a, P, C, H, E, R, M, T, Me, Lg, Av, Ag, Cg, Cv, Le, Cd, Ck, F>
+    KemConsumer<'a, P, C, H, E, R, M, T, Me, Lg, Av, Ag, Cg, Cv, Le, Cd, Ck, F>
 where
     P: IPairingArithmetic + IPairingReference,
     C: IChainAdapter + IEntitlementStateAdapter<Forms = F>,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
+    Le: ILookupEnvelopeDeclarationAdapter,
+    Cd: ICreateDeliveryProofAdapter,
+    Ck: ICreateKeyAgreementAdapter,
     F: IChainForms,
 {
     pub fn try_new(
-        params: KemConsumerConstructorParams<'a, P, C, E, F>,
-    ) -> KemConsumerTryNewReturn<'a, P, C, E, F> {
+        params: KemConsumerConstructorParams<
+            'a,
+            P,
+            C,
+            H,
+            E,
+            R,
+            M,
+            T,
+            Me,
+            Lg,
+            Av,
+            Ag,
+            Cg,
+            Cv,
+            Le,
+            Cd,
+            Ck,
+            F,
+        >,
+    ) -> KemConsumerTryNewReturn<'a, P, C, H, E, R, M, T, Me, Lg, Av, Ag, Cg, Cv, Le, Cd, Ck, F>
+    {
         Ok(KemConsumer {
             pairing: params.pairing,
             chain: params.chain,
             hash_to_scalar: params.hash_to_scalar,
             encoder: params.encoder,
             random: params.random,
+            mint_adapter: params.mint_adapter,
+            transfer_adapter: params.transfer_adapter,
+            measure: params.measure,
+            lookup_generate_declaration: params.lookup_generate_declaration,
+            admit_verifier_composition: params.admit_verifier_composition,
+            admit_generate_composition: params.admit_generate_composition,
+            create_generate: params.create_generate,
+            create_verifier: params.create_verifier,
+            lookup_envelope_declaration: params.lookup_envelope_declaration,
+            create_delivery_proof: params.create_delivery_proof,
+            create_key_agreement: params.create_key_agreement,
             pairing_declaration: params.pairing_declaration,
             chain_declaration: params.chain_declaration,
             encoding_declaration: params.encoding_declaration,
@@ -114,11 +166,25 @@ where
     }
 }
 
-impl<'a, P, C, E, F> IKemConsumer<P> for KemConsumer<'a, P, C, E, F>
+impl<'a, P, C, H, E, R, M, T, Me, Lg, Av, Ag, Cg, Cv, Le, Cd, Ck, F> IKemConsumer<P>
+    for KemConsumer<'a, P, C, H, E, R, M, T, Me, Lg, Av, Ag, Cg, Cv, Le, Cd, Ck, F>
 where
     P: IPairingArithmetic + IPairingReference,
     C: IChainAdapter + IEntitlementStateAdapter<Forms = F>,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+    Me: IMeasureAdapter,
+    Lg: ILookupGenerateDeclarationAdapter,
+    Av: IAdmitVerifierCompositionAdapter,
+    Ag: IAdmitGenerateCompositionAdapter,
+    Cg: ICreateGenerateAdapter,
+    Cv: ICreateVerifierAdapter,
+    Le: ILookupEnvelopeDeclarationAdapter,
+    Cd: ICreateDeliveryProofAdapter,
+    Ck: ICreateKeyAgreementAdapter,
     F: IChainForms,
 {
     type Output = KemConsumerReturn;
@@ -139,6 +205,16 @@ where
             encoder: self.encoder,
             random: self.random,
             kem: &payload.adapter,
+            mint_adapter: self.mint_adapter,
+            transfer_adapter: self.transfer_adapter,
+            measure: self.measure,
+            lookup_generate_declaration: self.lookup_generate_declaration,
+            admit_verifier_composition: self.admit_verifier_composition,
+            admit_generate_composition: self.admit_generate_composition,
+            create_generate: self.create_generate,
+            create_verifier: self.create_verifier,
+            lookup_envelope_declaration: self.lookup_envelope_declaration,
+            create_delivery_proof: self.create_delivery_proof,
             pairing_declaration: self.pairing_declaration,
             chain_declaration: self.chain_declaration,
             encoding_declaration: EncodingDeclaration {
@@ -162,18 +238,17 @@ where
             statement_version: self.statement_version,
             iterations: self.iterations,
         });
-        let output = match create_key_agreement(
-            &CreateKeyAgreementDeps {
+        let output = match self.create_key_agreement.create_key_agreement(
+            CreateKeyAgreementParams {
+                concrete: self.key_agreement.concrete,
+            },
+            CreateKeyAgreementAdapterPayload {
                 pairing: self.pairing,
                 hash_to_scalar: self.hash_to_scalar,
                 encoder: self.encoder,
                 random: self.random,
                 consumer,
             },
-            CreateKeyAgreementParams {
-                concrete: self.key_agreement.concrete,
-            },
-            CreateKeyAgreementPayload,
         ) {
             Err(error) => return Err(KemConsumerErrorReturn::KeyAgreement(error)),
             Ok(success) => success.output,

@@ -3,6 +3,7 @@
 use chain::IChainAdapter;
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::IKeyAgreementAdapter;
+use hash_to_scalar::IHashToScalarAdapter;
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::ICredentialKemAdapter;
 use pairing::{IPairingArithmetic, IPairingReference};
@@ -14,8 +15,8 @@ use proof::{
     build_delivery_context,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
-    RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
+    MockIRandomSourceAdapterFailureMode, RandomSourceKind, build_create_random_source_params,
 };
 
 use super::interface::{
@@ -28,7 +29,11 @@ use super::mock::{
     build_measure_case_params, build_measure_case_payload, build_measure_deps,
     build_measure_params, build_measure_payload, run_measure_case,
 };
-use crate::delivery::provides::MintErrorReturn;
+use crate::delivery::provides::{
+    MintErrorReturn, MockIMintAdapterFailureMode, MockIMintAdapterOverrides,
+    MockITransferAdapterFailureMode, MockITransferAdapterOverrides, TransferErrorReturn,
+    build_mock_i_mint_adapter, build_mock_i_transfer_adapter,
+};
 use crate::generate::provides::build_generate_declaration;
 use crate::verifier::provides::{
     CreateVerifierParamsOverrides, IVerifierAdapter, MockIVerifierAdapterFailureMode,
@@ -36,19 +41,14 @@ use crate::verifier::provides::{
     build_create_verifier_params,
 };
 
-/// Contract: Delivery pair → a refused draw is
+/// Contract: Delivery pair → a refused draw from `mint` is
 ///   `Err(MeasureErrorReturn::Mint(MintErrorReturn::RandomSource(..)))` unchanged.
-/// Arrange: the source `create_random_source` returns for
-///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
-///   FillBytesRefused)`.
+/// Arrange: `MockIMintAdapter` under `MockIMintAdapterFailureMode::
+///   RandomSourceRefused`.
 /// Act:     `measure`, once, in the case consumer's method.
 /// Assert:  the result destructures to `Err(MeasureErrorReturn::Mint(
 ///   MintErrorReturn::RandomSource(inner)))`, `inner` compared whole by
 ///   `assert_eq!` to `FillBytesErrorReturn::MockIRandomSourceAdapter`.
-/// Collaborators: every family's mock concrete, reached through its factory
-///   at the defaults of its params builder, except the source, the
-///   randomness family's mock concrete under `FillBytesRefused`, selected
-///   through the random-source params.
 #[test]
 fn measure_returns_a_refused_draw_inside_the_mint_variant() {
     struct Consumer;
@@ -56,28 +56,28 @@ fn measure_returns_a_refused_draw_inside_the_mint_variant() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
-            let pairing = payload.pairing;
-            let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
-            let delivery_proof = payload.delivery_proof;
-            let verifier = payload.verifier;
-            let random = payload.random;
-            let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(MockIMintAdapterOverrides {
+                failure_mode: Some(MockIMintAdapterFailureMode::RandomSourceRefused),
+            });
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -87,14 +87,16 @@ fn measure_returns_a_refused_draw_inside_the_mint_variant() {
                 Default::default(),
             );
             // Act
-            measure::<P, K, A, D, V>(
+            measure(
                 &build_measure_deps(
-                    pairing,
-                    kem,
-                    key_agreement,
-                    delivery_proof,
-                    verifier,
-                    random,
+                    payload.pairing,
+                    payload.kem,
+                    payload.key_agreement,
+                    payload.delivery_proof,
+                    payload.verifier,
+                    payload.random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -102,7 +104,7 @@ fn measure_returns_a_refused_draw_inside_the_mint_variant() {
                     &mint_context,
                     &transfer_context,
                     MeasurePayloadOverrides {
-                        identity: Some(identity),
+                        identity: Some(payload.identity),
                     },
                 ),
             )
@@ -111,16 +113,7 @@ fn measure_returns_a_refused_draw_inside_the_mint_variant() {
 
     let case = run_measure_case(
         &build_measure_case_deps(Consumer, Default::default()),
-        build_measure_case_params(MeasureCaseParamsOverrides {
-            random_source: Some(build_create_random_source_params(
-                CreateRandomSourceParamsOverrides {
-                    kind: Some(RandomSourceKind::Mock(
-                        MockIRandomSourceAdapterFailureMode::FillBytesRefused,
-                    )),
-                },
-            )),
-            ..Default::default()
-        }),
+        build_measure_case_params(Default::default()),
         build_measure_case_payload(
             b"pkg@1.0.0#1",
             &build_root(RootConstructorParamsOverrides {
@@ -159,28 +152,26 @@ fn measure_returns_a_refused_nonce_draw_inside_the_mint_variant() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
-            let pairing = payload.pairing;
-            let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
-            let delivery_proof = payload.delivery_proof;
-            let verifier = payload.verifier;
-            let random = payload.random;
-            let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -190,14 +181,16 @@ fn measure_returns_a_refused_nonce_draw_inside_the_mint_variant() {
                 Default::default(),
             );
             // Act
-            measure::<P, K, A, D, V>(
+            measure(
                 &build_measure_deps(
-                    pairing,
-                    kem,
-                    key_agreement,
-                    delivery_proof,
-                    verifier,
-                    random,
+                    payload.pairing,
+                    payload.kem,
+                    payload.key_agreement,
+                    payload.delivery_proof,
+                    payload.verifier,
+                    payload.random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -205,7 +198,7 @@ fn measure_returns_a_refused_nonce_draw_inside_the_mint_variant() {
                     &mint_context,
                     &transfer_context,
                     MeasurePayloadOverrides {
-                        identity: Some(identity),
+                        identity: Some(payload.identity),
                     },
                 ),
             )
@@ -266,28 +259,26 @@ fn measure_returns_a_refused_chain_read_with_the_relation_it_submitted() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
-            let pairing = payload.pairing;
-            let kem = payload.kem;
-            let key_agreement = payload.key_agreement;
-            let delivery_proof = payload.delivery_proof;
-            let verifier = payload.verifier;
-            let random = payload.random;
-            let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -297,14 +288,16 @@ fn measure_returns_a_refused_chain_read_with_the_relation_it_submitted() {
                 Default::default(),
             );
             // Act
-            measure::<P, K, A, D, V>(
+            measure(
                 &build_measure_deps(
-                    pairing,
-                    kem,
-                    key_agreement,
-                    delivery_proof,
-                    verifier,
-                    random,
+                    payload.pairing,
+                    payload.kem,
+                    payload.key_agreement,
+                    payload.delivery_proof,
+                    payload.verifier,
+                    payload.random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -312,7 +305,7 @@ fn measure_returns_a_refused_chain_read_with_the_relation_it_submitted() {
                     &mint_context,
                     &transfer_context,
                     MeasurePayloadOverrides {
-                        identity: Some(identity),
+                        identity: Some(payload.identity),
                     },
                 ),
             )
@@ -353,3 +346,197 @@ fn measure_returns_a_refused_chain_read_with_the_relation_it_submitted() {
     ));
     // measure_returns_a_refused_chain_read_with_the_relation_it_submitted
 }
+
+/// Contract: Capsule draw → a refused draw from `deps.random` is
+///   `Err(MeasureErrorReturn::RandomSource(..))` unchanged.
+/// Arrange: the source `create_random_source` returns for
+///   `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
+///   FillBytesRefused)` while `mint` and `transfer` run at their mock defaults.
+/// Act:     `measure`, once, in the case consumer's method.
+/// Assert:  the result destructures to `Err(MeasureErrorReturn::RandomSource(
+///   inner))`, `inner` compared whole by `assert_eq!` to
+///   `FillBytesErrorReturn::MockIRandomSourceAdapter`.
+#[test]
+fn measure_returns_a_refused_capsule_draw_inside_the_random_source_variant() {
+    struct Consumer;
+
+    impl IMeasureCaseConsumer for Consumer {
+        type Output = MeasureReturn;
+
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
+            &self,
+            _params: ConsumeMeasureCaseParams,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
+            E: IEncoderAdapter + IDecoderAdapter,
+            C: IChainAdapter,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
+            V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
+        {
+            // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
+                DELIVERY_PURPOSE_TRANSFER,
+                Default::default(),
+            );
+            // Act
+            measure(
+                &build_measure_deps(
+                    payload.pairing,
+                    payload.kem,
+                    payload.key_agreement,
+                    payload.delivery_proof,
+                    payload.verifier,
+                    payload.random,
+                    &mint_adapter,
+                    &transfer_adapter,
+                    Default::default(),
+                ),
+                build_measure_params(Default::default()),
+                build_measure_payload(
+                    &mint_context,
+                    &transfer_context,
+                    MeasurePayloadOverrides {
+                        identity: Some(payload.identity),
+                    },
+                ),
+            )
+        }
+    }
+
+    let case = run_measure_case(
+        &build_measure_case_deps(Consumer, Default::default()),
+        build_measure_case_params(MeasureCaseParamsOverrides {
+            random_source: Some(build_create_random_source_params(
+                CreateRandomSourceParamsOverrides {
+                    kind: Some(RandomSourceKind::Mock(
+                        MockIRandomSourceAdapterFailureMode::FillBytesRefused,
+                    )),
+                },
+            )),
+            ..Default::default()
+        }),
+        build_measure_case_payload(
+            b"pkg@1.0.0#1",
+            &build_root(RootConstructorParamsOverrides {
+                bytes: Some([0x44; 32]),
+            }),
+            &build_generate_declaration(Default::default()),
+            Default::default(),
+        ),
+    )
+    .expect("the case runs");
+    // Assert
+    let Err(MeasureErrorReturn::RandomSource(inner)) = case.output else {
+        panic!("the refused capsule draw reaches the caller inside the random_source variant")
+    };
+    assert_eq!(inner, FillBytesErrorReturn::MockIRandomSourceAdapter);
+}
+// measure_returns_a_refused_capsule_draw_inside_the_random_source_variant
+
+/// Contract: Delivery pair → a refusal from `deps.transfer` is
+///   `Err(MeasureErrorReturn::Transfer(..))` unchanged.
+/// Arrange: `MockITransferAdapter` under `MockITransferAdapterFailureMode::
+///   RandomSourceRefused`.
+/// Act:     `measure`, once, in the case consumer's method.
+/// Assert:  the result destructures to `Err(MeasureErrorReturn::Transfer(
+///   inner))`, `inner` compared whole by `assert_eq!` to
+///   `TransferErrorReturn::RandomSource(FillBytesErrorReturn::
+///   MockIRandomSourceAdapter)`.
+#[test]
+fn measure_returns_a_transfer_refusal_inside_the_transfer_variant() {
+    struct Consumer;
+
+    impl IMeasureCaseConsumer for Consumer {
+        type Output = MeasureReturn;
+
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
+            &self,
+            _params: ConsumeMeasureCaseParams,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
+        ) -> Self::Output
+        where
+            P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
+            E: IEncoderAdapter + IDecoderAdapter,
+            C: IChainAdapter,
+            K: ICredentialKemAdapter<Pairing = P>,
+            A: IKeyAgreementAdapter<Pairing = P>,
+            D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
+            V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
+        {
+            // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(MockITransferAdapterOverrides {
+                failure_mode: Some(MockITransferAdapterFailureMode::RandomSourceRefused),
+            });
+            let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
+                DELIVERY_PURPOSE_MINT,
+                Default::default(),
+            );
+            let transfer_context = build_delivery_context::<C::Forms, TransferPurpose>(
+                DELIVERY_PURPOSE_TRANSFER,
+                Default::default(),
+            );
+            // Act
+            measure(
+                &build_measure_deps(
+                    payload.pairing,
+                    payload.kem,
+                    payload.key_agreement,
+                    payload.delivery_proof,
+                    payload.verifier,
+                    payload.random,
+                    &mint_adapter,
+                    &transfer_adapter,
+                    Default::default(),
+                ),
+                build_measure_params(Default::default()),
+                build_measure_payload(
+                    &mint_context,
+                    &transfer_context,
+                    MeasurePayloadOverrides {
+                        identity: Some(payload.identity),
+                    },
+                ),
+            )
+        }
+    }
+
+    let case = run_measure_case(
+        &build_measure_case_deps(Consumer, Default::default()),
+        build_measure_case_params(Default::default()),
+        build_measure_case_payload(
+            b"pkg@1.0.0#1",
+            &build_root(RootConstructorParamsOverrides {
+                bytes: Some([0x44; 32]),
+            }),
+            &build_generate_declaration(Default::default()),
+            Default::default(),
+        ),
+    )
+    .expect("the case runs");
+    // Assert
+    let Err(MeasureErrorReturn::Transfer(inner)) = case.output else {
+        panic!("the transfer refusal reaches the caller inside the transfer variant")
+    };
+    assert_eq!(
+        inner,
+        TransferErrorReturn::RandomSource(FillBytesErrorReturn::MockIRandomSourceAdapter)
+    );
+}
+// measure_returns_a_transfer_refusal_inside_the_transfer_variant

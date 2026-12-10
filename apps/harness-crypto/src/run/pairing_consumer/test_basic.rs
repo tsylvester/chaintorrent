@@ -6,23 +6,26 @@ use std::path::PathBuf;
 use chain::{
     ChainMemberIdentifier, ChainSelectionOverrides, FeeDescription, FeeDescriptionOverrides,
     FeeEntry, FeeEntryOverrides, FeeQuantity, build_chain_selection, build_fee_description,
-    build_fee_entry,
+    build_fee_entry, build_mock_i_create_chain_adapter,
 };
 use chain_forms::{
     CHAIN_FORMS_CONCRETES, CHAIN_FORMS_IDENTIFIERS, ChainFormsConcrete, ChainFormsIdentifier,
-    build_chain_forms_concrete,
+    build_chain_forms_concrete, build_mock_i_create_chain_forms_adapter,
 };
 use core::num::NonZeroU32;
 use encoding::{
     CanonicalFieldValue, ENCODING_CONCRETES, EncodingConcrete, IDecoderAdapter,
-    build_encoding_concrete,
+    build_encoding_concrete, build_mock_i_create_encoding_adapter,
 };
-use envelope::{EnvelopeAlgebra, KeyAgreementConcrete};
+use envelope::{
+    EnvelopeAlgebra, KeyAgreementConcrete, build_mock_i_create_key_agreement_adapter,
+    build_mock_i_lookup_envelope_declaration_adapter,
+};
 use hash_to_scalar::{
     HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, MockIHashToScalarAdapterFailureMode,
-    build_hash_to_scalar_concrete,
+    build_hash_to_scalar_concrete, build_mock_i_create_hash_to_scalar_adapter,
 };
-use kem::{IdentityScope, KemConcrete};
+use kem::{IdentityScope, KemConcrete, build_mock_i_create_kem_adapter};
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingPayload, CreatePairingSuccessReturn, PairingCurve,
     admit_pairing_composition, build_create_pairing_deps, build_create_pairing_params,
@@ -30,8 +33,9 @@ use pairing::{
 };
 use proof::{
     DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete, DeliveryStatementVersionIdentifier,
-    MockIDeliveryProofAdapterFailureMode,
+    MockIDeliveryProofAdapterFailureMode, build_mock_i_create_delivery_proof_adapter,
 };
+use random::IRandomSourceAdapter;
 
 use super::interface::{
     ConsumePairingConsumerCaseParams, ConsumePairingConsumerCasePayload,
@@ -48,15 +52,22 @@ use crate::config::provides::{
     AdmittedHashToScalar, AdmittedKem, AdmittedKeyAgreement, AdmittedVerifier,
     build_admitted_identities, build_admitted_statements,
 };
+use crate::delivery::provides::{build_mock_i_mint_adapter, build_mock_i_transfer_adapter};
 use crate::generate::provides::{
     ContractSuiteIdentifier, EmittedFileOverrides, GenerateConcrete,
     GenerateKindConfigurationsOverrides, GenerateSelection, MockIGenerateAdapterFailureMode,
     VectorKind, build_emitted_file, build_generate_kind_configurations,
+    build_mock_i_admit_generate_composition_adapter, build_mock_i_create_generate_adapter,
+    build_mock_i_lookup_generate_declaration_adapter,
 };
-use crate::run::provides::DeliveryProofConsumerSuccessReturn;
+use crate::measure::provides::build_mock_i_measure_adapter;
+use crate::run::provides::{
+    DeliveryProofConsumerSuccessReturn, build_mock_i_admit_contexts_adapter,
+};
 use crate::verifier::provides::{
     MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCostOverrides,
-    build_verify_cost,
+    build_mock_i_admit_verifier_composition_adapter, build_mock_i_create_verifier_adapter,
+    build_mock_i_lookup_verifier_declaration_adapter, build_verify_cost,
 };
 
 /// Contract: Consumed → the files the mock generate concrete returns and the
@@ -88,12 +99,42 @@ fn consume_pairing_returns_the_files_and_the_measurement_both_steps_computed() {
     struct Case;
     impl IPairingConsumerCaseConsumer for Case {
         type Output = ();
-        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+        fn consume_pairing_consumer_case<
+            R: IRandomSourceAdapter,
+            D1: IDecoderAdapter,
+            D2: IDecoderAdapter,
+        >(
             &self,
             _params: ConsumePairingConsumerCaseParams,
-            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+            payload: ConsumePairingConsumerCasePayload<'_, R, D1, D2>,
         ) -> Self::Output {
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let measure_adapter = build_mock_i_measure_adapter(Default::default());
+            let lookup_generate_declaration =
+                build_mock_i_lookup_generate_declaration_adapter(Default::default());
+            let admit_verifier_composition =
+                build_mock_i_admit_verifier_composition_adapter(Default::default());
+            let admit_generate_composition =
+                build_mock_i_admit_generate_composition_adapter(Default::default());
+            let create_generate = build_mock_i_create_generate_adapter(Default::default());
+            let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+            let lookup_envelope_declaration =
+                build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+            let create_delivery_proof =
+                build_mock_i_create_delivery_proof_adapter(Default::default());
+            let create_key_agreement =
+                build_mock_i_create_key_agreement_adapter(Default::default());
+            let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+            let create_kem = build_mock_i_create_kem_adapter(Default::default());
+            let create_chain = build_mock_i_create_chain_adapter(Default::default());
+            let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+            let create_hash_to_scalar =
+                build_mock_i_create_hash_to_scalar_adapter(Default::default());
+            let lookup_verifier_declaration =
+                build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+            let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
             let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
@@ -103,8 +144,26 @@ fn consume_pairing_returns_the_files_and_the_measurement_both_steps_computed() {
                     CanonicalFieldValue::FixedBytes20([1u8; 20]),
                 )]),
             )]);
-            let consumer: PairingConsumer<'_> = build_pairing_consumer(
+            let consumer = build_pairing_consumer(
                 payload.random,
+                &mint_adapter,
+                &transfer_adapter,
+                &measure_adapter,
+                &lookup_generate_declaration,
+                &admit_verifier_composition,
+                &admit_generate_composition,
+                &create_generate,
+                &create_verifier,
+                &lookup_envelope_declaration,
+                &create_delivery_proof,
+                &create_key_agreement,
+                &admit_contexts,
+                &create_kem,
+                &create_chain,
+                &create_chain_forms,
+                &create_hash_to_scalar,
+                &lookup_verifier_declaration,
+                &create_encoding,
                 &admitted_statements,
                 &admitted_identities,
                 &deployment_records,
@@ -222,13 +281,43 @@ fn try_new_holds_every_value_it_is_handed() {
     struct Case;
     impl IPairingConsumerCaseConsumer for Case {
         type Output = ();
-        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+        fn consume_pairing_consumer_case<
+            R: IRandomSourceAdapter,
+            D1: IDecoderAdapter,
+            D2: IDecoderAdapter,
+        >(
             &self,
             _params: ConsumePairingConsumerCaseParams,
-            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+            payload: ConsumePairingConsumerCasePayload<'_, R, D1, D2>,
         ) -> Self::Output {
             // Arrange
             let random = payload.random;
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let measure_adapter = build_mock_i_measure_adapter(Default::default());
+            let lookup_generate_declaration =
+                build_mock_i_lookup_generate_declaration_adapter(Default::default());
+            let admit_verifier_composition =
+                build_mock_i_admit_verifier_composition_adapter(Default::default());
+            let admit_generate_composition =
+                build_mock_i_admit_generate_composition_adapter(Default::default());
+            let create_generate = build_mock_i_create_generate_adapter(Default::default());
+            let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+            let lookup_envelope_declaration =
+                build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+            let create_delivery_proof =
+                build_mock_i_create_delivery_proof_adapter(Default::default());
+            let create_key_agreement =
+                build_mock_i_create_key_agreement_adapter(Default::default());
+            let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+            let create_kem = build_mock_i_create_kem_adapter(Default::default());
+            let create_chain = build_mock_i_create_chain_adapter(Default::default());
+            let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+            let create_hash_to_scalar =
+                build_mock_i_create_hash_to_scalar_adapter(Default::default());
+            let lookup_verifier_declaration =
+                build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+            let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
             let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
@@ -242,6 +331,24 @@ fn try_new_holds_every_value_it_is_handed() {
                 build_chain_selection(ChainMemberIdentifier::Mock, ChainSelectionOverrides);
             let params = build_pairing_consumer_constructor_params(
                 random,
+                &mint_adapter,
+                &transfer_adapter,
+                &measure_adapter,
+                &lookup_generate_declaration,
+                &admit_verifier_composition,
+                &admit_generate_composition,
+                &create_generate,
+                &create_verifier,
+                &lookup_envelope_declaration,
+                &create_delivery_proof,
+                &create_key_agreement,
+                &admit_contexts,
+                &create_kem,
+                &create_chain,
+                &create_chain_forms,
+                &create_hash_to_scalar,
+                &lookup_verifier_declaration,
+                &create_encoding,
                 &admitted_statements,
                 &admitted_identities,
                 &deployment_records,
@@ -259,7 +366,52 @@ fn try_new_holds_every_value_it_is_handed() {
             // Assert
             assert!(core::ptr::eq(consumer.statements, &admitted_statements));
             assert!(core::ptr::eq(consumer.identities, &admitted_identities));
-            assert!(core::ptr::addr_eq(consumer.random, random));
+            assert!(core::ptr::eq(consumer.random, random));
+            assert!(core::ptr::eq(consumer.mint_adapter, &mint_adapter));
+            assert!(core::ptr::eq(consumer.transfer_adapter, &transfer_adapter));
+            assert!(core::ptr::eq(consumer.measure, &measure_adapter));
+            assert!(core::ptr::eq(
+                consumer.lookup_generate_declaration,
+                &lookup_generate_declaration
+            ));
+            assert!(core::ptr::eq(
+                consumer.admit_verifier_composition,
+                &admit_verifier_composition
+            ));
+            assert!(core::ptr::eq(
+                consumer.admit_generate_composition,
+                &admit_generate_composition
+            ));
+            assert!(core::ptr::eq(consumer.create_generate, &create_generate));
+            assert!(core::ptr::eq(consumer.create_verifier, &create_verifier));
+            assert!(core::ptr::eq(
+                consumer.lookup_envelope_declaration,
+                &lookup_envelope_declaration
+            ));
+            assert!(core::ptr::eq(
+                consumer.create_delivery_proof,
+                &create_delivery_proof
+            ));
+            assert!(core::ptr::eq(
+                consumer.create_key_agreement,
+                &create_key_agreement
+            ));
+            assert!(core::ptr::eq(consumer.admit_contexts, &admit_contexts));
+            assert!(core::ptr::eq(consumer.create_kem, &create_kem));
+            assert!(core::ptr::eq(consumer.create_chain, &create_chain));
+            assert!(core::ptr::eq(
+                consumer.create_chain_forms,
+                &create_chain_forms
+            ));
+            assert!(core::ptr::eq(
+                consumer.create_hash_to_scalar,
+                &create_hash_to_scalar
+            ));
+            assert!(core::ptr::eq(
+                consumer.lookup_verifier_declaration,
+                &lookup_verifier_declaration
+            ));
+            assert!(core::ptr::eq(consumer.create_encoding, &create_encoding));
             assert!(core::ptr::eq(
                 consumer.deployment_records,
                 &deployment_records
@@ -353,12 +505,42 @@ fn consume_pairing_passes_the_held_hash_to_scalar_selection_to_the_factory() {
     struct Case;
     impl IPairingConsumerCaseConsumer for Case {
         type Output = ();
-        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+        fn consume_pairing_consumer_case<
+            R: IRandomSourceAdapter,
+            D1: IDecoderAdapter,
+            D2: IDecoderAdapter,
+        >(
             &self,
             _params: ConsumePairingConsumerCaseParams,
-            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+            payload: ConsumePairingConsumerCasePayload<'_, R, D1, D2>,
         ) -> Self::Output {
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let measure_adapter = build_mock_i_measure_adapter(Default::default());
+            let lookup_generate_declaration =
+                build_mock_i_lookup_generate_declaration_adapter(Default::default());
+            let admit_verifier_composition =
+                build_mock_i_admit_verifier_composition_adapter(Default::default());
+            let admit_generate_composition =
+                build_mock_i_admit_generate_composition_adapter(Default::default());
+            let create_generate = build_mock_i_create_generate_adapter(Default::default());
+            let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+            let lookup_envelope_declaration =
+                build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+            let create_delivery_proof =
+                build_mock_i_create_delivery_proof_adapter(Default::default());
+            let create_key_agreement =
+                build_mock_i_create_key_agreement_adapter(Default::default());
+            let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+            let create_kem = build_mock_i_create_kem_adapter(Default::default());
+            let create_chain = build_mock_i_create_chain_adapter(Default::default());
+            let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+            let create_hash_to_scalar =
+                build_mock_i_create_hash_to_scalar_adapter(Default::default());
+            let lookup_verifier_declaration =
+                build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+            let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
             let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
@@ -368,8 +550,26 @@ fn consume_pairing_passes_the_held_hash_to_scalar_selection_to_the_factory() {
                     CanonicalFieldValue::FixedBytes20([1u8; 20]),
                 )]),
             )]);
-            let consumer: PairingConsumer<'_> = build_pairing_consumer(
+            let consumer = build_pairing_consumer(
                 payload.random,
+                &mint_adapter,
+                &transfer_adapter,
+                &measure_adapter,
+                &lookup_generate_declaration,
+                &admit_verifier_composition,
+                &admit_generate_composition,
+                &create_generate,
+                &create_verifier,
+                &lookup_envelope_declaration,
+                &create_delivery_proof,
+                &create_key_agreement,
+                &admit_contexts,
+                &create_kem,
+                &create_chain,
+                &create_chain_forms,
+                &create_hash_to_scalar,
+                &lookup_verifier_declaration,
+                &create_encoding,
                 &admitted_statements,
                 &admitted_identities,
                 &deployment_records,
@@ -431,12 +631,42 @@ fn consume_pairing_passes_the_held_encoding_selection_to_the_factory() {
     struct Case;
     impl IPairingConsumerCaseConsumer for Case {
         type Output = ();
-        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+        fn consume_pairing_consumer_case<
+            R: IRandomSourceAdapter,
+            D1: IDecoderAdapter,
+            D2: IDecoderAdapter,
+        >(
             &self,
             _params: ConsumePairingConsumerCaseParams,
-            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+            payload: ConsumePairingConsumerCasePayload<'_, R, D1, D2>,
         ) -> Self::Output {
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let measure_adapter = build_mock_i_measure_adapter(Default::default());
+            let lookup_generate_declaration =
+                build_mock_i_lookup_generate_declaration_adapter(Default::default());
+            let admit_verifier_composition =
+                build_mock_i_admit_verifier_composition_adapter(Default::default());
+            let admit_generate_composition =
+                build_mock_i_admit_generate_composition_adapter(Default::default());
+            let create_generate = build_mock_i_create_generate_adapter(Default::default());
+            let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+            let lookup_envelope_declaration =
+                build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+            let create_delivery_proof =
+                build_mock_i_create_delivery_proof_adapter(Default::default());
+            let create_key_agreement =
+                build_mock_i_create_key_agreement_adapter(Default::default());
+            let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+            let create_kem = build_mock_i_create_kem_adapter(Default::default());
+            let create_chain = build_mock_i_create_chain_adapter(Default::default());
+            let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+            let create_hash_to_scalar =
+                build_mock_i_create_hash_to_scalar_adapter(Default::default());
+            let lookup_verifier_declaration =
+                build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+            let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
             let admitted_statements = build_admitted_statements(Default::default());
             let admitted_identities = build_admitted_identities(Default::default());
             let deployment_records: AdmittedDeploymentRecords = BTreeMap::from([(
@@ -446,8 +676,26 @@ fn consume_pairing_passes_the_held_encoding_selection_to_the_factory() {
                     CanonicalFieldValue::FixedBytes20([1u8; 20]),
                 )]),
             )]);
-            let consumer: PairingConsumer<'_> = build_pairing_consumer(
+            let consumer = build_pairing_consumer(
                 payload.random,
+                &mint_adapter,
+                &transfer_adapter,
+                &measure_adapter,
+                &lookup_generate_declaration,
+                &admit_verifier_composition,
+                &admit_generate_composition,
+                &create_generate,
+                &create_verifier,
+                &lookup_envelope_declaration,
+                &create_delivery_proof,
+                &create_key_agreement,
+                &admit_contexts,
+                &create_kem,
+                &create_chain,
+                &create_chain_forms,
+                &create_hash_to_scalar,
+                &lookup_verifier_declaration,
+                &create_encoding,
                 &admitted_statements,
                 &admitted_identities,
                 &deployment_records,

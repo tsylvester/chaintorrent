@@ -29,9 +29,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use chain::{
-    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, DECLARED_CHAIN_MEMBERS,
-    FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity, build_chain_selection,
-    build_fee_description, build_fee_entry,
+    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, CreateChainAdapter,
+    DECLARED_CHAIN_MEMBERS, FeeDescriptionOverrides, FeeEntryOverrides, FeeQuantity,
+    build_chain_selection, build_fee_description, build_fee_entry,
 };
 use chain_forms::{
     ADMIT_CHAIN_FORMS_COMPOSITION_DEPS, CHAIN_FORMS_CONCRETES, ChainFormsConcrete,
@@ -47,32 +47,34 @@ use encoding::{
     build_create_encoding_params, build_encoding_concrete, lookup_encoding_declaration,
 };
 use envelope::{
-    EnvelopeAlgebra, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
-    MockIKeyAgreementAdapterFailureMode, build_key_agreement_concrete,
+    CreateKeyAgreementAdapter, EnvelopeAlgebra, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
+    LookupEnvelopeDeclarationAdapter, MockIKeyAgreementAdapterFailureMode,
+    build_key_agreement_concrete,
 };
 use hash_to_scalar::{
     CreateHashToScalarParamsOverrides, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, build_create_hash_to_scalar_params,
-    build_hash_to_scalar_concrete, lookup_hash_to_scalar_declaration,
+    HashToScalarIdentifier, IHashToScalarAdapter, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    build_create_hash_to_scalar_params, build_hash_to_scalar_concrete,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    DeriveIdentityErrorReturn, IdentityScope, KEM_CONCRETES, KemConcrete, LookupKemDeclarationDeps,
-    LookupKemDeclarationParams, LookupKemDeclarationPayload, build_kem_concrete,
-    lookup_kem_declaration,
+    CreateKemAdapter, DeriveIdentityErrorReturn, IdentityScope, KEM_CONCRETES, KemConcrete,
+    LookupKemDeclarationDeps, LookupKemDeclarationParams, LookupKemDeclarationPayload,
+    build_kem_concrete, lookup_kem_declaration,
 };
 use pairing::{
     CreatePairingParamsOverrides, IPairingArithmetic, IPairingReference, PAIRING_CONCRETES,
     PairingConcrete, build_create_pairing_params, build_pairing_concrete,
 };
 use proof::{
-    DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_ONE, DeliveryProofConcrete,
-    DeliveryStatementVersionIdentifier, MintPurpose, MockIDeliveryProofAdapterFailureMode,
-    TransferPurpose,
+    CreateDeliveryProofAdapter, DELIVERY_PROOF_CONCRETES, DELIVERY_STATEMENT_VERSION_ONE,
+    DeliveryProofConcrete, DeliveryStatementVersionIdentifier, MintPurpose,
+    MockIDeliveryProofAdapterFailureMode, TransferPurpose,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS, RandomSourceKind,
     build_create_random_source_params, build_random_source_kind,
 };
 
@@ -92,21 +94,24 @@ use crate::config::provides::{
     CanonicalDeliveryContextOverrides, build_admitted_identities, build_admitted_statements,
     build_canonical_delivery_context,
 };
-use crate::delivery::provides::MintErrorReturn;
+use crate::delivery::provides::{MintAdapter, MintErrorReturn, TransferAdapter};
 use crate::generate::provides::{
-    ChallengeVectorDescription, ChallengeVectorDescriptionConstructorParams, GENERATE_CONCRETES,
+    AdmitGenerateCompositionAdapter, ChallengeVectorDescription,
+    ChallengeVectorDescriptionConstructorParams, CreateGenerateAdapter, GENERATE_CONCRETES,
     GenerateConcrete, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides,
-    GenerateSelection, MockIGenerateAdapterFailureMode, VectorCountConstructorParamsOverrides,
-    VectorKind, build_generate_concrete, build_generate_kind_configurations, build_vector_count,
+    GenerateSelection, LookupGenerateDeclarationAdapter, MockIGenerateAdapterFailureMode,
+    VectorCountConstructorParamsOverrides, VectorKind, build_generate_concrete,
+    build_generate_kind_configurations, build_vector_count,
 };
-use crate::measure::provides::MeasureErrorReturn;
+use crate::measure::provides::{MeasureAdapter, MeasureErrorReturn};
 use crate::run::provides::{
-    AdmitContextsErrorReturn, ChainConsumerErrorReturn, DeliveryContextField,
+    AdmitContextsAdapter, AdmitContextsErrorReturn, ChainConsumerErrorReturn, DeliveryContextField,
     DeliveryProofConsumerErrorReturn, DeliveryProofConsumerSuccessReturn, KemConsumerErrorReturn,
     KeyAgreementConsumerErrorReturn,
 };
 use crate::verifier::provides::{
-    MockIVerifierAdapterFailureMode, VerifierConcrete, VerifierConcreteKind, VerifyCost,
+    AdmitVerifierCompositionAdapter, CreateVerifierAdapter, MockIVerifierAdapterFailureMode,
+    VerifierConcrete, VerifierConcreteKind, VerifyCost,
 };
 
 struct CaseMembers {
@@ -315,14 +320,16 @@ macro_rules! declare_case_consumer {
         impl IChainFormsConsumerCaseConsumer for $name {
             type Output = CreateChainFormsReturn<ChainFormsConsumerReturn>;
 
-            fn consume_chain_forms_consumer_case<P, E>(
+            fn consume_chain_forms_consumer_case<P, H, E, R>(
                 &self,
                 _params: ConsumeChainFormsConsumerCaseParams,
-                $payload: ConsumeChainFormsConsumerCasePayload<'_, P, E>,
+                $payload: ConsumeChainFormsConsumerCasePayload<'_, P, H, E, R>,
             ) -> Self::Output
             where
                 P: IPairingArithmetic + IPairingReference,
+                H: IHashToScalarAdapter<P::Scalar>,
                 E: IEncoderAdapter + IDecoderAdapter,
+                R: IRandomSourceAdapter,
             {
                 let admitted_statements = build_admitted_statements(AdmittedStatementsOverrides {
                     mint: Some(self.arrangement.statements.mint.clone()),
@@ -339,6 +346,20 @@ macro_rules! declare_case_consumer {
                     $payload.hash_to_scalar,
                     $payload.encoder,
                     $payload.random,
+                    &MintAdapter,
+                    &TransferAdapter,
+                    &MeasureAdapter,
+                    &LookupGenerateDeclarationAdapter,
+                    &AdmitVerifierCompositionAdapter,
+                    &AdmitGenerateCompositionAdapter,
+                    &CreateGenerateAdapter,
+                    &CreateVerifierAdapter,
+                    &LookupEnvelopeDeclarationAdapter,
+                    &CreateDeliveryProofAdapter,
+                    &CreateKeyAgreementAdapter,
+                    &AdmitContextsAdapter,
+                    &CreateKemAdapter,
+                    &CreateChainAdapter,
                     &admitted_statements,
                     &admitted_identities,
                     ChainFormsConsumerConstructorParamsOverrides {

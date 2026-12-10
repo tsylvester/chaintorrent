@@ -1,17 +1,17 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use super::interface::{VerifierConsumer, VerifierConsumerReturn};
+use super::interface::VerifierConsumerReturn;
 use super::mock::build_verifier_consumer;
+use crate::delivery::provides::{build_mock_i_mint_adapter, build_mock_i_transfer_adapter};
 use crate::generate::provides::{GenerateDeclaration, build_generate_declaration};
 use crate::measure::provides::{
     ConsumeMeasureCaseParams, ConsumeMeasureCasePayload, IMeasureCaseConsumer, MeasureErrorReturn,
-    build_measure_case_deps, build_measure_case_params, build_measure_case_payload,
+    MockIMeasureAdapterFailureMode, MockIMeasureAdapterOverrides, build_measure_case_deps,
+    build_measure_case_params, build_measure_case_payload, build_mock_i_measure_adapter,
     run_measure_case,
 };
 use crate::verifier::provides::{
-    CreateVerifierParamsOverrides, CreateVerifierReturn, CreateVerifierSuccessReturn,
-    IVerifierAdapter, MockIVerifierAdapterFailureMode,
-    MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifyOnChainErrorReturn,
+    CreateVerifierReturn, CreateVerifierSuccessReturn, IVerifierAdapter,
     build_create_verifier_deps, build_create_verifier_params, build_create_verifier_payload,
     create_verifier,
 };
@@ -28,25 +28,25 @@ use encoding::{
     LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
 use envelope::IKeyAgreementAdapter;
+use hash_to_scalar::IHashToScalarAdapter;
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::ICredentialKemAdapter;
 use pairing::{IPairingArithmetic, IPairingReference};
 use proof::{
-    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, DeliveryRelation, IDeliveryProofAdapter,
-    MintPurpose, TransferPurpose, build_delivery_context,
+    DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, IDeliveryProofAdapter, MintPurpose,
+    TransferPurpose, build_delivery_context,
 };
+use random::{FillBytesErrorReturn, IRandomSourceAdapter};
 
 /// Contract: Refused → the refusal `measure` returns is the output whole,
 ///   neither converted nor summarized.
-/// Arrange: `build_create_verifier_params` overriding `concrete` with
-///   `VerifierConcrete::Mock(MockIVerifierAdapterFailureMode::RpcRefused)`.
+/// Arrange: `MockIMeasureAdapter` under
+///   `MockIMeasureAdapterFailureMode::RandomSourceRefused`.
 /// Act:     `create_verifier`, once, inside the consumer.
 /// Assert:  the output matches
 ///   `Ok(CreateVerifierSuccessReturn { output:
-///   Err(MeasureErrorReturn::Verifier { relation: DeliveryRelation::Mint,
-///   error: VerifyOnChainErrorReturn::Mock(
-///   MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused) }) })`, the
-///   pattern naming every field because `MeasureErrorReturn` omits `PartialEq`.
+///   Err(MeasureErrorReturn::RandomSource(
+///   FillBytesErrorReturn::MockIRandomSourceAdapter)) })`.
 #[test]
 fn consume_verifier_returns_measures_refusal_whole() {
     // Arrange
@@ -57,19 +57,22 @@ fn consume_verifier_returns_measures_refusal_whole() {
     impl IMeasureCaseConsumer for CaseConsumer<'_> {
         type Output = CreateVerifierReturn<VerifierConsumerReturn>;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let chain_forms_declaration = lookup_chain_forms_declaration(
                 &LookupChainFormsDeclarationDeps,
@@ -98,12 +101,20 @@ fn consume_verifier_returns_measures_refusal_whole() {
             )
             .expect("the mock encoding declaration is declared")
             .declaration;
-            let consumer: VerifierConsumer<'_, P, K, A, D> = build_verifier_consumer(
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+            let measure_adapter = build_mock_i_measure_adapter(MockIMeasureAdapterOverrides {
+                failure_mode: Some(MockIMeasureAdapterFailureMode::RandomSourceRefused),
+            });
+            let consumer = build_verifier_consumer(
                 payload.pairing,
                 payload.kem,
                 payload.key_agreement,
                 payload.delivery_proof,
                 payload.random,
+                &mint_adapter,
+                &transfer_adapter,
+                &measure_adapter,
                 build_delivery_context::<C::Forms, MintPurpose>(
                     DELIVERY_PURPOSE_MINT,
                     Default::default(),
@@ -128,12 +139,7 @@ fn consume_verifier_returns_measures_refusal_whole() {
                     consumer,
                     Default::default(),
                 ),
-                build_create_verifier_params(CreateVerifierParamsOverrides {
-                    concrete: Some(VerifierConcrete::Mock(
-                        MockIVerifierAdapterFailureMode::RpcRefused,
-                    )),
-                    ..Default::default()
-                }),
+                build_create_verifier_params(Default::default()),
                 build_create_verifier_payload(Default::default()),
             )
         }
@@ -163,12 +169,9 @@ fn consume_verifier_returns_measures_refusal_whole() {
     assert!(matches!(
         output,
         Ok(CreateVerifierSuccessReturn {
-            output: Err(MeasureErrorReturn::Verifier {
-                relation: DeliveryRelation::Mint,
-                error: VerifyOnChainErrorReturn::Mock(
-                    MockIVerifierAdapterVerifyOnChainErrorReturn::RpcRefused
-                ),
-            }),
+            output: Err(MeasureErrorReturn::RandomSource(
+                FillBytesErrorReturn::MockIRandomSourceAdapter,
+            )),
         })
     ));
     // consume_verifier_returns_measures_refusal_whole

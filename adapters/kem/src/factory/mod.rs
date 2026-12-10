@@ -9,13 +9,17 @@ mod test;
 
 use crate::admit_kem_composition::provides::{
     AdmitKemCompositionDeps, AdmitKemCompositionParams, AdmitKemCompositionPayload,
+    admit_kem_composition,
 };
 use crate::bb1_depth_one::provides::{Bb1DepthOneKem, Bb1DepthOneKemConstructorParams};
+use crate::lookup_kem_declaration::provides::lookup_kem_declaration;
+use hash_to_scalar::IHashToScalarAdapter;
 #[cfg(any(test, feature = "mocks"))]
 use hash_to_scalar::{DomainTag, DomainTagConstructorParams};
 use interface::{
-    ConsumeKemParams, ConsumeKemPayload, CreateKemDeps, CreateKemErrorReturn, CreateKemParams,
-    CreateKemPayload, CreateKemReturn, CreateKemSuccessReturn, IKemConsumer, KemConcrete,
+    ConsumeKemParams, ConsumeKemPayload, CreateKemAdapter, CreateKemAdapterPayload, CreateKemDeps,
+    CreateKemErrorReturn, CreateKemParams, CreateKemPayload, CreateKemReturn,
+    CreateKemSuccessReturn, ICreateKemAdapter, IKemConsumer, KemConcrete,
 };
 #[cfg(any(test, feature = "mocks"))]
 use mock::{
@@ -84,5 +88,25 @@ pub fn create_kem<'a, P: IPairingArithmetic, C: IKemConsumer<P>>(
             );
             Ok(CreateKemSuccessReturn { output })
         }
+    }
+}
+
+impl ICreateKemAdapter for CreateKemAdapter {
+    fn create_kem<P: IPairingArithmetic, H: IHashToScalarAdapter<P::Scalar>, C: IKemConsumer<P>>(
+        &self,
+        params: CreateKemParams,
+        payload: CreateKemAdapterPayload<'_, P, H, C>,
+    ) -> CreateKemReturn<C::Output> {
+        create_kem(
+            &CreateKemDeps {
+                pairing: payload.pairing,
+                hash_to_scalar: payload.hash_to_scalar,
+                consumer: payload.consumer,
+                admit_kem_composition,
+                lookup_kem_declaration,
+            },
+            params,
+            CreateKemPayload,
+        )
     }
 }

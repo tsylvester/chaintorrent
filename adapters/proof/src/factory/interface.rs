@@ -571,6 +571,50 @@ pub type CreateDeliveryProofFn<'a, P, E, F, C> =
         CreateDeliveryProofPayload,
     ) -> CreateDeliveryProofReturn<<C as IDeliveryProofConsumer<P, F>>::Output>;
 
+pub struct CreateDeliveryProofAdapterPayload<
+    'a,
+    P: IPairingArithmetic,
+    H: IHashToScalarAdapter<P::Scalar>,
+    E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    F: IChainForms,
+    C: IDeliveryProofConsumer<P, F>,
+> {
+    pub pairing: &'a P,
+    pub hash_to_scalar: &'a H,
+    pub encoder: &'a E,
+    pub random: &'a R,
+    pub envelope_declaration: KeyAgreementDeclaration,
+    pub pairing_declaration: PairingDeclaration,
+    pub consumer: C,
+    pub forms: core::marker::PhantomData<F>,
+}
+
+pub trait ICreateDeliveryProofAdapter {
+    fn create_delivery_proof_adapter<P, H, E, R, F, C>(
+        &self,
+        params: CreateDeliveryProofParams,
+        payload: CreateDeliveryProofAdapterPayload<'_, P, H, E, R, F, C>,
+    ) -> CreateDeliveryProofReturn<C::Output>
+    where
+        P: IPairingArithmetic,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        F: IChainForms,
+        C: IDeliveryProofConsumer<P, F>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CreateDeliveryProofAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateDeliveryProofAdapterFailureMode {
+    NoFailure,
+    Incompatible,
+}
+
 #[cfg(any(test, feature = "mocks"))]
 pub trait ICreateDeliveryProofCaseConsumer {
     type Output;

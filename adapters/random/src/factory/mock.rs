@@ -251,3 +251,67 @@ pub fn mock_create_random_source<C: IRandomSourceConsumer>(
         Default::default(),
     ))
 }
+
+#[derive(Default)]
+pub struct CreateRandomSourceAdapterPayloadOverrides;
+
+pub fn build_create_random_source_adapter_payload<C: IRandomSourceConsumer>(
+    consumer: C,
+    _overrides: CreateRandomSourceAdapterPayloadOverrides,
+) -> super::interface::CreateRandomSourceAdapterPayload<C> {
+    super::interface::CreateRandomSourceAdapterPayload { consumer }
+}
+
+pub struct MockICreateRandomSourceAdapter {
+    failure_mode: super::interface::MockICreateRandomSourceAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateRandomSourceAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreateRandomSourceAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_random_source_adapter(
+    overrides: MockICreateRandomSourceAdapterOverrides,
+) -> MockICreateRandomSourceAdapter {
+    MockICreateRandomSourceAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreateRandomSourceAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreateRandomSourceAdapter for MockICreateRandomSourceAdapter {
+    fn create_random_source<C: IRandomSourceConsumer>(
+        &self,
+        params: CreateRandomSourceParams,
+        payload: super::interface::CreateRandomSourceAdapterPayload<C>,
+    ) -> CreateRandomSourceReturn<C::Output> {
+        match self.failure_mode {
+            super::interface::MockICreateRandomSourceAdapterFailureMode::NoFailure => {
+                let inner_mode = match params.kind {
+                    RandomSourceKind::Mock(mode) => mode,
+                    RandomSourceKind::OperatingSystem => {
+                        MockIRandomSourceAdapterFailureMode::Succeeds
+                    }
+                };
+                let source = build_mock_i_random_source_adapter(
+                    MockIRandomSourceAdapterConstructorParamsOverrides {
+                        failure_mode: Some(inner_mode),
+                    },
+                );
+                let output = payload.consumer.consume_random_source(
+                    ConsumeRandomSourceParams,
+                    ConsumeRandomSourcePayload { source },
+                );
+                Ok(build_create_random_source_success_return(
+                    output,
+                    Default::default(),
+                ))
+            }
+            super::interface::MockICreateRandomSourceAdapterFailureMode::Refused => {
+                Err(super::interface::CreateRandomSourceErrorReturn::MockICreateRandomSourceAdapter)
+            }
+        }
+    }
+}

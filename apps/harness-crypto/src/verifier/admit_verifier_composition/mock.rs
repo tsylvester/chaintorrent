@@ -18,10 +18,11 @@ use super::super::lookup_verifier_declaration::provides::{
     LookupVerifierDeclarationFn, mock_lookup_verifier_declaration,
 };
 use super::interface::{
-    AdmitVerifierCompositionDeps, AdmitVerifierCompositionFn, AdmitVerifierCompositionParams,
-    AdmitVerifierCompositionPayload, AdmitVerifierCompositionReturn,
-    AdmitVerifierCompositionSuccessReturn, ChainValueIdentifierDisagreement,
-    ContractSuiteDisagreement, VerifierFormDisagreement,
+    AdmitVerifierCompositionDeps, AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
+    AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
+    AdmitVerifierCompositionReturn, AdmitVerifierCompositionSuccessReturn,
+    ChainValueIdentifierDisagreement, ContractSuiteDisagreement, IAdmitVerifierCompositionAdapter,
+    MockIAdmitVerifierCompositionAdapterFailureMode, VerifierFormDisagreement,
 };
 
 #[derive(Default)]
@@ -139,4 +140,51 @@ pub fn mock_admit_verifier_composition(
     Ok(build_admit_verifier_composition_success_return(
         Default::default(),
     ))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockIAdmitVerifierCompositionAdapter {
+    failure_mode: MockIAdmitVerifierCompositionAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockIAdmitVerifierCompositionAdapterOverrides {
+    pub failure_mode: Option<MockIAdmitVerifierCompositionAdapterFailureMode>,
+}
+
+pub fn build_mock_i_admit_verifier_composition_adapter(
+    overrides: MockIAdmitVerifierCompositionAdapterOverrides,
+) -> MockIAdmitVerifierCompositionAdapter {
+    MockIAdmitVerifierCompositionAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(MockIAdmitVerifierCompositionAdapterFailureMode::NoFailure),
+    }
+}
+
+impl IAdmitVerifierCompositionAdapter for MockIAdmitVerifierCompositionAdapter {
+    fn admit_composition(
+        &self,
+        params: AdmitVerifierCompositionParams,
+        payload: AdmitVerifierCompositionPayload<'_>,
+    ) -> AdmitVerifierCompositionReturn {
+        match self.failure_mode {
+            MockIAdmitVerifierCompositionAdapterFailureMode::Incompatible => {
+                Err(AdmitVerifierCompositionErrorReturn::Incompatible {
+                    chain_forms: None,
+                    chain_value: None,
+                    encoding: None,
+                    verifier_form: Some(build_verifier_form_disagreement(Default::default())),
+                    contract_suite: None,
+                })
+            }
+            MockIAdmitVerifierCompositionAdapterFailureMode::NoFailure => {
+                mock_admit_verifier_composition(
+                    &build_admit_verifier_composition_deps(Default::default()),
+                    params,
+                    payload,
+                )
+            }
+        }
+    }
 }

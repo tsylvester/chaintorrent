@@ -69,3 +69,21 @@ pub type AdmitVerifierCompositionFn = for<'a> fn(
     AdmitVerifierCompositionParams,
     AdmitVerifierCompositionPayload<'a>,
 ) -> AdmitVerifierCompositionReturn;
+
+pub trait IAdmitVerifierCompositionAdapter {
+    fn admit_composition(
+        &self,
+        params: AdmitVerifierCompositionParams,
+        payload: AdmitVerifierCompositionPayload<'_>,
+    ) -> AdmitVerifierCompositionReturn;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AdmitVerifierCompositionAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockIAdmitVerifierCompositionAdapterFailureMode {
+    NoFailure,
+    Incompatible,
+}

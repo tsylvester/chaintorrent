@@ -10,11 +10,12 @@ mod test;
 use crate::abi::provides::{AbiEncoding, AbiEncodingConstructorParams};
 use crate::lookup_encoding_declaration::provides::{
     LookupEncodingDeclarationDeps, LookupEncodingDeclarationParams,
-    LookupEncodingDeclarationPayload,
+    LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
 use interface::{
-    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingDeps, CreateEncodingParams,
-    CreateEncodingPayload, CreateEncodingReturn, CreateEncodingSuccessReturn, EncodingConcrete,
+    ConsumeEncodingParams, ConsumeEncodingPayload, CreateEncodingAdapter,
+    CreateEncodingAdapterPayload, CreateEncodingDeps, CreateEncodingParams, CreateEncodingPayload,
+    CreateEncodingReturn, CreateEncodingSuccessReturn, EncodingConcrete, ICreateEncodingAdapter,
     IEncodingConsumer,
 };
 #[cfg(any(test, feature = "mocks"))]
@@ -56,5 +57,22 @@ pub fn create_encoding<C: IEncodingConsumer>(
                 },
             ),
         }),
+    }
+}
+
+impl ICreateEncodingAdapter for CreateEncodingAdapter {
+    fn create_encoding<C: IEncodingConsumer>(
+        &self,
+        params: CreateEncodingParams,
+        payload: CreateEncodingAdapterPayload<C>,
+    ) -> CreateEncodingReturn<C::Output> {
+        create_encoding(
+            &CreateEncodingDeps {
+                consumer: payload.consumer,
+                lookup: lookup_encoding_declaration,
+            },
+            params,
+            CreateEncodingPayload,
+        )
     }
 }

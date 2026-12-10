@@ -180,7 +180,7 @@ fn create_chain_forms_hands_forms_carrying_the_required_declaration_to_an_outsid
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -330,7 +330,7 @@ fn create_chain_forms_hands_an_outside_consumer_an_identity_form_that_survives_i
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -471,7 +471,7 @@ fn create_chain_forms_hands_an_outside_consumer_an_entitlement_form_that_survive
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -609,7 +609,7 @@ fn create_chain_forms_hands_an_outside_consumer_an_interval_form_that_survives_i
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -752,7 +752,7 @@ fn create_chain_forms_hands_an_outside_consumer_a_chain_identifier_form_that_sur
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -904,7 +904,7 @@ fn create_chain_forms_hands_an_outside_consumer_a_key_identifier_that_survives_i
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -1105,7 +1105,7 @@ fn create_chain_forms_hands_an_outside_consumer_forms_that_produce_a_signed_inte
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"

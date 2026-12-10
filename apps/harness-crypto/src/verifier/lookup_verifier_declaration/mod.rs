@@ -10,6 +10,7 @@ use super::evm::provides::EVM_VERIFIER_DECLARATION;
 use super::factory::provides::MOCK_I_VERIFIER_ADAPTER_DECLARATION;
 use super::factory::provides::VerifierConcreteKind;
 use interface::{
+    ILookupVerifierDeclarationAdapter, LookupVerifierDeclarationAdapter,
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationFn, LookupVerifierDeclarationParams,
     LookupVerifierDeclarationPayload, LookupVerifierDeclarationReturn,
     LookupVerifierDeclarationSuccessReturn,
@@ -29,5 +30,15 @@ pub fn lookup_verifier_declaration(
         VerifierConcreteKind::Mock => Ok(LookupVerifierDeclarationSuccessReturn {
             declaration: MOCK_I_VERIFIER_ADAPTER_DECLARATION,
         }),
+    }
+}
+
+impl ILookupVerifierDeclarationAdapter for LookupVerifierDeclarationAdapter {
+    fn lookup_verifier_declaration(
+        &self,
+        params: LookupVerifierDeclarationParams,
+        payload: LookupVerifierDeclarationPayload,
+    ) -> LookupVerifierDeclarationReturn {
+        lookup_verifier_declaration(&LookupVerifierDeclarationDeps, params, payload)
     }
 }

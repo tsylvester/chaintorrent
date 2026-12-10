@@ -20,7 +20,8 @@ use envelope::{
     build_create_key_agreement_params,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, HashToScalarConcrete, build_create_hash_to_scalar_params,
+    CreateHashToScalarParamsOverrides, HashToScalarConcrete, IHashToScalarAdapter,
+    build_create_hash_to_scalar_params,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -42,7 +43,7 @@ use proof::{
     build_create_delivery_proof_params, build_delivery_context,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RANDOM_SOURCE_KINDS, RandomSourceKind,
     build_create_random_source_params,
 };
 use serde_json::{Value, json};
@@ -54,14 +55,14 @@ use harness_crypto::{
     DeliveryMeasurement, IMeasureCaseConsumer, IVerifierAdapter, LookupVerifierDeclarationDeps,
     LookupVerifierDeclarationParams, LookupVerifierDeclarationPayload, MeasureCaseParams,
     MeasureCaseParamsOverrides, MeasureChainFormsCaseParamsOverrides, MeasureErrorReturn,
-    MeasureParamsOverrides, MeasurePayloadOverrides, MockIVerifierAdapterFailureMode,
+    MeasureParamsOverrides, MeasurePayloadOverrides, MintAdapter, MockIVerifierAdapterFailureMode,
     ReportAdjustmentOverrides, ReportDestination, ReportParamsOverrides, ReportPayloadOverrides,
-    ReportReturn, VerifierConcrete, VerifierConcreteKind, build_create_verifier_params,
-    build_generate_declaration, build_measure_case_deps, build_measure_case_params,
-    build_measure_case_payload, build_measure_chain_forms_case_params, build_measure_deps,
-    build_measure_params, build_measure_payload, build_report_adjustment, build_report_deps,
-    build_report_params, build_report_payload, lookup_verifier_declaration, measure, report,
-    run_measure_case,
+    ReportReturn, TransferAdapter, VerifierConcrete, VerifierConcreteKind,
+    build_create_verifier_params, build_generate_declaration, build_measure_case_deps,
+    build_measure_case_params, build_measure_case_payload, build_measure_chain_forms_case_params,
+    build_measure_deps, build_measure_params, build_measure_payload, build_report_adjustment,
+    build_report_deps, build_report_params, build_report_payload, lookup_verifier_declaration,
+    measure, report, run_measure_case,
 };
 
 struct ReportOutcome {
@@ -85,19 +86,22 @@ struct Consumer {
 impl IMeasureCaseConsumer for Consumer {
     type Output = Result<ReportOutcome, MeasureErrorReturn>;
 
-    fn consume_measure_case<P, E, C, K, A, D, V>(
+    fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
         &self,
         _params: ConsumeMeasureCaseParams,
-        payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+        payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
+        H: IHashToScalarAdapter<P::Scalar>,
         E: IEncoderAdapter + IDecoderAdapter,
         C: IChainAdapter,
         K: ICredentialKemAdapter<Pairing = P>,
         A: IKeyAgreementAdapter<Pairing = P>,
         D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
         V: IVerifierAdapter<DeliveryProof = D>,
+        R: IRandomSourceAdapter,
+        I: IRandomSourceAdapter,
     {
         let pairing_declaration = payload.pairing_declaration;
         let pairing = payload.pairing;
@@ -168,7 +172,7 @@ impl IMeasureCaseConsumer for Consumer {
         };
         let mint_proof = 5 * scalar_length + first_messages;
         let transfer_proof = 6 * scalar_length + first_messages;
-        let measured = measure::<P, K, A, D, V>(
+        let measured = measure(
             &build_measure_deps(
                 pairing,
                 kem,
@@ -176,6 +180,8 @@ impl IMeasureCaseConsumer for Consumer {
                 delivery_proof,
                 verifier,
                 random,
+                &MintAdapter,
+                &TransferAdapter,
                 Default::default(),
             ),
             build_measure_params(MeasureParamsOverrides {

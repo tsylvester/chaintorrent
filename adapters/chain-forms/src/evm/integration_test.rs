@@ -402,7 +402,7 @@ fn assert_signed_intent_types_members(params: CreateEncodingParams) {
         result.is_ok(),
         "create_encoding refused the declared selection"
     );
-    let Ok(success) = result;
+    let Ok(success) = result else { return };
     let Ok(forms) = success.output;
     let inputs = build_signed_intent_inputs(Default::default());
     let result = forms.signed_intent(

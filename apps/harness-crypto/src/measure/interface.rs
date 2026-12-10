@@ -35,7 +35,9 @@ use proof::{
 use random::{CreateRandomSourceErrorReturn, CreateRandomSourceParams};
 use random::{FillBytesErrorReturn, IRandomSourceAdapter};
 
-use crate::delivery::provides::{AdmittedKemIdentity, MintErrorReturn, TransferErrorReturn};
+use crate::delivery::provides::{
+    AdmittedKemIdentity, IMintAdapter, ITransferAdapter, MintErrorReturn, TransferErrorReturn,
+};
 #[cfg(any(test, feature = "mocks"))]
 use crate::generate::provides::GenerateDeclaration;
 #[cfg(any(test, feature = "mocks"))]
@@ -85,13 +87,18 @@ pub struct MeasureDeps<
     A: IKeyAgreementAdapter<Pairing = P>,
     D: IDeliveryProofAdapter<Pairing = P>,
     V: IVerifierAdapter<DeliveryProof = D>,
+    R: IRandomSourceAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
 > {
     pub pairing: &'a P,
     pub kem: &'a K,
     pub key_agreement: &'a A,
     pub delivery_proof: &'a D,
     pub verifier: &'a V,
-    pub random: &'a dyn IRandomSourceAdapter,
+    pub random: &'a R,
+    pub mint: &'a M,
+    pub transfer: &'a T,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -134,29 +141,84 @@ pub enum MeasureErrorReturn {
 
 pub type MeasureReturn = Result<MeasureSuccessReturn, MeasureErrorReturn>;
 
-pub type MeasureFn<'a, P, K, A, D, V> = fn(
-    &MeasureDeps<'a, P, K, A, D, V>,
+pub type MeasureFn<'a, P, K, A, D, V, R, M, T> = fn(
+    &MeasureDeps<'a, P, K, A, D, V, R, M, T>,
     MeasureParams,
     MeasurePayload<'_, <D as IDeliveryProofAdapter>::Forms>,
 ) -> MeasureReturn;
+
+pub struct MeasureAdapterPayload<
+    'a,
+    P: IPairingAdapter,
+    K: ICredentialKemAdapter<Pairing = P>,
+    A: IKeyAgreementAdapter<Pairing = P>,
+    D: IDeliveryProofAdapter<Pairing = P>,
+    V: IVerifierAdapter<DeliveryProof = D>,
+    R: IRandomSourceAdapter,
+    M: IMintAdapter,
+    T: ITransferAdapter,
+> {
+    pub pairing: &'a P,
+    pub kem: &'a K,
+    pub key_agreement: &'a A,
+    pub delivery_proof: &'a D,
+    pub verifier: &'a V,
+    pub random: &'a R,
+    pub mint_adapter: &'a M,
+    pub transfer_adapter: &'a T,
+    pub mint: &'a DeliveryContext<D::Forms, MintPurpose>,
+    pub transfer: &'a DeliveryContext<D::Forms, TransferPurpose>,
+    pub identity: AdmittedKemIdentity<'a>,
+}
+
+pub trait IMeasureAdapter {
+    fn measure_delivery<P, K, A, D, V, R, M, T>(
+        &self,
+        params: MeasureParams,
+        payload: MeasureAdapterPayload<'_, P, K, A, D, V, R, M, T>,
+    ) -> MeasureReturn
+    where
+        P: IPairingAdapter,
+        K: ICredentialKemAdapter<Pairing = P>,
+        A: IKeyAgreementAdapter<Pairing = P>,
+        D: IDeliveryProofAdapter<Pairing = P>,
+        V: IVerifierAdapter<DeliveryProof = D>,
+        R: IRandomSourceAdapter,
+        M: IMintAdapter,
+        T: ITransferAdapter;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MeasureAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockIMeasureAdapterFailureMode {
+    NoFailure,
+    RandomSourceRefused,
+    VerifierRpcRefused,
+}
 
 #[cfg(any(test, feature = "mocks"))]
 pub trait IMeasureCaseConsumer {
     type Output;
 
-    fn consume_measure_case<P, E, C, K, A, D, V>(
+    fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
         &self,
         params: ConsumeMeasureCaseParams,
-        payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+        payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
     ) -> Self::Output
     where
         P: IPairingArithmetic + IPairingReference,
+        H: IHashToScalarAdapter<P::Scalar>,
         E: IEncoderAdapter + IDecoderAdapter,
         C: IChainAdapter,
         K: ICredentialKemAdapter<Pairing = P>,
         A: IKeyAgreementAdapter<Pairing = P>,
         D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
-        V: IVerifierAdapter<DeliveryProof = D>;
+        V: IVerifierAdapter<DeliveryProof = D>,
+        R: IRandomSourceAdapter,
+        I: IRandomSourceAdapter;
 }
 
 #[cfg(any(test, feature = "mocks"))]
@@ -166,23 +228,26 @@ pub struct ConsumeMeasureCaseParams;
 pub struct ConsumeMeasureCasePayload<
     'a,
     P: IPairingArithmetic + IPairingReference,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
     C: IChainAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
     D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
     V: IVerifierAdapter<DeliveryProof = D>,
+    R: IRandomSourceAdapter,
+    I: IRandomSourceAdapter,
 > {
     pub pairing: &'a P,
-    pub hash_to_scalar: &'a dyn IHashToScalarAdapter<P::Scalar>,
+    pub hash_to_scalar: &'a H,
     pub encoder: &'a E,
     pub chain: &'a C,
     pub kem: &'a K,
     pub key_agreement: &'a A,
     pub delivery_proof: &'a D,
     pub verifier: &'a V,
-    pub random: &'a dyn IRandomSourceAdapter,
-    pub independent: &'a dyn IRandomSourceAdapter,
+    pub random: &'a R,
+    pub independent: &'a I,
     pub identity: AdmittedKemIdentity<'a>,
     pub pairing_declaration: PairingDeclaration,
 }

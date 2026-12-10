@@ -22,3 +22,14 @@ pub type LookupEnvelopeDeclarationFn = fn(
     LookupEnvelopeDeclarationParams,
     LookupEnvelopeDeclarationPayload,
 ) -> LookupEnvelopeDeclarationReturn;
+
+pub trait ILookupEnvelopeDeclarationAdapter {
+    fn lookup_declaration(
+        &self,
+        params: LookupEnvelopeDeclarationParams,
+        payload: LookupEnvelopeDeclarationPayload,
+    ) -> LookupEnvelopeDeclarationReturn;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LookupEnvelopeDeclarationAdapter;

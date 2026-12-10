@@ -71,19 +71,20 @@ use zeroize::Zeroize;
 
 use super::interface::{
     AlgebraicMintStatement, AlgebraicStatement, AlgebraicTransferStatement,
-    ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload, CreateDeliveryProofCaseConsumeParams,
-    CreateDeliveryProofCaseConsumePayload, CreateDeliveryProofCaseDeps,
-    CreateDeliveryProofCaseErrorReturn, CreateDeliveryProofCaseParams,
+    ConsumeDeliveryProofParams, ConsumeDeliveryProofPayload, CreateDeliveryProofAdapterPayload,
+    CreateDeliveryProofCaseConsumeParams, CreateDeliveryProofCaseConsumePayload,
+    CreateDeliveryProofCaseDeps, CreateDeliveryProofCaseErrorReturn, CreateDeliveryProofCaseParams,
     CreateDeliveryProofCasePayload, CreateDeliveryProofCaseReturn,
     CreateDeliveryProofCaseSuccessReturn, CreateDeliveryProofChainFormsCaseParams,
-    CreateDeliveryProofDeps, CreateDeliveryProofFn, CreateDeliveryProofParams,
-    CreateDeliveryProofPayload, CreateDeliveryProofReturn, CreateDeliveryProofSuccessReturn,
-    DELIVERY_PROOF_INTERFACE_VERSION, DELIVERY_STATEMENT_VERSION_ONE, DeliveryContext,
-    DeliveryProofComponents, DeliveryProofConcrete, DeliveryProofDeclaration,
-    DeliveryProofWireComponents, DeliveryStatementVersionIdentifier,
+    CreateDeliveryProofDeps, CreateDeliveryProofErrorReturn, CreateDeliveryProofFn,
+    CreateDeliveryProofParams, CreateDeliveryProofPayload, CreateDeliveryProofReturn,
+    CreateDeliveryProofSuccessReturn, DELIVERY_PROOF_INTERFACE_VERSION,
+    DELIVERY_STATEMENT_VERSION_ONE, DeliveryContext, DeliveryProofComponents,
+    DeliveryProofConcrete, DeliveryProofDeclaration, DeliveryProofWireComponents,
+    DeliveryStatementVersionIdentifier, ICreateDeliveryProofAdapter,
     ICreateDeliveryProofCaseConsumer, IDeliveryProofAdapter, IDeliveryProofConsumer, MintResponses,
-    MintSecondGroupFirstMessages, MockIDeliveryProofAdapterFailureMode,
-    MockIDeliveryProofAdapterProveMintErrorReturn,
+    MintSecondGroupFirstMessages, MockICreateDeliveryProofAdapterFailureMode,
+    MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveMintErrorReturn,
     MockIDeliveryProofAdapterProveTransferErrorReturn, ProofComponentsParams,
     ProofComponentsPayload, ProofComponentsReturn, ProofComponentsSuccessReturn,
     ProofFromComponentsErrorReturn, ProofFromComponentsParams, ProofFromComponentsPayload,
@@ -95,7 +96,8 @@ use super::interface::{
     VerifySuccessReturn,
 };
 use crate::admit_proof_composition::provides::{
-    AdmitProofCompositionDeps, AdmitProofCompositionFn, build_admit_proof_composition_deps,
+    AdmitProofCompositionDeps, AdmitProofCompositionErrorReturn, AdmitProofCompositionFn,
+    AdmitProofCompositionIncompatible, build_admit_proof_composition_deps,
     mock_admit_proof_composition,
 };
 use crate::lookup_proof_declaration::provides::{
@@ -2801,6 +2803,132 @@ pub fn mock_create_delivery_proof<
         output,
         Default::default(),
     ))
+}
+
+#[derive(Default)]
+pub struct CreateDeliveryProofAdapterPayloadOverrides {
+    pub envelope_declaration: Option<KeyAgreementDeclaration>,
+    pub pairing_declaration: Option<PairingDeclaration>,
+}
+
+pub fn build_create_delivery_proof_adapter_payload<
+    'a,
+    P: IPairingArithmetic,
+    H: IHashToScalarAdapter<P::Scalar>,
+    E: IEncoderAdapter,
+    R: IRandomSourceAdapter,
+    F: IChainForms,
+    C: IDeliveryProofConsumer<P, F>,
+>(
+    pairing: &'a P,
+    hash_to_scalar: &'a H,
+    encoder: &'a E,
+    random: &'a R,
+    consumer: C,
+    overrides: CreateDeliveryProofAdapterPayloadOverrides,
+) -> CreateDeliveryProofAdapterPayload<'a, P, H, E, R, F, C> {
+    let base = build_create_delivery_proof_payload(CreateDeliveryProofPayloadOverrides {
+        envelope_declaration: overrides.envelope_declaration,
+        pairing_declaration: overrides.pairing_declaration,
+    });
+    CreateDeliveryProofAdapterPayload {
+        pairing,
+        hash_to_scalar,
+        encoder,
+        random,
+        envelope_declaration: base.envelope_declaration,
+        pairing_declaration: base.pairing_declaration,
+        consumer,
+        forms: PhantomData,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MockICreateDeliveryProofAdapter {
+    failure_mode: MockICreateDeliveryProofAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateDeliveryProofAdapterOverrides {
+    pub failure_mode: Option<MockICreateDeliveryProofAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_delivery_proof_adapter(
+    overrides: MockICreateDeliveryProofAdapterOverrides,
+) -> MockICreateDeliveryProofAdapter {
+    MockICreateDeliveryProofAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(MockICreateDeliveryProofAdapterFailureMode::NoFailure),
+    }
+}
+
+impl ICreateDeliveryProofAdapter for MockICreateDeliveryProofAdapter {
+    fn create_delivery_proof_adapter<P, H, E, R, F, C>(
+        &self,
+        params: CreateDeliveryProofParams,
+        payload: CreateDeliveryProofAdapterPayload<'_, P, H, E, R, F, C>,
+    ) -> CreateDeliveryProofReturn<C::Output>
+    where
+        P: IPairingArithmetic,
+        H: IHashToScalarAdapter<P::Scalar>,
+        E: IEncoderAdapter,
+        R: IRandomSourceAdapter,
+        F: IChainForms,
+        C: IDeliveryProofConsumer<P, F>,
+    {
+        match self.failure_mode {
+            MockICreateDeliveryProofAdapterFailureMode::Incompatible => {
+                Err(CreateDeliveryProofErrorReturn::Composition(
+                    AdmitProofCompositionErrorReturn::Incompatible(
+                        AdmitProofCompositionIncompatible::VerifierForm {
+                            concrete: params.concrete,
+                            supported: &[VerifierGroupArithmetic::FirstGroupOnly],
+                            provided: VerifierGroupArithmetic::BothGroups,
+                        },
+                    ),
+                ))
+            }
+            MockICreateDeliveryProofAdapterFailureMode::NoFailure => {
+                if let DeliveryProofConcrete::Mock(failure_mode) = params.concrete
+                    && failure_mode != MockIDeliveryProofAdapterFailureMode::NoFailure
+                {
+                    let adapter: MockIDeliveryProofAdapter<'_, P, F> =
+                        build_mock_i_delivery_proof_adapter(
+                            payload.pairing,
+                            MockIDeliveryProofAdapterConstructorParamsOverrides {
+                                failure_mode: Some(failure_mode),
+                                ..Default::default()
+                            },
+                        );
+                    let output = payload.consumer.consume_delivery_proof(
+                        build_consume_delivery_proof_params(Default::default()),
+                        build_consume_delivery_proof_payload(adapter, Default::default()),
+                    );
+                    return Ok(build_create_delivery_proof_success_return(
+                        output,
+                        Default::default(),
+                    ));
+                }
+                let deps = build_create_delivery_proof_deps(
+                    payload.pairing,
+                    payload.hash_to_scalar,
+                    payload.encoder,
+                    payload.random,
+                    payload.consumer,
+                    Default::default(),
+                );
+                mock_create_delivery_proof::<P, E, F, C>(
+                    &deps,
+                    params,
+                    CreateDeliveryProofPayload {
+                        envelope_declaration: payload.envelope_declaration,
+                        pairing_declaration: payload.pairing_declaration,
+                    },
+                )
+            }
+        }
+    }
 }
 
 #[derive(Default)]

@@ -1,16 +1,30 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use encoding::{CanonicalFieldValue, EncodingConcrete};
-use pairing::{
-    AdmitPairingCompositionErrorReturn, CreatePairingErrorReturn, MockIPairingAdapterFailureMode,
-    PAIRING_CONCRETES, PairingConcrete, PairingCurve, PairingDisagreement,
-    SampleUniformScalarErrorReturn, TARGET_GROUP_ENCODING_IDENTIFIERS,
-    TargetGroupEncodingIdentifier,
+use chain::{build_mock_i_create_chain_adapter, build_mock_i_lookup_chain_declaration_adapter};
+use chain_forms::build_mock_i_create_chain_forms_adapter;
+use encoding::{CanonicalFieldValue, EncodingConcrete, build_mock_i_create_encoding_adapter};
+use envelope::{
+    build_mock_i_create_key_agreement_adapter, build_mock_i_lookup_envelope_declaration_adapter,
 };
-use proof::DeliveryRelation;
-use random::{FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode, RandomSourceKind};
+use hash_to_scalar::build_mock_i_create_hash_to_scalar_adapter;
+use kem::build_mock_i_create_kem_adapter;
+use pairing::{
+    AdmitPairingCompositionErrorReturn, CreatePairingErrorReturn,
+    MockICreatePairingAdapterFailureMode, MockICreatePairingAdapterOverrides,
+    MockILookupPairingDeclarationAdapterFailureMode, MockILookupPairingDeclarationAdapterOverrides,
+    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete, PairingCurve,
+    PairingDisagreement, SampleUniformScalarErrorReturn, TARGET_GROUP_ENCODING_IDENTIFIERS,
+    TargetGroupEncodingIdentifier, build_mock_i_create_pairing_adapter,
+    build_mock_i_lookup_pairing_declaration_adapter,
+};
+use proof::{DeliveryRelation, build_mock_i_create_delivery_proof_adapter};
+use random::{
+    CreateRandomSourceErrorReturn, FillBytesErrorReturn, MockICreateRandomSourceAdapterFailureMode,
+    MockICreateRandomSourceAdapterOverrides, MockIRandomSourceAdapterFailureMode, RandomSourceKind,
+    build_mock_i_create_random_source_adapter,
+};
 use std::collections::BTreeMap;
-use std::env::temp_dir;
+use std::path::PathBuf;
 
 use super::interface::{
     CellOutcome, PairOutcome, RunCellRefusal, RunErrorReturn, RunPairRefusal, RunSuccessReturn,
@@ -21,41 +35,181 @@ use super::mock::{
 use super::run;
 use crate::benchmark::provides::PairingBenchmarkErrorReturn;
 use crate::config::provides::{AdmittedVerifierOverrides, build_admitted_verifier};
-use crate::generate::provides::ContractSuiteIdentifier;
-use crate::measure::provides::MeasureErrorReturn;
-use crate::report::provides::{ReportDestination, ReportErrorReturn};
+use crate::delivery::provides::{build_mock_i_mint_adapter, build_mock_i_transfer_adapter};
+use crate::generate::provides::{
+    ContractSuiteIdentifier, build_mock_i_admit_generate_composition_adapter,
+    build_mock_i_create_generate_adapter, build_mock_i_lookup_generate_declaration_adapter,
+};
+use crate::measure::provides::{
+    MeasureErrorReturn, MockIMeasureAdapterFailureMode, MockIMeasureAdapterOverrides,
+    build_mock_i_measure_adapter,
+};
+use crate::report::provides::{
+    MockIReportAdapterFailureMode, MockIReportAdapterOverrides, ReportDestination,
+    ReportErrorReturn, build_mock_i_report_adapter,
+};
 use crate::run::provides::{
     ChainConsumerErrorReturn, ChainFormsConsumerErrorReturn, DeliveryProofConsumerErrorReturn,
     EncodingConsumerErrorReturn, KemConsumerErrorReturn, KeyAgreementConsumerErrorReturn,
-    PairingConsumerErrorReturn,
+    PairingConsumerErrorReturn, build_mock_i_admit_contexts_adapter,
 };
 use crate::verifier::provides::{
     MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
     VerifierConcrete, VerifierConcreteKind, VerifyOnChainErrorReturn,
+    build_mock_i_admit_verifier_composition_adapter, build_mock_i_create_verifier_adapter,
+    build_mock_i_lookup_verifier_declaration_adapter,
 };
 
-/// Contract: Benchmark pairing refused, Cell pairing refused → the refusal
-///   `create_pairing` returns at its admission is the pair's and each cell's
-///   `Incompatible` outcome whole, and the run succeeds.
-/// Arrange: the default payload with `selections.target_group_encodings`
-///   overridden to `vec![TargetGroupEncodingIdentifier::Bls12381V1]`, which
-///   the mock pairing concrete's `Bn254V1` declaration does not declare.
-/// Act:     `run`, once.
-/// Assert:  the result is `Ok`; every pair's and cell's admission refusal is
-///   its `Incompatible` outcome whole.
+#[test]
+fn run_returns_the_random_source_factorys_refusal_whole() {
+    // Arrange
+    let create_random_source =
+        build_mock_i_create_random_source_adapter(MockICreateRandomSourceAdapterOverrides {
+            failure_mode: Some(MockICreateRandomSourceAdapterFailureMode::Refused),
+        });
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
+
+    // Act
+    let result = run(
+        &deps,
+        build_run_params(RunParamsOverrides),
+        build_run_payload(Default::default()),
+    );
+
+    // Assert
+    let Err(RunErrorReturn::RandomSource(error)) = result else {
+        panic!("expected RandomSource refusal");
+    };
+    assert_eq!(
+        error,
+        CreateRandomSourceErrorReturn::MockICreateRandomSourceAdapter
+    );
+    // run_returns_the_random_source_factorys_refusal_whole
+}
+
 #[test]
 fn run_reports_each_pair_and_cell_whose_encoding_the_concrete_does_not_declare_as_incompatible() {
     // Arrange
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(MockICreatePairingAdapterOverrides {
+        failure_mode: Some(
+            MockICreatePairingAdapterFailureMode::IncompatibleWhenTargetGroupEncodingDisagrees,
+        ),
+    });
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.selections.target_group_encodings =
         vec![TargetGroupEncodingIdentifier::Bls12381V1];
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let expected_refusal =
@@ -84,28 +238,72 @@ fn run_reports_each_pair_and_cell_whose_encoding_the_concrete_does_not_declare_a
     // run_reports_each_pair_and_cell_whose_encoding_the_concrete_does_not_declare_as_incompatible
 }
 
-/// Contract: Benchmark refused → the refusal the benchmark returns is the
-///   pair's `Refused` outcome whole, and the pair's cells still run.
-/// Arrange: the default payload with `pairing_concretes` holding
-///   `PairingConcrete::Mock(MockIPairingAdapterFailureMode::
-///   SampleScalarWrongLength)`.
-/// Act:     `run`, once.
-/// Assert:  the result is `Err(RunErrorReturn::Cells)` whose benchmarks hold
-///   the pair's sampling refusal whole and whose cells each ran.
 #[test]
 fn run_collects_the_benchmarks_sampling_refusal_as_the_pairs_outcome() {
     // Arrange
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.selections.pairing_concretes = vec![PairingConcrete::Mock(
         MockIPairingAdapterFailureMode::SampleScalarWrongLength,
     )];
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let Err(RunErrorReturn::Cells { benchmarks, cells }) = result else {
@@ -130,28 +328,71 @@ fn run_collects_the_benchmarks_sampling_refusal_as_the_pairs_outcome() {
     // run_collects_the_benchmarks_sampling_refusal_as_the_pairs_outcome
 }
 
-/// Contract: Benchmark refused → a refused draw is the pair's `Refused`
-///   outcome whole.
-/// Arrange: the default payload with `selections.random_source` overridden
-///   to `RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::
-///   FillBytesRefused)`.
-/// Act:     `run`, once.
-/// Assert:  the result matches `Err(RunErrorReturn::Benchmark(
-///   PairingBenchmarkErrorReturn::FillBytes(
-///   FillBytesErrorReturn::MockIRandomSourceAdapter)))`.
 #[test]
 fn run_collects_the_benchmarks_draw_refusal_as_the_pairs_outcome() {
     // Arrange
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.selections.random_source =
         RandomSourceKind::Mock(MockIRandomSourceAdapterFailureMode::FillBytesRefused);
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let Err(RunErrorReturn::Cells { benchmarks, .. }) = result else {
@@ -170,30 +411,68 @@ fn run_collects_the_benchmarks_draw_refusal_as_the_pairs_outcome() {
     // run_collects_the_benchmarks_draw_refusal_as_the_pairs_outcome
 }
 
-/// Contract: Cell consumer refused → the refusal the consumer returns for a
-///   cell is that cell's outcome under `RunCellRefusal::PairingConsumer`, and
-///   every cell of the selected lists still runs.
-/// Arrange: the default payload with `verifier` overridden to
-///   `build_admitted_verifier` of `VerifierConcrete::Mock(
-///   MockIVerifierAdapterFailureMode::RpcRefused)` as `concrete` and
-///   `VerifierConcreteKind::Mock` as `identifier`, and a file report
-///   destination.
-/// Act:     `run`, once.
-/// Assert:  every cell is `CellOutcome::Refused` carrying the consumer's
-///   verifier refusal under `RunCellRefusal::PairingConsumer`.
 #[test]
 fn run_collects_the_consumers_refusal_for_each_cell_whose_verifier_refuses() {
     // Arrange
-    let directory = temp_dir().join(format!(
-        "chaintorrent-run-consumer-refusal-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&directory);
-    std::fs::create_dir_all(&directory).expect("the report directory is created");
-    let report_path = directory.join("report.txt");
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(MockIMeasureAdapterOverrides {
+        failure_mode: Some(MockIMeasureAdapterFailureMode::VerifierRpcRefused),
+    });
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
-    payload.configuration.output.report_destinations =
-        vec![ReportDestination::File { path: report_path }];
     payload.configuration.selections.verifier =
         build_admitted_verifier(AdmittedVerifierOverrides {
             concrete: Some(VerifierConcrete::Mock(
@@ -203,11 +482,7 @@ fn run_collects_the_consumers_refusal_for_each_cell_whose_verifier_refuses() {
         });
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -260,32 +535,73 @@ fn run_collects_the_consumers_refusal_for_each_cell_whose_verifier_refuses() {
     // run_collects_the_consumers_refusal_for_each_cell_whose_verifier_refuses
 }
 
-/// Contract: Cell consumer refused → a refusal of the cells of the curve
-///   whose typed `PairingCurve` key no deployment record holds is each of
-///   their outcomes, and the cells of the recorded curve still run to
-///   completion.
-/// Arrange: the default payload with `pairing_concretes` holding the first
-///   and last member of `PAIRING_CONCRETES`, every target-group encoding,
-///   deployment records for `PairingCurve::Bls12381` alone, and a file
-///   report destination.
-/// Act:     `run`, once.
-/// Assert:  the compatible unrecorded cell refuses at
-///   `MissingDeploymentRecord { curve: PairingCurve::Bn254 }`, cross-curve
-///   cells are incompatible, and the compatible recorded cell completes.
 #[test]
 fn run_collects_the_refusal_of_each_cell_of_the_unrecorded_curve_and_the_later_cells_still_run() {
     // Arrange
-    let directory = temp_dir().join(format!(
-        "chaintorrent-run-unrecorded-curve-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&directory);
-    std::fs::create_dir_all(&directory).expect("the report directory is created");
-    let report_path = directory.join("report.txt");
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration = build_mock_i_lookup_pairing_declaration_adapter(
+        MockILookupPairingDeclarationAdapterOverrides {
+            failure_mode: Some(MockILookupPairingDeclarationAdapterFailureMode::ByCurve),
+        },
+    );
+    let create_pairing = build_mock_i_create_pairing_adapter(MockICreatePairingAdapterOverrides {
+        failure_mode: Some(
+            MockICreatePairingAdapterFailureMode::IncompatibleWhenTargetGroupEncodingDisagrees,
+        ),
+    });
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
-    payload.configuration.output.report_destinations = vec![ReportDestination::File {
-        path: report_path.clone(),
-    }];
     payload.configuration.selections.pairing_concretes = vec![
         PAIRING_CONCRETES[0],
         PAIRING_CONCRETES[PAIRING_CONCRETES.len() - 1],
@@ -301,11 +617,7 @@ fn run_collects_the_refusal_of_each_cell_of_the_unrecorded_curve_and_the_later_c
     )]);
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -337,44 +649,80 @@ fn run_collects_the_refusal_of_each_cell_of_the_unrecorded_curve_and_the_later_c
     assert!(matches!(cells[1], CellOutcome::Incompatible { .. }));
     assert!(matches!(cells[2], CellOutcome::Incompatible { .. }));
     assert!(matches!(cells[3], CellOutcome::Completed(..)));
-    assert!(report_path.is_file());
     // run_collects_the_refusal_of_each_cell_of_the_unrecorded_curve_and_the_later_cells_still_run
 }
 
-/// Contract: Cell pairing refused → the refusal `create_pairing` returns at
-///   its admission for a cell is that cell's `Incompatible` outcome whole,
-///   the next cell still runs, and the run succeeds.
-/// Arrange: the default payload with `target_group_encodings` holding an
-///   identifier the mock concrete does not declare and then the identifier
-///   it declares, and a file report destination.
-/// Act:     `run`, once.
-/// Assert:  the incompatible pair and cell carry the admission refusal
-///   whole, the declared pair and cell complete, and the report is written.
 #[test]
 fn run_reports_the_cell_whose_identifier_its_concrete_does_not_declare_as_incompatible() {
     // Arrange
-    let directory = temp_dir().join(format!(
-        "chaintorrent-run-incompatible-cell-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&directory);
-    std::fs::create_dir_all(&directory).expect("the report directory is created");
-    let report_path = directory.join("report.txt");
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(MockICreatePairingAdapterOverrides {
+        failure_mode: Some(
+            MockICreatePairingAdapterFailureMode::IncompatibleWhenTargetGroupEncodingDisagrees,
+        ),
+    });
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
-    payload.configuration.output.report_destinations = vec![ReportDestination::File {
-        path: report_path.clone(),
-    }];
     payload.configuration.selections.target_group_encodings = vec![
         TargetGroupEncodingIdentifier::Bls12381V1,
         TargetGroupEncodingIdentifier::Bn254V1,
     ];
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let expected_refusal =
@@ -426,40 +774,78 @@ fn run_reports_the_cell_whose_identifier_its_concrete_does_not_declare_as_incomp
         other => panic!("expected the incompatible cell, got {other:?}"),
     }
     assert!(matches!(cells[1], CellOutcome::Completed(..)));
-    assert!(report_path.is_file());
     // run_reports_the_cell_whose_identifier_its_concrete_does_not_declare_as_incompatible
 }
 
-/// Contract: Cell reported → the refusal `report` returns is that cell's
-///   outcome under `RunCellRefusal::Report`, and every cell still runs.
-/// Arrange: the default payload with `report_destinations` holding a file
-///   destination whose path lies in a directory that does not exist.
-/// Act:     `run`, once.
-/// Assert:  every cell is `CellOutcome::Refused` carrying
-///   `RunCellRefusal::Report(ReportErrorReturn::File { path, error })`,
-///   with the path and independently retained write error compared.
 #[test]
 fn run_collects_the_reports_refusal_as_each_cells_outcome() {
     // Arrange
-    let missing = temp_dir().join(format!(
-        "chaintorrent-run-report-refusal-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&missing);
-    let report_path = missing.join("report.txt");
+    let report_path = PathBuf::from("missing-report.txt");
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(MockIReportAdapterOverrides {
+        failure_mode: Some(MockIReportAdapterFailureMode::FileRefused),
+    });
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.output.report_destinations = vec![ReportDestination::File {
         path: report_path.clone(),
     }];
-    let expected_error = std::fs::write(&report_path, "independent")
-        .expect_err("the missing directory refuses the independent write");
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let Err(RunErrorReturn::Cells { cells, .. }) = result else {
@@ -475,43 +861,79 @@ fn run_collects_the_reports_refusal_as_each_cells_outcome() {
             panic!("the cell carries its report refusal");
         };
         assert_eq!(path, report_path);
-        assert_eq!(error.kind(), expected_error.kind());
-        assert_eq!(error.to_string(), expected_error.to_string());
+        assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
     }
     // run_collects_the_reports_refusal_as_each_cells_outcome
 }
 
-/// Contract: Ordering → a pair's refusal is its outcome and the cells of its
-///   pair still run, every pair's and cell's outcome carried once in
-///   iteration order.
-/// Arrange: the default payload with `pairing_concretes` holding
-///   `PairingConcrete::Mock(MockIPairingAdapterFailureMode::
-///   SampleScalarWrongLength)` and `verifier` refusing on chain.
-/// Act:     `run`, once.
-/// Assert:  the result is `Err(RunErrorReturn::Cells)` holding each pair's
-///   benchmark refusal and each cell's consumer refusal once in iteration
-///   order.
 #[test]
 fn run_collects_the_pairs_refusal_and_each_cells_outcome_once_in_iteration_order() {
     // Arrange
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(MockIMeasureAdapterOverrides {
+        failure_mode: Some(MockIMeasureAdapterFailureMode::VerifierRpcRefused),
+    });
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.selections.pairing_concretes = vec![PairingConcrete::Mock(
         MockIPairingAdapterFailureMode::SampleScalarWrongLength,
     )];
-    payload.configuration.selections.verifier =
-        build_admitted_verifier(AdmittedVerifierOverrides {
-            concrete: Some(VerifierConcrete::Mock(
-                MockIVerifierAdapterFailureMode::RpcRefused,
-            )),
-            identifier: Some(VerifierConcreteKind::Mock),
-        });
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let Err(RunErrorReturn::Cells { benchmarks, cells }) = result else {

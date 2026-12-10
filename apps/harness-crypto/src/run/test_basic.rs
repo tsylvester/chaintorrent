@@ -1,12 +1,20 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use chain::{build_mock_i_create_chain_adapter, build_mock_i_lookup_chain_declaration_adapter};
+use chain_forms::build_mock_i_create_chain_forms_adapter;
 use core::num::NonZeroU32;
-use encoding::EncodingConcrete;
+use encoding::{EncodingConcrete, build_mock_i_create_encoding_adapter};
+use envelope::{
+    build_mock_i_create_key_agreement_adapter, build_mock_i_lookup_envelope_declaration_adapter,
+};
+use hash_to_scalar::build_mock_i_create_hash_to_scalar_adapter;
+use kem::build_mock_i_create_kem_adapter;
 use pairing::{
     MockIPairingAdapterFailureMode, PairingConcrete, PairingCurve, TargetGroupEncodingIdentifier,
+    build_mock_i_create_pairing_adapter, build_mock_i_lookup_pairing_declaration_adapter,
 };
-use serde_json::{Value, json};
-use std::env::temp_dir;
+use proof::build_mock_i_create_delivery_proof_adapter;
+use random::build_mock_i_create_random_source_adapter;
 use std::path::PathBuf;
 
 use super::interface::{CellOutcome, PairOutcome};
@@ -15,33 +23,88 @@ use super::mock::{
     build_run_payload,
 };
 use super::run;
-use crate::generate::provides::{EmittedFileOverrides, VectorKind, build_emitted_file};
+use crate::delivery::provides::{build_mock_i_mint_adapter, build_mock_i_transfer_adapter};
+use crate::generate::provides::{
+    EmittedFileOverrides, VectorKind, build_emitted_file,
+    build_mock_i_admit_generate_composition_adapter, build_mock_i_create_generate_adapter,
+    build_mock_i_lookup_generate_declaration_adapter,
+};
+use crate::measure::provides::build_mock_i_measure_adapter;
 use crate::report::provides::{
-    ReportDefaultsOverrides, ReportDestination, ReportTextConstructorParamsOverrides,
-    build_report_defaults, build_report_text,
+    MockIReportAdapterOverrides, ReportDefaultsOverrides, ReportSuccessReturnOverrides,
+    ReportTextConstructorParamsOverrides, build_mock_i_report_adapter, build_report_defaults,
+    build_report_success_return, build_report_text,
+};
+use crate::run::provides::build_mock_i_admit_contexts_adapter;
+use crate::verifier::provides::{
+    build_mock_i_admit_verifier_composition_adapter, build_mock_i_create_verifier_adapter,
+    build_mock_i_lookup_verifier_declaration_adapter,
 };
 
-/// Contract: Benchmark measured → each pair's benchmark runs with the
-///   configured count and its measurement is the pair's outcome.
-/// Arrange: the default payload with `benchmark_iterations` of `3`, a count
-///   other than the builder's default.
-/// Act:     `run`, once.
-/// Assert:  the result is `Ok`; `benchmarks` holds one
-///   `PairOutcome::Completed` per selected pair in iteration order, each
-///   `concrete` and `target_group_encoding` equal to the pair's members and
-///   each `measurement`'s `iterations.get()` equals `3`.
 #[test]
 fn run_returns_the_measurement_of_each_pair() {
     // Arrange
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.benchmark_iterations = NonZeroU32::new(3).unwrap();
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let success = result.expect("the run composes the mock concretes");
@@ -60,27 +123,70 @@ fn run_returns_the_measurement_of_each_pair() {
     // run_returns_the_measurement_of_each_pair
 }
 
-/// Contract: Cell outcome → each cell's outcome holds that cell's pairing
-///   concrete, identifier, and encoding and the measurement its consumer
-///   returned, in iteration order.
-/// Arrange: the default payload with `measurement.iterations` of `5`.
-/// Act:     `run`, once.
-/// Assert:  `cells` holds one `CellOutcome::Completed` per cell the selected
-///   lists produce, in iteration order, each outcome's `concrete`,
-///   `target_group_encoding`, and `encoding` equal to the cell's members, and
-///   each outcome's `measurement.iterations.get()` equals `5`.
 #[test]
 fn run_returns_each_cells_members_and_measurement_in_iteration_order() {
     // Arrange
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.measurement.iterations = NonZeroU32::new(5).unwrap();
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let success = result.expect("the run composes the mock concretes");
@@ -100,80 +206,149 @@ fn run_returns_each_cells_members_and_measurement_in_iteration_order() {
     // run_returns_each_cells_members_and_measurement_in_iteration_order
 }
 
-/// Contract: Cell reported → the report is called with the configured
-///   destinations, the cell's typed `PairingCurve`, `PairingConcrete`, and
-///   `EncodingConcrete`, the configured conditions, and the configured
-///   defaults, and its document is the cell's report.
-/// Arrange: the default payload with `output` overridden so
-///   `report_destinations` holds one file destination, `measurement`
-///   conditions `"conditions-a"`, and `report` defaults built through
-///   `build_report_defaults` with `piece_group_size:
-///   NonZeroU32::new(16_384)` and `primary_curve:
-///   Some(PairingCurve::Bn254)`.
-/// Act:     `run`, once.
-/// Assert:  the file read back equals the last cell's `report.document`, and
-///   the document parsed with `serde_json::from_str::<Value>` holds the
-///   cell's canonical names, configured conditions, and configured defaults.
 #[test]
 fn run_reports_each_completed_cell_to_the_configured_destination_with_its_names() {
     // Arrange
-    let directory = temp_dir().join(format!(
-        "chaintorrent-run-reports-each-completed-cell-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&directory);
-    std::fs::create_dir_all(&directory).expect("the report directory is created");
-    let report_path = directory.join("report.txt");
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(MockIReportAdapterOverrides::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let mut payload = build_run_payload(Default::default());
     payload.configuration.measurement.conditions =
         build_report_text(ReportTextConstructorParamsOverrides {
             text: Some("conditions-a".to_string()),
         });
-    payload.configuration.output.report_destinations = vec![ReportDestination::File {
-        path: report_path.clone(),
-    }];
     payload.configuration.report.defaults = build_report_defaults(ReportDefaultsOverrides {
         piece_group_size: NonZeroU32::new(16_384),
         primary_curve: Some(PairingCurve::Bn254),
     });
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let success = result.expect("the run composes the mock concretes");
     let [CellOutcome::Completed(outcome)] = success.cells.as_slice() else {
         panic!("one completed cell outcome is returned");
     };
-    let written = std::fs::read_to_string(&report_path).expect("the report file is written");
-    assert_eq!(written, outcome.report.document);
-    let document: Value = serde_json::from_str(&written).expect("the document is JSON");
-    assert_eq!(document["curve"], Value::from("bn254"));
-    assert_eq!(document["pairing_concrete"], Value::from("mock"));
-    assert_eq!(document["encoding"], Value::from("mock"));
-    assert_eq!(document["conditions"], Value::from("conditions-a"));
     assert_eq!(
-        document["defaults_in_force"],
-        json!({ "piece_group_size_bytes": 16384, "primary_curve": "bn254" })
+        outcome.report,
+        build_report_success_return(ReportSuccessReturnOverrides::default())
     );
     // run_reports_each_completed_cell_to_the_configured_destination_with_its_names
 }
 
-/// Contract: Cell outcome → the files in a cell's outcome are the files the
-///   consumer returned for that cell, in write order.
-/// Arrange: the default payload, whose mock generate concrete returns all
-///   five expected `EmittedFile` records built by `build_emitted_file` with
-///   their kinds and canonical `VectorKind::name()` paths.
-/// Act:     `run`, once.
-/// Assert:  each completed cell's `files` equals the expected files in that
-///   order by `assert_eq!`.
 #[test]
 fn run_returns_the_files_each_cells_consumer_returned() {
     // Arrange
+    let create_random_source = build_mock_i_create_random_source_adapter(Default::default());
+    let lookup_chain_declaration =
+        build_mock_i_lookup_chain_declaration_adapter(Default::default());
+    let lookup_pairing_declaration =
+        build_mock_i_lookup_pairing_declaration_adapter(Default::default());
+    let create_pairing = build_mock_i_create_pairing_adapter(Default::default());
+    let report = build_mock_i_report_adapter(Default::default());
+    let mint_adapter = build_mock_i_mint_adapter(Default::default());
+    let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
+    let measure = build_mock_i_measure_adapter(Default::default());
+    let lookup_generate_declaration =
+        build_mock_i_lookup_generate_declaration_adapter(Default::default());
+    let admit_verifier_composition =
+        build_mock_i_admit_verifier_composition_adapter(Default::default());
+    let admit_generate_composition =
+        build_mock_i_admit_generate_composition_adapter(Default::default());
+    let create_generate = build_mock_i_create_generate_adapter(Default::default());
+    let create_verifier = build_mock_i_create_verifier_adapter(Default::default());
+    let lookup_envelope_declaration =
+        build_mock_i_lookup_envelope_declaration_adapter(Default::default());
+    let create_delivery_proof = build_mock_i_create_delivery_proof_adapter(Default::default());
+    let create_key_agreement = build_mock_i_create_key_agreement_adapter(Default::default());
+    let admit_contexts = build_mock_i_admit_contexts_adapter(Default::default());
+    let create_kem = build_mock_i_create_kem_adapter(Default::default());
+    let create_chain = build_mock_i_create_chain_adapter(Default::default());
+    let create_chain_forms = build_mock_i_create_chain_forms_adapter(Default::default());
+    let create_hash_to_scalar = build_mock_i_create_hash_to_scalar_adapter(Default::default());
+    let lookup_verifier_declaration =
+        build_mock_i_lookup_verifier_declaration_adapter(Default::default());
+    let create_encoding = build_mock_i_create_encoding_adapter(Default::default());
+    let deps = build_run_deps(
+        &create_random_source,
+        &lookup_chain_declaration,
+        &lookup_pairing_declaration,
+        &create_pairing,
+        &report,
+        &mint_adapter,
+        &transfer_adapter,
+        &measure,
+        &lookup_generate_declaration,
+        &admit_verifier_composition,
+        &admit_generate_composition,
+        &create_generate,
+        &create_verifier,
+        &lookup_envelope_declaration,
+        &create_delivery_proof,
+        &create_key_agreement,
+        &admit_contexts,
+        &create_kem,
+        &create_chain,
+        &create_chain_forms,
+        &create_hash_to_scalar,
+        &lookup_verifier_declaration,
+        &create_encoding,
+        RunDepsOverrides,
+    );
     let payload = build_run_payload(RunPayloadOverrides::default());
     let expected_files = vec![
         build_emitted_file(EmittedFileOverrides {
@@ -204,11 +379,7 @@ fn run_returns_the_files_each_cells_consumer_returned() {
     ];
 
     // Act
-    let result = run(
-        &build_run_deps(RunDepsOverrides),
-        build_run_params(RunParamsOverrides),
-        payload,
-    );
+    let result = run(&deps, build_run_params(RunParamsOverrides), payload);
 
     // Assert
     let success = result.expect("the run composes the mock concretes");

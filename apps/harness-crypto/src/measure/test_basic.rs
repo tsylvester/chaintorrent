@@ -9,6 +9,7 @@ use super::mock::{
     build_measure_case_params, build_measure_case_payload, build_measure_deps,
     build_measure_params, build_measure_payload, run_measure_case,
 };
+use crate::delivery::provides::{build_mock_i_mint_adapter, build_mock_i_transfer_adapter};
 use crate::generate::provides::build_generate_declaration;
 use crate::verifier::provides::{IVerifierAdapter, VerifyCostOverrides, build_verify_cost};
 use chain::{
@@ -19,6 +20,7 @@ use core::num::NonZeroU32;
 use domain::{Secret, SecretConstructorParams};
 use encoding::{IDecoderAdapter, IEncoderAdapter};
 use envelope::IKeyAgreementAdapter;
+use hash_to_scalar::IHashToScalarAdapter;
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::ICredentialKemAdapter;
 use pairing::{
@@ -31,6 +33,7 @@ use proof::{
     DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER, IDeliveryProofAdapter, MintPurpose,
     TransferPurpose, build_delivery_context,
 };
+use random::IRandomSourceAdapter;
 
 /// Contract: Computed → `Ok(MeasureSuccessReturn { measurement })` with
 ///   `measurement.iterations` equal to `params.iterations`.
@@ -46,19 +49,22 @@ fn measure_returns_the_iteration_count_it_was_given() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
@@ -68,6 +74,8 @@ fn measure_returns_the_iteration_count_it_was_given() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -77,7 +85,7 @@ fn measure_returns_the_iteration_count_it_was_given() {
                 Default::default(),
             );
             // Act
-            measure::<P, K, A, D, V>(
+            measure(
                 &build_measure_deps(
                     pairing,
                     kem,
@@ -85,6 +93,8 @@ fn measure_returns_the_iteration_count_it_was_given() {
                     delivery_proof,
                     verifier,
                     random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(MeasureParamsOverrides {
@@ -135,19 +145,22 @@ fn measure_sizes_the_capsule_by_the_encodings_of_its_elements() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
@@ -157,6 +170,8 @@ fn measure_sizes_the_capsule_by_the_encodings_of_its_elements() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -181,7 +196,7 @@ fn measure_sizes_the_capsule_by_the_encodings_of_its_elements() {
             );
             let expected = g2_encoded.bytes.as_ref().len() + 2 * g1_encoded.bytes.as_ref().len();
             // Act
-            let returned = measure::<P, K, A, D, V>(
+            let returned = measure(
                 &build_measure_deps(
                     pairing,
                     kem,
@@ -189,6 +204,8 @@ fn measure_sizes_the_capsule_by_the_encodings_of_its_elements() {
                     delivery_proof,
                     verifier,
                     random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -240,19 +257,22 @@ fn measure_sizes_the_envelope_by_the_encodings_of_its_elements() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
@@ -262,6 +282,8 @@ fn measure_sizes_the_envelope_by_the_encodings_of_its_elements() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -287,7 +309,7 @@ fn measure_sizes_the_envelope_by_the_encodings_of_its_elements() {
             let expected =
                 2 * g1_encoded.bytes.as_ref().len() + 2 * g2_encoded.bytes.as_ref().len();
             // Act
-            let returned = measure::<P, K, A, D, V>(
+            let returned = measure(
                 &build_measure_deps(
                     pairing,
                     kem,
@@ -295,6 +317,8 @@ fn measure_sizes_the_envelope_by_the_encodings_of_its_elements() {
                     delivery_proof,
                     verifier,
                     random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -351,19 +375,22 @@ fn measure_sizes_each_proof_by_the_encodings_of_its_components() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
@@ -373,6 +400,8 @@ fn measure_sizes_each_proof_by_the_encodings_of_its_components() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -410,7 +439,7 @@ fn measure_sizes_each_proof_by_the_encodings_of_its_components() {
             let expected_mint = 5 * scalar_length + first_messages;
             let expected_transfer = 6 * scalar_length + first_messages;
             // Act
-            let returned = measure::<P, K, A, D, V>(
+            let returned = measure(
                 &build_measure_deps(
                     pairing,
                     kem,
@@ -418,6 +447,8 @@ fn measure_sizes_each_proof_by_the_encodings_of_its_components() {
                     delivery_proof,
                     verifier,
                     random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -473,19 +504,22 @@ fn measure_reports_the_cost_the_verifier_accepted_for_each_delivery() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             let pairing = payload.pairing;
             let kem = payload.kem;
@@ -495,6 +529,8 @@ fn measure_reports_the_cost_the_verifier_accepted_for_each_delivery() {
             let random = payload.random;
             let identity = payload.identity;
             // Arrange
+            let mint_adapter = build_mock_i_mint_adapter(Default::default());
+            let transfer_adapter = build_mock_i_transfer_adapter(Default::default());
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
                 DELIVERY_PURPOSE_MINT,
                 Default::default(),
@@ -524,7 +560,7 @@ fn measure_reports_the_cost_the_verifier_accepted_for_each_delivery() {
                 })),
             });
             // Act
-            let returned = measure::<P, K, A, D, V>(
+            let returned = measure(
                 &build_measure_deps(
                     pairing,
                     kem,
@@ -532,6 +568,8 @@ fn measure_reports_the_cost_the_verifier_accepted_for_each_delivery() {
                     delivery_proof,
                     verifier,
                     random,
+                    &mint_adapter,
+                    &transfer_adapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),

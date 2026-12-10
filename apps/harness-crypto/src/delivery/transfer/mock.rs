@@ -200,11 +200,9 @@ impl ITransferAdapter for MockITransferAdapter {
         R: IRandomSourceAdapter,
     {
         match self.failure_mode {
-            MockITransferAdapterFailureMode::RandomSourceRefused => {
-                Err(TransferErrorReturn::RandomSource(
-                    FillBytesErrorReturn::MockIRandomSourceAdapter,
-                ))
-            }
+            MockITransferAdapterFailureMode::RandomSourceRefused => Err(
+                TransferErrorReturn::RandomSource(FillBytesErrorReturn::MockIRandomSourceAdapter),
+            ),
             MockITransferAdapterFailureMode::NoFailure => mock_transfer(
                 &TransferDeps {
                     kem: payload.kem,

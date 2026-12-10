@@ -18,7 +18,8 @@ use envelope::{
     build_create_key_agreement_params,
 };
 use hash_to_scalar::{
-    CreateHashToScalarParamsOverrides, HashToScalarConcrete, build_create_hash_to_scalar_params,
+    CreateHashToScalarParamsOverrides, HashToScalarConcrete, IHashToScalarAdapter,
+    build_create_hash_to_scalar_params,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -36,8 +37,9 @@ use proof::{
     build_create_delivery_proof_params, build_delivery_context,
 };
 use random::{
-    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
-    RANDOM_SOURCE_KINDS, RandomSourceKind, build_create_random_source_params,
+    CreateRandomSourceParamsOverrides, FillBytesErrorReturn, IRandomSourceAdapter,
+    MockIRandomSourceAdapterFailureMode, RANDOM_SOURCE_KINDS, RandomSourceKind,
+    build_create_random_source_params,
 };
 
 use harness_crypto::{
@@ -45,12 +47,13 @@ use harness_crypto::{
     IMeasureCaseConsumer, IVerifierAdapter, LookupVerifierDeclarationDeps,
     LookupVerifierDeclarationParams, LookupVerifierDeclarationPayload, MeasureCaseParamsOverrides,
     MeasureChainFormsCaseParamsOverrides, MeasureErrorReturn, MeasurePayloadOverrides,
-    MeasureReturn, MintErrorReturn, MockIVerifierAdapterFailureMode,
-    MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifierConcreteKind,
-    VerifyOnChainErrorReturn, build_create_verifier_params, build_generate_declaration,
-    build_measure_case_deps, build_measure_case_params, build_measure_case_payload,
-    build_measure_chain_forms_case_params, build_measure_deps, build_measure_params,
-    build_measure_payload, lookup_verifier_declaration, measure, run_measure_case,
+    MeasureReturn, MintAdapter, MintErrorReturn, MockIVerifierAdapterFailureMode,
+    MockIVerifierAdapterVerifyOnChainErrorReturn, TransferAdapter, VerifierConcrete,
+    VerifierConcreteKind, VerifyOnChainErrorReturn, build_create_verifier_params,
+    build_generate_declaration, build_measure_case_deps, build_measure_case_params,
+    build_measure_case_payload, build_measure_chain_forms_case_params, build_measure_deps,
+    build_measure_params, build_measure_payload, lookup_verifier_declaration, measure,
+    run_measure_case,
 };
 
 fn verifier_chain_member() -> ChainMemberIdentifier {
@@ -107,19 +110,22 @@ fn every_operation_is_timed_on_every_concrete() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             // Arrange
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
@@ -131,7 +137,7 @@ fn every_operation_is_timed_on_every_concrete() {
                 Default::default(),
             );
             // Act
-            measure::<P, K, A, D, V>(
+            measure(
                 &build_measure_deps(
                     payload.pairing,
                     payload.kem,
@@ -139,6 +145,8 @@ fn every_operation_is_timed_on_every_concrete() {
                     payload.delivery_proof,
                     payload.verifier,
                     payload.random,
+                    &MintAdapter,
+                    &TransferAdapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -253,19 +261,22 @@ fn a_draw_refusal_reaches_the_caller_whole() {
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             // Arrange
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
@@ -277,7 +288,7 @@ fn a_draw_refusal_reaches_the_caller_whole() {
                 Default::default(),
             );
             // Act
-            measure::<P, K, A, D, V>(
+            measure(
                 &build_measure_deps(
                     payload.pairing,
                     payload.kem,
@@ -285,6 +296,8 @@ fn a_draw_refusal_reaches_the_caller_whole() {
                     payload.delivery_proof,
                     payload.verifier,
                     payload.random,
+                    &MintAdapter,
+                    &TransferAdapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),
@@ -424,19 +437,22 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
     impl IMeasureCaseConsumer for Consumer {
         type Output = MeasureReturn;
 
-        fn consume_measure_case<P, E, C, K, A, D, V>(
+        fn consume_measure_case<P, H, E, C, K, A, D, V, R, I>(
             &self,
             _params: ConsumeMeasureCaseParams,
-            payload: ConsumeMeasureCasePayload<'_, P, E, C, K, A, D, V>,
+            payload: ConsumeMeasureCasePayload<'_, P, H, E, C, K, A, D, V, R, I>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
             C: IChainAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
             D: IDeliveryProofAdapter<Pairing = P, Forms = C::Forms>,
             V: IVerifierAdapter<DeliveryProof = D>,
+            R: IRandomSourceAdapter,
+            I: IRandomSourceAdapter,
         {
             // Arrange
             let mint_context = build_delivery_context::<C::Forms, MintPurpose>(
@@ -448,7 +464,7 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
                 Default::default(),
             );
             // Act
-            measure::<P, K, A, D, V>(
+            measure(
                 &build_measure_deps(
                     payload.pairing,
                     payload.kem,
@@ -456,6 +472,8 @@ fn a_refused_chain_read_reaches_the_caller_whole_with_the_relation_it_submitted(
                     payload.delivery_proof,
                     payload.verifier,
                     payload.random,
+                    &MintAdapter,
+                    &TransferAdapter,
                     Default::default(),
                 ),
                 build_measure_params(Default::default()),

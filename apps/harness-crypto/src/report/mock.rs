@@ -147,3 +147,44 @@ pub fn mock_report(
     let _: ReportFn = mock_report;
     Ok(build_report_success_return(Default::default()))
 }
+
+pub struct MockIReportAdapter {
+    failure_mode: super::interface::MockIReportAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockIReportAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockIReportAdapterFailureMode>,
+}
+
+pub fn build_mock_i_report_adapter(overrides: MockIReportAdapterOverrides) -> MockIReportAdapter {
+    MockIReportAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockIReportAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::IReportAdapter for MockIReportAdapter {
+    fn report_cell(&self, params: ReportParams, payload: ReportPayload) -> ReportReturn {
+        match self.failure_mode {
+            super::interface::MockIReportAdapterFailureMode::NoFailure => {
+                mock_report(&ReportDeps, params, payload)
+            }
+            super::interface::MockIReportAdapterFailureMode::FileRefused => {
+                let path = params
+                    .destinations
+                    .into_iter()
+                    .find_map(|destination| match destination {
+                        ReportDestination::File { path } => Some(path),
+                        ReportDestination::StandardOutput => None,
+                    })
+                    .unwrap_or_default();
+                Err(super::interface::ReportErrorReturn::File {
+                    path,
+                    error: std::io::Error::from(std::io::ErrorKind::NotFound),
+                })
+            }
+        }
+    }
+}

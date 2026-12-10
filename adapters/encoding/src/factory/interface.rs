@@ -259,6 +259,8 @@ pub struct CreateEncodingSuccessReturn<O> {
 #[derive(Debug, PartialEq, Eq)]
 pub enum CreateEncodingErrorReturn {
     Abi(Infallible),
+    #[cfg(any(test, feature = "mocks"))]
+    MockICreateEncodingAdapter,
 }
 
 pub type CreateEncodingReturn<O> =
@@ -269,6 +271,27 @@ pub type CreateEncodingFn<C> = fn(
     CreateEncodingParams,
     CreateEncodingPayload,
 ) -> CreateEncodingReturn<<C as IEncodingConsumer>::Output>;
+
+pub struct CreateEncodingAdapterPayload<C> {
+    pub consumer: C,
+}
+
+pub trait ICreateEncodingAdapter {
+    fn create_encoding<C: IEncodingConsumer>(
+        &self,
+        params: CreateEncodingParams,
+        payload: CreateEncodingAdapterPayload<C>,
+    ) -> CreateEncodingReturn<C::Output>;
+}
+
+pub struct CreateEncodingAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreateEncodingAdapterFailureMode {
+    NoFailure,
+    Refused,
+}
 
 pub const DECLARED_ENCODING_SELECTIONS: &[CreateEncodingParams] = &[CreateEncodingParams {
     selection: EncodingConcrete::Abi,

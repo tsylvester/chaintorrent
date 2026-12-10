@@ -395,3 +395,67 @@ pub fn mock_create_hash_to_scalar<S: ISampleUniformScalar + Clone, C: IHashToSca
         Default::default(),
     ))
 }
+
+#[derive(Default)]
+pub struct CreateHashToScalarAdapterPayloadOverrides;
+
+pub fn build_create_hash_to_scalar_adapter_payload<C>(
+    consumer: C,
+    _overrides: CreateHashToScalarAdapterPayloadOverrides,
+) -> super::interface::CreateHashToScalarAdapterPayload<C> {
+    super::interface::CreateHashToScalarAdapterPayload { consumer }
+}
+
+pub struct MockICreateHashToScalarAdapter {
+    failure_mode: super::interface::MockICreateHashToScalarAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreateHashToScalarAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreateHashToScalarAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_hash_to_scalar_adapter(
+    overrides: MockICreateHashToScalarAdapterOverrides,
+) -> MockICreateHashToScalarAdapter {
+    MockICreateHashToScalarAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreateHashToScalarAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreateHashToScalarAdapter for MockICreateHashToScalarAdapter {
+    fn create_hash_to_scalar<S: ISampleUniformScalar + Clone, C: IHashToScalarConsumer<S>>(
+        &self,
+        params: CreateHashToScalarParams,
+        payload: super::interface::CreateHashToScalarAdapterPayload<C>,
+    ) -> CreateHashToScalarReturn<C::Output> {
+        match self.failure_mode {
+            super::interface::MockICreateHashToScalarAdapterFailureMode::NoFailure => {
+                let inner_mode = match params.concrete {
+                    HashToScalarConcrete::Mock(mode) => mode,
+                    HashToScalarConcrete::Keccak256 => {
+                        MockIHashToScalarAdapterFailureMode::Succeeds
+                    }
+                };
+                let Ok(adapter) = MockIHashToScalarAdapter::<S>::try_new(
+                    MockIHashToScalarAdapterConstructorParams {
+                        failure_mode: inner_mode,
+                    },
+                );
+                let output = payload.consumer.consume_hash_to_scalar(
+                    build_consume_hash_to_scalar_params(Default::default()),
+                    build_consume_hash_to_scalar_payload(adapter, Default::default()),
+                );
+                Ok(build_create_hash_to_scalar_success_return(
+                    output,
+                    Default::default(),
+                ))
+            }
+            super::interface::MockICreateHashToScalarAdapterFailureMode::Refused => {
+                Err(super::interface::CreateHashToScalarErrorReturn::MockICreateHashToScalarAdapter)
+            }
+        }
+    }
+}

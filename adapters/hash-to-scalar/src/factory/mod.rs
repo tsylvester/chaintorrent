@@ -10,13 +10,14 @@ mod test;
 use crate::keccak256::provides::{Keccak256HashToScalar, Keccak256HashToScalarConstructorParams};
 use crate::lookup_hash_to_scalar_declaration::provides::{
     LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload,
+    LookupHashToScalarDeclarationPayload, lookup_hash_to_scalar_declaration,
 };
 use core::marker::PhantomData;
 use interface::{
-    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarDeps,
-    CreateHashToScalarParams, CreateHashToScalarPayload, CreateHashToScalarReturn,
-    CreateHashToScalarSuccessReturn, HashToScalarConcrete, IHashToScalarConsumer,
+    ConsumeHashToScalarParams, ConsumeHashToScalarPayload, CreateHashToScalarAdapter,
+    CreateHashToScalarAdapterPayload, CreateHashToScalarDeps, CreateHashToScalarParams,
+    CreateHashToScalarPayload, CreateHashToScalarReturn, CreateHashToScalarSuccessReturn,
+    HashToScalarConcrete, ICreateHashToScalarAdapter, IHashToScalarConsumer,
 };
 #[cfg(any(test, feature = "mocks"))]
 use mock::{MockIHashToScalarAdapter, MockIHashToScalarAdapterConstructorParams};
@@ -65,5 +66,22 @@ pub fn create_hash_to_scalar<S: ISampleUniformScalar + Clone, C: IHashToScalarCo
                 ),
             })
         }
+    }
+}
+
+impl ICreateHashToScalarAdapter for CreateHashToScalarAdapter {
+    fn create_hash_to_scalar<S: ISampleUniformScalar + Clone, C: IHashToScalarConsumer<S>>(
+        &self,
+        params: CreateHashToScalarParams,
+        payload: CreateHashToScalarAdapterPayload<C>,
+    ) -> CreateHashToScalarReturn<C::Output> {
+        create_hash_to_scalar::<S, C>(
+            &CreateHashToScalarDeps {
+                consumer: payload.consumer,
+                lookup: lookup_hash_to_scalar_declaration,
+            },
+            params,
+            CreateHashToScalarPayload,
+        )
     }
 }

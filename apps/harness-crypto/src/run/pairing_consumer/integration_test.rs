@@ -3,52 +3,54 @@
 use std::collections::{BTreeMap, HashSet};
 
 use chain::{
-    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, DECLARED_CHAIN_MEMBERS,
-    LookupChainDeclarationDeps, LookupChainDeclarationParams, LookupChainDeclarationPayload,
-    build_chain_selection, lookup_chain_declaration,
+    ChainMemberIdentifier, ChainSelection, ChainSelectionOverrides, CreateChainAdapter,
+    DECLARED_CHAIN_MEMBERS, LookupChainDeclarationDeps, LookupChainDeclarationParams,
+    LookupChainDeclarationPayload, build_chain_selection, lookup_chain_declaration,
 };
 use chain_forms::{
-    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, LookupChainFormsDeclarationDeps,
-    LookupChainFormsDeclarationParams, LookupChainFormsDeclarationPayload,
-    build_chain_forms_concrete, lookup_chain_forms_declaration,
+    CHAIN_FORMS_CONCRETES, ChainFormsConcrete, CreateChainFormsAdapter,
+    LookupChainFormsDeclarationDeps, LookupChainFormsDeclarationParams,
+    LookupChainFormsDeclarationPayload, build_chain_forms_concrete, lookup_chain_forms_declaration,
 };
 use core::num::NonZeroU32;
 use encoding::{
-    CanonicalFieldValue, CreateEncodingParams, DecodeParams, ENCODING_CONCRETES, EncodingConcrete,
-    IDecoderAdapter, build_encoding_concrete,
+    CanonicalFieldValue, CreateEncodingAdapter, CreateEncodingParams, DecodeParams,
+    ENCODING_CONCRETES, EncodingConcrete, IDecoderAdapter, build_encoding_concrete,
 };
 use envelope::{
-    KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete, LookupEnvelopeDeclarationDeps,
+    CreateKeyAgreementAdapter, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
+    LookupEnvelopeDeclarationAdapter, LookupEnvelopeDeclarationDeps,
     LookupEnvelopeDeclarationParams, LookupEnvelopeDeclarationPayload,
     MockIKeyAgreementAdapterFailureMode, build_key_agreement_concrete, lookup_envelope_declaration,
 };
 use hash_to_scalar::{
-    HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete, MockIHashToScalarAdapterFailureMode,
-    build_hash_to_scalar_concrete,
+    CreateHashToScalarAdapter, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
+    MockIHashToScalarAdapterFailureMode, build_hash_to_scalar_concrete,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
-    IdentityScope, KEM_CONCRETES, KemConcrete, LookupKemDeclarationDeps,
+    CreateKemAdapter, IdentityScope, KEM_CONCRETES, KemConcrete, LookupKemDeclarationDeps,
     LookupKemDeclarationParams, LookupKemDeclarationPayload, build_kem_concrete,
     lookup_kem_declaration,
 };
 use pairing::{
     ADMIT_PAIRING_COMPOSITION_DEPS, CreatePairingDeps, CreatePairingParams,
     CreatePairingParamsOverrides, CreatePairingPayload, CreatePairingSuccessReturn,
-    LookupPairingDeclarationDeps, LookupPairingDeclarationParams, LookupPairingDeclarationPayload,
-    MockIPairingAdapterFailureMode, PAIRING_CONCRETES, PairingConcrete, PairingCurve,
-    PairingDeclaration, admit_pairing_composition, build_create_pairing_deps,
-    build_create_pairing_params, create_pairing, lookup_pairing_declaration,
+    IPairingConsumer, LookupPairingDeclarationDeps, LookupPairingDeclarationParams,
+    LookupPairingDeclarationPayload, MockIPairingAdapterFailureMode, PAIRING_CONCRETES,
+    PairingConcrete, PairingCurve, PairingDeclaration, admit_pairing_composition,
+    build_create_pairing_deps, build_create_pairing_params, create_pairing,
+    lookup_pairing_declaration,
 };
 use proof::{
-    DELIVERY_PROOF_CONCRETES, DeliveryProofConcrete, MockIDeliveryProofAdapterFailureMode,
-    build_delivery_proof_concrete,
+    CreateDeliveryProofAdapter, DELIVERY_PROOF_CONCRETES, DeliveryProofConcrete,
+    MockIDeliveryProofAdapterFailureMode, build_delivery_proof_concrete,
 };
-use random::{CreateRandomSourceParamsOverrides, RandomSourceKind};
+use random::{CreateRandomSourceParamsOverrides, IRandomSourceAdapter, RandomSourceKind};
 
 use super::interface::{
     ConsumePairingConsumerCaseParams, ConsumePairingConsumerCasePayload,
-    IPairingConsumerCaseConsumer, PairingConsumer, PairingConsumerErrorReturn,
+    IPairingConsumerCaseConsumer, PairingConsumerErrorReturn,
 };
 use super::mock::{
     PairingConsumerCaseParamsOverrides, PairingConsumerConstructorParamsOverrides,
@@ -61,13 +63,18 @@ use crate::config::provides::{
     AdmittedKem, AdmittedKeyAgreement, AdmittedVerifier, build_admitted_identities,
     build_admitted_statements,
 };
+use crate::delivery::provides::{MintAdapter, TransferAdapter};
 use crate::generate::provides::{
-    ChallengeVectorDescription, ChallengeVectorDescriptionConstructorParams, GENERATE_CONCRETES,
-    GenerateConcrete, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides, VectorKind,
-    build_generate_concrete, build_generate_kind_configurations,
+    AdmitGenerateCompositionAdapter, ChallengeVectorDescription,
+    ChallengeVectorDescriptionConstructorParams, CreateGenerateAdapter, GENERATE_CONCRETES,
+    GenerateConcrete, GenerateConcreteOverrides, GenerateKindConfigurationsOverrides,
+    LookupGenerateDeclarationAdapter, VectorKind, build_generate_concrete,
+    build_generate_kind_configurations,
 };
-use crate::run::provides::DeliveryProofConsumerSuccessReturn;
+use crate::measure::provides::MeasureAdapter;
+use crate::run::provides::{AdmitContextsAdapter, DeliveryProofConsumerSuccessReturn};
 use crate::verifier::provides::{
+    AdmitVerifierCompositionAdapter, CreateVerifierAdapter, LookupVerifierDeclarationAdapter,
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationParams,
     LookupVerifierDeclarationPayload, MockIVerifierAdapterFailureMode, VerifierConcrete,
     VerifierConcreteKind, VerifyCost, lookup_verifier_declaration,
@@ -197,7 +204,7 @@ fn deployment_records_for(verifier_identifier: VerifierConcreteKind) -> Admitted
     BTreeMap::from([(verifier_looked_up.declaration.contract_suite, curve_records)])
 }
 
-fn pairing_deps_for(consumer: PairingConsumer<'_>) -> CreatePairingDeps<PairingConsumer<'_>> {
+fn pairing_deps_for<C: IPairingConsumer>(consumer: C) -> CreatePairingDeps<C> {
     build_create_pairing_deps(
         consumer,
         lookup_pairing_declaration,
@@ -293,10 +300,14 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_pairing_whole() {
     impl IPairingConsumerCaseConsumer for Case {
         type Output = ();
 
-        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+        fn consume_pairing_consumer_case<
+            R: IRandomSourceAdapter,
+            D1: IDecoderAdapter,
+            D2: IDecoderAdapter,
+        >(
             &self,
             _params: ConsumePairingConsumerCaseParams,
-            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+            payload: ConsumePairingConsumerCasePayload<'_, R, D1, D2>,
         ) -> Self::Output {
             // Arrange
             let admitted_statements = build_admitted_statements(Default::default());
@@ -415,6 +426,24 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_pairing_whole() {
                                                     admitted_identities_of(kem.scope);
                                                 let consumer = build_pairing_consumer(
                                                     payload.random,
+                                                    &MintAdapter,
+                                                    &TransferAdapter,
+                                                    &MeasureAdapter,
+                                                    &LookupGenerateDeclarationAdapter,
+                                                    &AdmitVerifierCompositionAdapter,
+                                                    &AdmitGenerateCompositionAdapter,
+                                                    &CreateGenerateAdapter,
+                                                    &CreateVerifierAdapter,
+                                                    &LookupEnvelopeDeclarationAdapter,
+                                                    &CreateDeliveryProofAdapter,
+                                                    &CreateKeyAgreementAdapter,
+                                                    &AdmitContextsAdapter,
+                                                    &CreateKemAdapter,
+                                                    &CreateChainAdapter,
+                                                    &CreateChainFormsAdapter,
+                                                    &CreateHashToScalarAdapter,
+                                                    &LookupVerifierDeclarationAdapter,
+                                                    &CreateEncodingAdapter,
                                                     &admitted_statements,
                                                     &admitted_identities,
                                                     &deployment_records,
@@ -568,10 +597,14 @@ fn the_files_are_encoded_under_the_encoding_selection_the_consumer_holds() {
     impl IPairingConsumerCaseConsumer for Case {
         type Output = ();
 
-        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+        fn consume_pairing_consumer_case<
+            R: IRandomSourceAdapter,
+            D1: IDecoderAdapter,
+            D2: IDecoderAdapter,
+        >(
             &self,
             _params: ConsumePairingConsumerCaseParams,
-            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+            payload: ConsumePairingConsumerCasePayload<'_, R, D1, D2>,
         ) -> Self::Output {
             // Arrange
             let admitted_statements = build_admitted_statements(Default::default());
@@ -587,6 +620,24 @@ fn the_files_are_encoded_under_the_encoding_selection_the_consumer_holds() {
                     for generate_kind in GENERATE_CONCRETES {
                         let consumer = build_pairing_consumer(
                             payload.random,
+                            &MintAdapter,
+                            &TransferAdapter,
+                            &MeasureAdapter,
+                            &LookupGenerateDeclarationAdapter,
+                            &AdmitVerifierCompositionAdapter,
+                            &AdmitGenerateCompositionAdapter,
+                            &CreateGenerateAdapter,
+                            &CreateVerifierAdapter,
+                            &LookupEnvelopeDeclarationAdapter,
+                            &CreateDeliveryProofAdapter,
+                            &CreateKeyAgreementAdapter,
+                            &AdmitContextsAdapter,
+                            &CreateKemAdapter,
+                            &CreateChainAdapter,
+                            &CreateChainFormsAdapter,
+                            &CreateHashToScalarAdapter,
+                            &LookupVerifierDeclarationAdapter,
+                            &CreateEncodingAdapter,
                             &admitted_statements,
                             &admitted_identities,
                             &deployment_records,
@@ -737,10 +788,14 @@ fn the_deployment_record_is_read_beneath_the_verifier_members_contract_suite_and
     impl IPairingConsumerCaseConsumer for Case {
         type Output = ();
 
-        fn consume_pairing_consumer_case<D1: IDecoderAdapter, D2: IDecoderAdapter>(
+        fn consume_pairing_consumer_case<
+            R: IRandomSourceAdapter,
+            D1: IDecoderAdapter,
+            D2: IDecoderAdapter,
+        >(
             &self,
             _params: ConsumePairingConsumerCaseParams,
-            payload: ConsumePairingConsumerCasePayload<'_, D1, D2>,
+            payload: ConsumePairingConsumerCasePayload<'_, R, D1, D2>,
         ) -> Self::Output {
             // Arrange
             let admitted_statements = build_admitted_statements(Default::default());
@@ -811,6 +866,24 @@ fn the_deployment_record_is_read_beneath_the_verifier_members_contract_suite_and
                     for (records, failure_mode, expect_ok) in cases {
                         let consumer = build_pairing_consumer(
                             payload.random,
+                            &MintAdapter,
+                            &TransferAdapter,
+                            &MeasureAdapter,
+                            &LookupGenerateDeclarationAdapter,
+                            &AdmitVerifierCompositionAdapter,
+                            &AdmitGenerateCompositionAdapter,
+                            &CreateGenerateAdapter,
+                            &CreateVerifierAdapter,
+                            &LookupEnvelopeDeclarationAdapter,
+                            &CreateDeliveryProofAdapter,
+                            &CreateKeyAgreementAdapter,
+                            &AdmitContextsAdapter,
+                            &CreateKemAdapter,
+                            &CreateChainAdapter,
+                            &CreateChainFormsAdapter,
+                            &CreateHashToScalarAdapter,
+                            &LookupVerifierDeclarationAdapter,
+                            &CreateEncodingAdapter,
                             &admitted_statements,
                             &admitted_identities,
                             records,

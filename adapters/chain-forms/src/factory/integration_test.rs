@@ -155,7 +155,7 @@ fn chain_forms_handed_to_the_consumer_carry_the_required_declaration() {
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -294,7 +294,7 @@ fn chain_forms_identity_survives_its_field_round_trip() {
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -425,7 +425,7 @@ fn chain_forms_entitlement_survives_its_field_round_trip() {
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -554,7 +554,7 @@ fn chain_forms_interval_survives_its_field_round_trip() {
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -687,7 +687,7 @@ fn chain_forms_chain_identifier_survives_its_field_round_trip() {
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -837,7 +837,7 @@ fn chain_forms_key_identifier_survives_its_field_round_trip() {
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"
@@ -1042,7 +1042,7 @@ fn chain_forms_signed_intent_survives_its_field_round_trip() {
 
             // Assert
             assert!(result.is_ok(), "the case runner refused the selection");
-            let Ok(success) = result;
+            let Ok(success) = result else { return };
             assert!(
                 success.output.is_ok(),
                 "create_chain_forms refused the selection"

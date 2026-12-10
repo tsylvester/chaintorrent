@@ -55,14 +55,15 @@ use encoding::{
     LookupEncodingDeclarationParams, LookupEncodingDeclarationPayload, lookup_encoding_declaration,
 };
 use envelope::{
-    EnvelopeAlgebra, GenerateKeysErrorReturn, KEY_AGREEMENT_CONCRETES, KeyAgreementConcrete,
-    MockIKeyAgreementAdapterFailureMode, MockIKeyAgreementAdapterGenerateKeysErrorReturn,
-    build_key_agreement_concrete,
+    CreateKeyAgreementAdapter, EnvelopeAlgebra, GenerateKeysErrorReturn, KEY_AGREEMENT_CONCRETES,
+    KeyAgreementConcrete, LookupEnvelopeDeclarationAdapter, MockIKeyAgreementAdapterFailureMode,
+    MockIKeyAgreementAdapterGenerateKeysErrorReturn, build_key_agreement_concrete,
 };
 use hash_to_scalar::{
     CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, lookup_hash_to_scalar_declaration,
+    HashToScalarIdentifier, IHashToScalarAdapter, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -77,14 +78,14 @@ use pairing::{
     PairingConcrete, build_create_pairing_params,
 };
 use proof::{
-    DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT, DELIVERY_PURPOSE_TRANSFER,
-    DeliveryProofConcrete, DeliveryRelation, MintPurpose, MockIDeliveryProofAdapterFailureMode,
-    MockIDeliveryProofAdapterProveMintErrorReturn, ProveMintErrorReturn, TransferPurpose,
-    build_delivery_context,
+    CreateDeliveryProofAdapter, DELIVERY_PROOF_CONCRETES, DELIVERY_PURPOSE_MINT,
+    DELIVERY_PURPOSE_TRANSFER, DeliveryProofConcrete, DeliveryRelation, MintPurpose,
+    MockIDeliveryProofAdapterFailureMode, MockIDeliveryProofAdapterProveMintErrorReturn,
+    ProveMintErrorReturn, TransferPurpose, build_delivery_context,
 };
 use random::{
-    CreateRandomSourceParams, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
-    RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParams, FillBytesErrorReturn, IRandomSourceAdapter,
+    MockIRandomSourceAdapterFailureMode, RANDOM_SOURCE_KINDS, RandomSourceKind,
 };
 
 use super::interface::{
@@ -101,18 +102,20 @@ use crate::config::provides::{
     AdmittedGenerate, AdmittedIdentities, AdmittedIdentitiesOverrides, AdmittedIdentity,
     AdmittedKeyAgreement, AdmittedVerifier, build_admitted_identities,
 };
-use crate::delivery::provides::MintErrorReturn;
+use crate::delivery::provides::{MintAdapter, MintErrorReturn, TransferAdapter};
 use crate::generate::provides::{
-    CreateGenerateErrorReturn, EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete,
-    GenerateConcreteOverrides, GenerateSelection, MockIGenerateAdapterEmitErrorReturn,
+    AdmitGenerateCompositionAdapter, CreateGenerateAdapter, CreateGenerateErrorReturn,
+    EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete, GenerateConcreteOverrides,
+    GenerateSelection, LookupGenerateDeclarationAdapter, MockIGenerateAdapterEmitErrorReturn,
     MockIGenerateAdapterFailureMode, VectorKind, build_create_generate_params,
     build_generate_concrete,
 };
-use crate::measure::provides::MeasureErrorReturn;
+use crate::measure::provides::{MeasureAdapter, MeasureErrorReturn};
 use crate::run::provides::{DeliveryProofConsumerErrorReturn, KeyAgreementConsumerErrorReturn};
 use crate::verifier::provides::{
-    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    VerifierConcrete, VerifierConcreteKind, VerifyCost, VerifyOnChainErrorReturn,
+    AdmitVerifierCompositionAdapter, CreateVerifierAdapter, MockIVerifierAdapterFailureMode,
+    MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifierConcreteKind,
+    VerifyCost, VerifyOnChainErrorReturn,
 };
 
 /// The member combination of one case of the private surface's crossing.
@@ -275,15 +278,17 @@ fn identities_of(scope: IdentityScope) -> AdmittedIdentities {
 /// `kem_concrete`, the block's single `create_kem` call with real
 /// `admit_kem_composition` and `lookup_kem_declaration` in
 /// `CreateKemDepsOverrides`, and the result returned whole.
-fn create_kem_once<P, C, E>(
-    payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+fn create_kem_once<P, C, H, E, R>(
+    payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
     kem: CreateKemParams,
     overrides: KemConsumerConstructorParamsOverrides,
 ) -> CreateKemReturn<KemConsumerReturn>
 where
     P: IPairingArithmetic + IPairingReference,
     C: IChainAdapter,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
 {
     type Forms<C> = <C as IEntitlementStateAdapter>::Forms;
     let admitted_identities = identities_of(kem.scope);
@@ -293,6 +298,17 @@ where
         payload.hash_to_scalar,
         payload.encoder,
         payload.random,
+        &MintAdapter,
+        &TransferAdapter,
+        &MeasureAdapter,
+        &LookupGenerateDeclarationAdapter,
+        &AdmitVerifierCompositionAdapter,
+        &AdmitGenerateCompositionAdapter,
+        &CreateGenerateAdapter,
+        &CreateVerifierAdapter,
+        &LookupEnvelopeDeclarationAdapter,
+        &CreateDeliveryProofAdapter,
+        &CreateKeyAgreementAdapter,
         build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
         build_delivery_context::<Forms<C>, TransferPurpose>(
             DELIVERY_PURPOSE_TRANSFER,
@@ -495,15 +511,17 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_kem_whole() {
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,
@@ -596,15 +614,17 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,
@@ -711,15 +731,17 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,
@@ -805,15 +827,17 @@ fn the_key_agreement_selection_the_consumer_carries_is_the_concrete_the_factory_
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,
@@ -925,15 +949,17 @@ fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,
@@ -1003,15 +1029,17 @@ fn the_delivery_proof_selection_the_consumer_carries_is_the_concrete_the_factory
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,
@@ -1116,15 +1144,17 @@ fn a_refused_write_returns_through_the_consumer_before_the_verifier_is_reached()
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             let kinds = build_create_generate_params(Default::default()).kinds;
             create_kem_once(
@@ -1230,15 +1260,17 @@ fn a_refused_chain_read_returns_through_the_consumer_after_the_generate_step_suc
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,
@@ -1332,15 +1364,17 @@ fn a_refused_draw_reaches_the_caller_of_create_kem_whole() {
     impl IKemConsumerCaseConsumer for CaseConsumer {
         type Output = CreateKemReturn<KemConsumerReturn>;
 
-        fn consume_kem_consumer_case<P, C, E>(
+        fn consume_kem_consumer_case<P, C, H, E, R>(
             &self,
             _params: ConsumeKemConsumerCaseParams,
-            payload: ConsumeKemConsumerCasePayload<'_, P, C, E>,
+            payload: ConsumeKemConsumerCasePayload<'_, P, C, H, E, R>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
         {
             create_kem_once(
                 payload,

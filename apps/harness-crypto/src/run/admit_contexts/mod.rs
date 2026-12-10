@@ -16,8 +16,9 @@ use proof::DeliveryContext;
 
 use delivery_context_field::provides::DeliveryContextField;
 use interface::{
-    AdmitContextsDeps, AdmitContextsErrorReturn, AdmitContextsFn, AdmitContextsParams,
-    AdmitContextsPayload, AdmitContextsReturn, AdmitContextsSuccessReturn,
+    AdmitContextsAdapter, AdmitContextsDeps, AdmitContextsErrorReturn, AdmitContextsFn,
+    AdmitContextsParams, AdmitContextsPayload, AdmitContextsReturn, AdmitContextsSuccessReturn,
+    IAdmitContextsAdapter,
 };
 
 pub fn admit_contexts<F: IChainForms, Purpose>(
@@ -121,4 +122,14 @@ pub fn admit_contexts<F: IChainForms, Purpose>(
             expiry: payload.context.expiry,
         },
     })
+}
+
+impl IAdmitContextsAdapter for AdmitContextsAdapter {
+    fn admit_contexts<F: IChainForms, Purpose>(
+        &self,
+        params: AdmitContextsParams,
+        payload: AdmitContextsPayload<'_, Purpose>,
+    ) -> AdmitContextsReturn<F, Purpose> {
+        admit_contexts(&AdmitContextsDeps, params, payload)
+    }
 }

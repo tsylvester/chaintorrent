@@ -1906,3 +1906,110 @@ pub fn mock_create_pairing<C: IPairingConsumer>(
         Default::default(),
     ))
 }
+
+#[derive(Default)]
+pub struct CreatePairingAdapterPayloadOverrides;
+
+pub fn build_create_pairing_adapter_payload<C: IPairingConsumer>(
+    consumer: C,
+    _overrides: CreatePairingAdapterPayloadOverrides,
+) -> super::interface::CreatePairingAdapterPayload<C> {
+    super::interface::CreatePairingAdapterPayload { consumer }
+}
+
+pub struct MockICreatePairingAdapter {
+    failure_mode: super::interface::MockICreatePairingAdapterFailureMode,
+}
+
+#[derive(Default)]
+pub struct MockICreatePairingAdapterOverrides {
+    pub failure_mode: Option<super::interface::MockICreatePairingAdapterFailureMode>,
+}
+
+pub fn build_mock_i_create_pairing_adapter(
+    overrides: MockICreatePairingAdapterOverrides,
+) -> MockICreatePairingAdapter {
+    MockICreatePairingAdapter {
+        failure_mode: overrides
+            .failure_mode
+            .unwrap_or(super::interface::MockICreatePairingAdapterFailureMode::NoFailure),
+    }
+}
+
+impl super::interface::ICreatePairingAdapter for MockICreatePairingAdapter {
+    fn create_pairing<C: IPairingConsumer>(
+        &self,
+        params: CreatePairingParams,
+        payload: super::interface::CreatePairingAdapterPayload<C>,
+    ) -> CreatePairingReturn<C::Output> {
+        let declared_encoding = match params.concrete {
+            PairingConcrete::Bls12381Arkworks | PairingConcrete::Bls12381Halo2curves => {
+                TargetGroupEncodingIdentifier::Bls12381V1
+            }
+            _ => TargetGroupEncodingIdentifier::Bn254V1,
+        };
+        match self.failure_mode {
+            super::interface::MockICreatePairingAdapterFailureMode::Incompatible => Err(
+                super::interface::CreatePairingErrorReturn::Composition(
+                    crate::admit_pairing_composition::provides::AdmitPairingCompositionErrorReturn::Incompatible {
+                        identifier: params.concrete,
+                        disagreements: vec![
+                            crate::admit_pairing_composition::provides::PairingDisagreement::TargetGroupEncoding {
+                                declared: declared_encoding,
+                                required: params.required_target_group_encoding,
+                            },
+                        ],
+                    },
+                ),
+            ),
+            super::interface::MockICreatePairingAdapterFailureMode::IncompatibleWhenTargetGroupEncodingDisagrees
+                if declared_encoding != params.required_target_group_encoding =>
+            {
+                Err(super::interface::CreatePairingErrorReturn::Composition(
+                    crate::admit_pairing_composition::provides::AdmitPairingCompositionErrorReturn::Incompatible {
+                        identifier: params.concrete,
+                        disagreements: vec![
+                            crate::admit_pairing_composition::provides::PairingDisagreement::TargetGroupEncoding {
+                                declared: declared_encoding,
+                                required: params.required_target_group_encoding,
+                            },
+                        ],
+                    },
+                ))
+            }
+            super::interface::MockICreatePairingAdapterFailureMode::NoFailure
+            | super::interface::MockICreatePairingAdapterFailureMode::IncompatibleWhenTargetGroupEncodingDisagrees =>
+            {
+                let inner_mode = match params.concrete {
+                    PairingConcrete::Mock(mode) => mode,
+                    _ => MockIPairingAdapterFailureMode::Succeeds,
+                };
+                let adapter = build_mock_i_pairing_adapter(
+                    MockIPairingAdapterConstructorParamsOverrides {
+                        failure_mode: Some(inner_mode),
+                    },
+                );
+                let declaration = build_pairing_declaration(PairingDeclarationOverrides {
+                    concrete: Some(params.concrete),
+                    curve: Some(params.required_curve),
+                    verifier_group_arithmetic: Some(params.required_verifier_group_arithmetic),
+                    target_group_encoding: Some(declared_encoding),
+                    ..Default::default()
+                });
+                let output = payload.consumer.consume_pairing(
+                    ConsumePairingParams,
+                    build_consume_pairing_payload(
+                        adapter,
+                        ConsumePairingPayloadOverrides {
+                            declaration: Some(declaration),
+                        },
+                    ),
+                );
+                Ok(build_create_pairing_success_return(
+                    output,
+                    Default::default(),
+                ))
+            }
+        }
+    }
+}

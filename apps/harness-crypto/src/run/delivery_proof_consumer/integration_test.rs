@@ -66,8 +66,9 @@ use envelope::{
 };
 use hash_to_scalar::{
     CreateHashToScalarParams, HASH_TO_SCALAR_CONCRETES, HashToScalarConcrete,
-    HashToScalarIdentifier, LookupHashToScalarDeclarationDeps, LookupHashToScalarDeclarationParams,
-    LookupHashToScalarDeclarationPayload, lookup_hash_to_scalar_declaration,
+    HashToScalarIdentifier, IHashToScalarAdapter, LookupHashToScalarDeclarationDeps,
+    LookupHashToScalarDeclarationParams, LookupHashToScalarDeclarationPayload,
+    lookup_hash_to_scalar_declaration,
 };
 use hashing::{RootConstructorParamsOverrides, build_root};
 use kem::{
@@ -91,8 +92,8 @@ use proof::{
     create_delivery_proof, lookup_proof_declaration,
 };
 use random::{
-    CreateRandomSourceParams, FillBytesErrorReturn, MockIRandomSourceAdapterFailureMode,
-    RANDOM_SOURCE_KINDS, RandomSourceKind,
+    CreateRandomSourceParams, FillBytesErrorReturn, IRandomSourceAdapter,
+    MockIRandomSourceAdapterFailureMode, RANDOM_SOURCE_KINDS, RandomSourceKind,
 };
 
 use super::interface::{
@@ -108,17 +109,19 @@ use super::mock::{
     run_delivery_proof_consumer_case,
 };
 use crate::config::provides::{AdmittedGenerate, AdmittedVerifier};
-use crate::delivery::provides::MintErrorReturn;
+use crate::delivery::provides::{MintAdapter, MintErrorReturn, TransferAdapter};
 use crate::generate::provides::{
-    CreateGenerateErrorReturn, EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete,
-    GenerateConcreteOverrides, GenerateSelection, MockIGenerateAdapterEmitErrorReturn,
+    AdmitGenerateCompositionAdapter, CreateGenerateAdapter, CreateGenerateErrorReturn,
+    EmitErrorReturn, GENERATE_CONCRETES, GenerateConcrete, GenerateConcreteOverrides,
+    GenerateSelection, LookupGenerateDeclarationAdapter, MockIGenerateAdapterEmitErrorReturn,
     MockIGenerateAdapterFailureMode, VectorKind, build_create_generate_params,
     build_generate_concrete,
 };
-use crate::measure::provides::MeasureErrorReturn;
+use crate::measure::provides::{MeasureAdapter, MeasureErrorReturn};
 use crate::verifier::provides::{
-    MockIVerifierAdapterFailureMode, MockIVerifierAdapterVerifyOnChainErrorReturn,
-    VerifierConcrete, VerifierConcreteKind, VerifyCost, VerifyOnChainErrorReturn,
+    AdmitVerifierCompositionAdapter, CreateVerifierAdapter, MockIVerifierAdapterFailureMode,
+    MockIVerifierAdapterVerifyOnChainErrorReturn, VerifierConcrete, VerifierConcreteKind,
+    VerifyCost, VerifyOnChainErrorReturn,
 };
 
 /// The member combination of one case of the private surface's crossing.
@@ -305,15 +308,17 @@ fn run_one_case<C: IDeliveryProofConsumerCaseConsumer>(
 /// identities, resolved declarations, and concrete identifiers, the block's
 /// single `create_delivery_proof` call with the real lookup and composition
 /// handles, and the result returned whole.
-fn create_proof_once<P, C, E, K, A>(
-    payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+fn create_proof_once<P, C, H, E, R, K, A>(
+    payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
     proof_member: DeliveryProofConcrete,
     overrides: DeliveryProofConsumerConstructorParamsOverrides,
 ) -> CreateDeliveryProofReturn<DeliveryProofConsumerReturn>
 where
     P: IPairingArithmetic + IPairingReference,
     C: IChainAdapter,
+    H: IHashToScalarAdapter<P::Scalar>,
     E: IEncoderAdapter + IDecoderAdapter,
+    R: IRandomSourceAdapter,
     K: ICredentialKemAdapter<Pairing = P>,
     A: IKeyAgreementAdapter<Pairing = P>,
 {
@@ -326,6 +331,14 @@ where
         payload.random,
         payload.kem,
         payload.key_agreement,
+        &MintAdapter,
+        &TransferAdapter,
+        &MeasureAdapter,
+        &LookupGenerateDeclarationAdapter,
+        &AdmitVerifierCompositionAdapter,
+        &AdmitGenerateCompositionAdapter,
+        &CreateGenerateAdapter,
+        &CreateVerifierAdapter,
         build_delivery_context::<Forms<C>, MintPurpose>(DELIVERY_PURPOSE_MINT, Default::default()),
         build_delivery_context::<Forms<C>, TransferPurpose>(
             DELIVERY_PURPOSE_TRANSFER,
@@ -472,15 +485,17 @@ fn the_files_and_the_measurement_reach_the_caller_of_create_delivery_proof_whole
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -564,15 +579,17 @@ fn a_missing_kind_refuses_at_the_generate_factory_after_composition_admits_every
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -674,15 +691,17 @@ fn the_chain_the_consumer_carries_is_the_chain_the_composition_admission_and_the
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -765,15 +784,17 @@ fn the_iteration_count_the_consumer_carries_is_the_count_the_measurement_reports
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -844,15 +865,17 @@ fn a_refused_write_returns_before_the_verifier_is_reached() {
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -951,15 +974,17 @@ fn a_refused_chain_read_returns_after_the_generate_step_succeeded() {
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -1053,15 +1078,17 @@ fn a_refused_draw_reaches_the_caller_of_create_delivery_proof_whole_after_the_ge
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {
@@ -1153,15 +1180,17 @@ fn a_cell_with_no_deployment_record_returns_the_refusal_naming_the_curve_after_t
     impl IDeliveryProofConsumerCaseConsumer for CaseConsumer {
         type Output = CreateDeliveryProofReturn<DeliveryProofConsumerReturn>;
 
-        fn consume_delivery_proof_consumer_case<P, C, E, K, A>(
+        fn consume_delivery_proof_consumer_case<P, C, H, E, R, K, A>(
             &self,
             _params: ConsumeDeliveryProofConsumerCaseParams,
-            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, E, K, A>,
+            payload: ConsumeDeliveryProofConsumerCasePayload<'_, P, C, H, E, R, K, A>,
         ) -> Self::Output
         where
             P: IPairingArithmetic + IPairingReference,
             C: IChainAdapter,
+            H: IHashToScalarAdapter<P::Scalar>,
             E: IEncoderAdapter + IDecoderAdapter,
+            R: IRandomSourceAdapter,
             K: ICredentialKemAdapter<Pairing = P>,
             A: IKeyAgreementAdapter<Pairing = P>,
         {

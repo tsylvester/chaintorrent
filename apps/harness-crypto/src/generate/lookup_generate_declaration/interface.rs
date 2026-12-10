@@ -24,3 +24,14 @@ pub type LookupGenerateDeclarationFn = fn(
     LookupGenerateDeclarationParams,
     LookupGenerateDeclarationPayload,
 ) -> LookupGenerateDeclarationReturn;
+
+pub trait ILookupGenerateDeclarationAdapter {
+    fn lookup_declaration(
+        &self,
+        params: LookupGenerateDeclarationParams,
+        payload: LookupGenerateDeclarationPayload,
+    ) -> LookupGenerateDeclarationReturn;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LookupGenerateDeclarationAdapter;

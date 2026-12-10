@@ -753,3 +753,25 @@ pub const TARGET_GROUP_ENCODING_IDENTIFIERS: &[TargetGroupEncodingIdentifier] = 
 ];
 
 pub const PAIRING_CURVES: &[PairingCurve] = &[PairingCurve::Bn254, PairingCurve::Bls12381];
+
+pub struct CreatePairingAdapterPayload<C: IPairingConsumer> {
+    pub consumer: C,
+}
+
+pub trait ICreatePairingAdapter {
+    fn create_pairing<C: IPairingConsumer>(
+        &self,
+        params: CreatePairingParams,
+        payload: CreatePairingAdapterPayload<C>,
+    ) -> CreatePairingReturn<C::Output>;
+}
+
+pub struct CreatePairingAdapter;
+
+#[cfg(any(test, feature = "mocks"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MockICreatePairingAdapterFailureMode {
+    NoFailure,
+    Incompatible,
+    IncompatibleWhenTargetGroupEncodingDisagrees,
+}
