@@ -115,10 +115,8 @@ impl<C: IChainConsumer + Clone> ICreateChainFormsCaseConsumer for CaseConsumer<C
 ///   equals `ChainValueIdentifier::Base`, and its `forms_identifier` equals
 ///   `ChainFormsIdentifier::EvmV1`, each independently asserted.
 /// Boundary: `create_chain_forms_case`, `create_chain_forms`, `create_chain`
-///   handed the real `admit_chain_composition` as its handle, the real
-///   `lookup_chain_declaration` reached through `ADMIT_CHAIN_COMPOSITION_DEPS`
-///   and the direct call `create_chain` makes, and the selected concrete's
-///   producer.
+///   handed the real `admit_chain_composition` and `lookup_chain_declaration`
+///   as its handles, and the selected concrete's producer.
 /// Mocked:  nothing a network serves, the Base concrete's providers being
 ///   constructed and never called; the encoding concrete is the family's mock.
 #[test]

@@ -2,12 +2,13 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use chain::{
-    ADMIT_CHAIN_COMPOSITION_DEPS, AdmitChainCompositionParamsOverrides, ChainDeclarationOverrides,
-    ChainMemberIdentifier, ChainSettingBounds, ChainSettingIdentifier, ChainSettingStatement,
-    ChainSettingStatementOverrides, ChainValueIdentifier, DECLARED_CHAIN_MEMBERS,
-    FeeEntryDeclaration, FeeEntryDeclarationOverrides, LookupChainDeclarationDepsOverrides,
-    LookupChainDeclarationParamsOverrides, LookupChainDeclarationPayloadOverrides,
-    admit_chain_composition, build_admit_chain_composition_params,
+    AdmitChainCompositionDepsOverrides, AdmitChainCompositionParamsOverrides,
+    ChainDeclarationOverrides, ChainMemberIdentifier, ChainSettingBounds, ChainSettingIdentifier,
+    ChainSettingStatement, ChainSettingStatementOverrides, ChainValueIdentifier,
+    DECLARED_CHAIN_MEMBERS, FeeEntryDeclaration, FeeEntryDeclarationOverrides,
+    LookupChainDeclarationDepsOverrides, LookupChainDeclarationParamsOverrides,
+    LookupChainDeclarationPayloadOverrides, admit_chain_composition,
+    build_admit_chain_composition_deps, build_admit_chain_composition_params,
     build_admit_chain_composition_payload, build_admit_chain_composition_success_return,
     build_chain_declaration, build_chain_setting_statement, build_fee_entry_declaration,
     build_lookup_chain_declaration_deps, build_lookup_chain_declaration_params,
@@ -37,11 +38,14 @@ fn resolve_forms_declaration(concrete: ChainFormsConcrete) -> ChainFormsDeclarat
 }
 
 fn compose(member: ChainMemberIdentifier, declaration: &ChainFormsDeclaration) -> bool {
+    let deps = build_admit_chain_composition_deps(AdmitChainCompositionDepsOverrides {
+        lookup_chain_declaration: Some(lookup_chain_declaration),
+    });
     let params = build_admit_chain_composition_params(AdmitChainCompositionParamsOverrides {
         identifier: Some(member),
     });
     let payload = build_admit_chain_composition_payload(declaration, Default::default());
-    let result = admit_chain_composition(&ADMIT_CHAIN_COMPOSITION_DEPS, params, payload);
+    let result = admit_chain_composition(&deps, params, payload);
     result
         == Ok(build_admit_chain_composition_success_return(
             Default::default(),

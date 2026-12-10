@@ -8,7 +8,7 @@ pub mod provides;
 mod test;
 
 use crate::admit_chain_composition::provides::{
-    ADMIT_CHAIN_COMPOSITION_DEPS, AdmitChainCompositionParams, AdmitChainCompositionPayload,
+    AdmitChainCompositionDeps, AdmitChainCompositionParams, AdmitChainCompositionPayload,
 };
 use crate::base::provides::{BaseChain, BaseChainConstructorParams};
 use crate::lookup_chain_declaration::provides::{
@@ -132,7 +132,9 @@ pub fn create_chain<F: IChainForms, C: IChainConsumer>(
         ChainSelection::Mock { .. } => ChainMemberIdentifier::Mock,
     };
     if let Err(error) = (deps.admit_chain_composition)(
-        &ADMIT_CHAIN_COMPOSITION_DEPS,
+        &AdmitChainCompositionDeps {
+            lookup_chain_declaration: deps.lookup_chain_declaration,
+        },
         AdmitChainCompositionParams { identifier },
         AdmitChainCompositionPayload {
             forms: payload.forms,

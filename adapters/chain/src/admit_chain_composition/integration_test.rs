@@ -9,12 +9,12 @@ use chain_forms::{
 };
 
 use super::admit_chain_composition;
-use super::interface::*;
 use super::mock::*;
 use crate::factory::provides::{
     ChainDeclarationOverrides, ChainMemberIdentifier, DECLARED_CHAIN_MEMBERS,
     build_chain_declaration,
 };
+use crate::lookup_chain_declaration::provides::lookup_chain_declaration;
 
 /// Contract: the private-surface own entry
 ///   `every_declared_member_is_admitted_against_the_forms_identifier_it_lists`:
@@ -33,7 +33,7 @@ use crate::factory::provides::{
 ///   instead of an identifier comparison, or an adapter construction
 ///   fails.
 /// Act:     `admit_chain_composition` once per member and forms
-///   declaration through `ADMIT_CHAIN_COMPOSITION_DEPS`.
+///   declaration through deps built with real `lookup_chain_declaration`.
 /// Assert:  the whole fieldless `Ok` by `assert_eq!`, and the
 ///   independently stated identifiers agree without assuming every real
 ///   declaration has the same value.
@@ -69,6 +69,9 @@ fn every_declared_member_is_admitted_against_the_forms_identifier_it_lists() {
             let Ok(forms_looked_up) =
                 lookup_chain_forms_declaration(&forms_deps, forms_params, forms_payload);
             let declaration = forms_looked_up.declaration;
+            let deps = build_admit_chain_composition_deps(AdmitChainCompositionDepsOverrides {
+                lookup_chain_declaration: Some(lookup_chain_declaration),
+            });
             let params =
                 build_admit_chain_composition_params(AdmitChainCompositionParamsOverrides {
                     identifier: Some(member),
@@ -76,7 +79,7 @@ fn every_declared_member_is_admitted_against_the_forms_identifier_it_lists() {
             let payload = build_admit_chain_composition_payload(&declaration, Default::default());
 
             // Act
-            let result = admit_chain_composition(&ADMIT_CHAIN_COMPOSITION_DEPS, params, payload);
+            let result = admit_chain_composition(&deps, params, payload);
 
             // Assert
             assert_eq!(declaration.identifier, expected.forms_identifier);
@@ -142,6 +145,9 @@ fn the_mock_member_is_admitted_against_the_forms_identifier_it_lists() {
         let Ok(forms_looked_up) =
             lookup_chain_forms_declaration(&forms_deps, forms_params, forms_payload);
         let declaration = forms_looked_up.declaration;
+        let deps = build_admit_chain_composition_deps(AdmitChainCompositionDepsOverrides {
+            lookup_chain_declaration: Some(lookup_chain_declaration),
+        });
         let mock_params =
             build_admit_chain_composition_params(AdmitChainCompositionParamsOverrides {
                 identifier: Some(ChainMemberIdentifier::Mock),
@@ -153,12 +159,12 @@ fn the_mock_member_is_admitted_against_the_forms_identifier_it_lists() {
 
         // Act
         let mock_result = admit_chain_composition(
-            &ADMIT_CHAIN_COMPOSITION_DEPS,
+            &deps,
             mock_params,
             build_admit_chain_composition_payload(&declaration, Default::default()),
         );
         let base_result = admit_chain_composition(
-            &ADMIT_CHAIN_COMPOSITION_DEPS,
+            &deps,
             base_params,
             build_admit_chain_composition_payload(&declaration, Default::default()),
         );
