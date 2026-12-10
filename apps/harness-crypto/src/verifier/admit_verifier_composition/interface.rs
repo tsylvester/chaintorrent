@@ -8,19 +8,12 @@ use crate::generate::provides::{
 };
 
 use super::super::factory::provides::VerifierConcreteKind;
-use super::super::lookup_verifier_declaration::provides::{
-    LookupVerifierDeclarationFn, lookup_verifier_declaration,
-};
+use super::super::lookup_verifier_declaration::provides::LookupVerifierDeclarationFn;
 
 #[derive(Clone, Copy)]
 pub struct AdmitVerifierCompositionDeps {
     pub lookup_verifier_declaration: LookupVerifierDeclarationFn,
 }
-
-pub const ADMIT_VERIFIER_COMPOSITION_DEPS: AdmitVerifierCompositionDeps =
-    AdmitVerifierCompositionDeps {
-        lookup_verifier_declaration,
-    };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdmitVerifierCompositionParams {

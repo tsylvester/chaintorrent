@@ -35,7 +35,7 @@ use random::{
 };
 
 use super::super::admit_verifier_composition::provides::{
-    ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionErrorReturn,
+    AdmitVerifierCompositionDepsOverrides, AdmitVerifierCompositionErrorReturn,
     VerifierFormDisagreementOverrides, admit_verifier_composition,
     build_admit_verifier_composition_deps, build_verifier_form_disagreement,
 };
@@ -280,7 +280,10 @@ fn every_concrete_refuses_a_proof_of_the_other_relation_before_any_chain_read() 
             let Ok(transfer_proof) = transfer_proof else {
                 panic!("the real adapter proves the transfer statement it is handed")
             };
-            let admit_deps = ADMIT_VERIFIER_COMPOSITION_DEPS;
+            let admit_deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
 
             // Act
             [
@@ -575,7 +578,10 @@ fn a_refused_read_returns_the_mock_concretes_own_error() {
             let Ok(mint_proof) = mint_proof else {
                 panic!("the real adapter proves the mint statement it is handed")
             };
-            let admit_deps = ADMIT_VERIFIER_COMPOSITION_DEPS;
+            let admit_deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
 
             // Act
             create_verifier(
@@ -810,7 +816,10 @@ fn create_verifier_refuses_a_chain_member_declaring_another_member_identifier() 
             C: IChainAdapter,
             D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
         {
-            let admit_deps = ADMIT_VERIFIER_COMPOSITION_DEPS;
+            let admit_deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
 
             // Act
             create_verifier(
@@ -1053,7 +1062,9 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
             D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
         {
             let admit_deps =
-                build_admit_verifier_composition_deps(lookup_only_first_group, Default::default());
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_only_first_group),
+                });
 
             // Act
             create_verifier(

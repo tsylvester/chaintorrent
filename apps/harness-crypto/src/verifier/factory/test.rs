@@ -12,7 +12,8 @@ use proof::{
 };
 
 use super::super::admit_verifier_composition::provides::{
-    AdmitVerifierCompositionDeps, AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
+    AdmitVerifierCompositionDeps, AdmitVerifierCompositionDepsOverrides,
+    AdmitVerifierCompositionErrorReturn, AdmitVerifierCompositionFn,
     AdmitVerifierCompositionParams, AdmitVerifierCompositionPayload,
     AdmitVerifierCompositionReturn, ChainValueIdentifierDisagreementOverrides,
     build_admit_verifier_composition_deps, build_chain_value_identifier_disagreement,
@@ -557,7 +558,9 @@ fn create_verifier_carries_the_composition_refusal_unchanged() {
             D: IDeliveryProofAdapter<Pairing = P, Forms = <C as IEntitlementStateAdapter>::Forms>,
         {
             let composition_deps =
-                build_admit_verifier_composition_deps(lookup_spy, Default::default());
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_spy),
+                });
 
             // Act
             create_verifier(

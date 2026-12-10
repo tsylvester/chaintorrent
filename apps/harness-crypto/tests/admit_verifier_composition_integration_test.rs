@@ -11,7 +11,7 @@ use encoding::{
     EncodingDeclarationOverrides, EncodingIdentifier, build_encoding_declaration, mock_type_name,
 };
 use harness_crypto::{
-    ADMIT_VERIFIER_COMPOSITION_DEPS, AdmitVerifierCompositionErrorReturn,
+    AdmitVerifierCompositionDepsOverrides, AdmitVerifierCompositionErrorReturn,
     AdmitVerifierCompositionParamsOverrides, ContractSuiteIdentifier, GenerateDeclarationOverrides,
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationDepsOverrides,
     LookupVerifierDeclarationFn, LookupVerifierDeclarationParams,
@@ -111,8 +111,7 @@ fn the_mock_member_returns_the_declaration_it_owns() {
 ///   declarations carrying the required values →
 ///   `Ok(AdmitVerifierCompositionSuccessReturn)`.
 /// Boundary: `admit_verifier_composition` through the family's public
-///   surface over `&ADMIT_VERIFIER_COMPOSITION_DEPS`, which holds the
-///   real `lookup_verifier_declaration`.
+///   surface over deps built with the real `lookup_verifier_declaration`.
 /// Mocked:  none.
 /// Arrange: per member and per form the declarations built by the
 ///   official builders at the required values, each an independent
@@ -128,6 +127,10 @@ fn every_declared_member_is_admitted_against_the_values_it_requires() {
             VerifierGroupArithmetic::BothGroups,
         ] {
             // Arrange
+            let deps =
+                build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+                    lookup_verifier_declaration: Some(lookup_verifier_declaration),
+                });
             let params =
                 build_admit_verifier_composition_params(AdmitVerifierCompositionParamsOverrides {
                     identifier: Some(identifier),
@@ -165,8 +168,7 @@ fn every_declared_member_is_admitted_against_the_values_it_requires() {
             );
 
             // Act
-            let result =
-                admit_verifier_composition(&ADMIT_VERIFIER_COMPOSITION_DEPS, params, payload);
+            let result = admit_verifier_composition(&deps, params, payload);
 
             // Assert
             assert_eq!(
@@ -184,7 +186,7 @@ fn every_declared_member_is_admitted_against_the_values_it_requires() {
 ///   declarations carrying the values its declaration requires →
 ///   `Ok(AdmitVerifierCompositionSuccessReturn)`.
 /// Boundary: `admit_verifier_composition` through the family's public
-///   surface over `&ADMIT_VERIFIER_COMPOSITION_DEPS`.
+///   surface over deps built with the real `lookup_verifier_declaration`.
 /// Mocked:  none.
 /// Arrange: every declaration built by the official builders
 ///   independently at a required value — `ChainFormsIdentifier::EvmV1`,
@@ -197,6 +199,9 @@ fn every_declared_member_is_admitted_against_the_values_it_requires() {
 #[test]
 fn the_mock_member_is_admitted_against_the_values_it_requires() {
     // Arrange
+    let deps = build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+        lookup_verifier_declaration: Some(lookup_verifier_declaration),
+    });
     let params = build_admit_verifier_composition_params(AdmitVerifierCompositionParamsOverrides {
         identifier: Some(VerifierConcreteKind::Mock),
     });
@@ -233,7 +238,7 @@ fn the_mock_member_is_admitted_against_the_values_it_requires() {
     );
 
     // Act
-    let result = admit_verifier_composition(&ADMIT_VERIFIER_COMPOSITION_DEPS, params, payload);
+    let result = admit_verifier_composition(&deps, params, payload);
 
     // Assert
     assert_eq!(
@@ -250,7 +255,7 @@ fn the_mock_member_is_admitted_against_the_values_it_requires() {
 ///   `ChainValueIdentifier::Base`, every other declaration at a required
 ///   value → `Ok(AdmitVerifierCompositionSuccessReturn)`.
 /// Boundary: `admit_verifier_composition` through the family's public
-///   surface over `&ADMIT_VERIFIER_COMPOSITION_DEPS`.
+///   surface over deps built with the real `lookup_verifier_declaration`.
 /// Mocked:  none.
 /// Arrange: the chain declaration built with `identifier`
 ///   `Some(ChainMemberIdentifier::Mock)` and `value_identifier`
@@ -262,6 +267,9 @@ fn the_mock_member_is_admitted_against_the_values_it_requires() {
 #[test]
 fn a_mock_chain_member_declaring_the_required_value_identifier_is_admitted() {
     // Arrange
+    let deps = build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+        lookup_verifier_declaration: Some(lookup_verifier_declaration),
+    });
     let params = build_admit_verifier_composition_params(AdmitVerifierCompositionParamsOverrides {
         identifier: Some(VerifierConcreteKind::Evm),
     });
@@ -299,7 +307,7 @@ fn a_mock_chain_member_declaring_the_required_value_identifier_is_admitted() {
     );
 
     // Act
-    let result = admit_verifier_composition(&ADMIT_VERIFIER_COMPOSITION_DEPS, params, payload);
+    let result = admit_verifier_composition(&deps, params, payload);
 
     // Assert
     assert_eq!(
@@ -360,8 +368,9 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
         ))
     }
 
-    let deps =
-        build_admit_verifier_composition_deps(lookup_serving_first_group_only, Default::default());
+    let deps = build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+        lookup_verifier_declaration: Some(lookup_serving_first_group_only),
+    });
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides {
         identifier: Some(ChainFormsIdentifier::EvmV1),

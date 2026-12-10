@@ -22,7 +22,7 @@ use super::super::lookup_verifier_declaration::provides::{
     LookupVerifierDeclarationDeps, LookupVerifierDeclarationFn, LookupVerifierDeclarationParams,
     LookupVerifierDeclarationPayload, LookupVerifierDeclarationReturn,
     LookupVerifierDeclarationSuccessReturnOverrides,
-    build_lookup_verifier_declaration_success_return, mock_lookup_verifier_declaration,
+    build_lookup_verifier_declaration_success_return,
 };
 use super::admit_verifier_composition;
 use super::interface::*;
@@ -47,8 +47,7 @@ use super::mock::*;
 #[test]
 fn declarations_at_every_required_value_are_admitted() {
     // Arrange
-    let deps =
-        build_admit_verifier_composition_deps(mock_lookup_verifier_declaration, Default::default());
+    let deps = build_admit_verifier_composition_deps(Default::default());
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides::default());
     let chain = build_chain_declaration(ChainDeclarationOverrides {
@@ -102,8 +101,7 @@ fn declarations_at_every_required_value_are_admitted() {
 #[test]
 fn a_mock_chain_member_declaring_the_required_value_identifier_is_admitted() {
     // Arrange
-    let deps =
-        build_admit_verifier_composition_deps(mock_lookup_verifier_declaration, Default::default());
+    let deps = build_admit_verifier_composition_deps(Default::default());
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(Default::default());
     let chain = build_chain_declaration(ChainDeclarationOverrides {
@@ -184,8 +182,9 @@ fn a_pairing_form_the_member_does_not_serve_is_refused_naming_the_served_forms_a
         ))
     }
 
-    let deps =
-        build_admit_verifier_composition_deps(lookup_serving_first_group_only, Default::default());
+    let deps = build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+        lookup_verifier_declaration: Some(lookup_serving_first_group_only),
+    });
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(Default::default());
     let chain = build_chain_declaration(ChainDeclarationOverrides {
@@ -270,10 +269,9 @@ fn the_mock_member_is_admitted_against_the_values_it_requires() {
         ))
     }
 
-    let deps = build_admit_verifier_composition_deps(
-        lookup_returning_the_mock_declaration,
-        Default::default(),
-    );
+    let deps = build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+        lookup_verifier_declaration: Some(lookup_returning_the_mock_declaration),
+    });
     let params = build_admit_verifier_composition_params(AdmitVerifierCompositionParamsOverrides {
         identifier: Some(VerifierConcreteKind::Mock),
     });
@@ -362,8 +360,9 @@ fn every_unmet_requirement_is_named_in_one_refusal() {
         ))
     }
 
-    let deps =
-        build_admit_verifier_composition_deps(lookup_serving_first_group_only, Default::default());
+    let deps = build_admit_verifier_composition_deps(AdmitVerifierCompositionDepsOverrides {
+        lookup_verifier_declaration: Some(lookup_serving_first_group_only),
+    });
     let params = build_admit_verifier_composition_params(Default::default());
     let chain_forms = build_chain_forms_declaration(ChainFormsDeclarationOverrides {
         identifier: Some(ChainFormsIdentifier::EvmV1),

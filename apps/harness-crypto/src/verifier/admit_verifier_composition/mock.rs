@@ -14,7 +14,9 @@ use pairing::{PairingDeclaration, VerifierGroupArithmetic};
 use crate::generate::provides::{ContractSuiteIdentifier, GenerateDeclaration};
 
 use super::super::factory::provides::VerifierConcreteKind;
-use super::super::lookup_verifier_declaration::provides::LookupVerifierDeclarationFn;
+use super::super::lookup_verifier_declaration::provides::{
+    LookupVerifierDeclarationFn, mock_lookup_verifier_declaration,
+};
 use super::interface::{
     AdmitVerifierCompositionDeps, AdmitVerifierCompositionFn, AdmitVerifierCompositionParams,
     AdmitVerifierCompositionPayload, AdmitVerifierCompositionReturn,
@@ -23,14 +25,17 @@ use super::interface::{
 };
 
 #[derive(Default)]
-pub struct AdmitVerifierCompositionDepsOverrides;
+pub struct AdmitVerifierCompositionDepsOverrides {
+    pub lookup_verifier_declaration: Option<LookupVerifierDeclarationFn>,
+}
 
 pub fn build_admit_verifier_composition_deps(
-    lookup_verifier_declaration: LookupVerifierDeclarationFn,
-    _overrides: AdmitVerifierCompositionDepsOverrides,
+    overrides: AdmitVerifierCompositionDepsOverrides,
 ) -> AdmitVerifierCompositionDeps {
     AdmitVerifierCompositionDeps {
-        lookup_verifier_declaration,
+        lookup_verifier_declaration: overrides
+            .lookup_verifier_declaration
+            .unwrap_or(mock_lookup_verifier_declaration),
     }
 }
 
