@@ -1,79 +1,108 @@
-# Dependency Subgroup: Swarm Transport, Discovery, Embedded Storage & Seed Host Adapters
+# Dependency Subgroup: Swarm Transport, Peer Discovery, Embedded Storage & Seed-Host Adapters
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** The four swarm and local-persistence adapter families kept atomic in one subgroup (`Rule A`): `adapters/transport`, `adapters/discovery` (including the later `discovery/seeder_map` concrete increment over `chain/factory`), `adapters/storage`, and `adapters/seed-host`. All initial modules (31 **source-units**) are mapped at **source-unit** resolution, running in parallel with the validation harness and contract suites because moving and streaming-Merkle-verifying encrypted bytes requires zero chain contracts; `discovery/seeder_map` is mapped at **module-cluster** resolution beneath `discovery/factory`.
+**Role & granularity.** Process-boundary adapter packages implementing `storage-port`, `transport-port`, `discovery-port`, and `seed-host-port` from [ledger-and-swarm-ports.md](./ledger-and-swarm-ports.md): `adapter-storage-redb`, `adapter-transport-rqbit`, `adapter-discovery-{local,dht,pex,tracker,seeder-map}`, and `adapter-seed-host-{owned,rqbit}`. Mapped completely at flat `<package>/<folder>` **source-unit** resolution. Every adapter package depends strictly inward on upstream family ports, shared products, and vendor libraries (keeping `redb` and `librqbit` types private, exchanging only data products between transport and discovery with zero shared engine handle, and running reusable producer/consumer/port contract runners), and is consumed **only** by composition-root packages.
 
 ---
 
 ## Inbound Peer Connections
 
-### Import: workspace/cargo
-- **Upstream source:** [foundation-and-core-primitives.md — Export: workspace/cargo](./foundation-and-core-primitives.md#export-workspacecargo)
-- **Consumed by:** `discovery/admit_peers`
+### Import: boundary-wrappers
+- **Upstream source:** [foundation-and-core-primitives.md — Export: boundary-wrappers](./foundation-and-core-primitives.md#export-boundary-wrappers)
+- **Consumed by:** All nine swarm and storage adapter packages
 
-### Import: hashing/factory
-- **Upstream source:** [foundation-and-core-primitives.md — Export: hashing/factory](./foundation-and-core-primitives.md#export-hashingfactory)
-- **Consumed by:** `transport/rqbit/settings`, `transport/rqbit`, `seed-host/owned/settings`, `seed-host/owned`, `seed-host/rqbit`
+### Import: canonical-codec
+- **Upstream source:** [foundation-and-core-primitives.md — Export: canonical-codec](./foundation-and-core-primitives.md#export-canonical-codec)
+- **Consumed by:** `adapter-storage-redb`, `adapter-seed-host-owned`
 
-### Import: encoding/factory
-- **Upstream source:** [foundation-and-core-primitives.md — Export: encoding/factory](./foundation-and-core-primitives.md#export-encodingfactory)
-- **Consumed by:** `transport/rqbit/settings`, `transport/rqbit`, `storage/redb`, `seed-host/owned/settings`, `seed-host/owned`
+### Import: protocol-products
+- **Upstream source:** [foundation-and-core-primitives.md — Export: protocol-products](./foundation-and-core-primitives.md#export-protocol-products)
+- **Consumed by:** All nine swarm and storage adapter packages
 
-### Import: chain/factory
-- **Upstream source:** [chain-client-family.md — Export: chain/factory](./chain-client-family.md#export-chainfactory)
-- **Consumed by:** `discovery/seeder_map` (further concrete increment beneath `discovery/factory`)
+### Import: clock-port
+- **Upstream source:** [process-and-custody-ports.md — Export: clock-port](./process-and-custody-ports.md#export-clock-port)
+- **Consumed by:** `adapter-transport-rqbit`, `adapter-discovery-{local,dht,pex,tracker,seeder-map}`, `adapter-seed-host-{owned,rqbit}`
+
+### Import: filesystem-port
+- **Upstream source:** [process-and-custody-ports.md — Export: filesystem-port](./process-and-custody-ports.md#export-filesystem-port)
+- **Consumed by:** `adapter-storage-redb`, `adapter-seed-host-owned`
+
+### Import: idempotency-store-port
+- **Upstream source:** [process-and-custody-ports.md — Export: idempotency-store-port](./process-and-custody-ports.md#export-idempotency-store-port)
+- **Consumed by:** `adapter-seed-host-owned`, `adapter-seed-host-rqbit`
+
+### Import: hashing-port
+- **Upstream source:** [cryptographic-delivery-families.md — Export: hashing-port](./cryptographic-delivery-families.md#export-hashing-port)
+- **Consumed by:** `adapter-transport-rqbit/piece_verifier`, `adapter-seed-host-owned/adapter`, `adapter-seed-host-rqbit/adapter`
+
+### Import: chain-port
+- **Upstream source:** [ledger-and-swarm-ports.md — Export: chain-port](./ledger-and-swarm-ports.md#export-chain-port)
+- **Consumed by:** `adapter-discovery-seeder-map/adapter`
+
+### Import: storage-port
+- **Upstream source:** [ledger-and-swarm-ports.md — Export: storage-port](./ledger-and-swarm-ports.md#export-storage-port)
+- **Consumed by:** `adapter-storage-redb`, `adapter-seed-host-owned`
+
+### Import: transport-port
+- **Upstream source:** [ledger-and-swarm-ports.md — Export: transport-port](./ledger-and-swarm-ports.md#export-transport-port)
+- **Consumed by:** `adapter-transport-rqbit`, `adapter-seed-host-owned`
+
+### Import: discovery-port
+- **Upstream source:** [ledger-and-swarm-ports.md — Export: discovery-port](./ledger-and-swarm-ports.md#export-discovery-port)
+- **Consumed by:** `adapter-discovery-{local,dht,pex,tracker,seeder-map}`
+
+### Import: seed-host-port
+- **Upstream source:** [ledger-and-swarm-ports.md — Export: seed-host-port](./ledger-and-swarm-ports.md#export-seed-host-port)
+- **Consumed by:** `adapter-seed-host-{owned,rqbit}`
 
 ---
 
 ## Components
 
-| Source unit / Cluster | Owns | Depends on | Proves |
+| Source unit | Package role & owns | Depends on | Proves |
 | --- | --- | --- | --- |
-| `transport/rqbit/settings` | See [transport/rqbit/settings ownership](#transportrqbitsettings-ownership) below | [hashing/factory](#import-hashingfactory), [encoding/factory](#import-encodingfactory) | Transport concrete settings admitted within declared bounds |
-| `transport/rqbit` | See [transport/rqbit ownership](#transportrqbit-ownership) below | `transport/rqbit/settings`, [hashing/factory](#import-hashingfactory), [encoding/factory](#import-encodingfactory) | SW-01, SW-06, EC-02 streaming Merkle piece verification (`CT-MERKLE-512-4K-V1` / declared `commitment_scheme_id`) |
-| `transport/lookup_transport_declaration` | Transport declaration lookup returning a member's declaration without construction | `transport/rqbit` | Declaration read with no concrete constructed |
-| `transport/admit_transport_selection` | Transport selection admission narrowing the settings document via `rqbit/settings` guard and returning the settings-carrying selection | `transport/rqbit/settings`, `transport/lookup_transport_declaration` | Admitted settings-carrying transport selection; refusals carried intact |
-| `transport/factory` | Transport factory constructing the admitted concrete, public crate surface (including engine capability; `MerkleStreamNative` reserved for V2), and family integration test | `transport/rqbit`, `transport/admit_transport_selection` | Surface consumed by seed-host, resolution, and library-backed discovery |
-| `discovery/admit_peers` | Family-owned peer address admission (fallible peer constructor, invalid dropped, deduplicated in first-arrival order tagged with discovery-source id); authors `IPeerDiscoveryAdapter`, key/peer types, member/source identifiers, declaration type, and mock; creates `adapters/discovery` | [workspace/cargo](#import-workspacecargo), `transport/factory` | SW-02 contract; unavailable and malicious peer addresses handled safely |
-| `discovery/local/settings` | Local discovery settings admission (backoff ceiling), optional-field document guard, and concrete declaration constant | `discovery/admit_peers` | Local source settings admitted within declared bounds |
-| `discovery/local` | Local-network peer discovery source admitting heard addresses through `discovery/admit_peers` | `discovery/local/settings`, `discovery/admit_peers` | SW-02 local discovery |
-| `discovery/locator_of` | Family-owned conversion from discovery key to the info-hash object locator queried on `transport`'s engine capability | `discovery/admit_peers`, `transport/factory` | SW-02 locator translation |
-| `discovery/dht/settings` | DHT source settings admission (backoff ceiling), guard, and declaration constant (requiring transport locator form and engine capability) | `discovery/admit_peers`, `transport/factory` | DHT settings admitted within declared bounds |
-| `discovery/dht` | DHT discovery source over `transport/factory`'s generic engine capability | `discovery/dht/settings`, `discovery/admit_peers`, `discovery/locator_of`, `transport/factory` | SW-02 DHT discovery |
-| `discovery/pex/settings` | Peer-exchange settings admission (backoff ceiling), guard, and declaration constant (requiring locator form and engine capability) | `discovery/admit_peers`, `transport/factory` | PEX settings admitted within declared bounds |
-| `discovery/pex` | Peer-exchange source over `transport/factory`'s generic engine capability | `discovery/pex/settings`, `discovery/admit_peers`, `discovery/locator_of`, `transport/factory` | SW-02 PEX discovery |
-| `discovery/tracker/settings` | Tracker settings admission (tracker URLs and backoff ceiling), guard, and declaration constant (requiring locator form and engine capability) | `discovery/admit_peers`, `transport/factory` | Tracker settings admitted within declared bounds |
-| `discovery/tracker` | Tracker discovery source over `transport/factory`'s generic engine capability | `discovery/tracker/settings`, `discovery/admit_peers`, `discovery/locator_of`, `transport/factory` | SW-02 tracker discovery |
-| `discovery/aggregate` | Family-owned concurrent union and deduplication across discovery sources, none authoritative | `discovery/admit_peers` | SW-02 aggregation under overlapping, conflicting, unavailable, and malicious results |
-| `discovery/lookup_discovery_declaration` | Discovery declaration lookup across `local`, `dht`, `pex`, and `tracker` without construction | `discovery/local`, `discovery/dht`, `discovery/pex`, `discovery/tracker` | Declaration read with no concrete constructed |
-| `discovery/admit_discovery_selection` | Discovery selection admission narrowing the selected source's settings table and returning its settings-carrying selection | `discovery/{local,dht,pex,tracker}/settings`, `discovery/lookup_discovery_declaration` | Each declared source's selection returned with admitted settings |
-| `discovery/admit_discovery_composition` | Discovery composition admission comparing required locator-form and engine-capability identifiers against `transport/lookup_transport_declaration` before construction or peer feed effects | `discovery/lookup_discovery_declaration`, `discovery/admit_discovery_selection`, `discovery/aggregate`, `transport/lookup_transport_declaration` | Incompatible transport refused as `Incompatible` before peer feed effects |
-| `discovery/factory` | Discovery factory calling composition admission before constructing `local`, `dht`, `pex`, and `tracker` behind `aggregate`; public surface and family integration test | `discovery/{local,dht,pex,tracker}`, `discovery/aggregate`, `discovery/admit_discovery_composition` | SW-02 discovery surface |
-| `discovery/seeder_map` (module cluster) | On-chain seeder-map discovery concrete over `chain/factory` (preceded by settings admission if settable), plus increments to discovery lookup, selection admission, composition admission, and `discovery/factory` | `discovery/factory`, [chain/factory](#import-chainfactory) | SW-02 on-chain seeder-map discovery source |
-| `storage/redb` | `redb` 4.3.0 key-value store concrete (tables, transactions, checkpoints); authors store interface, fallible types, member identifier, declaration, and mock; creates `adapters/storage`; pins `redb` | [encoding/factory](#import-encodingfactory) | XA-03, SW-05 transactional store and interruption checkpoints |
-| `storage/lookup_storage_declaration` | Storage declaration lookup returning a member's declaration without construction | `storage/redb` | Declaration read with no concrete constructed |
-| `storage/admit_storage_selection` | Storage selection admission refusing supplied settings (no settable values) and returning the member selection | `storage/redb`, `storage/lookup_storage_declaration` | Each declared member's selection returned; supplied settings refused |
-| `storage/factory` | Storage factory constructing the admitted member, public crate surface, and family integration test | `storage/redb`, `storage/admit_storage_selection` | Surface consumed by ciphertext index, CAS index, job engine, config registry, and local metrics |
-| `seed-host/owned/settings` | See [seed-host/owned/settings ownership](#seed-hostownedsettings-ownership) below | [hashing/factory](#import-hashingfactory), [encoding/factory](#import-encodingfactory), `transport/factory`, `storage/factory` | Owned seed-host settings admitted within declared bounds |
-| `seed-host/owned` | Owned `bytes64`-root-keyed ciphertext store concrete: session-independent seeding, holding-reason (`obligated`/`voluntary`), `3.125%` `CT-MERKLE-512-4K-V1` / declared `commitment_scheme_id` outboards, quota/eviction, `storage`-backed index, archive enumeration; authors `ISeedHostAdapter` and mock | `seed-host/owned/settings`, [hashing/factory](#import-hashingfactory), [encoding/factory](#import-encodingfactory), `transport/factory`, `storage/factory` | SW-03, SW-05, SW-07, ST-06; PR-05 plaintext/ciphertext store separation |
-| `seed-host/rqbit/settings` | Delegated `rqbit` HTTP API concrete settings admission (endpoint and backoff ceiling), guard, and declaration constant | `seed-host/owned/settings` | Delegated seed-host settings admitted within declared bounds |
-| `seed-host/rqbit` | Delegated seed-host concrete driving external `rqbit` HTTP API with `bytes64` root-to-identifier translation and random verified-streaming Merkle custody challenges (`CT-MERKLE-512-4K-V1` / `commitment_scheme_id`) via `hashing/factory` | `seed-host/rqbit/settings`, `seed-host/owned`, [hashing/factory](#import-hashingfactory) | SW-04 delegated custody verification |
-| `seed-host/lookup_seed_host_declaration` | Seed-host declaration lookup across `owned` and `rqbit` without construction | `seed-host/owned`, `seed-host/rqbit` | Declaration read with no concrete constructed |
-| `seed-host/admit_seed_host_selection` | Seed-host selection admission narrowing the selected concrete's settings table and returning its settings-carrying selection | `seed-host/owned/settings`, `seed-host/rqbit/settings`, `seed-host/lookup_seed_host_declaration` | Settings-carrying seed-host selection; refusals carried intact |
-| `seed-host/factory` | Seed-host factory constructing `owned` or `rqbit`, public crate surface, and owned/delegated family integration test | `seed-host/owned`, `seed-host/rqbit`, `seed-host/admit_seed_host_selection` | Surface consumed by resolution, First Finder, and project seed host |
+| `adapter-storage-redb/settings` | Adapter: settings admission (database path and cache bounds) | [storage-port](#import-storage-port) | XA-03 bounded storage settings admission |
+| `adapter-storage-redb/declaration` | Adapter: static `StorageDeclaration` for `redb` | `adapter-storage-redb/settings`, [storage-port](#import-storage-port) | XA-03 `redb` storage declaration |
+| `adapter-storage-redb/error` | Adapter: thread-safe `RedbStorageError` confining `redb` vendor handles locally | `adapter-storage-redb/declaration` | XA-03 vendor-free thread-safe storage error |
+| `adapter-storage-redb/adapter` | Adapter: `redb` transactional `IStoragePort` implementation over `filesystem-port/call`, running port-contract tests | `adapter-storage-redb/error`, [boundary-wrappers](#import-boundary-wrappers), [canonical-codec](#import-canonical-codec), [protocol-products](#import-protocol-products), [filesystem-port](#import-filesystem-port), [storage-port](#import-storage-port) | XA-03, SW-05 crash-consistent embedded storage conformance |
+| `adapter-transport-rqbit/settings` | Adapter: settings admission (listen interface/port, UPnP/NAT flag, peer limits, peer-encryption requirement, backoff ceiling) | [transport-port](#import-transport-port) | SW-01 bounded transport settings admission |
+| `adapter-transport-rqbit/declaration` | Adapter: static `TransportDeclaration` for `librqbit` overlay | `adapter-transport-rqbit/settings`, [transport-port](#import-transport-port) | SW-01, SW-06 transport form declaration |
+| `adapter-transport-rqbit/error` | Adapter: thread-safe `RqbitTransportError` carrying inner `HashingError` and `ClockError` unchanged | `adapter-transport-rqbit/declaration`, [clock-port](#import-clock-port), [hashing-port](#import-hashing-port) | SW-01, EC-02 transport and piece-verification error fidelity |
+| `adapter-transport-rqbit/piece_verifier` | Adapter (`pub(crate)`): post-SHA-1 streaming Merkle piece verification (`CT-MERKLE-512-4K-V1` and classical `BLAKE3`/`Bao`) via `hashing-port/call` | `adapter-transport-rqbit/error`, [protocol-products](#import-protocol-products), [hashing-port](#import-hashing-port) | SW-01, SW-06, EC-02 per-piece Merkle verification before completion |
+| `adapter-transport-rqbit/adapter` | See [adapter-transport-rqbit/adapter ownership](#adapter-transport-rqbitadapter-ownership) below | `adapter-transport-rqbit/piece_verifier`, [boundary-wrappers](#import-boundary-wrappers), [clock-port](#import-clock-port), [transport-port](#import-transport-port) | SW-01, SW-06 swarm object transport port conformance |
+| `adapter-discovery-local/settings` | Adapter: local LAN broadcast/mDNS backoff-ceiling settings admission | [discovery-port](#import-discovery-port) | SW-02 local discovery settings admission |
+| `adapter-discovery-local/declaration` | Adapter: static `DiscoveryDeclaration` for `local` | `adapter-discovery-local/settings`, [discovery-port](#import-discovery-port) | SW-02 local discovery declaration |
+| `adapter-discovery-local/error` | Adapter: thread-safe `LocalDiscoveryError` | `adapter-discovery-local/declaration`, [clock-port](#import-clock-port) | SW-02 local discovery error fidelity |
+| `adapter-discovery-local/adapter` | Adapter: local-network `IDiscoveryPort` implementation over locator data products | `adapter-discovery-local/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [discovery-port](#import-discovery-port) | SW-02 local peer discovery conformance |
+| `adapter-discovery-dht/settings` | Adapter: mainline DHT bootstrap and backoff-ceiling settings admission | [discovery-port](#import-discovery-port) | SW-02 DHT settings admission |
+| `adapter-discovery-dht/declaration` | Adapter: static `DiscoveryDeclaration` for `dht` | `adapter-discovery-dht/settings`, [discovery-port](#import-discovery-port) | SW-02 DHT discovery declaration |
+| `adapter-discovery-dht/error` | Adapter: thread-safe `DhtDiscoveryError` | `adapter-discovery-dht/declaration`, [clock-port](#import-clock-port) | SW-02 DHT error fidelity |
+| `adapter-discovery-dht/adapter` | Adapter: DHT `IDiscoveryPort` implementation consuming locator data products (zero `adapter-transport-rqbit` dependency) | `adapter-discovery-dht/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [discovery-port](#import-discovery-port) | SW-02 DHT peer discovery conformance |
+| `adapter-discovery-pex/settings` | Adapter: peer-exchange backoff-ceiling settings admission | [discovery-port](#import-discovery-port) | SW-02 PEX settings admission |
+| `adapter-discovery-pex/declaration` | Adapter: static `DiscoveryDeclaration` for `pex` | `adapter-discovery-pex/settings`, [discovery-port](#import-discovery-port) | SW-02 PEX discovery declaration |
+| `adapter-discovery-pex/error` | Adapter: thread-safe `PexDiscoveryError` | `adapter-discovery-pex/declaration`, [clock-port](#import-clock-port) | SW-02 PEX error fidelity |
+| `adapter-discovery-pex/adapter` | Adapter: peer-exchange `IDiscoveryPort` implementation over locator data products | `adapter-discovery-pex/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [discovery-port](#import-discovery-port) | SW-02 PEX peer discovery conformance |
+| `adapter-discovery-tracker/settings` | Adapter: tracker endpoint list and backoff-ceiling settings admission | [discovery-port](#import-discovery-port) | SW-02 tracker settings admission |
+| `adapter-discovery-tracker/declaration` | Adapter: static `DiscoveryDeclaration` for `tracker` | `adapter-discovery-tracker/settings`, [discovery-port](#import-discovery-port) | SW-02 tracker discovery declaration |
+| `adapter-discovery-tracker/error` | Adapter: thread-safe `TrackerDiscoveryError` | `adapter-discovery-tracker/declaration`, [clock-port](#import-clock-port) | SW-02 tracker error fidelity |
+| `adapter-discovery-tracker/adapter` | Adapter: HTTP/UDP tracker `IDiscoveryPort` implementation over locator data products | `adapter-discovery-tracker/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [discovery-port](#import-discovery-port) | SW-02 tracker peer discovery conformance |
+| `adapter-discovery-seeder-map/settings` | Adapter: seeder-map query limit and backoff-ceiling settings admission | [discovery-port](#import-discovery-port) | SW-02 seeder-map settings admission |
+| `adapter-discovery-seeder-map/declaration` | Adapter: static `DiscoveryDeclaration` for `seeder_map` declaring inner `chain-port` call | `adapter-discovery-seeder-map/settings`, [discovery-port](#import-discovery-port) | SW-02 on-chain seeder-map declaration |
+| `adapter-discovery-seeder-map/error` | Adapter: `SeederMapDiscoveryError` carrying inner `ChainError` unchanged | `adapter-discovery-seeder-map/declaration`, [chain-port](#import-chain-port), [clock-port](#import-clock-port) | SW-02 inner chain error fidelity |
+| `adapter-discovery-seeder-map/adapter` | Adapter: on-chain seeder-map `IDiscoveryPort` implementation over `chain-port/call` | `adapter-discovery-seeder-map/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [chain-port](#import-chain-port), [discovery-port](#import-discovery-port) | SW-02 on-chain seeder-map discovery conformance |
+| `adapter-seed-host-owned/settings` | Adapter: ciphertext store root, quota, upload/download bandwidth, schedule window, and battery/metered pause settings admission | [seed-host-port](#import-seed-host-port) | SW-05, ST-06 owned seed-host settings admission |
+| `adapter-seed-host-owned/declaration` | Adapter: static `SeedHostDeclaration` for `owned` (`compensable`/`resumable` finality, inner `filesystem-port`, `storage-port`, `transport-port`, `hashing-port`, `idempotency-store-port` selections) | `adapter-seed-host-owned/settings`, [seed-host-port](#import-seed-host-port) | SW-03, SW-05, PR-05 owned seed-host declaration |
+| `adapter-seed-host-owned/error` | Adapter: `OwnedSeedHostError` carrying inner port errors unchanged with single-use input recovery | `adapter-seed-host-owned/declaration`, [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [hashing-port](#import-hashing-port) | SW-03 owned seed-host error fidelity |
+| `adapter-seed-host-owned/adapter` | Adapter: `bytes64`-root-keyed local ciphertext store and session-independent `ISeedHostPort` implementation (`obligated`/`voluntary` retention, `3.125%` outboards, lease-fenced custody) | `adapter-seed-host-owned/error`, [boundary-wrappers](#import-boundary-wrappers), [canonical-codec](#import-canonical-codec), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [hashing-port](#import-hashing-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [seed-host-port](#import-seed-host-port) | SW-03, SW-05, SW-07, ST-06, PR-05 owned ciphertext seed-host conformance |
+| `adapter-seed-host-rqbit/settings` | Adapter: delegated `rqbit` HTTP endpoint and backoff-ceiling settings admission | [seed-host-port](#import-seed-host-port) | SW-04 delegated seed-host settings admission |
+| `adapter-seed-host-rqbit/declaration` | Adapter: static `SeedHostDeclaration` for delegated `rqbit` (`compensable`/`resumable` finality, inner `hashing-port` and `idempotency-store-port` selections) | `adapter-seed-host-rqbit/settings`, [seed-host-port](#import-seed-host-port) | SW-04 delegated seed-host declaration |
+| `adapter-seed-host-rqbit/error` | Adapter: `DelegatedRqbitSeedHostError` carrying inner `HashingError` and `IdempotencyStoreError` unchanged | `adapter-seed-host-rqbit/declaration`, [idempotency-store-port](#import-idempotency-store-port), [hashing-port](#import-hashing-port) | SW-04 delegated custody-challenge error fidelity |
+| `adapter-seed-host-rqbit/adapter` | Adapter: external `rqbit` HTTP `ISeedHostPort` implementation verifying delegated custody through random streaming Merkle chunk challenges via `hashing-port/call` | `adapter-seed-host-rqbit/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [hashing-port](#import-hashing-port), [seed-host-port](#import-seed-host-port) | SW-04 delegated custody-challenge conformance |
 
-#### transport/rqbit/settings ownership
+#### adapter-transport-rqbit/adapter ownership
 
-- First source unit of `adapters/transport`: settings admission and optional-field document guard for listening port/interface, port mapping, peer limits, compatibility-peer encryption requirement, and backoff ceiling; authors member id, `TransportDeclaration`, locator-form, integrity-structure, and engine-capability value identifiers in `transport/factory`, plus `rqbit` declaration constant.
-
-#### transport/rqbit ownership
-
-- `librqbit` 9.0.1 concrete over workspace overlay branch `chaintorrent-overlay` (`https://github.com/tsylvester/rqbit`, Apache-2.0 soft fork with piece-completion hook, peer-injection call, and storage-backend trait): `bytes64` root-to-infohash translation, per-object torrent creation (ciphertext and each sidecar separate), post-SHA-1 streaming Merkle piece verification (`CT-MERKLE-512-4K-V1` / declared `commitment_scheme_id`) via `hashing/factory`, seeder-map peer injection, and generic engine capability; authors `ISwarmTransportAdapter`, locator types, and mock; pins `librqbit`.
-
-#### seed-host/owned/settings ownership
-
-- First source unit of `adapters/seed-host`: settings admission and guard for ciphertext store root/capacity, upload/download bandwidth limits, idle CPU limit, schedule windows, and battery/metered pause flags; authors member id, `SeedHostDeclaration`, holding-reason and eviction identifiers in `seed-host/factory`, and `owned` declaration constant.
+- Implements `ITransportPort` over `librqbit` workspace overlay (`https://github.com/tsylvester/rqbit`, branch `chaintorrent-overlay`), keeping `librqbit` types strictly private inside `adapter-transport-rqbit`, creating independent swarm torrents per ciphertext and per-live-set sidecar object, injecting candidate peer data products received in call payloads, and verifying every piece through `adapter-transport-rqbit/piece_verifier`.
 
 ---
 
@@ -82,111 +111,66 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 ```mermaid
 flowchart TB
     subgraph upstream["Upstream Peer Imports"]
-        u_ws["workspace/cargo"]
-        u_hash["hashing/factory"]
-        u_enc["encoding/factory"]
-        u_chain["chain/factory"]
+        u_found["foundation-and-core-primitives.md (wrappers, codecs, products)"]
+        u_proc["process-and-custody-ports.md (clock, filesystem, idempotency-store ports)"]
+        u_hash["cryptographic-delivery-families.md (hashing-port)"]
+        u_swp["ledger-and-swarm-ports.md (chain, storage, transport, discovery, seed-host ports)"]
     end
 
-    subgraph tr_fam["adapters/transport"]
+    subgraph st_tr["Storage & Swarm Transport Adapter Packages"]
         direction TB
-        tr_set["transport/rqbit/settings"]
-        tr_rq["transport/rqbit"]
-        tr_look["transport/lookup_transport_declaration"]
-        tr_sel["transport/admit_transport_selection"]
-        tr_fac["transport/factory"]
-        tr_set --> tr_rq --> tr_look --> tr_sel --> tr_fac
+        st_s["adapter-storage-redb/settings"] --> st_d["adapter-storage-redb/declaration"] --> st_e["adapter-storage-redb/error"] --> st_a["adapter-storage-redb/adapter"]
+        tr_s["adapter-transport-rqbit/settings"] --> tr_d["adapter-transport-rqbit/declaration"] --> tr_e["adapter-transport-rqbit/error"] --> tr_pv["adapter-transport-rqbit/piece_verifier"] --> tr_a["adapter-transport-rqbit/adapter"]
     end
 
-    subgraph disc_fam["adapters/discovery"]
+    subgraph disc_pkgs["Peer Discovery Adapter Packages"]
         direction TB
-        disc_adm["discovery/admit_peers"]
-        disc_loc["discovery/locator_of"]
-        disc_srcs["discovery/{local,dht,pex,tracker} (+ settings)"]
-        disc_agg["discovery/aggregate"]
-        disc_look["discovery/lookup_discovery_declaration"]
-        disc_sel["discovery/admit_discovery_selection"]
-        disc_comp["discovery/admit_discovery_composition"]
-        disc_fac["discovery/factory"]
-        disc_smap["Cluster: discovery/seeder_map (+ family increments)"]
-
-        disc_adm --> disc_loc --> disc_srcs
-        disc_adm --> disc_agg
-        disc_srcs --> disc_look --> disc_sel --> disc_comp --> disc_fac --> disc_smap
-        disc_agg --> disc_comp
+        dl_s["adapter-discovery-local/settings"] --> dl_d["adapter-discovery-local/declaration"] --> dl_e["adapter-discovery-local/error"] --> dl_a["adapter-discovery-local/adapter"]
+        dd_s["adapter-discovery-dht/settings"] --> dd_d["adapter-discovery-dht/declaration"] --> dd_e["adapter-discovery-dht/error"] --> dd_a["adapter-discovery-dht/adapter"]
+        dp_s["adapter-discovery-pex/settings"] --> dp_d["adapter-discovery-pex/declaration"] --> dp_e["adapter-discovery-pex/error"] --> dp_a["adapter-discovery-pex/adapter"]
+        dt_s["adapter-discovery-tracker/settings"] --> dt_d["adapter-discovery-tracker/declaration"] --> dt_e["adapter-discovery-tracker/error"] --> dt_a["adapter-discovery-tracker/adapter"]
+        dm_s["adapter-discovery-seeder-map/settings"] --> dm_d["adapter-discovery-seeder-map/declaration"] --> dm_e["adapter-discovery-seeder-map/error"] --> dm_a["adapter-discovery-seeder-map/adapter"]
     end
 
-    subgraph st_fam["adapters/storage"]
+    subgraph seed_pkgs["Seed-Host Adapter Packages"]
         direction TB
-        st_redb["storage/redb"]
-        st_look["storage/lookup_storage_declaration"]
-        st_sel["storage/admit_storage_selection"]
-        st_fac["storage/factory"]
-        st_redb --> st_look --> st_sel --> st_fac
+        so_s["adapter-seed-host-owned/settings"] --> so_d["adapter-seed-host-owned/declaration"] --> so_e["adapter-seed-host-owned/error"] --> so_a["adapter-seed-host-owned/adapter"]
+        sr_s["adapter-seed-host-rqbit/settings"] --> sr_d["adapter-seed-host-rqbit/declaration"] --> sr_e["adapter-seed-host-rqbit/error"] --> sr_a["adapter-seed-host-rqbit/adapter"]
     end
 
-    subgraph sh_fam["adapters/seed-host"]
-        direction TB
-        sh_own_set["seed-host/owned/settings"]
-        sh_own["seed-host/owned"]
-        sh_rq_set["seed-host/rqbit/settings"]
-        sh_rq["seed-host/rqbit"]
-        sh_look["seed-host/lookup_seed_host_declaration"]
-        sh_sel["seed-host/admit_seed_host_selection"]
-        sh_fac["seed-host/factory"]
+    u_found --> st_tr
+    u_proc --> st_tr
+    u_hash --> tr_pv
+    u_swp --> st_tr
+    u_found --> disc_pkgs
+    u_proc --> disc_pkgs
+    u_swp --> disc_pkgs
+    u_found --> seed_pkgs
+    u_proc --> seed_pkgs
+    u_hash --> seed_pkgs
+    u_swp --> seed_pkgs
 
-        sh_own_set --> sh_own --> sh_rq --> sh_look --> sh_sel --> sh_fac
-        sh_own_set --> sh_rq_set --> sh_rq
-    end
-
-    u_hash --> tr_set
-    u_enc --> tr_set
-    u_ws --> disc_adm
-    tr_fac --> disc_adm
-    tr_look --> disc_comp
-    u_chain --> disc_smap
-    u_enc --> st_redb
-    tr_fac --> sh_own_set
-    st_fac --> sh_own_set
-    u_hash --> sh_own_set
-
-    subgraph downstream["Downstream Peer Consumers"]
-        d_host["host-custody-and-submission-adapters.md"]
+    subgraph downstream["Downstream Peer Consumers (Composition Roots Only)"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
 
-    st_fac --> d_host
-    tr_fac --> d_wf
-    disc_fac --> d_wf
-    disc_smap --> d_wf
-    st_fac --> d_wf
-    sh_fac --> d_wf
-    sh_fac --> d_shells
+    st_a --> d_wf
+    tr_a --> d_wf
+    disc_pkgs --> d_wf
+    seed_pkgs --> d_wf
+    st_a --> d_shells
+    tr_a --> d_shells
+    disc_pkgs --> d_shells
+    seed_pkgs --> d_shells
 ```
 
 ---
 
 ## Outbound Peer Connections
 
-### Export: transport/factory
-- **Producer:** `transport/factory`
+### Export: swarm-and-storage-adapters
+- **Producers:** `adapter-storage-redb`, `adapter-transport-rqbit`, `adapter-discovery-local`, `adapter-discovery-dht`, `adapter-discovery-pex`, `adapter-discovery-tracker`, `adapter-discovery-seeder-map`, `adapter-seed-host-owned`, `adapter-seed-host-rqbit`
 - **Downstream consumers:**
-  - [workflows-and-composition.md — Import: transport/factory](./workflows-and-composition.md#import-transportfactory)
-
-### Export: discovery/factory
-- **Producer:** `discovery/factory` (with `discovery/seeder_map` increment)
-- **Downstream consumers:**
-  - [workflows-and-composition.md — Import: discovery/factory](./workflows-and-composition.md#import-discoveryfactory)
-
-### Export: storage/factory
-- **Producer:** `storage/factory`
-- **Downstream consumers:**
-  - [host-custody-and-submission-adapters.md — Import: storage/factory](./host-custody-and-submission-adapters.md#import-storagefactory)
-  - [workflows-and-composition.md — Import: storage/factory](./workflows-and-composition.md#import-storagefactory)
-
-### Export: seed-host/factory
-- **Producer:** `seed-host/factory`
-- **Downstream consumers:**
-  - [workflows-and-composition.md — Import: seed-host/factory](./workflows-and-composition.md#import-seed-hostfactory)
-  - [shells-services-and-release.md — Import: seed-host/factory](./shells-services-and-release.md#import-seed-hostfactory)
+  - [workflows-and-composition.md — Import: swarm-and-storage-adapters](./workflows-and-composition.md#import-swarm-and-storage-adapters)
+  - [shells-services-and-release.md — Import: swarm-and-storage-adapters](./shells-services-and-release.md#import-swarm-and-storage-adapters)
