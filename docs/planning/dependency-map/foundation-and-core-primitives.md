@@ -2,7 +2,7 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Root shared-product wrappers (`boundary-wrappers`), canonical field and ABI codecs (`canonical-codec`), multi-family protocol boundary products (`protocol-products` defining closed bounded form descriptors, private canonical encodings, form encoders, receipt-decoder conformance checks, and `test-support` multi-sample seeded form builders plus shrinking malformed-encoding generators), and shared algebraic-capability packages (`pairing-capability`, `hash-to-scalar-capability`, and `pairing-protocol-capability`, declaring deterministic in-process `bench.rs` microbenchmarks on curve and scalar-hash folders). Mapped at flat `<package>/<folder>` **source-unit** resolution with zero process-boundary dependencies and zero upstream subgroup imports.
+**Role & granularity.** Root shared-product wrappers (`boundary-wrappers`), canonical field and EVM ABI codecs (`canonical-codec`), multi-family protocol boundary products (`protocol-products` defining closed bounded form descriptors, private canonical encodings, form encoders, receipt-decoder conformance checks, and `proptest`-backed `test-support` multi-sample seeded form builders plus shrinking malformed-encoding generators), and shared pure-Rust algebraic-capability packages (`lattice-capability`, `pairing-capability`, `hash-to-scalar-capability`, and `pairing-protocol-capability`, declaring deterministic in-process `criterion` `bench.rs` microbenchmarks on lattice, curve, and scalar-hash folders). Mapped at flat `<package>/<folder>` **source-unit** resolution with zero process-boundary dependencies and zero upstream subgroup imports.
 
 ---
 
@@ -16,44 +16,56 @@ None (root subgroup).
 
 | Source unit | Package role & owns | Depends on | Proves |
 | --- | --- | --- | --- |
-| `boundary-wrappers/secret_wrapper` | Shared-product: zeroize-on-drop secret wrapper, keyed digest operation for idempotency fingerprinting without raw-byte exposure, form-descriptor-only `Debug`/`Display`, test-only constant-time equality | nothing | CR-07 secret-wrapper lifecycle, rendering safety, and digest fingerprinting |
-| `boundary-wrappers/single_use_wrapper` | Shared-product: move-only `!Clone` single-use wrapper, borrow-only receipt decode, single `commit` consumption on durable store custody or non-irreversible output emission, test-only constant-time equality | `boundary-wrappers/secret_wrapper` | Single-use move-only boundary custody and pre-effect recovery |
+| `boundary-wrappers/secret_wrapper` | Shared-product: `zeroize`-on-drop secret wrapper, `tiny-keccak` `KMAC256` keyed digest for idempotency fingerprinting without raw-byte exposure, form-descriptor-only `Debug`/`Display`, `test-support` `subtle` constant-time equality | nothing | CR-07, IW-04 secret-wrapper lifecycle, rendering safety, and digest fingerprinting |
+| `boundary-wrappers/single_use_wrapper` | Shared-product: move-only `!Clone` single-use wrapper, borrow-only receipt decode, single `commit` consumption on durable store custody or non-irreversible output emission, `test-support` `subtle` constant-time equality | `boundary-wrappers/secret_wrapper` | CR-07, CD-08 single-use move-only boundary custody and pre-effect recovery |
 | `boundary-wrappers/idempotency_primitives` | Shared-product: `StageIdempotencyKey` carrying issue time, monotonic `FencingToken`, `InputFingerprint`, and data-only settlement outcome-record envelope primitives | `boundary-wrappers/secret_wrapper` | XA-03 idempotency key, lease token, and data-only outcome primitives |
-| `canonical-codec/field_frame` | Algebraic-capability: deterministic canonical field-count and per-index field-kind reader/writer over typed field descriptions with indexed form refusals | nothing | Canonical field-frame bounds and lowest-index kind refusal |
-| `canonical-codec/evm_abi` | Algebraic-capability: 32-byte word EVM canonical ABI codec via `alloy` `sol` types (`FixedBytes20` encoded strictly as `bytes20`, `bytes64` as two-word slice) | `canonical-codec/field_frame` | EVM 32-byte word canonical ABI round trips and malformed-byte rejection |
-| `canonical-codec/qrvm_abi` | Algebraic-capability: 64-byte word `Chain_PQ` `QRVM` canonical ABI codec for native `bytes64` words | `canonical-codec/field_frame` | `Chain_PQ` 64-byte word canonical ABI round trips and malformed-byte rejection |
-| `protocol-products/deployment_identity` | Shared-product: `bytes64` deployment identity, compatibility-suite identifier, and `bytes64` parameter-set digest product wrappers, closed form descriptors, encoders, receipt decoders, and `test-support` form generators | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `canonical-codec/qrvm_abi` | IC-05, IC-09 typed deployment, suite, and parameter-set product forms |
-| `protocol-products/piece_geometry` | Shared-product: `GroupIndex`, piece size, piece-group size, and addressable extent alignment product wrappers, encoders, receipt decoders, and `test-support` form generators | `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `canonical-codec/qrvm_abi` | CR-01, CR-06 deterministic piece and piece-group geometry alignment |
-| `protocol-products/merkle_commitment` | See [protocol-products/merkle_commitment ownership](#protocol-productsmerkle_commitment-ownership) below | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `canonical-codec/qrvm_abi` | CR-02, EC-02, SW-04 64-byte Merkle root, outboard, slice, and challenge product forms |
-| `protocol-products/key_commitment` | Shared-product: `uint16` `SignatureSchemeId` and `bytes64` handshake/`ML-DSA-87` `pq_key_commitment` product wrappers, closed form descriptors, encoders, receipt decoders, and `test-support` form generators | `protocol-products/deployment_identity`, `canonical-codec/evm_abi`, `canonical-codec/qrvm_abi` | S42, X33 scheme-tagged `bytes64` key-commitment product forms |
-| `protocol-products/credential_products` | See [protocol-products/credential_products ownership](#protocol-productscredential_products-ownership) below | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/deployment_identity`, `protocol-products/piece_geometry` | CR-07, CR-08, CD-08 secret and single-use credential, capsule, and piece-group key forms |
-| `protocol-products/delivery_statements` | See [protocol-products/delivery_statements ownership](#protocol-productsdelivery_statements-ownership) below | `protocol-products/credential_products`, `protocol-products/key_commitment`, `protocol-products/merkle_commitment` | CR-04, CR-09, LC-08, LC-13, PC-03, X33 possession, delivery, intent, and voucher product forms |
-| `protocol-products/compatibility_suite` | Shared-product: immutable compatibility-statement and deployment hash-card product wrappers, closed form descriptors, encoders, receipt decoders, and `test-support` form generators | `protocol-products/deployment_identity`, `protocol-products/piece_geometry`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment` | IC-05, IC-09, CR-06 compatibility-statement and hash-card form conformance |
-| `pairing-capability/pairing_trait` | Algebraic-capability: `IPairingCapability` generic trait (`&self, params, payload` method signatures), curve/verifier-form/target-encoding identifiers, and subgroup-checked element bounds | `boundary-wrappers/secret_wrapper`, `canonical-codec/evm_abi` | CR-10 algebraic pairing capability surface below pairing concretes |
-| `pairing-capability/bn254_arkworks` | Algebraic-capability: BN254 `IPairingCapability` implementation on `ark-bn254` with `EIP-196`/`197` encodings and exact `(p^12 - 1)/r` Miller-loop proof; declares `bench.rs` | `pairing-capability/pairing_trait` | CR-10, E93 BN254 `arkworks` exact pairing proof and curve microbenchmarks |
-| `pairing-capability/bn254_halo2curves` | Algebraic-capability: BN254 `IPairingCapability` implementation on `halo2curves` with exact `(p^12 - 1)/r` target-group parity; declares `bench.rs` | `pairing-capability/pairing_trait` | CR-10, E93 BN254 `halo2curves` exact pairing parity and curve microbenchmarks |
-| `pairing-capability/bls12_381_arkworks` | Algebraic-capability: BLS12-381 `IPairingCapability` implementation on `ark-bls12-381` with `EIP-2537` encodings, exact `(p^12 - 1)/r` exponentiation, and CFRG vectors; declares `bench.rs` | `pairing-capability/pairing_trait` | CR-10, E93 BLS12-381 `arkworks` CFRG proof and curve microbenchmarks |
-| `pairing-capability/bls12_381_halo2curves` | Algebraic-capability: BLS12-381 `IPairingCapability` implementation on `halo2curves` with `EIP-2537` and CFRG vector parity; declares `bench.rs` | `pairing-capability/pairing_trait` | CR-10, E93 BLS12-381 `halo2curves` CFRG parity and curve microbenchmarks |
-| `hash-to-scalar-capability/scalar_hash_trait` | Algebraic-capability: `IHashToScalarCapability` generic trait mapping domain-tagged bytes into a `params`-named scalar field modulus with zero `pairing` dependency | `canonical-codec/field_frame` | CR-08, CR-10 `params`-scoped scalar-field mapping trait |
-| `hash-to-scalar-capability/keccak256_scalar` | Algebraic-capability: `keccak256` domain-tagged scalar-field mapping implementation over `IHashToScalarCapability`; declares `bench.rs` | `hash-to-scalar-capability/scalar_hash_trait` | CR-08, CR-10, CR-11 `keccak256` scalar-field mapping and microbenchmark |
-| `pairing-protocol-capability/bb1_kem` | Algebraic-capability: generic depth-one Boneh–Boyen credential KEM arithmetic generic over `IPairingCapability` and `IHashToScalarCapability` | `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait`, `protocol-products/credential_products` | CR-08, CD-08 generic classical Boneh–Boyen KEM operations |
-| `pairing-protocol-capability/elgamal_envelope` | Algebraic-capability: generic dual-secret pairing ElGamal recipient envelope and Schnorr proof-of-possession arithmetic generic over `IPairingCapability` and `IHashToScalarCapability` | `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait`, `protocol-products/delivery_statements` | CR-04, LC-08 generic classical pairing ElGamal and Schnorr PoP operations |
-| `pairing-protocol-capability/schnorr_delivery` | Algebraic-capability: generic `E_o`-chained Schnorr Fiat–Shamir mint/transfer prover and dual-form reference verifier generic over `IPairingCapability` and `IHashToScalarCapability` | `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait`, `pairing-protocol-capability/bb1_kem`, `pairing-protocol-capability/elgamal_envelope`, `protocol-products/delivery_statements` | CR-09, CD-01, CD-02 generic classical Schnorr delivery-proof operations |
+| `canonical-codec/field_frame` | Algebraic-capability: `FieldFrame` and `ICanonicalWordCodec` (`&self, params, payload`) deterministic field-count and per-index field-kind codec with lowest-index form refusals (`proptest` `test-support` generators) | nothing | XA-01, CR-03, CR-04, CR-09 canonical field-frame bounds and lowest-index kind refusal |
+| `canonical-codec/evm_abi` | Algebraic-capability: `EvmAbiCodec` (`ICanonicalWordCodec`) 32-byte word EVM canonical ABI codec via pure-data `alloy-primitives` and `alloy-sol-types` (`FixedBytes<20>` as `bytes20`, two-word `bytes64`) | `canonical-codec/field_frame` | XA-01, CR-09, LC-13 EVM 32-byte word canonical ABI round trips and malformed-byte rejection |
+| `protocol-products/deployment_identity` | Shared-product: `bytes64` `DeploymentId`, `CompatibilitySuiteId`, `ParameterSetDigest`, `PrincipalId` (`bytes20` EVM / `bytes64` protocol identity), `EntitlementId`, `IntervalIndex`, `SettlementTierIdentifier` (`Included`, `Soft`, `Hard`, `Settled`), `CAIP-19` `bytes64` `PaymentAssetId`, and `ContentTermsProduct` (`LI-01`) wrappers, encoders, receipt decoders, and `proptest` `test-support` generators | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi` | IC-05, IC-09, LC-04, LC-10, LI-01, XA-01 typed deployment, principal, tier, payment-asset, and content-terms forms |
+| `protocol-products/piece_geometry` | Shared-product: `GroupIndex`, piece size, piece-group size, and addressable extent alignment product wrappers, encoders, receipt decoders, and `proptest` `test-support` form generators | `canonical-codec/field_frame`, `canonical-codec/evm_abi` | CR-01, CR-06, XA-01 deterministic piece and piece-group geometry alignment |
+| `protocol-products/merkle_commitment` | See [protocol-products/merkle_commitment ownership](#protocol-productsmerkle_commitment-ownership) below | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi` | CR-02, EC-02, SW-04, XA-01 64-byte Merkle root, outboard, slice, and challenge product forms |
+| `protocol-products/key_commitment` | Shared-product: `uint16` `SignatureSchemeId`, `bytes64` `HandshakeKeyCommitment`, mandatory `ML-DSA-87` `PqKeyCommitment`, `bytes64` RFC 8785 JCS `DidDocumentAnchor` (`W3C CID v1.0` `RFC 9964` `AKP` + `ChainTorrentModuleLweEnvelopeKey2026`), and vendor-free `TlsProfileDescriptor` (`XA-11` `0x11ED`/`0x11EC` + pinned `ML-DSA-87`) wrappers, encoders, receipt decoders, and `test-support` generators | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity` | IW-03, S42, X33, XA-01, XA-11 scheme-tagged `bytes64` key-commitment, DID anchor, and TLS profile forms |
+| `protocol-products/swarm_locators` | Shared-product: `SwarmLocatorProduct` (BitTorrent BTIH/magnet and reserved Merkle-stream `bytes64`-root locator) and source-tagged `CandidatePeerProduct` wrappers, encoders, receipt decoders, and `test-support` form generators | `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity`, `protocol-products/merkle_commitment` | SW-01, SW-02, XA-01 transport-independent swarm locator and candidate peer-address product forms |
+| `protocol-products/credential_forms` | See [protocol-products/credential_forms ownership](#protocol-productscredential_forms-ownership) below | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity` | CR-07, CR-08, CD-08, XA-01 parameter-set, issuance-secret, credential, and reissue-witness forms |
+| `protocol-products/capsule_and_key_forms` | Shared-product: `CapsuleProduct`, secret/single-use `EncapsulatedKeyProduct`, `PieceGroupKeyProduct`, and `SidecarEntryProduct` across `C12-MP`, `BonehBoyen`, and `Alternative D`, encoders, borrow-decoding receipt decoders, and `test-support` form generators | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity`, `protocol-products/piece_geometry`, `protocol-products/credential_forms` | CR-06, CR-07, CR-08, XA-01 capsule, piece-group key, and sidecar-entry product forms |
+| `protocol-products/envelope_and_pop_forms` | Shared-product: `EnvelopeAlgebraIdentifier`, recipient `EnvelopePublicKeyProduct`, secret `EnvelopeSecretKeyProduct`, `PopStatementProduct` (`Module-LWE` `T1` short-key PoP, classical Schnorr PoP, & `Alternative D` dual PoP), `EnvelopeProduct`, and single-use `WrapCoinsProduct`, encoders, receipt decoders, and `test-support` generators | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity`, `protocol-products/key_commitment`, `protocol-products/credential_forms` | CR-04, LC-08, S32, XA-01 recipient envelope key, PoP, and wrapped-credential product forms |
+| `protocol-products/delivery_statements` | See [protocol-products/delivery_statements ownership](#protocol-productsdelivery_statements-ownership) below | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms` | CR-09, CD-01, CD-02, S32, XA-01 mint, resale, grant, and replacement delivery statement and proof forms |
+| `protocol-products/intent_and_voucher_forms` | Shared-product: `SignedIntentProduct` (`evm` EIP-712 explicit `IntentNonce` `X33`) and `ClaimVoucherProduct` (`CT-CLAIM-VOUCHER-V1` `ML-DSA-87` + classical `Base` dual-signed vouchers spending explicit `VoucherNonce` `X33`), encoders, receipt decoders, and `test-support` generators | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment` | LC-13, PC-03, X33, XA-01 explicit-nonce signed intent and claim-voucher product forms |
+| `protocol-products/compatibility_suite` | Shared-product: immutable compatibility-statement and deployment hash-card product wrappers, closed form descriptors, encoders, receipt decoders, and `test-support` form generators | `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `protocol-products/deployment_identity`, `protocol-products/piece_geometry`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment`, `protocol-products/swarm_locators`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements` | IC-05, IC-09, CR-06, LI-01, XA-01 compatibility-statement and hash-card form conformance |
+| `lattice-capability/ntt_ring` | Algebraic-capability: `ILatticeRingCapability` over `R_p = Z_p[X]/(X^{256}+1)` (`p, q_2 ≡ 5 mod 8` & `d_{zkp}=128` radix-`2^{18}` `uint64` split), 7-layer incomplete negacyclic NTT/INTT, norms, and polynomial packing (zero `pairing` dep); declares `criterion` `bench.rs` | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame` | CR-08, CR-09, E93 structured-lattice ring/NTT arithmetic and microbenchmark |
+| `lattice-capability/discrete_gaussian` | Algebraic-capability: deterministic `tiny-keccak` `SHAKE256`-seeded constant-time discrete Gaussian, 1D integer coset (`D_{Z, σ, c}`), `CBD_2`, and ternary samplers (`subtle`); declares `criterion` `bench.rs` | `boundary-wrappers/secret_wrapper`, `lattice-capability/ntt_ring` | CR-07, CR-08, E93, E94 constant-time Gaussian/coset samplers and microbenchmark |
+| `lattice-capability/mp12_trapdoor` | Algebraic-capability: `[MP12]` (`E78`) `GenTrap` (`R_Z` zeroized), `SampleG`/`SampleD` perturbation sampling, and Planted-Bézout `(1+fg, f)` hint-column capability; declares `criterion` `bench.rs` | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `lattice-capability/ntt_ring`, `lattice-capability/discrete_gaussian` | CR-07, CR-08, E93, E94 `[MP12]` gadget-trapdoor capability and microbenchmark |
+| `lattice-capability/c12_mp_kem` | Algebraic-capability: reusable `[MP12]` `C12-MP` KEM operations (`setup`, `issue` with `e_{rest}` & `I_ν` `a_head` reconstruction, 1D coset `reissue` preserving `Φ_1`/`Φ_2` across `∞` hops `R09`, `check_credential`, `SHAKE256` `G_FO` `encapsulate`, 0-byte `FO` `decapsulate` + `KMAC256`) | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/credential_forms`, `protocol-products/capsule_and_key_forms`, `lattice-capability/ntt_ring`, `lattice-capability/discrete_gaussian`, `lattice-capability/mp12_trapdoor` | CR-08, CD-08, E93, E94 shared pure-Rust `C12-MP` KEM capability |
+| `lattice-capability/abdlop_commitment` | Algebraic-capability: `E77` (`LNP22`) `ABDLOP` module commitment, binary-decomposition exact (`c_bar = 1, α_slack = 1`) norm gadget, and `E84` 512-bit `cSHAKE256-512` round-chained QROM Fiat–Shamir engine (zero outer `FS[Π^t]` `X31`) | `boundary-wrappers/secret_wrapper`, `canonical-codec/field_frame`, `lattice-capability/ntt_ring`, `lattice-capability/discrete_gaussian` | CR-09, CR-11, X29, X31 `ABDLOP` exact norm gadget and `E84` QROM Fiat–Shamir chain |
+| `lattice-capability/mlwe_envelope_pop` | Algebraic-capability: `Module-LWE` `(seed_B, t_B)` keygen, `T1` short-key PoP prover/verifier, and `E81` `I_ν`-omitted stream mask/unmask | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms`, `lattice-capability/ntt_ring`, `lattice-capability/discrete_gaussian`, `lattice-capability/abdlop_commitment` | CR-04, LC-08 `Module-LWE` recipient envelope and `T1` short-key PoP capability |
+| `lattice-capability/lnp22_ve_prover` | Algebraic-capability: `E77`+`E84` 1-step unchained `E_n` exact (`c_bar = 1, α_slack = 1`) linear verifiable-encryption prover and 4-round QROM Fiat–Shamir transcript builder (`Regime B` & `Regime A`, zero outer `FS[Π^t]` `X31`) | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `lattice-capability/ntt_ring`, `lattice-capability/discrete_gaussian`, `lattice-capability/c12_mp_kem`, `lattice-capability/abdlop_commitment`, `lattice-capability/mlwe_envelope_pop` | CR-09, CD-01, CD-02, X29, X31 1-step unchained `LNP22` delivery VE prover |
+| `lattice-capability/lnp22_ve_verifier` | Algebraic-capability: `E77`+`E84` 1-step unchained `E_n` exact linear verifiable-encryption reference verifier (`Regime B` & `Regime A`) | `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `lattice-capability/ntt_ring`, `lattice-capability/abdlop_commitment`, `lattice-capability/lnp22_ve_prover` | CR-09, CD-03, X29, X31 1-step unchained `LNP22` delivery VE reference verifier |
+| `pairing-capability/pairing_trait` | Algebraic-capability: `IPairingCapability` generic trait (`&self, params, payload` method signatures), curve/verifier-form/target-encoding identifiers, subgroup-checked bounds, and `test-support` generic element builders + pairing conformance runner | `boundary-wrappers/secret_wrapper`, `canonical-codec/evm_abi` | CR-10 algebraic pairing capability surface below pairing concretes |
+| `pairing-capability/bn254_arkworks` | Algebraic-capability: BN254 `IPairingCapability` implementation on `ark-bn254`/`ark-ec`/`ark-ff` (`subtle`, `num-bigint` in `dev-dependencies`) with `EIP-196`/`197` encodings and exact `(p^12 - 1)/r` Miller-loop proof; declares `criterion` `bench.rs` | `boundary-wrappers/secret_wrapper`, `canonical-codec/evm_abi`, `pairing-capability/pairing_trait` | CR-10, E93 BN254 `arkworks` exact pairing proof and curve microbenchmarks |
+| `pairing-capability/bn254_halo2curves` | Algebraic-capability: BN254 `IPairingCapability` implementation on `halo2curves` with exact `(p^12 - 1)/r` target-group parity; declares `criterion` `bench.rs` | `boundary-wrappers/secret_wrapper`, `canonical-codec/evm_abi`, `pairing-capability/pairing_trait` | CR-10, E93 BN254 `halo2curves` exact pairing parity and curve microbenchmarks |
+| `pairing-capability/bls12_381_arkworks` | Algebraic-capability: BLS12-381 `IPairingCapability` implementation on `ark-bls12-381` with `EIP-2537` encodings, exact `(p^12 - 1)/r` exponentiation, and CFRG vectors; declares `criterion` `bench.rs` | `boundary-wrappers/secret_wrapper`, `canonical-codec/evm_abi`, `pairing-capability/pairing_trait` | CR-10, E93 BLS12-381 `arkworks` CFRG proof and curve microbenchmarks |
+| `pairing-capability/bls12_381_halo2curves` | Algebraic-capability: BLS12-381 `IPairingCapability` implementation on `halo2curves` with `EIP-2537` and CFRG vector parity; declares `criterion` `bench.rs` | `boundary-wrappers/secret_wrapper`, `canonical-codec/evm_abi`, `pairing-capability/pairing_trait` | CR-10, E93 BLS12-381 `halo2curves` CFRG parity and curve microbenchmarks |
+| `hash-to-scalar-capability/scalar_hash_trait` | Algebraic-capability: `IHashToScalarCapability` generic trait mapping domain-tagged bytes into a `params`-named scalar field modulus with zero `pairing` dependency, plus `test-support` builders and conformance runner | `canonical-codec/field_frame` | CR-08, CR-10 `params`-scoped scalar-field mapping trait |
+| `hash-to-scalar-capability/keccak256_scalar` | Algebraic-capability: `keccak256` domain-tagged scalar-field mapping implementation over `IHashToScalarCapability` via `tiny-keccak` (`keccak`) and `crypto-bigint` constant-time `U256` modular reduction; declares `criterion` `bench.rs` | `canonical-codec/field_frame`, `hash-to-scalar-capability/scalar_hash_trait` | CR-08, CR-10, CR-11, E93 `keccak256` scalar-field mapping and microbenchmark |
+| `pairing-protocol-capability/bb1_kem` | Algebraic-capability: generic depth-one Boneh–Boyen credential KEM arithmetic generic over `IPairingCapability` and `IHashToScalarCapability` | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/credential_forms`, `protocol-products/capsule_and_key_forms`, `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait` | CR-08, CD-08 generic classical Boneh–Boyen KEM operations |
+| `pairing-protocol-capability/elgamal_envelope` | Algebraic-capability: generic dual-secret pairing ElGamal recipient envelope and Schnorr proof-of-possession arithmetic generic over `IPairingCapability` and `IHashToScalarCapability` | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms`, `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait` | CR-04, LC-08 generic classical pairing ElGamal and Schnorr PoP operations |
+| `pairing-protocol-capability/schnorr_prover` | Algebraic-capability: generic `E_o`-chained Schnorr Fiat–Shamir mint/transfer prover (`G2`-direct and `BN254` `G2`-first-message forms) and transcript builder generic over `IPairingCapability` and `IHashToScalarCapability` | `boundary-wrappers/secret_wrapper`, `boundary-wrappers/single_use_wrapper`, `protocol-products/credential_forms`, `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait`, `pairing-protocol-capability/bb1_kem`, `pairing-protocol-capability/elgamal_envelope` | CR-09, CD-01, CD-02 generic classical Schnorr delivery-proof prover |
+| `pairing-protocol-capability/schnorr_verifier` | Algebraic-capability: generic dual-form (`G2`-direct MSM and `BN254` hash-weighted pairing-product) Schnorr delivery-proof reference verifier generic over `IPairingCapability` and `IHashToScalarCapability` | `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `pairing-capability/pairing_trait`, `hash-to-scalar-capability/scalar_hash_trait`, `pairing-protocol-capability/schnorr_prover` | CR-09, CD-03 generic classical Schnorr dual-form reference verifier |
 
 #### protocol-products/merkle_commitment ownership
 
-- Defines closed bounded form descriptors (`CT-MERKLE-512-4K-V1` `4 KiB`-leaf sponge tree with `Public`/`Keyed`/`Absent` disclosure modes and `BLAKE3`/`Bao` `1 KiB`-leaf classical ciphertext/sidecar tree), private canonical encodings, form encoders, and receipt-decoder conformance checks refusing all-zero roots.
-- Exports multi-sample seeded form builders and shrinking malformed-encoding generators with persisted regression replay behind `test-support`.
+- Defines `CommitmentSchemeId`, `PlaintextRootDisclosureMode` (`Public`/`Keyed`/`Absent`), closed bounded form descriptors (`CT-MERKLE-512-4K-V1` `4 KiB`-leaf sponge tree and `BLAKE3`/`Bao` `1 KiB`-leaf classical ciphertext/sidecar tree), private canonical encodings, form encoders, and receipt-decoder conformance checks refusing all-zero roots (`XA-01`).
+- Exports `proptest`-backed multi-sample seeded form builders and shrinking malformed-encoding generators with persisted regression replay behind `test-support`.
 
-#### protocol-products/credential_products ownership
+#### protocol-products/credential_forms ownership
 
-- Defines closed bounded form descriptors (`C12-MP` asset-scope `Module-LWE`, `BonehBoyen` classical curve-parameterized entitlement/escrow-asset scope, and `Alternative D` dual-KEM combiner), private canonical encodings wrapped in `boundary-wrappers/{secret_wrapper,single_use_wrapper}`, form encoders, and borrow-decoding receipt decoders.
-- Exports multi-sample seeded form builders and shrinking malformed-encoding generators with persisted regression replay behind `test-support`.
+- Defines `IdentityScope` (`AssetScope`, `EntitlementScope`), `AlgebraicCapabilityChoice`, `CredentialForm`, and closed bounded form descriptors (`C12-MP` asset-scope `Module-LWE`, `BonehBoyen` classical curve-parameterized entitlement/escrow-asset scope, and `Alternative D` dual-KEM combiner) for parameter-set public material, single-use issuance secrets, secret credentials, and single-use reissue witnesses wrapped in `boundary-wrappers/{secret_wrapper,single_use_wrapper}`.
+- Exports form encoders, borrow-decoding receipt decoders, and `proptest`-backed `test-support` multi-sample seeded form builders plus shrinking malformed-encoding generators with persisted regression replay.
 
 #### protocol-products/delivery_statements ownership
 
-- Defines closed bounded form descriptors across `evm` (`bytes20` identity, EIP-712 typed intents) and `pq` (`bytes64` native identity, `ML-DSA-87` intents, `0x09` `T1` short-key PoP, `0x0A` 1-step unchained `E_n` `LNP22` delivery proofs) plus `CT-CLAIM-VOUCHER-V1` (`ML-DSA-87` and `Base` dual-signed vouchers spending explicit `VoucherNonce` `X33`).
-- Owns private canonical encodings, form encoders, receipt-decoder conformance checks, and `test-support` multi-sample seeded form builders plus shrinking malformed-encoding generators so raw field lists never cross family boundaries.
+- Defines `VerifierForm`, `DeliveryStatementVersion`, `DeliveryPurpose` (`1..=4`), and closed bounded form descriptors for `E_o`-chained `SchnorrFs`, 1-step unchained `E_n` `Lnp22Ve`, and `Alternative D` conjunctive (`AlternativeDConjunctive` `S32`) delivery statements and proofs over `canonical-codec/{field_frame,evm_abi}`.
+- Owns private canonical encodings, form encoders, receipt-decoder conformance checks (`XA-01`), and `proptest`-backed `test-support` multi-sample seeded form builders plus shrinking malformed-encoding generators so raw field lists never cross family boundaries.
 
 ---
 
@@ -74,9 +86,7 @@ flowchart TB
         direction TB
         cc_frame["canonical-codec/field_frame"]
         cc_evm["canonical-codec/evm_abi"]
-        cc_qrvm["canonical-codec/qrvm_abi"]
         cc_frame --> cc_evm
-        cc_frame --> cc_qrvm
     end
 
     subgraph prod_pkg["protocol-products (shared-product)"]
@@ -85,19 +95,45 @@ flowchart TB
         pp_geom["protocol-products/piece_geometry"]
         pp_merk["protocol-products/merkle_commitment"]
         pp_keyc["protocol-products/key_commitment"]
-        pp_cred["protocol-products/credential_products"]
+        pp_loc["protocol-products/swarm_locators"]
+        pp_cred["protocol-products/credential_forms"]
+        pp_capk["protocol-products/capsule_and_key_forms"]
+        pp_envp["protocol-products/envelope_and_pop_forms"]
         pp_deliv["protocol-products/delivery_statements"]
+        pp_intv["protocol-products/intent_and_voucher_forms"]
         pp_suite["protocol-products/compatibility_suite"]
         pp_dep --> pp_keyc
+        pp_dep --> pp_loc
+        pp_merk --> pp_loc
         pp_dep --> pp_cred
-        pp_geom --> pp_cred
-        pp_cred --> pp_deliv
-        pp_keyc --> pp_deliv
+        pp_cred --> pp_capk
+        pp_geom --> pp_capk
+        pp_cred --> pp_envp
+        pp_keyc --> pp_envp
+        pp_envp --> pp_deliv
         pp_merk --> pp_deliv
-        pp_dep --> pp_suite
+        pp_keyc --> pp_intv
+        pp_merk --> pp_intv
+        pp_loc --> pp_suite
         pp_geom --> pp_suite
-        pp_merk --> pp_suite
         pp_keyc --> pp_suite
+        pp_deliv --> pp_suite
+    end
+
+    subgraph lat_pkg["lattice-capability (pure-PQ algebraic-capability)"]
+        direction TB
+        lc_ntt["lattice-capability/ntt_ring"]
+        lc_dg["lattice-capability/discrete_gaussian"]
+        lc_mp["lattice-capability/mp12_trapdoor"]
+        lc_c12["lattice-capability/c12_mp_kem"]
+        lc_abd["lattice-capability/abdlop_commitment"]
+        lc_env["lattice-capability/mlwe_envelope_pop"]
+        lc_vep["lattice-capability/lnp22_ve_prover"]
+        lc_vev["lattice-capability/lnp22_ve_verifier"]
+        lc_ntt --> lc_dg --> lc_mp --> lc_c12
+        lc_dg --> lc_abd --> lc_env
+        lc_c12 --> lc_vep --> lc_vev
+        lc_env --> lc_vep
     end
 
     subgraph alg_pkg["pairing & scalar algebraic-capability packages"]
@@ -111,7 +147,8 @@ flowchart TB
         h2s_kec["hash-to-scalar-capability/keccak256_scalar"]
         ppc_bb1["pairing-protocol-capability/bb1_kem"]
         ppc_elg["pairing-protocol-capability/elgamal_envelope"]
-        ppc_sch["pairing-protocol-capability/schnorr_delivery"]
+        ppc_sp["pairing-protocol-capability/schnorr_prover"]
+        ppc_sv["pairing-protocol-capability/schnorr_verifier"]
         pc_trait --> pc_bn_ark
         pc_trait --> pc_bn_h2c
         pc_trait --> pc_bls_ark
@@ -121,23 +158,26 @@ flowchart TB
         h2s_trait --> ppc_bb1
         pc_trait --> ppc_elg
         h2s_trait --> ppc_elg
-        ppc_bb1 --> ppc_sch
-        ppc_elg --> ppc_sch
+        ppc_bb1 --> ppc_sp --> ppc_sv
+        ppc_elg --> ppc_sp
     end
 
     bw_sec --> pp_dep
     bw_su --> pp_cred
     cc_evm --> pp_dep
-    cc_qrvm --> pp_dep
     cc_evm --> pp_geom
-    cc_qrvm --> pp_geom
     cc_evm --> pp_merk
-    cc_qrvm --> pp_merk
+    bw_sec --> lc_ntt
+    cc_frame --> lc_ntt
+    pp_capk --> lc_c12
+    pp_envp --> lc_env
+    pp_deliv --> lc_vep
     bw_sec --> pc_trait
     cc_evm --> pc_trait
     cc_frame --> h2s_trait
-    pp_cred --> ppc_bb1
-    pp_deliv --> ppc_elg
+    pp_capk --> ppc_bb1
+    pp_envp --> ppc_elg
+    pp_deliv --> ppc_sp
 
     subgraph downstream["Downstream Peer Consumers"]
         d_proc["process-and-custody-ports.md"]
@@ -160,16 +200,17 @@ flowchart TB
     bw_idem --> d_hostp
     pp_suite --> d_hostp
     bw_idem --> d_cconc
-    cc_qrvm --> d_cconc
+    cc_evm --> d_cconc
     pp_suite --> d_cconc
+    lc_vev --> d_cconc
     pc_bls_ark --> d_cconc
     h2s_kec --> d_cconc
-    ppc_sch --> d_cconc
+    ppc_sv --> d_cconc
     bw_idem --> d_swad
-    cc_qrvm --> d_swad
+    cc_evm --> d_swad
     pp_suite --> d_swad
     bw_idem --> d_hcad
-    cc_qrvm --> d_hcad
+    cc_evm --> d_hcad
     pp_suite --> d_hcad
     pc_bls_ark --> d_hcad
     bw_idem --> d_wf
@@ -196,14 +237,14 @@ flowchart TB
   - [shells-services-and-release.md — Import: boundary-wrappers](./shells-services-and-release.md#import-boundary-wrappers)
 
 ### Export: canonical-codec
-- **Producers:** `canonical-codec/field_frame`, `canonical-codec/evm_abi`, `canonical-codec/qrvm_abi`
+- **Producers:** `canonical-codec/field_frame`, `canonical-codec/evm_abi`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: canonical-codec](./cryptographic-and-process-concretes.md#import-canonical-codec)
   - [swarm-and-storage-adapters.md — Import: canonical-codec](./swarm-and-storage-adapters.md#import-canonical-codec)
   - [host-custody-and-submission-adapters.md — Import: canonical-codec](./host-custody-and-submission-adapters.md#import-canonical-codec)
 
 ### Export: protocol-products
-- **Producers:** `protocol-products/deployment_identity`, `protocol-products/piece_geometry`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment`, `protocol-products/credential_products`, `protocol-products/delivery_statements`, `protocol-products/compatibility_suite`
+- **Producers:** `protocol-products/deployment_identity`, `protocol-products/piece_geometry`, `protocol-products/merkle_commitment`, `protocol-products/key_commitment`, `protocol-products/swarm_locators`, `protocol-products/credential_forms`, `protocol-products/capsule_and_key_forms`, `protocol-products/envelope_and_pop_forms`, `protocol-products/delivery_statements`, `protocol-products/intent_and_voucher_forms`, `protocol-products/compatibility_suite`
 - **Downstream consumers:**
   - [process-and-custody-ports.md — Import: protocol-products](./process-and-custody-ports.md#import-protocol-products)
   - [cryptographic-delivery-families.md — Import: protocol-products](./cryptographic-delivery-families.md#import-protocol-products)
@@ -214,6 +255,11 @@ flowchart TB
   - [host-custody-and-submission-adapters.md — Import: protocol-products](./host-custody-and-submission-adapters.md#import-protocol-products)
   - [workflows-and-composition.md — Import: protocol-products](./workflows-and-composition.md#import-protocol-products)
   - [shells-services-and-release.md — Import: protocol-products](./shells-services-and-release.md#import-protocol-products)
+
+### Export: lattice-capability
+- **Producers:** `lattice-capability/ntt_ring`, `lattice-capability/discrete_gaussian`, `lattice-capability/mp12_trapdoor`, `lattice-capability/c12_mp_kem`, `lattice-capability/abdlop_commitment`, `lattice-capability/mlwe_envelope_pop`, `lattice-capability/lnp22_ve_prover`, `lattice-capability/lnp22_ve_verifier`
+- **Downstream consumers:**
+  - [cryptographic-and-process-concretes.md — Import: lattice-capability](./cryptographic-and-process-concretes.md#import-lattice-capability)
 
 ### Export: pairing-capability
 - **Producers:** `pairing-capability/pairing_trait`, `pairing-capability/bn254_arkworks`, `pairing-capability/bn254_halo2curves`, `pairing-capability/bls12_381_arkworks`, `pairing-capability/bls12_381_halo2curves`
@@ -227,6 +273,6 @@ flowchart TB
   - [cryptographic-and-process-concretes.md — Import: hash-to-scalar-capability](./cryptographic-and-process-concretes.md#import-hash-to-scalar-capability)
 
 ### Export: pairing-protocol-capability
-- **Producers:** `pairing-protocol-capability/bb1_kem`, `pairing-protocol-capability/elgamal_envelope`, `pairing-protocol-capability/schnorr_delivery`
+- **Producers:** `pairing-protocol-capability/bb1_kem`, `pairing-protocol-capability/elgamal_envelope`, `pairing-protocol-capability/schnorr_prover`, `pairing-protocol-capability/schnorr_verifier`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: pairing-protocol-capability](./cryptographic-and-process-concretes.md#import-pairing-protocol-capability)

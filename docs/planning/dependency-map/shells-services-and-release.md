@@ -18,11 +18,11 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: entropy-port
 - **Upstream source:** [process-and-custody-ports.md — Export: entropy-port](./process-and-custody-ports.md#export-entropy-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: clock-port
 - **Upstream source:** [process-and-custody-ports.md — Export: clock-port](./process-and-custody-ports.md#export-clock-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: filesystem-port
 - **Upstream source:** [process-and-custody-ports.md — Export: filesystem-port](./process-and-custody-ports.md#export-filesystem-port)
@@ -62,7 +62,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: envelope-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: envelope-port](./cryptographic-delivery-families.md#export-envelope-port)
-- **Consumed by:** `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: proof-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: proof-port](./cryptographic-delivery-families.md#export-proof-port)
@@ -70,11 +70,11 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: chain-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: chain-port](./ledger-and-swarm-ports.md#export-chain-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: storage-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: storage-port](./ledger-and-swarm-ports.md#export-storage-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/harness-demo`
 
 ### Import: transport-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: transport-port](./ledger-and-swarm-ports.md#export-transport-port)
@@ -86,7 +86,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: seed-host-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: seed-host-port](./ledger-and-swarm-ports.md#export-seed-host-port)
-- **Consumed by:** `apps/seed-host`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/seed-host`, `apps/harness-demo`
 
 ### Import: cipher-port
 - **Upstream source:** [host-and-stage-ports.md — Export: cipher-port](./host-and-stage-ports.md#export-cipher-port)
@@ -110,7 +110,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: application-stage-ports
 - **Upstream source:** [host-and-stage-ports.md — Export: application-stage-ports](./host-and-stage-ports.md#export-application-stage-ports)
-- **Consumed by:** `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: process-and-custody-adapters
 - **Upstream source:** [cryptographic-and-process-concretes.md — Export: process-and-custody-adapters](./cryptographic-and-process-concretes.md#export-process-and-custody-adapters)
@@ -138,7 +138,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: plan-orchestrator
 - **Upstream source:** [workflows-and-composition.md — Export: plan-orchestrator](./workflows-and-composition.md#export-plan-orchestrator)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: settings-catalogue
 - **Upstream source:** [workflows-and-composition.md — Export: settings-catalogue](./workflows-and-composition.md#export-settings-catalogue)
@@ -154,22 +154,28 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 | Composition-root cluster | Package role & owns | Depends on | Proves |
 | --- | --- | --- | --- |
-| `shells/vscode-extension` | TypeScript composition root: flat child node folders under `src/` (with `.interface.test.ts`, `.interface.ts`, `.mock.ts`, `.guard.test.ts`, `.guard.ts`, `.test.ts`, explicit `exports` subpaths, zero `index.ts`/`provides.ts` barrels), `IC-10` accessible onboarding/consent/health/repair UI invoking `apps/installer` and `ipc-port` | [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | SI-01, ST-05, IC-10 primary VS Code onboarding and control shell |
-| `shells/npm-bootstrap` | TypeScript composition root: `postinstall`-free `npx chaintorrent` CLI package (flat child node folders under `src/` with runtime guards and outer-boundary integration tests) invoking `apps/installer` | [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | SI-02 single-command `npx chaintorrent` onboarding shell |
-| `apps/desktop` | Rust `Tauri 2` graphical composition root: identity/custody controls, adapter configuration, job diagnostics, repair, and `IC-10` accessible views over `ipc-port`, `settings-catalogue`, and `apps/installer` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [filesystem-port](#import-filesystem-port), [host-and-ipc-ports](#import-host-and-ipc-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports), [process-and-custody-adapters](#import-process-and-custody-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | ST-05, IC-10 desktop control application and plan tests |
-| `apps/cli` | Rust `clap` scriptable CLI composition root: consent, settings, package-host control, identity, jobs, repair, and uninstall over `ipc-port`, `settings-catalogue`, and `apps/installer` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [filesystem-port](#import-filesystem-port), [host-and-ipc-ports](#import-host-and-ipc-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports), [process-and-custody-adapters](#import-process-and-custody-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | ST-05 scriptable CLI control surface and plan tests |
+| `shells/vscode-extension` | TypeScript composition root: flat child node folders under `src/` (with `.interface.test.ts`, `.interface.ts`, `.mock.ts`, `.guard.test.ts`, `.guard.ts`, `.test.ts`, explicit `exports` subpaths, zero `index.ts`/`provides.ts` barrels), `IC-10` accessible onboarding/consent/health/archive/repair UI invoking `apps/installer` and `ipc-port` | [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | SI-01, SI-16, SI-19, IC-01, IC-04, IC-08, IC-10, PR-12, SW-07, ST-01 to ST-08, RO-05, XA-04 primary VS Code onboarding and control shell |
+| `shells/npm-bootstrap` | TypeScript composition root: `postinstall`-free `npx chaintorrent` CLI package (flat child node folders under `src/` with runtime guards and outer-boundary integration tests) invoking `apps/installer` | [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | SI-02, SI-19, IC-01 single-command `npx chaintorrent` onboarding shell |
+| `apps/desktop` | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | SI-16, IC-04, IC-08, IC-10, PR-12, SW-07, ST-01 to ST-08, RO-05, XA-04 desktop control application and plan tests |
+| `apps/cli` | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | SI-16, IC-04, IC-08, PR-12, SW-07, ST-01 to ST-08, RO-05, XA-04 scriptable CLI control surface and plan tests |
 | `apps/relayer` | See [apps/relayer ownership](#appsrelayer-ownership) below | See [apps/relayer ownership](#appsrelayer-ownership) below | LC-10, RO-01, RO-02, XA-11 sponsored relayer composition root and plan tests |
 | `apps/claim-verifier` | See [apps/claim-verifier ownership](#appsclaim-verifier-ownership) below | See [apps/claim-verifier ownership](#appsclaim-verifier-ownership) below | PC-03 to PC-07, XA-11, X33 claim-verifier service and plan tests |
-| `apps/seed-host` | See [apps/seed-host ownership](#appsseed-host-ownership) below | See [apps/seed-host ownership](#appsseed-host-ownership) below | SW-08, XA-11 persistent first-seeder and grantor composition root |
-| `apps/wasm-demo` | Rust `wasm-bindgen` browser read-path composition root: real resolution order, `CT-MERKLE-512-4K-V1` verification, `c12_mp` / `bb1` decapsulation, sidecar unwrap, and `AES-256-CTR` decryption with zero backend read-path service | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [kem-port](#import-kem-port), [cipher-port](#import-cipher-port), [sidecar-stage-port](#import-sidecar-stage-port), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [application-stage-concretes](#import-application-stage-concretes) | Browser WASM read-path demonstration over real concretes |
-| `apps/calibration` | See [apps/calibration ownership](#appscalibration-ownership) below | See [apps/calibration ownership](#appscalibration-ownership) below | CD-07, AS-21, Q15 empirical multi-plan calibration and JSON release-evidence emission |
-| `apps/harness-demo` | Unshipped isolated full-stack E2E scenario composition root (`publish = false`, executed outside package checks per [e2eTest.md](../../agents/e2eTest.md)): multi-participant `Anvil` + `Chain_PQ` devnet runner, fault injection, `Base → Chain_PQ` `B_freeze` snapshot migration rehearsal (`S43`), and clean-machine `AS-01`–`AS-30` scenario execution (owning zero application requirements) | All upstream imports in this subgroup | XA-05, XA-07 reproducible multi-participant full-stack E2E verification |
+| `apps/seed-host` | See [apps/seed-host ownership](#appsseed-host-ownership) below | See [apps/seed-host ownership](#appsseed-host-ownership) below | SW-08, FF-09, LI-01, XA-11 persistent first-seeder, grantor, and static-site composition root |
+| `apps/wasm-demo` | Rust `wasm-bindgen` browser read-path composition root: real resolution order, `CT-MERKLE-512-4K-V1` verification, `c12_mp` / `bb1` decapsulation, sidecar unwrap, and `AES-256-CTR` decryption with zero backend read-path service | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), [chain-port](#import-chain-port), [cipher-port](#import-cipher-port), [sidecar-stage-port](#import-sidecar-stage-port), [application-stage-ports](#import-application-stage-ports), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [application-stage-concretes](#import-application-stage-concretes), [plan-orchestrator](#import-plan-orchestrator) | Browser WASM read-path demonstration over real concretes |
+| `apps/calibration` | See [apps/calibration ownership](#appscalibration-ownership) below | See [apps/calibration ownership](#appscalibration-ownership) below | CD-07, AS-21 empirical multi-plan calibration and JSON release-evidence emission |
+| `apps/harness-demo` | Unshipped isolated full-stack E2E scenario composition root (`publish = false`, executed outside package checks per [e2eTest.md](../../agents/e2eTest.md)): multi-participant `Anvil` / `Base` Sepolia runner, fault injection, Day-1 `bytes64` `pq_key_commitment` & `ML-DSA-87` rotation-guard verification, and clean-machine `AS-01`–`AS-30` scenario execution (owning zero application requirements) | All upstream imports in this subgroup | XA-05, XA-07 reproducible multi-participant full-stack E2E verification |
+
+#### apps/desktop and apps/cli ownership
+
+- Upstream product & port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [filesystem-port](#import-filesystem-port), [storage-port](#import-storage-port), [seed-host-port](#import-seed-host-port), [host-and-ipc-ports](#import-host-and-ipc-ports), and [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports).
+- Upstream implementation & orchestrator imports: [process-and-custody-adapters](#import-process-and-custody-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), [plan-orchestrator](#import-plan-orchestrator), [settings-catalogue](#import-settings-catalogue), and [installer-and-daemon-roots](#import-installer-and-daemon-roots).
+- `apps/desktop` (`Tauri 2` graphical composition root + plain TypeScript flat-folder webview `IC-10`) and `apps/cli` (`clap` scriptable CLI composition root) expose identical consent, `ST-01`–`ST-08` settings, `Q17g` pairing, device admission/revocation, seeding archive (`SW-07`), independence health (`PR-12`), job diagnostics (`RO-05`), repair (`SI-16`), and state-preserving uninstall over `ipc-port`, `plan-orchestrator`, `settings-catalogue`, and `apps/installer`.
 
 #### apps/relayer ownership
 
 - Upstream product & port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [chain-port](#import-chain-port), [storage-port](#import-storage-port), and [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports).
 - Upstream implementation & orchestrator imports: [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), and [plan-orchestrator](#import-plan-orchestrator).
-- Rust service composition root (`XA-11` `rustls` `RFC 10024` `0x11ED`/`0x11EC` TLS 1.3 + pinned `ML-DSA-87`): wires `Base` ERC-4337 bundler/paymaster and `Chain_PQ` `LC07` sponsorship plans through `plan-orchestrator`, configures the direct instrumentation collector, and proves `LC-10` global per-window budgets, liability caps, per-identity limits, and `RO-02` nonzero-lock refusal via named plan tests.
+- Rust service composition root (`XA-11` `rustls` `RFC 10024` `0x11ED`/`0x11EC` TLS 1.3 + pinned `ML-DSA-87`): wires `Base` ERC-4337 bundler/paymaster and relayer sponsorship plans through `plan-orchestrator`, configures the direct instrumentation collector, and proves `LC-10` global per-window budgets, liability caps, per-identity limits, and `RO-02` nonzero-lock refusal via named plan tests.
 
 #### apps/claim-verifier ownership
 
@@ -189,7 +195,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 - Upstream product & port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), [proof-port](#import-proof-port), [chain-port](#import-chain-port), [cipher-port](#import-cipher-port), [sidecar-stage-port](#import-sidecar-stage-port), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports), and [application-stage-ports](#import-application-stage-ports).
 - Upstream implementation & orchestrator imports: [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [application-stage-concretes](#import-application-stage-concretes), [plan-orchestrator](#import-plan-orchestrator), and [installer-and-daemon-roots](#import-installer-and-daemon-roots).
 - Thin, unshipped developer-only driving composition root (`publish = false`, excluded from end-user installer artifacts), placed strictly downstream of every application family port, concrete, adapter, and named plan it drives, owning zero parallel transforms and zero application transform requirements ([boundaries.md](../../agents/boundaries.md), [families.md](../../agents/families.md), [workplan-structure.md](../../agents/workplan-structure.md)).
-- Drives async multi-plan sweeps across candidate concrete selections and payload geometries through `plan-orchestrator`, captures workspace instrumentation timings/byte sizes alongside live `Base` Sepolia gas and `Chain_PQ` devnet 3D vector weights (`Q15`), calibrates piece-group size defaults (`16 KiB` classical; `4 MiB` post-quantum), and writes deterministic JSON calibration release evidence (`CD-07`, `AS-21`).
+- Drives async multi-plan sweeps across classical and post-quantum concrete selections (`C12-MP` + `MlweEnvelope` + `Lnp22Ve` and classical pairing suites) and payload geometries through `plan-orchestrator`, captures workspace instrumentation timings/byte sizes alongside live `Base` Sepolia gas, calibrates piece-group size defaults (`16 KiB` classical; `4 MiB` post-quantum), and writes deterministic JSON calibration release evidence (`CD-07`, `AS-21`).
 
 ---
 
@@ -221,7 +227,7 @@ flowchart TB
 
     subgraph dev_roots["Unshipped Calibration & Full-Stack E2E Composition Roots"]
         direction TB
-        app_cal["apps/calibration (publish = false; CD-07, AS-21, Q15)"]
+        app_cal["apps/calibration (publish = false; CD-07, AS-21)"]
         app_e2e["apps/harness-demo (publish = false; isolated E2E)"]
     end
 

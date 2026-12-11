@@ -10,107 +10,107 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: boundary-wrappers
 - **Upstream source:** [foundation-and-core-primitives.md — Export: boundary-wrappers](./foundation-and-core-primitives.md#export-boundary-wrappers)
-- **Consumed by:** `plan-orchestrator/{plan_intake,fold,error,saga_runner,completer}`, `settings-catalogue/catalogue`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{error,plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,error,admission,document_codec,catalogue}`, `apps/installer`, `apps/daemon`
 
 ### Import: protocol-products
 - **Upstream source:** [foundation-and-core-primitives.md — Export: protocol-products](./foundation-and-core-primitives.md#export-protocol-products)
-- **Consumed by:** `plan-orchestrator/{plan_intake,fold,saga_runner}`, `settings-catalogue/catalogue`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,error,admission,document_codec,catalogue}`, `apps/installer`, `apps/daemon`
 
 ### Import: entropy-port
 - **Upstream source:** [process-and-custody-ports.md — Export: entropy-port](./process-and-custody-ports.md#export-entropy-port)
-- **Consumed by:** `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold}`, `apps/installer`, `apps/daemon`
 
 ### Import: clock-port
 - **Upstream source:** [process-and-custody-ports.md — Export: clock-port](./process-and-custody-ports.md#export-clock-port)
-- **Consumed by:** `plan-orchestrator/{saga_runner,completer}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
 
 ### Import: filesystem-port
 - **Upstream source:** [process-and-custody-ports.md — Export: filesystem-port](./process-and-custody-ports.md#export-filesystem-port)
-- **Consumed by:** `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
 
 ### Import: idempotency-store-port
 - **Upstream source:** [process-and-custody-ports.md — Export: idempotency-store-port](./process-and-custody-ports.md#export-idempotency-store-port)
-- **Consumed by:** `plan-orchestrator/{saga_runner,completer}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
 
 ### Import: at-rest-cipher-port
 - **Upstream source:** [process-and-custody-ports.md — Export: at-rest-cipher-port](./process-and-custody-ports.md#export-at-rest-cipher-port)
-- **Consumed by:** `plan-orchestrator/saga_runner`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
 
 ### Import: operator-escalation-port
 - **Upstream source:** [process-and-custody-ports.md — Export: operator-escalation-port](./process-and-custody-ports.md#export-operator-escalation-port)
-- **Consumed by:** `plan-orchestrator/completer`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
 
 ### Import: hashing-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: hashing-port](./cryptographic-delivery-families.md#export-hashing-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold}`, `apps/installer`, `apps/daemon`
 
 ### Import: kdf-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kdf-port](./cryptographic-delivery-families.md#export-kdf-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold}`, `apps/installer`, `apps/daemon`
 
 ### Import: signature-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: signature-port](./cryptographic-delivery-families.md#export-signature-port)
-- **Consumed by:** `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
 
 ### Import: chain-forms-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: chain-forms-port](./cryptographic-delivery-families.md#export-chain-forms-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
 
 ### Import: kem-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kem-port](./cryptographic-delivery-families.md#export-kem-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
 
 ### Import: envelope-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: envelope-port](./cryptographic-delivery-families.md#export-envelope-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
 
 ### Import: proof-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: proof-port](./cryptographic-delivery-families.md#export-proof-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
 
 ### Import: chain-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: chain-port](./ledger-and-swarm-ports.md#export-chain-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
 
 ### Import: storage-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: storage-port](./ledger-and-swarm-ports.md#export-storage-port)
-- **Consumed by:** `settings-catalogue/catalogue`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{error,catalogue}`, `apps/installer`, `apps/daemon`
 
 ### Import: transport-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: transport-port](./ledger-and-swarm-ports.md#export-transport-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
 
 ### Import: discovery-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: discovery-port](./ledger-and-swarm-ports.md#export-discovery-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
 
 ### Import: seed-host-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: seed-host-port](./ledger-and-swarm-ports.md#export-seed-host-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
 
 ### Import: cipher-port
 - **Upstream source:** [host-and-stage-ports.md — Export: cipher-port](./host-and-stage-ports.md#export-cipher-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
 
 ### Import: sidecar-stage-port
 - **Upstream source:** [host-and-stage-ports.md — Export: sidecar-stage-port](./host-and-stage-ports.md#export-sidecar-stage-port)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
 
 ### Import: host-and-ipc-ports
 - **Upstream source:** [host-and-stage-ports.md — Export: host-and-ipc-ports](./host-and-stage-ports.md#export-host-and-ipc-ports)
-- **Consumed by:** `settings-catalogue/catalogue`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission,catalogue}`, `apps/installer`, `apps/daemon`
 
 ### Import: cas-package-and-ingest-ports
 - **Upstream source:** [host-and-stage-ports.md — Export: cas-package-and-ingest-ports](./host-and-stage-ports.md#export-cas-package-and-ingest-ports)
-- **Consumed by:** `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
 
 ### Import: custody-identity-and-settlement-ports
 - **Upstream source:** [host-and-stage-ports.md — Export: custody-identity-and-settlement-ports](./host-and-stage-ports.md#export-custody-identity-and-settlement-ports)
-- **Consumed by:** `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
 
 ### Import: application-stage-ports
 - **Upstream source:** [host-and-stage-ports.md — Export: application-stage-ports](./host-and-stage-ports.md#export-application-stage-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
 
 ### Import: process-and-custody-adapters
 - **Upstream source:** [cryptographic-and-process-concretes.md — Export: process-and-custody-adapters](./cryptographic-and-process-concretes.md#export-process-and-custody-adapters)
@@ -126,7 +126,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 ### Import: chain-and-settlement-adapters
 - **Upstream source:** [host-custody-and-submission-adapters.md — Export: chain-and-settlement-adapters](./host-custody-and-submission-adapters.md#export-chain-and-settlement-adapters)
-- **Consumed by:** `apps/daemon` (composition root only)
+- **Consumed by:** `apps/installer`, `apps/daemon` (composition roots only)
 
 ### Import: host-cas-and-custody-adapters
 - **Upstream source:** [host-custody-and-submission-adapters.md — Export: host-cas-and-custody-adapters](./host-custody-and-submission-adapters.md#export-host-cas-and-custody-adapters)
@@ -143,28 +143,38 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 | Source unit / Composition-root cluster | Package role & owns | Depends on | Proves |
 | --- | --- | --- | --- |
 | `plan-orchestrator/error` | Orchestrator: distinct `ConfigurationRefusal`, `ServiceDeclarationRefusal`, `CompositionRefusal`, and `OrchestratorError` (carrying stage identity, compensation errors, opaque source recovery, and consuming single-use input extractor across failed and unexecuted DAG stages) | [boundary-wrappers](#import-boundary-wrappers) | IC-05, SI-10 distinct pre-run refusals and post-admission single-use input recovery |
-| `plan-orchestrator/plan_intake` | Orchestrator: untrusted plan configuration admission, total identifier spelling mapping, and declaration-graph cycle check refusing unmapped member names or inner-selection cycles before the fold | `plan-orchestrator/error`, [protocol-products](#import-protocol-products), [application-stage-ports](#import-application-stage-ports) | IC-05, IC-09 fail-closed configuration intake and declaration cycle refusal |
-| `plan-orchestrator/fold` | See [plan-orchestrator/fold ownership](#plan-orchestratorfold-ownership) below | `plan-orchestrator/plan_intake`, [protocol-products](#import-protocol-products), [application-stage-ports](#import-application-stage-ports) | IC-05, IC-09, SI-10 pre-construction DAG fold and finality topological ordering |
-| `plan-orchestrator/saga_runner` | Orchestrator: flat DAG stage execution (zero nested callbacks), run-level saga progress persistence via `idempotency-store-port/call` and `at-rest-cipher-port/call`, reverse-topological compensation on refusal, and finalizer execution | `plan-orchestrator/fold`, [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [application-stage-ports](#import-application-stage-ports) | XA-03, SI-10 flat DAG execution, saga compensation, and finalization |
-| `plan-orchestrator/completer` | Orchestrator: background lapsed-lease completer invoking irreversible family `reconcile` entrypoints without waiting for retries and raising unresolvable records via `operator-escalation-port/call` | `plan-orchestrator/saga_runner`, [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [operator-escalation-port](#import-operator-escalation-port) | XA-03, XA-04, RO-05 lapsed-lease reconciliation and unresolvable-incident escalation |
-| `settings-catalogue/catalogue` | Family/shared intake: unified `ST-01`–`ST-08` settings catalogue, forbidden-setting refusals (`ST-08`, `X33`, `XA-11`), secret-free export/import, store-migration coordination, and consent-trace records | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [storage-port](#import-storage-port), [host-and-ipc-ports](#import-host-and-ipc-ports) | ST-01 to ST-08, IC-04 identical settings catalogue across all four user surfaces |
+| `plan-orchestrator/plan_intake` | Orchestrator: untrusted plan configuration admission and total identifier spelling mapping across all upstream family ports (`ConfigurationRefusal` on unknown text) | `plan-orchestrator/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all upstream family-port imports in this subgroup (zero concrete/adapter deps) | XA-01, IC-05, IC-09 fail-closed configuration intake and total spelling mapping |
+| `plan-orchestrator/declaration_graph` | Orchestrator: static and pre-fold service declaration collection envelope and declaration-graph inner-selection cycle check (`CompositionRefusal`) ahead of the fold | `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all upstream family-port imports in this subgroup | IC-05, SI-10 pre-fold declaration-graph cycle refusal |
+| `plan-orchestrator/fold` | See [plan-orchestrator/fold ownership](#plan-orchestratorfold-ownership) below | `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, `plan-orchestrator/declaration_graph`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all upstream family-port imports in this subgroup | IC-05, IC-09, SI-10 pre-construction DAG fold and finality topological ordering |
+| `plan-orchestrator/saga_runner` | Orchestrator: flat DAG stage execution (zero nested callbacks), run-level saga progress persistence via `idempotency-store-port/call` and `at-rest-cipher-port/call`, reverse-topological compensation on refusal, and finalizer execution | `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, `plan-orchestrator/fold`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), and stage/service family ports invoked by named plans | XA-03, SI-10 flat DAG execution, saga compensation, and finalization |
+| `plan-orchestrator/completer` | See [plan-orchestrator/completer ownership](#plan-orchestratorcompleter-ownership) below | `plan-orchestrator/error`, `plan-orchestrator/saga_runner`, [boundary-wrappers](#import-boundary-wrappers), and irreversible family ports listed in [plan-orchestrator/completer ownership](#plan-orchestratorcompleter-ownership) | XA-03, XA-04, RO-05 lapsed-lease reconciliation and unresolvable-incident escalation |
+| `settings-catalogue/declaration` | Shared intake: typed setting, scope (`machine`, `identity`, `project`), apply-mode, exposure, and consent-item identifiers (`name()`), presence-required markers, and `ST-01`/`ST-07` catalogue schema defaults | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [chain-port](#import-chain-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [host-and-ipc-ports](#import-host-and-ipc-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports) | ST-01, ST-07, IC-04 typed settings-catalogue identifiers and defaults |
+| `settings-catalogue/error` | Shared intake: `SettingsCatalogueError` over constraint, coinciding-root, forbidden-setting, document-parse, and storage refusals | `settings-catalogue/declaration`, [boundary-wrappers](#import-boundary-wrappers), [storage-port](#import-storage-port) | ST-03, ST-08 typed settings refusal fidelity |
+| `settings-catalogue/admission` | Shared intake: setting constraint validation, coinciding-store-root refusal (`ST-02`), and forbidden-setting refusals (`ST-08`, `LC-03`, `X33`, `XA-11`) ahead of member `settings` admissions and `plan-orchestrator/fold` | `settings-catalogue/declaration`, `settings-catalogue/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [chain-port](#import-chain-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [host-and-ipc-ports](#import-host-and-ipc-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports) | ST-01 to ST-03, ST-08, XA-01 fail-closed settings constraint and invariant admission |
+| `settings-catalogue/document_codec` | Shared intake: secret-free versioned TOML settings backup, export, and validated import rendering typed identifiers solely at document boundaries | `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | ST-04, IC-04, XA-01 secret-free settings export and import |
+| `settings-catalogue/catalogue` | Shared intake: transactional registry operations, backup-before-apply, repointable store-migration plan coordination, and `SI-19`/`ST-05` consent-trace recording over `storage-port/call` | `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, `settings-catalogue/document_codec`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [storage-port](#import-storage-port), [host-and-ipc-ports](#import-host-and-ipc-ports) | ST-01 to ST-08, SI-17, SI-19, IC-04 unified settings catalogue across all four user surfaces |
 | `apps/installer` (composition-root cluster) | See [apps/installer ownership](#appsinstaller-ownership) below | `plan-orchestrator/completer`, `settings-catalogue/catalogue`, and upstream ports/adapters listed in [apps/installer ownership](#appsinstaller-ownership) | SI-01 to SI-20, IC-01 to IC-08 installer composition root and named plan tests |
-| `apps/daemon` (composition-root cluster) | See [apps/daemon ownership](#appsdaemon-ownership) below | `plan-orchestrator/completer`, `settings-catalogue/catalogue`, all upstream family ports, [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), [application-stage-concretes](#import-application-stage-concretes) | IC-03, IC-05, IC-09, PR-01 to PR-12, FF-01 to FF-09, CD-01 to CD-08, EC-01 to EC-08, PC-01 to PC-07, RO-03 to RO-08 daemon composition root and named plan tests |
+| `apps/daemon` (composition-root cluster) | See [apps/daemon ownership](#appsdaemon-ownership) below | `plan-orchestrator/completer`, `settings-catalogue/catalogue`, all upstream family ports, [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), [application-stage-concretes](#import-application-stage-concretes) | IC-03, IC-05, IC-09, PR-01 to PR-12, FF-01 to FF-09, CD-01 to CD-06, CD-08, EC-01 to EC-08, PC-01 to PC-07, LI-01, RO-03 to RO-08 daemon composition root and named plan tests |
 
 #### plan-orchestrator/fold ownership
 
-- Folds each named plan DAG over declarations (static member declarations plus pre-fold read-only `service_declaration` forms) and plan parameters alone before constructing non-service-reading concretes or performing any side effect ([families.md](../../agents/families.md), [dependency-injection.md](../../agents/dependency-injection.md)).
+- Folds each named plan DAG over declarations (static member declarations plus pre-fold read-only `service_declaration` forms from `chain-port`) and plan parameters alone before constructing non-service-reading concretes or performing any side effect ([families.md](../../agents/families.md), [dependency-injection.md](../../agents/dependency-injection.md)).
 - Enforces per-stage family `acceptance`, inner service-adapter form expectations, single-use product single-consumer uniqueness, stage crash-repetition plan admission, and irreversible finality ordering (requiring every irreversible stage not strictly downstream of a post-admission refusal-capable stage to be `compensable` with both compensation and finalizer wired, placing `terminal` stages at the no-return commit point and `resumable` stages strictly downstream).
+
+#### plan-orchestrator/completer ownership
+
+- Background lapsed-lease completer depending on `plan-orchestrator/error`, `plan-orchestrator/saga_runner`, [boundary-wrappers](#import-boundary-wrappers), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [operator-escalation-port](#import-operator-escalation-port), [seed-host-port](#import-seed-host-port), [host-and-ipc-ports](#import-host-and-ipc-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports), and [application-stage-ports](#import-application-stage-ports).
+- Invokes irreversible family `reconcile` entrypoints without waiting for caller retries and raises unresolvable lapsed records via `operator-escalation-port/call`.
 
 #### apps/installer ownership
 
-- Upstream port imports: [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [signature-port](#import-signature-port), [storage-port](#import-storage-port), [host-and-ipc-ports](#import-host-and-ipc-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports), and [application-stage-ports](#import-application-stage-ports).
-- Upstream concrete & adapter imports: [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), and [application-stage-concretes](#import-application-stage-concretes).
-- Shared installation coordinator composition root: runs plan intake and settings admissions, folds named onboarding, repair, signed atomic update, reversible redirect, and state-preserving uninstall plans via `plan-orchestrator/fold`, constructs host/lifecycle/redirect/custody adapters and `concrete-install-stage` deepest-inner-first, initializes the workspace instrumentation collector, and proves reverse-topological saga compensation via named plan tests.
+- Upstream port imports: [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [envelope-port](#import-envelope-port), [chain-port](#import-chain-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [host-and-ipc-ports](#import-host-and-ipc-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports), and [application-stage-ports](#import-application-stage-ports).
+- Upstream concrete & adapter imports: [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), and [application-stage-concretes](#import-application-stage-concretes).
+- Shared installation coordinator composition root: runs plan intake and settings admissions, folds named onboarding, repair, signed atomic update, reversible redirect, and state-preserving uninstall plans via `plan-orchestrator/fold`, constructs host/lifecycle/redirect/custody/chain/swarm adapters and `concrete-install-stage` deepest-inner-first, initializes the workspace instrumentation collector, and proves reverse-topological saga compensation via named plan tests.
 
 #### apps/daemon ownership
 
-- Machine-level daemon composition root: runs plan intake and settings admissions, collects static declarations and pre-fold `adapter-chain-{base,pq}` service declarations, folds all named daemon plans (`SI-20` cache-only resolution, hedged resolution, First Finder bootstrap, identity binding/pairing/revocation, mint/resale/grant delivery, quorum attempt/decrypt/interval-end zeroization, explicit publishing, and escrow claim), constructs remaining concretes and adapters deepest-inner-first, wires driving `XA-02` IPC and loopback npm HTTP adapters, initializes the workspace instrumentation collector (`RO-03`–`RO-08`), and proves every named plan via end-to-end plan tests over real concretes and stateful port substitutes ([integrationTest.md](../../agents/integrationTest.md)).
+- Machine-level daemon composition root: runs plan intake and settings admissions, collects static declarations and pre-fold `adapter-chain-base` service declarations, folds all named daemon plans (`SI-20` cache-only resolution, hedged resolution, First Finder bootstrap, identity binding/pairing/revocation, mint/resale/grant delivery, quorum attempt/decrypt/interval-end zeroization, explicit publishing, and escrow claim), constructs remaining concretes and adapters deepest-inner-first, wires driving `XA-02` IPC and loopback npm HTTP adapters, initializes the workspace instrumentation collector (`RO-03`–`RO-08`), and proves every named plan via end-to-end plan tests over real concretes and stateful port substitutes ([integrationTest.md](../../agents/integrationTest.md)).
 
 ---
 
@@ -179,8 +189,8 @@ flowchart TB
 
     subgraph orch_pkg["plan-orchestrator & settings-catalogue (Port-Only Dependencies)"]
         direction TB
-        po_err["plan-orchestrator/error"] --> po_in["plan-orchestrator/plan_intake"] --> po_fold["plan-orchestrator/fold"] --> po_run["plan-orchestrator/saga_runner"] --> po_cmp["plan-orchestrator/completer"]
-        sc_cat["settings-catalogue/catalogue"]
+        po_err["plan-orchestrator/error"] --> po_in["plan-orchestrator/plan_intake"] --> po_dg["plan-orchestrator/declaration_graph"] --> po_fold["plan-orchestrator/fold"] --> po_run["plan-orchestrator/saga_runner"] --> po_cmp["plan-orchestrator/completer"]
+        sc_dec["settings-catalogue/declaration"] --> sc_err["settings-catalogue/error"] --> sc_adm["settings-catalogue/admission"] --> sc_doc["settings-catalogue/document_codec"] --> sc_cat["settings-catalogue/catalogue"]
     end
 
     subgraph core_roots["Core Installer & Daemon Composition-Root Clusters"]
@@ -212,12 +222,12 @@ flowchart TB
 ## Outbound Peer Connections
 
 ### Export: plan-orchestrator
-- **Producers:** `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, `plan-orchestrator/fold`, `plan-orchestrator/saga_runner`, `plan-orchestrator/completer`
+- **Producers:** `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, `plan-orchestrator/declaration_graph`, `plan-orchestrator/fold`, `plan-orchestrator/saga_runner`, `plan-orchestrator/completer`
 - **Downstream consumers:**
   - [shells-services-and-release.md — Import: plan-orchestrator](./shells-services-and-release.md#import-plan-orchestrator)
 
 ### Export: settings-catalogue
-- **Producer:** `settings-catalogue/catalogue`
+- **Producers:** `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, `settings-catalogue/document_codec`, `settings-catalogue/catalogue`
 - **Downstream consumers:**
   - [shells-services-and-release.md — Import: settings-catalogue](./shells-services-and-release.md#import-settings-catalogue)
 
