@@ -13,7 +13,9 @@ A command may run only if it passes **both** gates:
 
 Both gates. Read-only but has an internal equivalent still fails (gate 1). No equivalent but executes or mutates still fails (gate 2).
 
-`cargo fmt --all` is admitted as the one exception to gate 2: it is non-destructive.
+`cargo fmt --all` is admitted as an exception to gate 2: it is non-destructive.
+
+`mkdir` is admitted as an exception to gate 2: it creates only empty directories, which the file tools cannot.
 
 The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](roles.md#orchestrate) runs: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, and inspect working-tree diff state.
 
@@ -25,6 +27,7 @@ The root session's commands, listed under `root` in `.agent/terminal-guard/allow
 - read-only lint — e.g. `deno lint`, `eslint` (no `--fix`), `biome check` (no `--write`), `cargo clippy`, `cargo fmt --check`, `forge fmt --check`
 - documentation verification (private and public items alike, unresolved cross-references denied) — e.g. `cargo doc`, `deno doc`, `typedoc`
 - formatting — `cargo fmt --all`, which is non-destructive: it rewrites layout only
+- directory creation — `mkdir`, which creates only empty directories
 
 **Denied, and why:**
 
@@ -59,8 +62,8 @@ Entries are **literal command prefixes**, not regex — no user-authored pattern
 
 Capability varies; the policy is the portable floor every tool honors as instruction. Adapters, by capability:
 
-- **Script-hook (hard):** Claude Code, Cursor — run the engine, hard-block before the command executes. The allowlist lives once in `.agent/terminal-guard/allowlist.json`.
-- **Declarative (coarser):** Codex (sandbox + approval policy), Copilot (deny/allow lists). Cannot run the engine; they approximate the policy in the tool's own config, and the allowlist must be **re-expressed** there in the tool's format.
+- **Script-hook (hard):** Claude Code, Cursor, and GitHub Copilot (which runs the Claude Code adapter from `.claude/settings.json`, and whose `.vscode/settings.json` auto-approve list holds the `allow` and `root` entries so admitted commands run without a prompt) — run the engine, hard-block before the command executes. The allowlist lives once in `.agent/terminal-guard/allowlist.json`.
+- **Declarative (coarser):** Codex (sandbox + approval policy). Cannot run the engine; they approximate the policy in the tool's own config, and the allowlist must be **re-expressed** there in the tool's format.
 - **Instruction (soft):** Devin / Windsurf — the policy as a rule the agent reads; no hard block.
 
 Each environment folder documents its own allowlist mechanism and its limits.

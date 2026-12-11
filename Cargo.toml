@@ -18,5 +18,9 @@ panic = "deny"
 as_conversions = "deny"
 too_many_arguments = "warn"
 
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+# Patches for crates the workspace's packages depend on. Cargo warns that a patch "was not used in the crate graph" until a package depends on its crate; the warning is expected, and every patch here is kept.
 [patch.crates-io]
 halo2curves = { git = "https://github.com/tsylvester/halo2curves", branch = "gt-accessor" }

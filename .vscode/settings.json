@@ -11,15 +11,23 @@
     "cargo fmt --all": true,
     "forge build": true,
     "forge fmt --check": true,
+    "mkdir": true,
+
+    "cargo test": true,
+    "cargo bench": true,
+    "forge test": true,
+    "deno test": true,
+    "deno bench": true,
+    "node --test": true,
+    "git diff": true,
+    "git status --porcelain --untracked-files=all": true,
 
     "/^\\s*(rm|del|rmdir|erase)\\b/": false,
     "/^\\s*git\\s+(add|commit|push|reset|checkout|clean)\\b/": false,
     "/^\\s*(npm|pnpm|yarn)\\s+(i|install|add)\\b/": false,
-    "/^\\s*deno\\s+(add|install|task|run|test)\\b/": false,
-    "/^\\s*(cargo|forge)\\s+test\\b/": false,
+    "/^\\s*deno\\s+(add|install|task|run)\\b/": false,
     "/[;&|`$()<>]/": false
   },
   "rust-analyzer.checkOnSave": true,
   "rust-analyzer.check.command": "clippy"
 }
-

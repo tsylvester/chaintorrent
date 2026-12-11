@@ -1,6 +1,6 @@
 # GitHub Copilot terminal guard
 
-Approximates [docs/agents/terminal-policy.md](../docs/agents/terminal-policy.md) for GitHub Copilot agent mode in VS Code. Copilot is a **declarative + soft** environment: its terminal auto-approve list decides what runs *without asking you*, but it has **no hard block** — the underlying safety is Copilot's default manual approval.
+Approximates [docs/agents/terminal-policy.md](../docs/agents/terminal-policy.md) for GitHub Copilot agent mode in VS Code. Copilot's hard block is the shared terminal guard, which it runs from `.claude/settings.json`; its terminal auto-approve list decides only what runs *without asking you*.
 
 The policy **text** reaches Copilot as instruction via `.github/copilot-instructions.md` → `docs/agents/index.md` → `terminal-policy.md`. The settings below are the declarative hardening.
 
@@ -10,7 +10,7 @@ The entries live in [`.vscode/settings.json`](settings.json) (repo-committed, sh
 
 ## Set the allowlist — a second copy, in VS Code format
 
-Copilot can't read `.agent/terminal-guard/allowlist.json`, so the allowed read-only type-check, lint, and documentation-verification checks are **re-expressed here** as `true` entries. Keep them in sync with the shared allowlist:
+Copilot reads the hooks in `.claude/settings.json`, so the terminal guard hard-blocks every command `.agent/terminal-guard/allowlist.json` does not admit, and admits its `root` entries to the root session alone. This list only decides which admitted commands run **without asking you**, and it cannot tell the root session from a subagent, so it holds the `allow` and `root` entries together. Without them, an unattended orchestrated run stops at each command to wait for your approval. Keep them in sync with the shared allowlist:
 
 - `"deno check": true` — auto-approve (runs without prompting).
 - `"/^\\s*git\\s+(add|commit|push)\\b/": false` — never auto-approve (always ask you).
@@ -21,5 +21,5 @@ A `false` entry means **always require your approval**, not a hard block — Cop
 
 - **Soft.** The docs describe auto-approve as "a hint"; Copilot still routes many commands through manual approval regardless, and an org Copilot policy can override local settings. The real guard is **you** approving — treat this as convenience + a nudge, not enforcement.
 - **Two copies to maintain.** This list duplicates the shared allowlist in VS Code's format; update both when your toolchain's checks change.
-- No pre-execution engine — the two-gate test is enforced precisely only in Claude Code and Cursor.
+- The pre-execution engine is the Claude Code adapter, registered in `.claude/settings.json`; this list adds no enforcement of its own.
 

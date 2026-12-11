@@ -1,5 +1,5 @@
 {
-  "description": "Read-only static-analysis and documentation-check commands the terminal guard permits across Rust, TypeScript, and private external-runtime counterparts. DENY BY DEFAULT: an empty 'allow' blocks every terminal command. Bind YOUR toolchain by copying entries from 'examples' into 'allow'. Each entry is a literal command prefix; a command matches if it equals the entry or begins with the entry followed by a space, and contains no shell metacharacters. Rationale and the two-gate test: docs/agents/terminal-policy.md. Prefix matching cannot exclude a trailing --fix or --write flag, so agents must not pass one, per the policy's no-fix rule. 'cargo fmt --all' is the policy's one admitted formatting exception to the read-only gate. 'root' entries are admitted, in addition to 'allow', to a session that carries no role: the root session, where the orchestrator runs. A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' alone.",
+  "description": "Read-only static-analysis and documentation-check commands the terminal guard permits across Rust, TypeScript, and private external-runtime counterparts. DENY BY DEFAULT: an empty 'allow' blocks every terminal command. Bind YOUR toolchain by copying entries from 'examples' into 'allow'. Each entry is a literal command prefix; a command matches if it equals the entry or begins with the entry followed by a space, and contains no shell metacharacters. Rationale and the two-gate test: docs/agents/terminal-policy.md. Prefix matching cannot exclude a trailing --fix or --write flag, so agents must not pass one, per the policy's no-fix rule. 'cargo fmt --all' is the policy's one admitted formatting exception to the read-only gate, and 'mkdir' its admitted exception for creating empty directories, which the file tools cannot. 'root' entries are admitted, in addition to 'allow', to a session that carries no role: the root session, where the orchestrator runs. A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' alone.",
   "allow": [
     "cargo check",
     "cargo clippy",
@@ -11,7 +11,8 @@
     "deno check",
     "deno lint",
     "deno doc",
-    "tsc --noEmit"
+    "tsc --noEmit",
+    "mkdir"
   ],
   "root": [
     "cargo test",
