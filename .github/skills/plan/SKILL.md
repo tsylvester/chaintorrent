@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Declare the plan-only node folders and module-documentation cross-references of one package. You run the [plan role](../../../docs/agents/roles.md#plan). The package you are handed (for the active milestone) is the scope.
 
-Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md`, `docs/agents/tdd-ordering.md`, and `docs/agents/boundaries.md`. Then read the selected package's build manifest and package module root, the milestone section in `docs/project-planning/milestones.md`, the subgroup rows naming this package's source units, and the module documentation of the folders those rows depend on.
+Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md`, `docs/agents/tdd-ordering.md`, and `docs/agents/boundaries.md`. Then read the selected package's build manifest and package module root, the milestone section in `docs/planning/milestones.md`, the subgroup rows naming this package's source units, and the module documentation of the folders those rows depend on.
 
 For each source unit of this package named in the milestone's Scope, in dependency order:
 

@@ -1,6 +1,6 @@
 Read the rules index(`docs/agents/index.md`) and every Process topic it lists. 
 
-In `docs/project-planning`, read the TRD, PRD, dependency map, and milestones. The other documents are for reference if and when needed. 
+In `docs/planning`, read the TRD, PRD, dependency map, and milestones. The other documents are for reference if and when needed. 
 
 Read the files in `docs/research` that the planning documents cite whenever you require additional technical details for a specific reference. 
 

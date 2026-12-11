@@ -8,7 +8,7 @@ Each cycle runs as follows.
 
 Perform the walk directly (`docs/agents/workplan-structure.md#walk`) — no script, command, stored state, marker, or checkbox performs it:
 
-- Read `docs/project-planning/dependency-map.md`, its subgroup files, `docs/project-planning/milestones.md`, `.agent/orchestrate/settings.json`, and the committed package and folder graph with its module documentation (`Requirements:` tags, cross-references, and branch contracts).
+- Read `docs/planning/dependency-map.md`, its subgroup files, `docs/planning/milestones.md`, `.agent/orchestrate/settings.json`, and the committed package and folder graph with its module documentation (`Requirements:` tags, cross-references, and branch contracts).
 - Walk dependencies first. Reject as a defect any package or folder cycle, any folder whose module documentation declares zero `Requirements:` tags, and any folder holding a function that declares zero branch tags.
 - A folder is **done** when it is committed and meets its requirements: its package builds, its tests and private+public documentation check pass (unresolved cross-references denied), and the structured `Covers:` headers of its unit tests and executable documentation examples match every current requirement tag and every current branch tag (including `@vN` revisions) declared in its module documentation.
 - Report every folder that is **not done** while every folder it depends on is done:
@@ -27,7 +27,7 @@ Before each dispatch, run `git stash create` and `git status --porcelain --untra
 - its selection;
 - the run's role carried by the mechanism recorded in `.agent/scope-guard/README.md`, "Environment contract".
 
-Runs whose write sets overlap never run concurrently: `refine` writes `docs/project-planning/`; `planning-correction` writes `docs/research/` and `docs/project-planning/`; `frame` writes workspace and package manifests and new plan-only package module roots; `plan` writes one package's module root and plan-only/updated folder module roots; `generate` and `fix` write the selected folder's module documentation (plus package root/manifest when `fix` items name them); `implement`, `revise`, and `lint-complaint` write **only** the selected node folder(s). No run writes `Cargo.lock` or package lockfiles.
+Runs whose write sets overlap never run concurrently: `refine` writes `docs/planning/`; `planning-correction` writes `docs/research/` and `docs/planning/`; `frame` writes workspace and package manifests and new plan-only package module roots; `plan` writes one package's module root and plan-only/updated folder module roots; `generate` and `fix` write the selected folder's module documentation (plus package root/manifest when `fix` items name them); `implement`, `revise`, and `lint-complaint` write **only** the selected node folder(s). No run writes `Cargo.lock` or package lockfiles.
 
 ## Check each returned run
 

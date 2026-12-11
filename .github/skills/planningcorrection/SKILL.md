@@ -7,7 +7,7 @@ Correct one planning document. You run the [planning-correction role](../../../d
 
 Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/workplan-structure.md`, and `docs/agents/families.md`. Then read the finding, the planning document it names, and every document that document cites for the finding's subject.
 
-Apply the finding to the named planning document, respecting citation order (`docs/research` precedes `docs/project-planning`, and within each layer a document is updated after every document it cites). Every value, name, and set comes from a source; name each value's source before writing it. Edit nothing but the named planning document.
+Apply the finding to the named planning document, respecting citation order (`docs/research` precedes `docs/planning`, and within each layer a document is updated after every document it cites). Every value, name, and set comes from a source; name each value's source before writing it. Edit nothing but the named planning document.
 
 Then search the other planning documents for instances of the same defect. Edit none of them; report each instance with its location and the original finding it repeats, and identify every folder whose source-unit row or milestone section your change altered so `orchestrate` routes them to `validate`.
 

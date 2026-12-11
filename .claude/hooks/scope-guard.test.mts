@@ -8,7 +8,7 @@ import { classify, evaluate, projectDirOf, responseBody, targetOf } from "./scop
 
 const PROJECT = path.resolve("/repo");
 const POLICY_TEXT = JSON.stringify({
-  roles: { refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/project-planning/"] } },
+  roles: { refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/planning/"] } },
 });
 const READ_POLICY = (_projectDir: string): string | null => POLICY_TEXT;
 
@@ -207,9 +207,9 @@ test("evaluate denies when the project directory is unknown", () => {
 
 /**
  * Contract: an orchestrated call is classified and decided by the engine for the trimmed agent_type.
- * Arrange: agent_type " refine "; an Edit of a project-planning file and an Edit of a research file.
+ * Arrange: agent_type " refine "; an Edit of a planning file and an Edit of a research file.
  * Act:     evaluate each.
- * Assert:  null for the project-planning file; the deny naming the research file.
+ * Assert:  null for the planning file; the deny naming the research file.
  */
 test("evaluate decides an orchestrated call through the engine", () => {
   // Arrange
@@ -217,7 +217,7 @@ test("evaluate decides an orchestrated call through the engine", () => {
   const edit = (target: string): string =>
     JSON.stringify({ agent_type: " refine ", tool_name: "Edit", tool_input: { file_path: target } });
   // Act
-  const admitted = evaluate(edit(inProject("docs", "project-planning", "milestones.md")), env, READ_POLICY, "linux");
+  const admitted = evaluate(edit(inProject("docs", "planning", "milestones.md")), env, READ_POLICY, "linux");
   const refused = evaluate(edit(inProject("docs", "research", "a.md")), env, READ_POLICY, "linux");
   // Assert
   assert.equal(admitted, null);

@@ -14,7 +14,7 @@ Code on disk is a source **only** for [implement](#implement), [revise](#revise)
 
 A route to the owner queue holds a report for the owner; the [orchestrate](#orchestrate) role continues every run that does not depend on it.
 
-The planning documents are the documents of `docs/research` and `docs/project-planning`.
+The planning documents are the documents of `docs/research` and `docs/planning`.
 
 <a id="orchestrate"></a>
 ## orchestrate
@@ -22,7 +22,7 @@ The planning documents are the documents of `docs/research` and `docs/project-pl
 - **Mode:** [Orchestrator](modes.md#orchestrator).
 - **Selection:** the [walk's](workplan-structure.md#walk) report, and each run report as it returns.
 - **Sources:**
-  - the planning documents (`docs/research` and `docs/project-planning`);
+  - the planning documents (`docs/research` and `docs/planning`);
   - the committed folder graph and its module documentation;
   - each run report;
   - the output of each build, documentation, lint, test, and live verification check it runs;
@@ -49,12 +49,12 @@ The planning documents are the documents of `docs/research` and `docs/project-pl
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a milestone every folder of whose Entry milestones the walk reports done.
-- **Sources:** `docs/research`; `docs/project-planning`; the module documentation of the Entry milestones' folders; and, for downstream milestones consuming prior measurements (such as production plan selection), the measured runtime evidence the dependency map's Runtime sequence produces — every application family, concrete, and plan that a measurement harness drives precedes that harness in milestone dependency order.
+- **Sources:** `docs/research`; `docs/planning`; the module documentation of the Entry milestones' folders; and, for downstream milestones consuming prior measurements (such as production plan selection), the measured runtime evidence the dependency map's Runtime sequence produces — every application family, concrete, and plan that a measurement harness drives precedes that harness in milestone dependency order.
 - **Product:**
-  - the `docs/project-planning/technical-requirements.md` file tree, with an identifier for each requirement;
-  - the subgroup files that map the milestone's clusters: source-unit rows, each naming its folder's module path, `Import:` and `Export:` ports, peers' matching ports, Mermaid graphs, and splits by `docs/project-planning/dependency-map/README.md`;
-  - in `docs/project-planning/dependency-map.md`, the Components rows, the condensation graph, and the Sequencing text;
-  - the milestone's Scope in `docs/project-planning/milestones.md`.
+  - the `docs/planning/technical-requirements.md` file tree, with an identifier for each requirement;
+  - the subgroup files that map the milestone's clusters: source-unit rows, each naming its folder's module path, `Import:` and `Export:` ports, peers' matching ports, Mermaid graphs, and splits by `docs/planning/dependency-map/README.md`;
+  - in `docs/planning/dependency-map.md`, the Components rows, the condensation graph, and the Sequencing text;
+  - the milestone's Scope in `docs/planning/milestones.md`.
 - **Report:** each document changed, the source-unit rows written per cluster with the source of each, and each split.
 - **Routes:**
   - done → [frame](#frame), for the milestone;
@@ -66,7 +66,7 @@ The planning documents are the documents of `docs/research` and `docs/project-pl
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a milestone whose Scope names its source units by folder module path.
-- **Sources:** [workplan-structure](workplan-structure.md#node-folder-anatomy) ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders"); the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript); the milestone's section in `docs/project-planning/milestones.md`; and the subgroup files that map its scope.
+- **Sources:** [workplan-structure](workplan-structure.md#node-folder-anatomy) ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders"); the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript); the milestone's section in `docs/planning/milestones.md`; and the subgroup files that map its scope.
 - **Product:** each plan-only package the milestone's source units need that does not exist, registered in the root workspace build manifest, written as its package build manifest declaring every sibling and third-party dependency its folders will use plus its package module root (`src/lib.rs` in Rust; package root module in TypeScript) holding only its package documentation; and, for a package that already exists, the dependencies its planned folders will use, added to its build manifest. An existing package is not otherwise rewritten.
 - **Report:** each package written or extended, with each dependency its manifest declares and the subgroup row that requires it.
 - **Routes:**
@@ -202,10 +202,10 @@ The planning documents are the documents of `docs/research` and `docs/project-pl
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a discovery report naming one or more built folders and the change they need, or a correction the owner has released.
-- **Sources:** `docs/research`, `docs/project-planning`, and the module documentation, package roots, and build manifests of the folders named.
+- **Sources:** `docs/research`, `docs/planning`, and the module documentation, package roots, and build manifests of the folders named.
 - **Product:**
   - for a discovery report: the planning update the named folders need, stated in the report and **written nowhere**;
-  - for a released correction: that planning update applied to the named folders' module documentation (`REQ-ID@vN`, `BRANCH-ID@vN`, cross-references), package roots, and build manifests as [workplan-structure](workplan-structure.md#edges) ("Planning updates") states, or the named planning document edited as the correction states (updating `docs/research` before `docs/project-planning`, and each document after every document it cites).
+  - for a released correction: that planning update applied to the named folders' module documentation (`REQ-ID@vN`, `BRANCH-ID@vN`, cross-references), package roots, and build manifests as [workplan-structure](workplan-structure.md#edges) ("Planning updates") states, or the named planning document edited as the correction states (updating `docs/research` before `docs/planning`, and each document after every document it cites).
 - **Report:** the proposed planning update; or the update applied, with each requirement and branch tag added or versioned and whether the folders form a coupled revision set.
 - **Routes:**
   - a proposed update → the owner queue, for review;
@@ -218,7 +218,7 @@ The planning documents are the documents of `docs/research` and `docs/project-pl
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a routed validate finding against a planning document, or a reported instance with the original finding it repeats.
-- **Sources:** `docs/research` and `docs/project-planning`.
+- **Sources:** `docs/research` and `docs/planning`.
 - **Product:** the named planning document (edited after every document it cites).
 - **Report:** each change, with the finding it answers; and each instance of the same defect found in another planning document, with its location and the original finding it repeats.
 - **Routes:**

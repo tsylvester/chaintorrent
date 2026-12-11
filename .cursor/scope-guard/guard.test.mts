@@ -8,7 +8,7 @@ import { classify, evaluate, pathIn, projectDirOf, responseBody, toolInputOf } f
 
 const PROJECT = path.resolve("/repo");
 const POLICY_TEXT = JSON.stringify({
-  roles: { refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/project-planning/"] } },
+  roles: { refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/planning/"] } },
 });
 const READ_POLICY = (_projectDir: string): string | null => POLICY_TEXT;
 const DENY_MESSAGE = "Blocked by the repo's scope guard: the refine role may not read adapters. Policy: " +
@@ -230,7 +230,7 @@ test("evaluate denies when the project directory is unknown", () => {
 
 /**
  * Contract: an orchestrated call is classified and decided by the engine for the trimmed role, then shaped for its event.
- * Arrange: role " refine "; a write to a project-planning file, a write to a research file, and a read outside docs.
+ * Arrange: role " refine "; a write to a planning file, a write to a research file, and a read outside docs.
  * Act:     evaluate each.
  * Assert:  allow; a tool deny naming the research file; a read deny without agent_message naming the source file.
  */
@@ -241,7 +241,7 @@ test("evaluate decides an orchestrated call through the engine", () => {
     JSON.stringify({ hook_event_name: "preToolUse", tool_name: "Write", tool_input: { file_path: target } });
   const read = JSON.stringify({ hook_event_name: "beforeReadFile", file_path: inProject("adapters", "x.rs") });
   // Act
-  const admitted = evaluate(write(inProject("docs", "project-planning", "milestones.md")), env, READ_POLICY, "linux");
+  const admitted = evaluate(write(inProject("docs", "planning", "milestones.md")), env, READ_POLICY, "linux");
   const refused = evaluate(write(inProject("docs", "research", "a.md")), env, READ_POLICY, "linux");
   const refusedRead = evaluate(read, env, READ_POLICY, "linux");
   // Assert

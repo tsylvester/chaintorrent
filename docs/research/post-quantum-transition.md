@@ -45,7 +45,7 @@ Each item carries its reconciled `Log 57` standing.
 - **Entitlement-scope attribution (`Q13`, `Q16`, `Q20`, `S27`, `S32`, `S45`, `X28`, `X34`).** Closed: pure-PQ `Alternative B` (`C12-MP` asset scope) is primary target; `Alternative D` (`C11a` + `C12-MP` combiner) is optional explicit-publisher hybrid floor; code-based (`Wave`-IBE) and post-SIDH isogeny (`QFESTA`) candidates fail `S27`/`R09` (`X34`).
 - **Post-quantum launch chain and cross-chain migration (`Q18`, `LC01`–`LC09`, `S31`, `S43`, `S45`, `X27`, `X33`).** Closed at architecture and source-audit level: no live mainnet meets `LC01`–`LC09` (`X27`), fixing public-plaintext-only `Base` launch with Day-1 `pq_key_commitment` anchors and `HARD` `B_freeze` migration to `theQRL/go-qrl`-modeled first-party `Chain_PQ`.
 - **Supporting cryptographic surfaces (`Q17b`–`Q17h`, `S30`, `S41`, `S42`, `X32`, `X33`).** Closed: Option H1 (`cSHAKE256-512` + `KMAC256`), `CT-MERKLE-512-4K-V1` Option C1 decoupling, `CT-CLAIM-VOUCHER-V1`, `W3C CID v1.0` / `RFC 9964` `AKP` + `ChainTorrentModuleLweEnvelopeKey2026`, hedged `ML-KEM-1024` pairing, and `RFC 10024` TLS 1.3 are specified; external code/registry signing (`Sigstore`, `Authenticode`, Apple, upstream npm `P-256`) is bounded out as external ecosystem residual (`S30`, `LC08`).
-- **Specification adoption (`Gate B`), planning translation, and workplans.** Gate B updates the canonical specifications in `docs/research/`, followed by `docs/project-planning/` and `docs/workplans/`.
+- **Specification adoption (`Gate B`), planning translation, and workplans.** Gate B updates the canonical specifications in `docs/research/`, followed by `docs/planning/` and `docs/workplans/`.
 
 ## Knowns
 
@@ -142,7 +142,7 @@ All ten post-quantum cryptographic research items (`Q11`–`Q20`) and the collab
 ### Launch chain and engineering
 
 - **First-party `Chain_PQ` implementation (`Q18`, `S43`, `S45`).** Standing up the `theQRL/go-qrl`-modeled `Chain_PQ` client/VM with `CSHAKE256_512`, precompiles `0x08`–`0x0B`, `1.5 MiB` `txMaxSize`, `65,536 B` `MaxCodeSize`, ~2 s BFT consensus (`LC05`), native sponsorship (`LC07`), and `B_freeze` snapshot import (`LC09`).
-- **Chain-concrete and browser-demo additions.** Adding `chain-forms/pq`, `chain/pq`, and `contracts/pq` beside the classical `Base` concretes, updating the planning set (`docs/project-planning/`) and workplans (`docs/workplans/`), and extending the WebAssembly site demonstration and cost instrumentation across both suites.
+- **Chain-concrete and browser-demo additions.** Adding `chain-forms/pq`, `chain/pq`, and `contracts/pq` beside the classical `Base` concretes, updating the planning set (`docs/planning/`) and workplans (`docs/workplans/`), and extending the WebAssembly site demonstration and cost instrumentation across both suites.
 
 ## Research targets
 
@@ -150,7 +150,7 @@ Cryptographic feasibility research (`Q11`–`Q20`) is complete. Follow-on execut
 
 ### Cryptographic suite
 
-- Adopt the reconciled post-quantum suite and decoupled capability-only adapter surfaces across [cryptography.md](cryptography.md), [MVP Scope.md](<MVP Scope.md>), [MVP Application Requirements.md](<MVP Application Requirements.md>), and [MVP Execution Trace.md](<MVP Execution Trace.md>) (`Gate B`), then translate them into `docs/project-planning/` and `docs/workplans/`.
+- Adopt the reconciled post-quantum suite and decoupled capability-only adapter surfaces across [cryptography.md](cryptography.md), [MVP Scope.md](<MVP Scope.md>), [MVP Application Requirements.md](<MVP Application Requirements.md>), and [MVP Execution Trace.md](<MVP Execution Trace.md>) (`Gate B`), then translate them into `docs/planning/` and `docs/workplans/`.
 - Implement capability-only adapter concretes (`kem/c12_mp`, `envelope/mlwe_envelope`, `proof/lnp22_ve`, `signature/ml_dsa_87`, Option H1 `cSHAKE256-512` + `KMAC256`, `CT-MERKLE-512-4K-V1`) and execute `apps/harness-crypto` measurements.
 
 ### Supporting surfaces
@@ -173,7 +173,7 @@ Cryptographic feasibility research (`Q11`–`Q20`) is complete. Follow-on execut
 - [pq_params_and_hash_benchmarks.py](scripts/pq_params_and_hash_benchmarks.py): reproducible Core-SVP BKZ parameter and Keccak/hash benchmark suite (`E93`).
 - [PQ Rederivation Summary Conclusion.md](<PQ Rederivation Summary Conclusion.md>) and [PQ Rederivation Full Report.md](<PQ Rederivation Full Report.md>): blind second-agent independent re-derivation (`E94`, preserved verbatim).
 - [To-Do Coupling Discovery](../workplans/current/To-Do%20Coupling%20Discovery.md) and [composition.md](../agents/composition.md#collaborators-follow-ownership-rust-and-typescript): capability-only family surfaces and subset-only collaborator DI (`Gate A`).
-- [technical-requirements.md](../project-planning/technical-requirements.md), [product-requirements.md](../project-planning/product-requirements.md), [dependency-map.md](../project-planning/dependency-map.md), [milestones.md](../project-planning/milestones.md): the planning set.
+- [technical-requirements.md](../planning/technical-requirements.md), [product-requirements.md](../planning/product-requirements.md), [dependency-map.md](../planning/dependency-map.md), [milestones.md](../planning/milestones.md): the planning set.
 
 ### Standards and guidance
 

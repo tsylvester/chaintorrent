@@ -1,14 +1,14 @@
 # ChainTorrent Deferred Layer-2 Network & Daemon Requirements (`[Network-TRD]` Preservation Backlog)
 
-Last updated: 2026-12-08 (`Stage 3d` persistent preservation shift complete from [background-concept-audit-scratchpad.md](./background-concept-audit-scratchpad.md), synchronized with `Log 20` of [blockchain-research-notebook.md](./blockchain-research-notebook.md) and [blockchain.md](./blockchain.md)).
+Last updated: 2026-12-08 (`Stage 3d` persistent preservation shift complete from [background-audit-scratchpad.md](./background-audit-scratchpad.md), synchronized with `Log 20` of [blockchain-research-notebook.md](./blockchain-research-notebook.md) and [blockchain.md](./blockchain.md)).
 
 ## Purpose, Architectural Boundary, and Deferral Posture
 
-This persistent document preserves the complete consolidated **Layer-2 Network, Swarm, Gossip, Mesh, Privacy, and Local Daemon** requirements (`UN-01`–`UN-05.5`: `31` atomic unique properties across `5` dependency trees, accounting for `61 / 61` raw Stage 1 Network and cross-layer `SEG` inputs across all `23` documents in `docs/background-concept/`) for future `[Network-TRD]` specification and implementation once the Layer-1 Chain protocol (`[Chain-TRD]`, [blockchain.md](./blockchain.md)) is complete.
+This persistent document preserves the complete consolidated **Layer-2 Network, Swarm, Gossip, Mesh, Privacy, and Local Daemon** requirements (`UN-01`–`UN-05.5`: `31` atomic unique properties across `5` dependency trees, accounting for `61 / 61` raw Stage 1 Network and cross-layer `SEG` inputs across all `23` documents in `docs/background/`) for future `[Network-TRD]` specification and implementation once the Layer-1 Chain protocol (`[Chain-TRD]`, [blockchain.md](./blockchain.md)) is complete.
 
 Per ChainTorrent's **Three-Layer Architectural Firewall** (`BS09`, `BS11`, `BS15`–`BS21`, `BS33`–`BS39`, `BX03`, `BX06`–`BX15`) and Stage 3 **Differential-Grain Proximity Methodology**:
 - **Implementation Deferral:** Internal Layer-2 wire formats, swarm scheduling algorithms, physical-mesh link drivers, local/federated `AppView` indexer engines, and spatial/consumption privacy internals are **deferred** until Layer-1 Chain protocol development concludes.
-- **Zero-Loss Requirement Preservation:** `100%` of the Stage 2 consolidated `UN` specifications, dependency edges, sorting rationales, mathematical formulas (`LinkCost`, `Planar Laplace`, `MLS-Exporter` geo-tags), numeric NFR targets, `User Decision` markers, and Stage 1 / `SEG` provenance citations are preserved verbatim below so nothing extracted from `docs/background-concept/` is lost.
+- **Zero-Loss Requirement Preservation:** `100%` of the Stage 2 consolidated `UN` specifications, dependency edges, sorting rationales, mathematical formulas (`LinkCost`, `Planar Laplace`, `MLS-Exporter` geo-tags), numeric NFR targets, `User Decision` markers, and Stage 1 / `SEG` provenance citations are preserved verbatim below so nothing extracted from `docs/background/` is lost.
 - **Verified Non-Blocking Layer-1 Chain Seams:** During Stage 3 (`BQ14`, `Log 20`), all `5` Network trees were audited at coarse architectural-interface grain against [blockchain.md](./blockchain.md) and [blockchain-research-notebook.md](./blockchain-research-notebook.md); every Layer-1 hook, header root, light-client checkpoint, precompile, and escrow state machine required by Layer 2 is now locked on Layer 1 with **zero blocking constraints**.
 
 ## Stage 3 Coarse Chain-to-Network Non-Blocking Seam Matrix (`Trees 1–5`)

@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Frame the plan-only packages and build-manifest dependencies of one milestone. You run the [frame role](../../../docs/agents/roles.md#frame). The milestone you are handed is the scope, and its Scope names its source units by folder module path.
 
-Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md` ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders") and `docs/agents/boundaries.md`. Then read the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript), the milestone's section in `docs/project-planning/milestones.md`, and the subgroup files of `docs/project-planning/dependency-map` that map its scope.
+Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md` ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders") and `docs/agents/boundaries.md`. Then read the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript), the milestone's section in `docs/planning/milestones.md`, and the subgroup files of `docs/planning/dependency-map` that map its scope.
 
 For each package required by the milestone's source units:
 

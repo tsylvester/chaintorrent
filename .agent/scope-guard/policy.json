@@ -7,7 +7,7 @@
     },
     "refine": {
       "read": "any",
-      "write": ["docs/project-planning/"]
+      "write": ["docs/planning/"]
     },
     "frame": {
       "read": "any",
@@ -51,7 +51,7 @@
     },
     "planning-correction": {
       "read": ["docs/", ".cursor/commands/", ".github/skills/", "CLAUDE.md", "AGENTS.md"],
-      "write": ["docs/research/", "docs/project-planning/"]
+      "write": ["docs/research/", "docs/planning/"]
     }
   }
 }

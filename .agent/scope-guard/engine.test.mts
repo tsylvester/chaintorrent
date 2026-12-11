@@ -23,7 +23,7 @@ import type { Call, Policy } from "./engine.mts";
 const PROJECT = path.resolve("/repo");
 const POLICY: Policy = {
   roles: {
-    refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/project-planning/"] },
+    refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/planning/"] },
     implement: { read: "any", write: "any" },
     validate: { read: ["docs/"], write: [] },
   },
@@ -406,13 +406,13 @@ test("decide applies the role's read list to a read", () => {
 
 /**
  * Contract: a write admitted by the role's write list is allowed; one it does not admit is denied.
- * Arrange: the refine role writing a project-planning file and a research file.
+ * Arrange: the refine role writing a planning file and a research file.
  * Act:     decide for each.
- * Assert:  the project-planning file allowed; the research file denied naming role, kind, and path.
+ * Assert:  the planning file allowed; the research file denied naming role, kind, and path.
  */
 test("decide applies the role's write list to a write", () => {
   // Arrange
-  const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "project-planning", "milestones.md") };
+  const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "planning", "milestones.md") };
   const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
   const admitted = decide(POLICY, "refine", PROJECT, planning, "linux");
@@ -458,9 +458,9 @@ test("roleOf returns the trimmed role or null when the run carries none", () => 
 
 /**
  * Contract: the call is decided from the policy the reader returns for the project.
- * Arrange: a reader that records the directory it is asked for; a write to a project-planning file and to a research file.
+ * Arrange: a reader that records the directory it is asked for; a write to a planning file and to a research file.
  * Act:     decideCall for each.
- * Assert:  the reader asked for the project; the project-planning write allowed; the research write denied.
+ * Assert:  the reader asked for the project; the planning write allowed; the research write denied.
  */
 test("decideCall decides from the policy the reader returns", () => {
   // Arrange
@@ -469,7 +469,7 @@ test("decideCall decides from the policy the reader returns", () => {
     asked.push(projectDir);
     return POLICY_TEXT;
   };
-  const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "project-planning", "milestones.md") };
+  const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "planning", "milestones.md") };
   const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
   const admitted = decideCall("refine", PROJECT, planning, reader, "linux");
