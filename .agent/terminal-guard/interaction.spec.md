@@ -15,9 +15,9 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 ## `parseAllowlist(text)`
 
 - **`text` is not a JSON object, or its `allow` is not an array of strings.** Dependency call: `parseRecord`. Outcome: `null`.
-- **The object has no own `roles`.** Outcome: the allowlist, with its `allow` and no role entries.
-- **`roles` is not a plain object, or one of its values is not an array of strings.** Outcome: `null`.
-- **Otherwise.** Outcome: the allowlist, with its `allow` and each role's entries as given.
+- **The object has no own `root`.** Outcome: the allowlist, with its `allow` and no root entries.
+- **`root` is not an array of strings.** Outcome: `null`.
+- **Otherwise.** Outcome: the allowlist, with its `allow` and `root` as given.
 
 ## `roleOf(value)`
 
@@ -28,8 +28,8 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 
 ## `entriesFor(allowlist, role)`
 
-- **`role` is `null`, or is not an own key of `allowlist.roles`.** Outcome: the `allow` entries.
-- **Otherwise.** Outcome: the `allow` entries, then the role's entries.
+- **`role` is not `null`: a dispatched run.** Outcome: the `allow` entries.
+- **`role` is `null`: the root session, where the orchestrator runs.** Outcome: the `allow` entries, then the `root` entries.
 
 ## `matches(command, entries)`
 
@@ -41,7 +41,7 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 ## `decide(allowlist, role, command)`
 
 - **`allowlist` is `null`.** Outcome: `false`.
-- **Otherwise.** Dependency calls: `entriesFor`, then `matches`. Outcome: whether the command matches the entries admitted for the role.
+- **Otherwise.** Dependency calls: `entriesFor`, then `matches`. Outcome: whether the command matches the entries admitted for the session.
 
 ## `readAllowlistFile()`
 

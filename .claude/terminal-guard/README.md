@@ -35,7 +35,7 @@ The allowlist lives **once**, shared with every script-hook environment, in [`.a
 { "allow": ["deno check", "deno lint"] }
 ```
 
-Entries under `roles` are admitted for that role alone, in addition to `allow`. The guard reads the role from the hook input's `agent_type`, as `.agent/scope-guard/README.md`, "Environment contract", records; a call with no role is admitted the `allow` entries alone.
+Entries under `root` are admitted, in addition to `allow`, to the root session, where the orchestrator runs. The guard reads the role from the hook input's `agent_type`, as `.agent/scope-guard/README.md`, "Environment contract", records: a call with no role is the root session's, and a call carrying a role is a dispatched run's, admitted the `allow` entries alone.
 
 Entry rules (full spec in the policy doc): each entry is a **literal command prefix**; any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) forces a deny even under an allowed prefix (`deno check && rm -rf x` → denied); add only commands that pass **both gates** — read-only *and* no internal-tool equivalent.
 

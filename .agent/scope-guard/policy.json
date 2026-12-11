@@ -1,10 +1,6 @@
 {
-  "description": "Per-role file scope for orchestrated runs (docs/agents/orchestration.md; roles: docs/agents/roles.md). Engine and environment contract: .agent/scope-guard/README.md. Each role names the repo-relative path prefixes a run may read and write. 'any' admits every path inside the project, while the orchestrator's diff gate verifies that each run touched only its role's product for its selected milestone, package, or folder. An entry ending in '/' admits everything beneath it; any other entry admits that path and everything beneath it.",
+  "description": "Per-role file scope for orchestrated runs (docs/agents/orchestration.md; roles: docs/agents/roles.md). Engine and environment contract: .agent/scope-guard/README.md. The orchestrator runs as the root session, which carries no role, so no entry here governs it. Each role names the repo-relative path prefixes a run may read and write. 'any' admits every path inside the project, while the orchestrator's diff gate verifies that each run touched only its role's product for its selected milestone, package, or folder. An entry ending in '/' admits everything beneath it; any other entry admits that path and everything beneath it.",
   "roles": {
-    "orchestrate": {
-      "read": "any",
-      "write": []
-    },
     "refine": {
       "read": "any",
       "write": ["docs/planning/"]

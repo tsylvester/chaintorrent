@@ -4,34 +4,34 @@ Enforces each orchestrated run's file scope ([docs/agents/orchestration.md](../.
 
 ## Environment contract
 
-A run's role reaches the guards by its tool's mechanism below. `AGENT_ROLE` names the value that mechanism carries, a key of `roles` in `policy.json`. A run whose tool carries no role is not an orchestrated run, and the guard makes no decision for it.
+A dispatched run's role reaches the guards by its tool's mechanism below. `AGENT_ROLE` names the value that mechanism carries, a key of `roles` in `policy.json`. A session whose tool carries no role is the root session, where the orchestrator runs: the scope guard makes no decision for it, and the terminal guard admits it the `root` entries of `.agent/terminal-guard/allowlist.json` ([terminal-policy](../../docs/agents/terminal-policy.md#the-engine-canonical-spec)).
 
 - **Claude Code.**
   - Mechanism: the `agent_type` field of the hook input. A tool call inside a subagent carries the subagent's name, the `name` of its definition; a session started with `--agent` carries that agent's name. Sources: [hooks](https://code.claude.com/docs/en/hooks), [subagents](https://code.claude.com/docs/en/sub-agents).
-  - The orchestrator's session carries the [orchestrate](../../docs/agents/roles.md#orchestrate) role when it is started with `--agent orchestrate`, and each dispatched run carries the name of the definition it was dispatched as.
-  - A value set for the orchestrator's session does not reach the runs it dispatches as their role: a subagent's type takes precedence over the session's `--agent` value. A hook process inherits the session's environment, so the guards read no role from the environment.
+  - The [orchestrator](../../docs/agents/roles.md#orchestrate) runs as the root session, started without `--agent`, so it carries no role; each dispatched run carries the name of the definition it was dispatched as.
+  - A hook process inherits the session's environment, so the guards read no role from the environment.
 - **GitHub Copilot.**
   - Mechanism: the `agent_type` field (`agentType` in camelCase input) of a hook fired inside a subagent; a root agent's hook input carries no agent field. Source: [hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference).
-  - The orchestrator's session carries no role, and each dispatched run carries its own subagent type.
+  - The orchestrator runs as the root session, which carries no role, and each dispatched run carries its own subagent type.
   - A value set for the orchestrator's session does not reach the runs it dispatches.
   - The Copilot CLI reads the hooks in `.claude/settings.json`; the cloud agent reads only `.github/hooks/`. Source: [VS Code hooks](https://code.visualstudio.com/docs/copilot/customization/hooks).
 - **Cursor.**
   - Mechanism: none. The input of `beforeReadFile`, `preToolUse`, and `beforeShellExecution` carries no agent identifier; only `subagentStart` receives the subagent's type, and nothing carries it to the run's later hooks. Source: [hooks](https://cursor.com/docs/agent/hooks), served at `docs.grok.com/build/agents-window/hooks`.
-  - Neither the orchestrator's session nor a dispatched run carries a role into its tool hooks.
-  - The scope guard's Cursor adapter reads `AGENT_ROLE` from the session's environment, so a value set there reaches every run of that session alike. The terminal guard's Cursor adapter reads no role.
+  - Neither the orchestrator's root session nor a dispatched run carries a role into its tool hooks.
+  - The scope guard's Cursor adapter reads `AGENT_ROLE` from the session's environment, so a value set there reaches every run of that session alike, and a session without it is the root session's. The terminal guard's Cursor adapter reads no role, so it decides every command as the root session's.
 - **Codex.**
   - Mechanism: the `agent_type` field of the hook input of a hook fired inside a subagent, which names the subagent's type or profile. Sources: [hooks](https://learn.chatgpt.com/docs/hooks), [subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
-  - Each dispatched run carries its own agent type; whether the orchestrator's session carries a role is not documented.
+  - The orchestrator runs as the root session, whose hooks fire outside a subagent and carry no agent type; each dispatched run carries its own agent type.
   - Subagents inherit the parent session's sandbox and approval settings, and a custom agent file cannot override them. This repo registers no Codex hook, so Codex holds the Declarative tier of [terminal-policy](../../docs/agents/terminal-policy.md#enforcement-is-per-environment).
 - **Devin / Windsurf.**
   - Mechanism: none. Hook input carries `session_id`, `prompt_id`, `tool_name`, and `tool_input`, with no subagent identifier; a subagent's role is a profile whose `allowed-tools` no hook receives. Sources: [hooks](https://docs.devin.ai/cli/extensibility/hooks/overview.md), [subagents](https://docs.devin.ai/cli/subagents.md); the Windsurf Cascade hooks page redirects to [Devin Local customizations](https://docs.devin.ai/desktop/cascade/hooks).
-  - Its tier is Instruction, per [terminal-policy](../../docs/agents/terminal-policy.md#enforcement-is-per-environment): the orchestrate role's commands and every other role's limits hold as instructions the run reads, with no hard block.
+  - Its tier is Instruction, per [terminal-policy](../../docs/agents/terminal-policy.md#enforcement-is-per-environment): the root session's commands and every role's limits hold as instructions the run reads, with no hard block.
 
 ## The engine
 
 A tool call is admitted if and only if:
 
-- the run carries no role, **or**
+- the call carries no role: the root session's, **or**
 - the policy is readable and the role is not one of its roles: the agent is not one the policy governs, **or**
 - the policy is readable, the role names a role in it, the call's path resolves inside the project, and the path is admitted by the role's list for the call's kind: `read` for a read call, `write` for a write call.
 
@@ -41,7 +41,7 @@ The guard bounds a role's path prefixes, not a specific run's selection. That a 
 
 ## Runtime
 
-The engine and adapters are TypeScript run directly by Node; tests run with `node --test`. The `.mts` extension makes each file an ES module whatever `package.json` lies above the repo. Every hook command is `node` with a repo-relative path and no shell variables, so it runs alike in every agent that reads the registration, whichever shell that agent hands the command to. GitHub Copilot reads the hooks in `.claude/settings.json` and reports its tools under the Claude names, so the Claude Code adapter serves it too. Outside an orchestrated run the guard makes no decision; where the role is carried in the hook input, input that cannot be read carries no role.
+The engine and adapters are TypeScript run directly by Node; tests run with `node --test`. The `.mts` extension makes each file an ES module whatever `package.json` lies above the repo. Every hook command is `node` with a repo-relative path and no shell variables, so it runs alike in every agent that reads the registration, whichever shell that agent hands the command to. GitHub Copilot reads the hooks in `.claude/settings.json` and reports its tools under the Claude names, so the Claude Code adapter serves it too. For the root session the guard makes no decision; where the role is carried in the hook input, input that cannot be read carries no role.
 
 ### Requirements and limits
 

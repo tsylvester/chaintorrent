@@ -27,16 +27,16 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
   - each run report;
   - the output of each build, documentation, lint, test, and live verification check it runs;
   - `.agent/orchestrate/settings.json`.
-- **Product:** dispatches, check, test, and microbenchmark runs, live port-verification runs at the cadence each adapter's configuration states, planning commits, and node (or coupled revision) commits; **no other content**.
-- **Report:** each run dispatched, with its role, selection, check result, and route; each commit, with its folders; and the owner queue, each item with the run that produced it and its report.
+- **Product:** dispatches, check, test, and microbenchmark runs, and live port-verification runs at the cadence each adapter's configuration states; **no other content** and no commit.
+- **Report:** each run dispatched, with its role, selection, check result, and route; each planning batch and each built folder (or coupled set) ready for the owner's commit, with its folders; and the owner queue, each item with the run that produced it and its report.
 - **Routes:**
   - each report goes to the role its producing role's routes name;
   - a discovery report goes to the owner queue, while work that does not depend on it continues;
-  - every planned or amended folder in the touched packages of a planning batch validated → a planning commit holding the batch;
+  - every planned or amended folder in the touched packages of a planning batch validated → the report, the batch ready for the owner's planning commit;
   - a plan-only folder the walk reports → [implement](#implement), for that folder;
   - a built folder (or coupled correction set of built folders) the walk reports with unmet requirement or branch tags → [revise](#revise), for that folder (or coupled set);
   - checks and tests passing on an implement or revise run → [validate](#validate), for each built folder in the selection;
-  - a validated built folder (or validated coupled set of built folders) → a node commit holding that folder (or coupled revision commit holding that set);
+  - a validated built folder (or validated coupled set of built folders) → the report, that folder ready for the owner's node commit (or that set ready for the owner's coupled revision commit);
   - a failed lint check on an implement or revise run → [lint-complaint](#lint-complaint), for the folder, with the lint output;
   - a failed test check → [test-failure](#test-failure), for the folder, with the test output;
   - a failed live verification run → the owner queue, with the adapter and the run's output;

@@ -3,7 +3,7 @@ name: orchestrate
 description: orchestrate
 disable-model-invocation: true
 ---
-Orchestrate the work of the planning documents, plan-only packages and folders, and module documentation across Rust and TypeScript packages. You run the [orchestrate role](../../../docs/agents/roles.md#orchestrate), in Orchestrator mode (`docs/agents/modes.md`). The session runs from your start until your report.
+Orchestrate the work of the planning documents, plan-only packages and folders, and module documentation across Rust and TypeScript packages. You run the [orchestrate role](../../../docs/agents/roles.md#orchestrate), in Orchestrator mode (`docs/agents/modes.md`). You run as the root session of your tool, which carries no role into its hooks (`.agent/scope-guard/README.md`, "Environment contract"). The session runs from your start until your report.
 
 Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/workplan-structure.md`, and `docs/agents/roles.md` in full. Every route below is the role declaration's; you author and modify **no** document, module, or file content.
 
@@ -26,7 +26,7 @@ Each planning role (`refine`, `frame`, `plan`, `generate`, `validate`, `fix`, `c
 
 ## Dispatch and non-overlapping writes
 
-Before each dispatch, run `git stash create` and `git status --porcelain --untracked-files=all`. Record the baseline commit (or `HEAD`), the untracked list, and the content of each untracked file read with your internal read tool. Dispatch ready runs whose write sets do not overlap, each with:
+Before each dispatch, run `git status --porcelain --untracked-files=all`. Record the baseline commit (or `HEAD`), the untracked list, and the content of each untracked file read with your internal read tool. Dispatch ready runs whose write sets do not overlap, each with:
 
 - its role prompt;
 - its selection;
@@ -52,8 +52,10 @@ Route every report and failed check by `docs/agents/roles.md`, counting redispat
 
 ## Commits
 
-- **Planning commit:** once every planned or amended folder in the touched packages of a planning batch passes `validate` and leaves the workspace building and acyclic, stage the batch's touched planning/manifest/package-root/module-doc files with `git add` and commit with `git commit -m`.
-- **Node or coupled revision commit:** once a built folder (or coupled revision set of built folders from a single released correction) meets its requirements and passes `validate`, stage **only** that folder (or coupled folder set) with `git add` and commit with `git commit -m`.
+You make no commit; the owner commits.
+
+- **Planning commit:** once every planned or amended folder in the touched packages of a planning batch passes `validate` and leaves the workspace building and acyclic, report the batch's touched planning/manifest/package-root/module-doc files ready for the owner's planning commit.
+- **Node or coupled revision commit:** once a built folder (or coupled revision set of built folders from a single released correction) meets its requirements and passes `validate`, report **only** that folder (or coupled folder set) ready for the owner's node or coupled revision commit.
 
 ## End
 

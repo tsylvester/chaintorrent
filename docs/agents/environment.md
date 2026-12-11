@@ -15,8 +15,8 @@ Applies to every turn, both views. This is a Process topic — it governs all ot
 
 - The agent never uses the user's terminal. Which terminal commands the agent may run is owned by [terminal-policy](terminal-policy.md).
 - Read-only type-checks, lints, and documentation verification (over private and public items with unresolved references denied) run as [terminal-policy](terminal-policy.md) and [linting-proof](linting-proof.md) state.
-- The agent does not run tests, live service port-verification runs, or git commits in any role except [orchestrate](roles.md#orchestrate). It does not ask to run tests, does not suggest running them, and does not assume it has permission to run them. Outside `orchestrate`, the user or the orchestrator runs tests and provides the output; the agent reasons from that output (see [linting-proof](linting-proof.md), [tests](tests.md)).
-- The [orchestrate role](roles.md#orchestrate) runs package tests, scheduled live adapter port-verification runs, planning commits, and node commits, as [orchestration](orchestration.md#tests-lint-and-commits) states.
+- The agent does not run tests or live service port-verification runs in any role except [orchestrate](roles.md#orchestrate), and makes no git commit in any role. It does not ask to run tests, does not suggest running them, and does not assume it has permission to run them. Outside `orchestrate`, the user or the orchestrator runs tests and provides the output; the agent reasons from that output (see [linting-proof](linting-proof.md), [tests](tests.md)).
+- The [orchestrate role](roles.md#orchestrate) runs package tests and scheduled live adapter port-verification runs, as [orchestration](orchestration.md#tests-lint-and-live-verification) states. The owner makes planning commits and node commits.
 
 ## Worktrees
 

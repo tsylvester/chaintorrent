@@ -8,7 +8,7 @@ import { commandOf, evaluate, responseBody } from "./guard.mts";
 
 const ALLOWLIST_TEXT = JSON.stringify({
   allow: ["cargo check"],
-  roles: { orchestrate: ["cargo test"] },
+  root: ["cargo test"],
 });
 
 const DENIED = { continue: true, permission: "deny", agentMessage: DENIAL };
@@ -86,19 +86,20 @@ test("evaluate denies every command when the allowlist cannot be read", () => {
 }); // evaluate denies every command when the allowlist cannot be read
 
 /**
- * Contract: with no role carried, the allow entries alone are admitted; role entries are not.
- * Arrange: an allow entry's command, and an orchestrate entry's command sent with an agent_type field.
+ * Contract: every command is decided as the root session's, whatever the input carries: allow and root entries are admitted; others are not.
+ * Arrange: an allow entry's command, a root entry's command sent with an agent_type field, and an unlisted command.
  * Act:     evaluate each.
- * Assert:  permitted, then denied.
+ * Assert:  permitted, permitted, denied.
  */
-test("evaluate admits the allow entries alone", () => {
+test("evaluate admits the allow and root entries to every command", () => {
   // Arrange
   const raws = [
     JSON.stringify({ command: "cargo check" }),
-    JSON.stringify({ command: "cargo test", agent_type: "orchestrate" }),
+    JSON.stringify({ command: "cargo test", agent_type: "implement" }),
+    JSON.stringify({ command: "git push" }),
   ];
   // Act
   const results = raws.map((raw) => evaluate(raw, ALLOWLIST_TEXT));
   // Assert
-  assert.deepEqual(results, [PERMITTED, DENIED]);
-}); // evaluate admits the allow entries alone
+  assert.deepEqual(results, [PERMITTED, PERMITTED, DENIED]);
+}); // evaluate admits the allow and root entries to every command

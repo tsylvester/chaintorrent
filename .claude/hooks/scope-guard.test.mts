@@ -30,8 +30,8 @@ function denyBody(reason: string): object {
 // --- targetOf ------------------------------------------------------------------
 
 /**
- * Contract: write tools and Read take file_path, else notebook_path; blank values are skipped.
- * Arrange: an Edit with a file_path, a NotebookEdit with a blank file_path and a notebook_path, a Read with neither.
+ * Contract: write tools and Read take file_path, else notebook_path, ahead of path; blank values are skipped; Read never takes path.
+ * Arrange: an Edit with a file_path and a path, a NotebookEdit with a blank file_path and a notebook_path, a Read with only a path.
  * Act:     targetOf on each.
  * Assert:  the file_path, the notebook_path, and null.
  */
@@ -47,6 +47,25 @@ test("targetOf reads file_path then notebook_path for write tools and Read", () 
   // Assert
   assert.deepEqual(results, ["a.rs", "n.ipynb", null]);
 }); // targetOf reads file_path then notebook_path for write tools and Read
+
+/**
+ * Contract: a write tool with no file_path or notebook_path takes path, as GitHub Copilot names it; a blank path is null.
+ * Arrange: an Edit and a Write shaped as Copilot sends them, each naming only a path, and a Write with a blank path.
+ * Act:     targetOf on each.
+ * Assert:  the Edit's path, the Write's path, and null.
+ */
+test("targetOf reads path for write tools after file_path and notebook_path", () => {
+  // Arrange
+  const cases: Array<[string, Record<string, unknown>]> = [
+    ["Edit", { old_str: "a", new_str: "b", path: "Cargo.toml" }],
+    ["Write", { path: "packages/p/src/lib.rs", file_text: "//! p\n" }],
+    ["Write", { path: " ", file_text: "//! p\n" }],
+  ];
+  // Act
+  const results = cases.map(([tool, input]) => targetOf(tool, input));
+  // Assert
+  assert.deepEqual(results, ["Cargo.toml", "packages/p/src/lib.rs", null]);
+}); // targetOf reads path for write tools after file_path and notebook_path
 
 /**
  * Contract: other tools take path; a missing or blank path is null.
@@ -173,12 +192,12 @@ test("responseBody is null for an allow and a PreToolUse deny otherwise", () => 
 // --- evaluate ------------------------------------------------------------------
 
 /**
- * Contract: input that carries no role yields no decision: unreadable input, empty input, and a call with no agent_type.
+ * Contract: input that carries no role is the root session's, where the orchestrator runs, and yields no decision: unreadable input, empty input, and a call with no agent_type.
  * Arrange: a project directory; non-JSON input, empty input, a JSON array, and a Write with no agent_type.
  * Act:     evaluate each.
  * Assert:  null for all four.
  */
-test("evaluate makes no decision outside an orchestrated run", () => {
+test("evaluate makes no decision for the root session", () => {
   // Arrange
   const env = { CLAUDE_PROJECT_DIR: PROJECT };
   const unroled = JSON.stringify({ tool_name: "Write", tool_input: { file_path: inProject("adapters", "x.rs") } });
@@ -187,7 +206,7 @@ test("evaluate makes no decision outside an orchestrated run", () => {
   const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
   // Assert
   assert.deepEqual(results, [null, null, null, null]);
-}); // evaluate makes no decision outside an orchestrated run
+}); // evaluate makes no decision for the root session
 
 /**
  * Contract: in an orchestrated run, an unknown project directory is denied.
@@ -223,3 +242,22 @@ test("evaluate decides an orchestrated call through the engine", () => {
   assert.equal(admitted, null);
   assert.deepEqual(refused, denyBody("the refine role may not write docs/research/a.md"));
 }); // evaluate decides an orchestrated call through the engine
+
+/**
+ * Contract: an orchestrated write naming its target in path, as GitHub Copilot sends it, is decided by the role's write list.
+ * Arrange: agent_type refine; a Copilot-shaped Edit of a planning file and of a research file, each naming only a path.
+ * Act:     evaluate each.
+ * Assert:  null for the planning file; the deny naming the research file.
+ */
+test("evaluate decides a write that names its target in path through the engine", () => {
+  // Arrange
+  const env = { CLAUDE_PROJECT_DIR: PROJECT };
+  const edit = (target: string): string =>
+    JSON.stringify({ agent_type: "refine", tool_name: "Edit", tool_input: { old_str: "a", new_str: "b", path: target } });
+  // Act
+  const admitted = evaluate(edit(inProject("docs", "planning", "milestones.md")), env, READ_POLICY, "linux");
+  const refused = evaluate(edit(inProject("docs", "research", "a.md")), env, READ_POLICY, "linux");
+  // Assert
+  assert.equal(admitted, null);
+  assert.deepEqual(refused, denyBody("the refine role may not write docs/research/a.md"));
+}); // evaluate decides a write that names its target in path through the engine

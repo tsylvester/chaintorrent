@@ -37,7 +37,7 @@ The allowlist lives **once**, shared by every script-hook environment, in [`.age
 }
 ```
 
-Entries under `roles` are admitted for that role alone, in addition to `allow`. Cursor carries no role into its hooks, as `.agent/scope-guard/README.md`, "Environment contract", records, so this guard admits the `allow` entries alone.
+Entries under `root` are admitted, in addition to `allow`, to the root session, where the orchestrator runs. Cursor carries no role into its hooks, as `.agent/scope-guard/README.md`, "Environment contract", records, so this guard decides every command as the root session's: the `allow` entries and the `root` entries, for a dispatched run alike.
 
 Rules for entries (full spec in the policy doc):
 

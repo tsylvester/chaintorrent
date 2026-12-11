@@ -17,13 +17,13 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [traceability](traceability.md) — model signature, required report elements, canary mechanism
 - [output](output.md) — no code in chat, no unbidden writes, safe edit boundaries
 - [fidelity](fidelity.md) — no whole-file rewrites on built files, preserve behavior on refactor, no unrequested renames
-- [environment](environment.md) — tools / MCPs, language-server, worktrees, tests/commits/live-verification run only in `orchestrate`
+- [environment](environment.md) — tools / MCPs, language-server, worktrees, tests/live-verification run only in `orchestrate`, no agent commits
 - [terminal-policy](terminal-policy.md) — terminal denied by default; two-gate allowlist including documentation verification; per-env enforcement
 - [linting-proof](linting-proof.md) — type-check, lint, and private+public doc-check; plan-only CLI flag allowances vs zero-exemption completed packages; RED proof
 - [logging](logging.md) — direct instrumentation facade, secret-wrapper rendering safety, debug by logging, believe failures literally
 - [insanity-loop](insanity-loop.md) — break repetitive failure and recover from evidence
 - [line-length](line-length.md) — do not hard-wrap at arbitrary width, never write lines over 1000 chars
-- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, planning vs node commits, live port verification
+- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, planning batches and node folders reported for the owner's commits, live port verification
 - [roles](roles.md) — each role's mode, selection, sources, product, report, and routes over planning docs, plan-only folders, and module documentation
 
 ## Standards topics — govern packages, node folders, and file content

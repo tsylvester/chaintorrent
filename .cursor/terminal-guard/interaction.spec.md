@@ -15,7 +15,7 @@ The branch contract of [`guard.mts`](./guard.mts), the Cursor adapter of the ter
 
 ## `evaluate(raw, allowlistText)`
 
-Cursor carries no role into its hooks, as the [Environment contract](../../.agent/scope-guard/README.md#environment-contract) records, so every command is decided with no role.
+Cursor carries no role into its hooks, as the [Environment contract](../../.agent/scope-guard/README.md#environment-contract) records, so every command is decided with no role, as the root session's.
 
 - **`parseRecord(raw)` is `null`.** Dependency calls: `parseRecord`, then `decide` with no role and the empty command. Outcome: `responseBody` of a refusal.
 - **Otherwise.** Dependency calls: `commandOf`, `parseAllowlist` of the text (a `null` text is a `null` allowlist), then `decide` with no role. Outcome: `responseBody` of that decision.

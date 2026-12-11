@@ -33,7 +33,7 @@ export function responseBody(allowed: boolean): ResponseBody {
 }
 
 // Cursor carries no role into its hooks (.agent/scope-guard/README.md, "Environment contract"),
-// so every command is decided with no role: the `allow` entries alone.
+// so every command is decided with no role, as the root session's: the `allow` and `root` entries.
 export function evaluate(raw: string, allowlistText: string | null): ResponseBody {
   const record = parseRecord(raw);
   const command = record === null ? "" : commandOf(record);

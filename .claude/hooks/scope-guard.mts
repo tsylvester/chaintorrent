@@ -26,8 +26,15 @@ export interface HookResponse {
 const READ_TOOLS: ReadonlySet<string> = new Set(["Read", "Grep", "Glob"]);
 const WRITE_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 
+// GitHub Copilot names a write tool's target in `path`, after Claude Code's `file_path` and `notebook_path`.
+const WRITE_KEYS: readonly string[] = ["file_path", "notebook_path", "path"];
+const READ_KEYS: readonly string[] = ["file_path", "notebook_path"];
+const OTHER_KEYS: readonly string[] = ["path"];
+
 export function targetOf(tool: string, input: Record<string, unknown>): string | null {
-  const keys = WRITE_TOOLS.has(tool) || tool === "Read" ? ["file_path", "notebook_path"] : ["path"];
+  let keys = OTHER_KEYS;
+  if (WRITE_TOOLS.has(tool)) keys = WRITE_KEYS;
+  else if (tool === "Read") keys = READ_KEYS;
   for (const key of keys) {
     const value = input[key];
     if (typeof value === "string" && value.trim() !== "") return value;
@@ -65,7 +72,7 @@ export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, pl
   const record = parseRecord(raw);
   if (record === null) return null; // unreadable input carries no role: no decision
   const role = roleOf(record.agent_type);
-  if (role === null) return null; // not an orchestrated run: no decision
+  if (role === null) return null; // the root session, where the orchestrator runs: no decision
   const projectDir = projectDirOf(record, env);
   if (projectDir === "") return responseBody({ allowed: false, reason: "the project directory is unknown" });
   return responseBody(decideCall(role, projectDir, classify(record), readPolicyText, platform));

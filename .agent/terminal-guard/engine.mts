@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 export interface Allowlist {
   allow: string[];
-  roles: Record<string, string[]>;
+  root: string[];
 }
 
 // Composition, redirection, and subshell characters: a command holding any of them is never eligible.
@@ -19,7 +19,7 @@ const ALLOWLIST_URL = new URL("./allowlist.json", import.meta.url);
 export const DENIAL =
   "Terminal commands are blocked by the repo's terminal guard. Allowed: only the " +
   "read-only static-analysis commands bound in .agent/terminal-guard/allowlist.json, and for the " +
-  "orchestrate role its role entries. Use the internal Read/Grep/Glob tools for files and the fetch " +
+  "root session its root entries. Use the internal Read/Grep/Glob tools for files and the fetch " +
   "tool for web references. Tests, running the app, installs, and mutations are denied. If you truly " +
   "need a command, stop and ask the user to run it. Policy: docs/agents/terminal-policy.md";
 
@@ -43,15 +43,9 @@ export function parseRecord(raw: string): Record<string, unknown> | null {
 export function parseAllowlist(text: string): Allowlist | null {
   const data = parseRecord(text);
   if (data === null || !isStringArray(data.allow)) return null;
-  if (!Object.hasOwn(data, "roles")) return { allow: data.allow, roles: {} };
-  const roles = data.roles;
-  if (!isPlainObject(roles)) return null;
-  const result: Record<string, string[]> = {};
-  for (const [name, entries] of Object.entries(roles)) {
-    if (!isStringArray(entries)) return null;
-    result[name] = entries;
-  }
-  return { allow: data.allow, roles: result };
+  if (!Object.hasOwn(data, "root")) return { allow: data.allow, root: [] };
+  if (!isStringArray(data.root)) return null;
+  return { allow: data.allow, root: data.root };
 }
 
 // The role value each adapter reads by its tool's mechanism (.agent/scope-guard/README.md, "Environment contract").
@@ -60,9 +54,10 @@ export function roleOf(value: unknown): string | null {
   return value.trim();
 }
 
+// A session that carries no role is the root session, where the orchestrator runs; a dispatched run carries its role.
 export function entriesFor(allowlist: Allowlist, role: string | null): string[] {
-  if (role === null || !Object.hasOwn(allowlist.roles, role)) return allowlist.allow;
-  return [...allowlist.allow, ...allowlist.roles[role]];
+  if (role !== null) return allowlist.allow;
+  return [...allowlist.allow, ...allowlist.root];
 }
 
 export function matches(command: string, entries: string[]): boolean {

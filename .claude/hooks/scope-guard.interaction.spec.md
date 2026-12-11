@@ -4,7 +4,8 @@ The branch contract of [`scope-guard.mts`](./scope-guard.mts), the Claude Code a
 
 ## `targetOf(tool, input)`
 
-- **`tool` is a write tool or `Read`, and `file_path` or else `notebook_path` is a non-blank string.** Outcome: the first such value.
+- **`tool` is a write tool, and `file_path`, else `notebook_path`, else `path` is a non-blank string.** Outcome: the first such value. GitHub Copilot names a write tool's target in `path`.
+- **`tool` is `Read`, and `file_path` or else `notebook_path` is a non-blank string.** Outcome: the first such value.
 - **`tool` is any other tool, and `path` is a non-blank string.** Outcome: it.
 - **Otherwise.** Outcome: `null`.
 
@@ -36,7 +37,7 @@ Branches are taken in this order; the first whose condition holds decides.
 The role is the record's `agent_type`, by the mechanism in the [Environment contract](../../.agent/scope-guard/README.md#environment-contract).
 
 - **`parseRecord(raw)` is `null`.** Dependency call: `parseRecord`. Outcome: `null`. Input that cannot be read carries no role.
-- **`roleOf(agent_type)` is `null`.** Dependency call: `roleOf`. Outcome: `null`. The run is not an orchestrated run.
+- **`roleOf(agent_type)` is `null`.** Dependency call: `roleOf`. Outcome: `null`. The call is the root session's, where the orchestrator runs.
 - **`projectDirOf` is `""`.** Dependency call: `projectDirOf`. Outcome: `responseBody` of a deny, "the project directory is unknown".
 - **Otherwise.** Dependency calls: `classify`, then `decideCall` with the role. Outcome: `responseBody` of that decision.
 

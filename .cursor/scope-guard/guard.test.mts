@@ -177,12 +177,12 @@ test("responseBody shapes allow and deny for each event", () => {
 // --- evaluate ------------------------------------------------------------------
 
 /**
- * Contract: with no role set, every call is allowed, even unreadable input.
+ * Contract: with no role set, the session is the root session, where the orchestrator runs, and every call is allowed, even unreadable input.
  * Arrange: an environment with a blank AGENT_ROLE; non-JSON input and empty input.
  * Act:     evaluate each.
  * Assert:  permission allow for both.
  */
-test("evaluate allows everything outside an orchestrated run", () => {
+test("evaluate allows everything for the root session", () => {
   // Arrange
   const env = { AGENT_ROLE: " " };
   const raws = ["not json", ""];
@@ -190,7 +190,7 @@ test("evaluate allows everything outside an orchestrated run", () => {
   const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
   // Assert
   assert.deepEqual(results, [{ permission: "allow" }, { permission: "allow" }]);
-}); // evaluate allows everything outside an orchestrated run
+}); // evaluate allows everything for the root session
 
 /**
  * Contract: in an orchestrated run, input that is not an object with a hook event name is denied.

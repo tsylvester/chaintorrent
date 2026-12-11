@@ -72,7 +72,7 @@ export function responseBody(event: string, decision: Decision): ResponseBody {
 // (.agent/scope-guard/README.md, "Environment contract").
 export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, platform: string): ResponseBody {
   const role = roleOf(env.AGENT_ROLE);
-  if (role === null) return responseBody("", ALLOW); // not an orchestrated run
+  if (role === null) return responseBody("", ALLOW); // the root session, where the orchestrator runs
   const record = parseRecord(raw);
   if (record === null || typeof record.hook_event_name !== "string") {
     return responseBody("", { allowed: false, reason: "the hook input could not be read" });

@@ -20,7 +20,7 @@ import type { Allowlist } from "./engine.mts";
 
 const ALLOWLIST: Allowlist = {
   allow: ["cargo check", "cargo fmt --all"],
-  roles: { orchestrate: ["cargo test", "git commit -m"] },
+  root: ["cargo test", "git diff"],
 };
 
 // --- isPlainObject -------------------------------------------------------------
@@ -67,7 +67,7 @@ test("parseRecord returns a JSON object and null for anything else", () => {
  */
 test("parseAllowlist returns null when allow is not a string array", () => {
   // Arrange
-  const texts = ["{\"allow\":", "[]", "{\"roles\":{}}", "{\"allow\":[\"cargo check\",7]}"];
+  const texts = ["{\"allow\":", "[]", "{\"root\":[]}", "{\"allow\":[\"cargo check\",7]}"];
   // Act
   const results = texts.map((text) => parseAllowlist(text));
   // Assert
@@ -75,40 +75,41 @@ test("parseAllowlist returns null when allow is not a string array", () => {
 }); // parseAllowlist returns null when allow is not a string array
 
 /**
- * Contract: an allowlist with no own roles has no role entries.
+ * Contract: an allowlist with no own root has no root entries.
  * Arrange: an object holding allow and examples only.
  * Act:     parseAllowlist on it.
- * Assert:  its allow entries and empty roles.
+ * Assert:  its allow entries and empty root entries.
  */
-test("parseAllowlist reads an allowlist with no roles", () => {
+test("parseAllowlist reads an allowlist with no root entries", () => {
   // Arrange
   const text = "{\"allow\":[\"cargo check\"],\"examples\":[\"eslint\"]}";
   // Act
   const result = parseAllowlist(text);
   // Assert
-  assert.deepEqual(result, { allow: ["cargo check"], roles: {} });
-}); // parseAllowlist reads an allowlist with no roles
+  assert.deepEqual(result, { allow: ["cargo check"], root: [] });
+}); // parseAllowlist reads an allowlist with no root entries
 
 /**
- * Contract: roles that is not a plain object, or a role whose entries are not a string array, yields no allowlist.
- * Arrange: roles as an array, and a role holding a string.
+ * Contract: root that is not a string array yields no allowlist.
+ * Arrange: root as a string, root as an object, and root holding a number.
  * Act:     parseAllowlist on each.
  * Assert:  each result is null.
  */
-test("parseAllowlist returns null when roles is malformed", () => {
+test("parseAllowlist returns null when root is malformed", () => {
   // Arrange
   const texts = [
-    "{\"allow\":[],\"roles\":[]}",
-    "{\"allow\":[],\"roles\":{\"orchestrate\":\"cargo test\"}}",
+    "{\"allow\":[],\"root\":\"cargo test\"}",
+    "{\"allow\":[],\"root\":{\"orchestrate\":[\"cargo test\"]}}",
+    "{\"allow\":[],\"root\":[\"cargo test\",7]}",
   ];
   // Act
   const results = texts.map((text) => parseAllowlist(text));
   // Assert
-  assert.deepEqual(results, [null, null]);
-}); // parseAllowlist returns null when roles is malformed
+  assert.deepEqual(results, [null, null, null]);
+}); // parseAllowlist returns null when root is malformed
 
 /**
- * Contract: a well-formed allowlist is returned with its allow and role entries as given.
+ * Contract: a well-formed allowlist is returned with its allow and root entries as given.
  * Arrange: the allowlist's JSON text.
  * Act:     parseAllowlist on it.
  * Assert:  the result equals the allowlist.
@@ -132,44 +133,44 @@ test("parseAllowlist returns a well-formed allowlist", () => {
  */
 test("roleOf returns the trimmed role or null when the run carries none", () => {
   // Arrange
-  const values: unknown[] = [undefined, 7, "  ", " orchestrate "];
+  const values: unknown[] = [undefined, 7, "  ", " implement "];
   // Act
   const results = values.map((value) => roleOf(value));
   // Assert
-  assert.deepEqual(results, [null, null, null, "orchestrate"]);
+  assert.deepEqual(results, [null, null, null, "implement"]);
 }); // roleOf returns the trimmed role or null when the run carries none
 
 // --- entriesFor ----------------------------------------------------------------
 
 /**
- * Contract: no role, a role without entries, and an inherited key admit the allow entries alone.
- * Arrange: a null role, the implement role, and "constructor".
+ * Contract: a dispatched run, whatever its role, is admitted the allow entries alone.
+ * Arrange: the implement role, the orchestrate role, and "constructor".
  * Act:     entriesFor on each.
  * Assert:  the allow entries each time.
  */
-test("entriesFor admits the allow entries alone for any role without entries", () => {
+test("entriesFor admits the allow entries alone to a run that carries a role", () => {
   // Arrange
-  const roles = [null, "implement", "constructor"];
+  const roles = ["implement", "orchestrate", "constructor"];
   // Act
   const results = roles.map((role) => entriesFor(ALLOWLIST, role));
   // Assert
   assert.deepEqual(results, [ALLOWLIST.allow, ALLOWLIST.allow, ALLOWLIST.allow]);
-}); // entriesFor admits the allow entries alone for any role without entries
+}); // entriesFor admits the allow entries alone to a run that carries a role
 
 /**
- * Contract: a role with entries admits the allow entries, then its own.
- * Arrange: the orchestrate role.
+ * Contract: the root session, which carries no role, is admitted the allow entries, then the root entries.
+ * Arrange: no role.
  * Act:     entriesFor.
- * Assert:  the allow entries followed by the orchestrate entries.
+ * Assert:  the allow entries followed by the root entries.
  */
-test("entriesFor adds a role's own entries after the allow entries", () => {
+test("entriesFor adds the root entries after the allow entries for the root session", () => {
   // Arrange
-  const role = "orchestrate";
+  const role = null;
   // Act
   const result = entriesFor(ALLOWLIST, role);
   // Assert
-  assert.deepEqual(result, ["cargo check", "cargo fmt --all", "cargo test", "git commit -m"]);
-}); // entriesFor adds a role's own entries after the allow entries
+  assert.deepEqual(result, ["cargo check", "cargo fmt --all", "cargo test", "git diff"]);
+}); // entriesFor adds the root entries after the allow entries for the root session
 
 // --- matches -------------------------------------------------------------------
 
@@ -247,45 +248,45 @@ test("decide refuses every command when the allowlist is unreadable", () => {
   // Arrange
   const command = "cargo check";
   // Act
-  const result = decide(null, "orchestrate", command);
+  const result = decide(null, null, command);
   // Assert
   assert.equal(result, false);
 }); // decide refuses every command when the allowlist is unreadable
 
 /**
- * Contract: the orchestrate role is admitted its own entries; every other role and no role are not.
- * Arrange: "cargo test" for the orchestrate role, the implement role, and no role; "cargo check" for no role.
+ * Contract: the root session is admitted the root entries; a run that carries any role is not; both are admitted the allow entries.
+ * Arrange: "cargo test" for no role, the implement role, and the orchestrate role; "cargo check" for the implement role.
  * Act:     decide for each.
  * Assert:  true, false, false, true.
  */
-test("decide admits a role's entries to that role alone", () => {
+test("decide admits the root entries to the root session alone", () => {
   // Arrange
   const cases: Array<[string | null, string]> = [
-    ["orchestrate", "cargo test -p domain"],
-    ["implement", "cargo test -p domain"],
     [null, "cargo test -p domain"],
-    [null, "cargo check"],
+    ["implement", "cargo test -p domain"],
+    ["orchestrate", "cargo test -p domain"],
+    ["implement", "cargo check"],
   ];
   // Act
   const results = cases.map(([role, command]) => decide(ALLOWLIST, role, command));
   // Assert
   assert.deepEqual(results, [true, false, false, true]);
-}); // decide admits a role's entries to that role alone
+}); // decide admits the root entries to the root session alone
 
 /**
- * Contract: the composition rule applies to the orchestrate role's entries too.
- * Arrange: a commit chained to another command, for the orchestrate role.
+ * Contract: the composition rule applies to the root entries too.
+ * Arrange: a root entry chained to another command, for the root session.
  * Act:     decide.
  * Assert:  false.
  */
-test("decide applies the composition rule to every role", () => {
+test("decide applies the composition rule to the root session", () => {
   // Arrange
-  const command = "git commit -m done && git push";
+  const command = "git diff && git push";
   // Act
-  const result = decide(ALLOWLIST, "orchestrate", command);
+  const result = decide(ALLOWLIST, null, command);
   // Assert
   assert.equal(result, false);
-}); // decide applies the composition rule to every role
+}); // decide applies the composition rule to the root session
 
 // --- isEntry -------------------------------------------------------------------
 

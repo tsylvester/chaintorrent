@@ -15,7 +15,7 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 `cargo fmt --all` is admitted as the one exception to gate 2: it is non-destructive.
 
-The [orchestrate role's](roles.md#orchestrate) commands, listed under its role in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for that role alone: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, inspect working-tree diff state, and stage and commit planning batches and finished node folders.
+The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](roles.md#orchestrate) runs: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, and inspect working-tree diff state.
 
 ## By category
 
@@ -30,8 +30,8 @@ The [orchestrate role's](roles.md#orchestrate) commands, listed under its role i
 
 - file read/search (`cat`, `head`, `grep`, `find`, `ls`) — gate 1: use Read / Grep / Glob
 - web fetch (`curl`, `wget`) — gate 1: use the internal fetch tool
-- test / app execution — gate 2: state is proven by the compiler, not by running; except the orchestrate role's commands
-- mutation (`git add`/`commit`, `fmt --write`, file writes) — gate 2; except the orchestrate role's commands
+- test / app execution — gate 2: state is proven by the compiler, not by running; except the root session's commands
+- mutation (`git add`/`commit`, `fmt --write`, file writes) — gate 2
 - installs (`npm i`, `deno add`) — gate 2: mutation + network + supply chain
 
 ## Asymmetry — bias to deny
@@ -44,10 +44,10 @@ The engine is one module, `.agent/terminal-guard/engine.mts`, with its branch co
 
 The engine reads the role by the mechanism recorded in `.agent/scope-guard/README.md`, "Environment contract":
 
-- for the orchestrate role it admits the `allow` entries and the orchestrate entries;
-- for every other role, and for a session with no role, it admits the `allow` entries alone.
+- for a session with no role — the root session, where the orchestrator runs — it admits the `allow` entries and the `root` entries;
+- for a dispatched run carrying any role, it admits the `allow` entries alone.
 
-The composition-metacharacter and prefix rules below apply to every role. A command is allowed if and only if:
+The composition-metacharacter and prefix rules below apply to every session and role. A command is allowed if and only if:
 
 - it is non-empty, **and**
 - it contains no shell-composition metacharacter — `;` `&` `|` `<` `>` `` ` `` `$` `(` `)` or newline. An allowlisted verb chained to anything (`deno check && rm -rf x`) must not pass, **and**

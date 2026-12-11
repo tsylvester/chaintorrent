@@ -8,7 +8,7 @@ import { commandOf, evaluate, outcomeOf } from "./guard.mts";
 
 const ALLOWLIST_TEXT = JSON.stringify({
   allow: ["cargo check"],
-  roles: { orchestrate: ["cargo test"] },
+  root: ["cargo test"],
 });
 
 const DENIED = {
@@ -102,21 +102,22 @@ test("evaluate denies every command when the allowlist cannot be read", () => {
 }); // evaluate denies every command when the allowlist cannot be read
 
 /**
- * Contract: the role is the input's agent_type: the orchestrate role is admitted its entries; no role and other roles are not.
- * Arrange: "cargo test" as agent_type " orchestrate ", as implement, and with no agent_type; "cargo check" with no agent_type.
+ * Contract: input with no agent_type is the root session, admitted the root entries; a blank agent_type is no role; any agent_type is a dispatched run, admitted the allow entries alone.
+ * Arrange: "cargo test" with no agent_type, with a blank agent_type, as implement, and as orchestrate; "cargo check" as implement.
  * Act:     evaluate each.
- * Assert:  permitted, denied, denied, permitted.
+ * Assert:  permitted, permitted, denied, denied, permitted.
  */
-test("evaluate admits the role entries to the agent_type that names the role", () => {
+test("evaluate admits the root entries to input that carries no agent_type", () => {
   // Arrange
   const raws = [
-    bash("cargo test", " orchestrate "),
-    bash("cargo test", "implement"),
     bash("cargo test"),
-    bash("cargo check"),
+    bash("cargo test", "  "),
+    bash("cargo test", "implement"),
+    bash("cargo test", " orchestrate "),
+    bash("cargo check", "implement"),
   ];
   // Act
   const results = raws.map((raw) => evaluate(raw, ALLOWLIST_TEXT));
   // Assert
-  assert.deepEqual(results, [PERMITTED, DENIED, DENIED, PERMITTED]);
-}); // evaluate admits the role entries to the agent_type that names the role
+  assert.deepEqual(results, [PERMITTED, PERMITTED, DENIED, DENIED, PERMITTED]);
+}); // evaluate admits the root entries to input that carries no agent_type
