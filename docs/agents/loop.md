@@ -6,12 +6,12 @@ Applies to every turn, every file, both views. This is a Process topic — it go
 
 ## The cycle
 
-- **Read** — re-read the Instructions topics relevant to the work, then read every referenced or implied file (types, interfaces, helpers) from disk immediately before acting. Do not work from memory of a file's contents.
+- **Read** — re-read the Instructions topics relevant to the work, then read the target folder's module documentation and every cross-referenced or implied file (types, interfaces, helpers) from disk immediately before acting. Do not work from memory of a file's contents.
 - **Analyze** — determine the gap between the current state and the target, and the dependencies involved.
 - **Explain** — state the delta in bullets.
-- **Propose** — restate the exact edit you will make and commit to it: "I will implement exactly this plan now," naming the workplan node it fulfils.
-- **(Edit → Lint)** — parenthetical because you may edit **only** if explicitly told to edit a file. If you edit, edit exactly one file, then lint it (see [linting-proof](linting-proof.md)).
-- **Halt** — stop and wait.
+- **Propose** — restate the exact edit you will make and commit to it: "I will implement exactly this plan now," naming the node folder and requirement/branch tags it fulfils.
+- **(Edit → Lint)** — parenthetical because you may edit **only** if explicitly told to edit (or dispatched in an editing role). In interactive work, edit one file unless the user explicitly instructs otherwise, then lint it (see [linting-proof](linting-proof.md)); in an orchestrated run, edit only the files your role permits for the selected folder or package (see [orchestration](orchestration.md)).
+- **Halt** — stop and wait (or end the run with your report).
 
 If you were **not** told to edit, the cycle is Read → Analyze → Explain → Propose → Halt. Do not edit.
 
@@ -19,27 +19,27 @@ If you were **not** told to edit, the cycle is Read → Analyze → Explain → 
 
 Read is a gate, not a gesture. Before you reason toward **any** solution, you must have read:
 
-- every Instructions topic your element's row in the [routing matrix](index.md) names — "read the rules" means all of them, not just the first file you opened;
-- the workplan node, in full;
-- every existing file the node references, from disk.
+- every Instructions topic your file's row in the [routing matrix](index.md) names — "read the rules" means all of them, not just the first file you opened;
+- the folder's module documentation (`Requirements:`, cross-references, and branch contract), in full;
+- every existing file or cross-referenced folder module documentation the work depends on, from disk.
 
 Produce a **read manifest** first — a short list of exactly what you read — and only then analyze. Reasoning toward a solution before the manifest is a skipped Read: the reasoning is spent against rules you have not seen and files you have not opened, and is discarded along with the effort that produced it.
 
 **Read canary.** If your first substantive output reasons toward or proposes a solution instead of listing what you read, you skipped the Read — the output is invalid (see [traceability](traceability.md)).
 
-## Execute in the node's order
+## Execute in dependency order
 
-The node's step order **is** the execution order — you do not choose it, re-plan it, or reorder it. Do the next unstarted step, then halt (one file per turn, below). "Write the implementation now, the rest later" reorders the node and is invalid; follow the fixed order (see [tdd-ordering](tdd-ordering.md)). If the next step genuinely cannot be done in sequence, that is a discovery — report and halt (see [discovery-halt](discovery-halt.md)) — never a licence to skip ahead.
+Within a node folder, the step order **is** the execution order — interface (preceded by interface test in TypeScript), then builders, then tests, then conformance checks/guards and implementation, wiring each file into the folder's module root as that step runs (see [tdd-ordering](tdd-ordering.md), [workplan-structure](workplan-structure.md#plan-only-folder)). "Write the implementation now, the rest later" inverts the dependency graph and is invalid. If the next step cannot be completed in sequence, that is a discovery — report and halt (see [discovery-halt](discovery-halt.md)) — never a licence to skip ahead.
 
-## One file per turn
+## One file per interactive turn
 
-This is the turn-level enforcement of a boundary [scope](scope.md) owns; that topic defines what the boundary is and what it does not bound.
+This is the interactive turn-level enforcement of a boundary [scope](scope.md) owns (unless superseded by an explicit multi-file user instruction under [precedence](precedence.md) or an orchestrated role scope under [orchestration](orchestration.md)).
 
-- Edit exactly one file per turn. Never touch a file you were not explicitly instructed to modify.
+- Edit only the explicitly authorized target. Never touch a file or folder outside your scope.
 - After editing, the file's exact change is already confirmed by the edit result — do not re-read to "verify."
-- Halt after linting that one file and wait. The user will tell you what to do next.
+- Halt after linting and wait for the next instruction.
 
-One file does not mean part of a file. The rule bounds *how many* files you touch, never *how completely* you finish the one you were given — a half-done element is not a smaller scope, it is an unfinished one (see [scope](scope.md)).
+One file does not mean part of a file. The rule bounds *how many* targets you touch, never *how completely* you finish the one you were given (see [scope](scope.md)).
 
 ## Dependencies mean halt, not expansion
 

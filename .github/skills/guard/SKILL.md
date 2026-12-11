@@ -3,18 +3,21 @@ name: guard
 description: guard
 disable-model-invocation: true
 ---
-Write the guards for the current node's interface, exactly as the node describes.
+Write the TypeScript runtime guards (`[folder].guard.ts`) for the target node folder's interface (`[folder].interface.ts`), conforming to the folder's module documentation.
 
-One guard per owned type. For an imported-typed property, call the imported guard — never inline or re-author it. If a needed guard is missing, run the search and its three outcomes as `docs/agents/guards.md` defines them; do not improvise a search here.
+Provide one guard per owned type exported by `[folder].interface.ts`, deps included (`docs/agents/guards.md`):
 
-**The interface's export surface is the checklist, not the node's bullets.** Enumerate every type the interface exports before writing, deps included. Where the node names fewer than the interface exports, it has not excluded the rest; silence is not exclusion (`docs/agents/scope.md`).
+- **Data types** check presence, non-empty strings, ranges, enum membership, cross-field invariants, and every property's type (calling local guards for owned types and imported guards from owning folders for imported types — never inlining or re-authoring a foreign guard).
+- **Owned classes** (including product, secret, single-use, entity, and error classes) check `value instanceof ClassName`, while their `ConstructorParams` object type receives the full data-shape guard (`docs/agents/guards.md#classes--instanceof-for-owned-classes-shape-for-their-params`).
+- **Deps / behavior interfaces** check method presence (`typeof value.invoke === "function"`).
+- **Family product boundaries** validate encodings through the owning product package's receipt decoder (the form conformance check), never through hand-rolled raw-encoding shape checks (`docs/agents/guards.md#family-product-boundaries-use-the-owning-packages-receipt-decoder`).
 
-**Every owned type gets a guard — there is no "not needed" disposition.** You do not classify a type as worth guarding or not; that judgment is denied to the implementer (`docs/agents/guards.md`). What varies is the guard's **body**, not whether it exists: a data type checks presence, invariants, ranges, enum membership, cross-field rules, and the type of every property; a deps or behavior type checks presence of method only. Choosing the shallow body for a data type is an omission wearing a guard's name.
+If an imported type's guard is missing or lives in the wrong owner after running the `is SomeType` predicate search in `docs/agents/guards.md`, report a discovery with your exact search patterns/paths and halt (`docs/agents/discovery-halt.md`).
 
-Close with the enumeration: every type the interface exports, and the guard written for it. A guard file covering fewer owned types than the interface exports is incomplete (`docs/agents/scope.md`, the coverage canary).
+Close with the complete enumeration: every type `[folder].interface.ts` exports and the guard written for it (`docs/agents/scope.md#coverage-canary`).
 
 Conforms to: `docs/agents/guards.md`, `docs/agents/tdd-ordering.md`.
 
-Do only the guards. Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
+Do only the TypeScript guard file. Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
 
 

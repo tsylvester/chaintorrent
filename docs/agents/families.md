@@ -1,34 +1,69 @@
 # Families
 
-Every external touchpoint, every vendor, and every behavior with more than one possible implementation is an adapter family: a factory that owns the family's interface, concretes beneath it that implement that interface, and consumers that know only the interface. This topic owns the family rule for production code: what a family is and owns, how a concrete is selected, configured, admitted, and reached, and what nothing outside the family may name.
+A family is a bounded product transform behind a dynamically dispatchable port package, implemented by separate concrete and adapter packages, admitted before execution by a DAG fold over declarations and forms, and invoked only through its family call. This topic owns families, algebraic capabilities, product forms and wrappers, ports, configuration intake, declarations, acceptance, the fold, inner calls, and irreversible side effects across Rust and TypeScript.
 
-Cited by: construction view (workplan node `objective`, `deps`, `context_slice`, `interface`, `mock`, `implementation`, and `provides` elements of every factory, concrete, family-owned function, family consumer, configuration admission, and composition root) and implementation view (interface prompt, mock prompt, implement prompt, provide prompt), and review view (validateNode prompt, the [validate role](roles.md#validate)). Governed by all Process topics.
+Cited by: planning view (`refine`, `frame`, `plan`, `generate`, `validate`, `correction`) and implementation view (every family, shared-product, algebraic-capability, concrete, adapter, and composition-root package). Governed by all Process topics.
 
-The names in this topic's examples — `MyFamily`, `IMyAdapter`, `MyConcrete`, `OtherConcrete`, `OtherFamily`, `MyMethod`, `MyOutcome` — are placeholders for any family, concrete, method, and result of the same form. A case binds to this topic when it has the form, whatever its domain, vendor, language, or name.
+Every example in this topic uses placeholder names (`MyFamily`, `IMyFamilyPort`, `MyConcrete`, `MyAdapter`, `MyProduct`, `MyForm`, `MyCapability`) and no domain, vendor, or project term.
 
-## The rule
+<a id="what-a-family-is"></a>
+## Family vs algebraic capability
 
-A caller reaches a concrete only through its family's factory, selected from configuration, admitted by its declaration, and received as the family's interface. Outside the concrete's own module and its family's modules, no module, document, or workplan node names a concrete, its types, its constants, its constructors, its settings, or its vocabulary.
+- **Family.** A family is a bounded transform. It takes an input object holding one or more named input products whose forms are declared at intake, and emits an output object holding one or more named output products whose forms are declared at emission. A family exists wherever a bounded transform has selectable implementations or wraps a process boundary, even when only one member exists today.
+- **Algebraic capabilities are not families.** A capability whose surface is a set of operations over its own value types, rather than a transform from input products to output products, is **not** a family. Shared algebraic capability traits/interfaces and implementations live in algebraic-capability packages below the concrete packages that use them, and are consumed through a trait or interface those concretes are generic over.
+- **Selectable instantiations.** Each algebraic instantiation a plan can select has its own concrete identifier and its own thin concrete package exporting that instantiation's constructor and declaration, wired by the composition root's exhaustive `match` (Rust) or `switch` (TypeScript). Its declaration states the capability choice as a property of the forms it emits and accepts. Where several stages must use the same capability choice, that choice is a form property of the products they exchange, and the fold checks it like any other form property. No value of an algebraic capability crosses a family boundary except inside a family's product encoding.
 
-A family exists wherever a concrete exists. A family with a single concrete is still a family; a further concrete is not the occasion that creates it.
+<a id="configuration-intake"></a>
+## Configuration intake
 
-The measure of the rule is what a further concrete changes. Adding a concrete is its own module; its variant in the family's member identifier, in the selection, and in each error union its own errors reach; the variant of each value identifier the family owns for a value no earlier member provides, and of the family's collaborator-set identifier with its bundle and visitor method where the concrete requires a collaborator combination no earlier member required; its entry in the family's declared set; and its branch in the factory, the selection admission, the declaration lookup, and the declared-selection builders.
+The plan and every member's operational settings arrive as a configuration document:
 
-These are the only locations a further concrete changes, and nothing outside the family changes. A member of another family that comes to work with a newly provided value changes its own declaration, and that is a change to that member, not to the further concrete. A node states this measure as a non-functional constraint in its `objective`, and a review tests a node by asking what else a further concrete would change.
+- **Plan intake.** The application's plan intake admits the document (narrowing untrusted `serde_json::Value` in Rust or `unknown` via guards in TypeScript; see [guards](guards.md)), maps each member name to its family's identifier by that identifier's spelling (see [types](types.md#a-name-is-a-typed-identifier-text-exists-only-at-a-boundary)), and refuses any name matching no identifier.
+- **Cycle check.** Before the fold, the composition root walks the declaration graph from the plan's selected members through each member's declared inner selections, refusing any cycle in that graph as a **composition refusal**.
+- **Member settings admission.** Each concrete or adapter package exports a settings admission (and in TypeScript, the settings-document guard narrowing `unknown` before settings admission) that applies its declared bounds and defaults and refuses values outside them (or refuses extra settings when the member declares none).
+- **Distinct refusal class.** The composition root runs plan intake and settings admission for every member in the declaration graph before the fold; their refusals are **configuration refusals**, distinct from **composition refusals**, **service-declaration refusals**, and runtime **value refusals** (see [errors-and-returns](errors-and-returns.md#orchestrator-error-single-use-recovery-and-pre-run-refusals)).
 
-## What a family owns
+<a id="family-boundary-types"></a>
+## Family boundary types, secret wrappers, and single-use products
 
-A family is a module holding its factory module, its concretes, and its family-owned functions.
+- **Product wrapper, encoder, and receipt decoder.** Each product crossing a family boundary is a closed bounded form descriptor plus a canonical encoding, held in a wrapper defined by the owning product package. The encoding is private to that package (private struct fields in Rust; an owned class with private `#encoding` state in TypeScript).
+  - A producer builds a product **only** through the owning package's encoder for the emitted form, which takes that form's typed view.
+  - A consumer reads a product **only** through the owning package's receipt decoder, which takes the wrapper and an accepted form descriptor, decodes and validates the encoding (serving as the form's conformance check), and returns that form's typed view exposing **exactly** the properties the form declares.
+  - On receipt, the concrete or adapter first checks acceptance against its declaration and the received form descriptors (before decoding), then obtains the typed view through the receipt decoder and maps it into its own private concrete types.
+- **Concrete boundary.** Behind the family boundary, each concrete or adapter has a specific input object type and a specific output object type, both private to its own package.
+- **Secret wrapper.** An encoding carrying secret material stays in a secret wrapper from emission to decode, and the typed view holds each secret-bearing property inside a secret wrapper. The secret wrapper clears its bytes when dropped or disposed, exposes a keyed digest operation for idempotency fingerprinting without exposing raw bytes, and renders only its form descriptor so values and errors holding it reach instrumentation safely (see [types](types.md#family-boundary-products-secret-wrappers-and-single-use-wrappers)).
+- **Single-use products.** A product is single-use when reusing it breaks a property it protects. It crosses a family boundary inside a move-only wrapper that cannot be copied or cloned. Its receipt decoder borrows the wrapper to produce the typed view, and its `commit` operation consumes the wrapper only when custody transfers to a durable idempotency store or, for a stage with no irreversible effect, when its output is emitted. Where the protected property continues past a stage, that stage emits its successor as a named output product. The fold refuses any plan in which a single-use product has more than one consumer.
+  - **Pre-effect recovery.** Receipt validation checks every slot's form and obtains every slot's typed view through its receipt decoder — decoding and validating **all** inputs before committing consumption of any single-use wrapper. If a pre-effect store write fails or conflicts before taking custody, it returns the unconsumed wrappers to the stage. Any error raised before an irreversible effect enters in-flight store custody, by a stage with no irreversible effect, or when an outside service definitively refuses without performing an effect (`ValueRefusal` or `PreEffectFailure`) returns all single-use inputs unchanged by move inside the error (see [errors-and-returns](errors-and-returns.md#orchestrator-error-single-use-recovery-and-pre-run-refusals)).
+  - **Store custody.** A single-use product is never persisted outside its wrapper except in an idempotency store enforcing single use. While an irreversible effect is in flight, the store holds single-use inputs in custody, and retrying or reconciling an in-flight key resumes by key without re-supplying moved inputs. When the effect settles as committed, the store erases the custodied input and delivers any recorded single-use output by move at most once, refusing later claims under that key as `AlreadyClaimedSingleUseOutput`. When it settles as a definitive refusal with no effect performed, the store moves the unconsumed single-use input into the live error once; later retries under that key return `ReplayedFailure` with no single-use wrapper remaining.
 
-- **The factory module** owns the family's interface (the trait in Rust, the interface type in TypeScript), the family's declaration type, the member identifier type naming each member, the value identifier type naming each value its members provide that another family compares or that configuration names, the selection, the declared set, each method's error union, the family's configuration that every concrete takes (see [composition](composition.md#configuration-follows-ownership-rust)), the family's collaborator-set identifier, collaborator trait, and capability bundle types where only some members require a collaborator (see [composition](composition.md#collaborators-follow-ownership-rust-and-typescript)), the consumer surface through which a caller receives a concrete, the family's description types, and the family's mock (see [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust), [mocks](mocks.md#families--the-typescript-form)). Its one function is the factory.
-- **A concrete** owns its implementation, its declaration constant, its own error type, and, where configuration may set a value it is constructed from, its settings module. It is a child module of the family.
-- **A concrete's settings module** owns the concrete's settings type, its settings-document type and the guard that narrows to it, and the admission of the concrete's settings. It is a child module of the concrete and precedes it (see [A concrete's settings precede the concrete](#a-concretes-settings-precede-the-concrete)).
-- **A family-owned function** is a function the family provides beside its factory: the selection admission, the declaration lookup, the composition admission where the family admits a composition, and any other function whose subject is the family rather than one concrete. Each is its own module and its own node under the family module, in the four-slot form (see [composition](composition.md#the-signature)).
+<a id="concretes-adapters-and-ports"></a>
+## Concretes, adapters, ports, and third-party capabilities
 
-The Rust form of the factory module's family-level types:
+- **Concrete or adapter.** A **concrete** wraps a capability that runs in-process. An **adapter** wraps whatever lies across a process boundary. What lies on the other side decides which applies, not where the wrapped library runs. Both keep vendor types private inside their own package.
+  - Any source an in-process concrete draws from outside the process — the operating system's entropy, clock, or file system — lies across a process boundary, is an injected adapter dependency of the concrete, and has a stateful port substitute in its family package so the concrete's tests reach its failure states without touching the live OS.
+  - External-runtime counterparts (such as smart-contract suites or remote schemas) are owned privately by their concrete or adapter package under that member's identity and verified through their own toolchain from that package's test target.
+- **Third-party capabilities.** Every capability an existing third-party package provides is consumed from that package inside a concrete or adapter and never reimplemented. Instrumentation is the single exception to keeping vendor types inside: the instrumentation facade is used directly in every module, and the application selects the collector (see [logging](logging.md)).
+- **Ports.** A family's package is the port for its concretes and adapters: it holds the interface each implements and the boundary objects that cross it.
+  - The port interface is dynamically dispatchable (`dyn`-compatible in Rust: no `Sized` requirement on implementers or extended supertraits, no associated constants, no associated types, no generic methods, `&self` shared-reference receiver, implementing type named nowhere else, no `async fn`, and no `impl Trait` return; pure `interface` in TypeScript; see [composition](composition.md#family-call-port-and-acceptance-signatures-rust-and-typescript)).
+  - Each port call takes only call `params` and the family call `payload` (per-run execution context plus invocation envelope) and returns the family output object or family error directly — inside a family-named heap-allocated `Send` future (Rust) / `Promise` (TypeScript) if the family's members include an adapter, or synchronously if all members are in-process concretes.
+
+## Placement and dependency boundary
+
+- **Family and shared-product packages.** A family's package holds its product and boundary types, declaration and identifier types, port interface, acceptance function, family call, reconciliation entrypoint (where irreversible), port substitute (behind test-support), and family helpers, each in its own flat node folder ordered from leaf types up to the family call. Single-family products live with their family; multi-family products live in a shared-product package below all of them.
+- **Concrete and adapter packages.** Each concrete (one thin package per selectable concrete identifier) and each adapter is its own package, exporting **only** its constructor, declaration (or service-declaration reader), settings admission, member error type, and the public settings, params, deps, and return types their signatures name, with root re-exports forbidden (see [boundaries](boundaries.md#package-placement-and-dependency-boundary)).
+- **Dependency boundary.** Production code outside composition roots depends only on family and shared-product packages (plus algebraic-capability and third-party packages inside concrete/adapter packages). Only composition roots — and a concrete package's test target when wiring its declared inner concretes — depend on concrete or adapter packages. Measurement and compatibility harnesses are driving composition roots over application families and plans, never parallel owners of transforms or requirements.
+
+<a id="construction-wiring-and-family-call"></a>
+## Construction, wiring, family call, and driving side
+
+- **Before the fold.** Across the cycle-free declaration graph, the composition root collects each member's declaration from its package, constructing ahead of the fold **only** adapters whose declared forms must be read from the outside service. Reading a service's declared forms has no effect on the service; constructing such an adapter ahead of the fold opens only the session that read needs and performs no other effect until the plan is admitted. Failure to read the forms is a **service-declaration refusal**, distinct from a composition refusal.
+- **After the fold.** Once the fold admits the plan, the composition root constructs each remaining member in the declaration graph, deepest inner selection first, each once. Operational settings that do not alter any form are supplied to constructors here and never appear in plans or forms.
+- **Wiring.** Each concrete receives **only** the inner family call its own declaration names, holding only that declared inner selection and never relaying another member's selection. The composition root gives each stage's family call its constructed members keyed by identifier.
+- **Family call.** The family call is the single entry into its family; callers never receive a concrete or adapter. It takes `params` (member identifier and stage plan parameters from the admitted plan) and `payload` (per-run execution context such as stage idempotency key plus the stage invocation envelope: a fresh input object, or a key-only resume for an irreversible stage with single-use inputs in store custody), performs its side effects if any, and returns the output object or family error directly with no per-function return wrapper.
+- **Driving side.** Work initiated from outside arrives through a driving adapter built at the composition root. It holds any required long-lived session, converts each inbound message into the handling plan's input object, and invokes the orchestrator. The intake form is a plan parameter admitted by the fold before messages arrive; an inbound message failing intake validation is a **value refusal**.
 
 ```rust
-// my_family/factory/interface.rs
+// my_family/call/interface.rs
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MyFamilyIdentifier {
     MyConcrete,
@@ -36,7 +71,7 @@ pub enum MyFamilyIdentifier {
 }
 
 impl MyFamilyIdentifier {
-    pub const fn name(self) -> &'static str {         // the member's only spelling at a boundary
+    pub const fn name(self) -> &'static str {
         match self {
             MyFamilyIdentifier::MyConcrete => "my_concrete",
             MyFamilyIdentifier::OtherConcrete => "other_concrete",
@@ -44,261 +79,85 @@ impl MyFamilyIdentifier {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum MyFamilySelection {
-    MyConcrete { settings: MyConcreteSettings },       // the concrete's own settings type, declared in its settings module
-    OtherConcrete,                                     // no settable value: the variant carries no settings
-    #[cfg(any(test, feature = "mocks"))]
-    Mock { failure_mode: MockIMyAdapterFailureMode },
+pub enum MyInvocationEnvelope {
+    Fresh(MyFamilyInput),
+    ResumeByKey,
 }
 
-pub struct MyFamilyDeclaration {
-    pub identifier: MyFamilyIdentifier,                // its name() is the name configuration uses and the settings table is keyed by
-    pub requires: MyFamilyRequirements,
+pub struct MyFamilyCallParams {
+    pub identifier: MyFamilyIdentifier,
+    pub plan_params: MyStagePlanParams,
 }
 
-pub const DECLARED_MY_FAMILY_IDENTIFIERS: &[MyFamilyIdentifier] = &[
-    MyFamilyIdentifier::MyConcrete,
-    MyFamilyIdentifier::OtherConcrete,
-];
+pub struct MyFamilyCallPayload {
+    pub idempotency_key: StageIdempotencyKey,
+    pub envelope: MyInvocationEnvelope,
+}
 ```
 
-The member identifier, every value identifier, the selection, and the mock concrete's failure mode are printable, comparable, and cloneable, because the family's own functions carry them in their errors, its tests compare them whole, and its callers hold copies of them. In Rust each derives `Clone`, `Debug`, `PartialEq`, and `Eq` in the node that authors it, and each that carries no field also derives `Copy`. A type a variant of the selection carries, a concrete's settings type among them, derives the same in its own module.
-
-The TypeScript form, each union a named type declared in the owning interface (see [types](types.md#inline-unions-are-inline-type-definitions--always-prohibited)):
-
 ```ts
-// myFamily/factory/factory.interface.ts
+// myFamily/call/call.interface.ts
 export type MyFamilyIdentifier = "myConcrete" | "otherConcrete";
 
-export interface MyConcreteSelection {
-  identifier: "myConcrete";
-  settings: MyConcreteSettings;            // declared in the concrete's settings module
+export type MyInvocationEnvelope =
+  | { readonly kind: "fresh"; readonly input: MyFamilyInput }
+  | { readonly kind: "resumeByKey" };
+
+export interface MyFamilyCallParams {
+  readonly identifier: MyFamilyIdentifier;
+  readonly planParams: MyStagePlanParams;
 }
 
-export interface OtherConcreteSelection {
-  identifier: "otherConcrete";             // no settable value: the selection carries no settings
-}
-
-export type MyFamilySelection = MyConcreteSelection | OtherConcreteSelection;
-
-export interface MyFamilyDeclaration {
-  identifier: MyFamilyIdentifier;          // the literal is the member's only spelling at a boundary
-  requires: MyFamilyRequirements;
-}
-
-export const DECLARED_MY_FAMILY_IDENTIFIERS: ReadonlyArray<MyFamilyIdentifier> = ["myConcrete", "otherConcrete"];
-```
-
-A family's mock and its absence from the declared set are owned by [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust): in Rust the mock concrete is a member of the selection, and in TypeScript the family's interface is mocked as an injected interface and the selection carries no mock member (see [mocks](mocks.md#families--the-typescript-form)).
-
-## The declaration
-
-A concrete declares itself in enough detail that every caller routes from the declaration and never from knowledge of the concrete. Its declaration is a constant of the family's declaration type, held in the concrete's interface and reached through the family's declaration lookup. It states:
-
-- **Its identity.** The identifier. The identifier's spelling, declared beside the identifier type in the factory module, is the member's only spelling at a boundary (see [types](types.md#a-name-is-a-typed-identifier-text-exists-only-at-a-boundary)); the declaration carries no name of its own. Every name that reaches a document, a report, a path, or a log is an identifier's spelling, read from the declaration through the declaration lookup.
-- **What it provides.** Every capability, form, version, or value a caller would otherwise know from the concrete's name, so that the caller reads it. A provided value that names a member of a closed set is the value identifier type of the family that provides it, never text (see [A value families must agree on](#a-value-families-must-agree-on)).
-- **What it requires.** Where only some members of the family require a collaborator, the `<Family>CollaboratorSet` variant the member requires (see [composition](composition.md#collaborators-follow-ownership-rust-and-typescript)), and, for every family it is composed with, the declared values, in that family's value identifiers, it can work with. A requirement never names another family's member. Where no declared value distinguishes the members a concrete can work with, the providing family's declaration lacks that value, and that is a discovery. A concrete that works with any member of a family states no value requirement of it.
-- **Its settings.** For each field of its settings type, the bounds within which it may be set and its default. A value the concrete fixes is not a setting; it is stated under what the concrete provides. A concrete with no settable value states no settings. A setting is never a literal outside the declaration.
-
-## Selecting a concrete from configuration
-
-Configuration names a member; the family turns that name and the member's settings into the selection. The family's **selection admission** is a family-owned function in the validating form (see [composition](composition.md#parameter-jurisdiction--what-is-trusted-vs-proven)): its params carry the identifier admitted from configuration and nothing else, its payload is the untrusted settings document, and it returns the selection, carrying the member's admitted settings where the member has a settings module.
-
-It is an exhaustive branch on the identifier. A branch for a concrete with a settings module narrows the document on entry to that concrete's settings-document type through the guard the settings module owns (see [guards](guards.md#guard-on-entry--validating-functions-take-unknown)), then calls the concrete's settings admission in the trusted form with the narrowed document, building that admission's deps and params from what the family admission received. A branch for a concrete with no settings module refuses a document that supplies any setting, with the family's own error naming the member, and returns the selection that names the member.
-
-Each callee's error is carried intact in a variant named by the concrete (see [errors-and-returns](errors-and-returns.md#naming-a-variant-that-carries-a-callees-error)). No concrete's own value is carried in the family admission's params or deps (see [composition](composition.md#configuration-follows-ownership-rust)).
-
-It is the production counterpart of the declared-selection builders (see [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust), [mocks](mocks.md#families--the-typescript-form)), and it is one of the locations the measure lists (see [The rule](#the-rule)).
-
-```rust
-// my_family/admit_my_family_selection/mod.rs
-pub fn admit_my_family_selection(
-    _deps: &AdmitMyFamilySelectionDeps,
-    params: AdmitMyFamilySelectionParams,
-    payload: serde_json::Value,
-) -> AdmitMyFamilySelectionReturn {
-    match params.identifier {
-        MyFamilyIdentifier::MyConcrete => {
-            let document = match MyConcreteSettingsDocument::try_from(payload) {
-                Ok(document) => document,
-                Err(error) => return Err(AdmitMyFamilySelectionErrorReturn::MyConcreteDocument(error)),
-            };
-            let admitted = admit_my_concrete_settings(&AdmitMyConcreteSettingsDeps {}, AdmitMyConcreteSettingsParams {}, document)?;
-            Ok(AdmitMyFamilySelectionSuccessReturn { selection: MyFamilySelection::MyConcrete { settings: admitted.settings } })
-        }
-        MyFamilyIdentifier::OtherConcrete => { … }
-    }
+export interface MyFamilyCallPayload {
+  readonly idempotencyKey: StageIdempotencyKey;
+  readonly envelope: MyInvocationEnvelope;
 }
 ```
 
-```ts
-// myFamily/admitMyFamilySelection/admitMyFamilySelection.ts
-export const admitMyFamilySelection: AdmitMyFamilySelectionFn = (deps, params, payload: unknown) => {
-  switch (params.identifier) {
-    case "myConcrete": {
-      if (!isMyConcreteSettingsDocument(payload)) return { ok: false, error: { kind: "myConcreteDocument" } };
-      const admitted = admitMyConcreteSettings({}, {}, payload);   // trusted form, narrowed document
-      if (!admitted.ok) return { ok: false, error: { kind: "myConcrete", error: admitted.error } };
-      return { ok: true, selection: { identifier: "myConcrete", settings: admitted.settings } };
-    }
-    case "otherConcrete": { … }
-  }
-};
-```
+<a id="the-declaration"></a>
+<a id="what-a-form-describes"></a>
+## Declarations, forms, inheritance, acceptance, and the fold
 
-A concrete's settings-document type is its settings type with every field optional; the guard narrows to it and refuses a document carrying a key that names no field of the settings type, and the settings admission takes it in the trusted form. The settings admission reads the concrete's declaration. It refuses a value outside its declared bounds and takes the declared default where the document supplies none. Each refusal is the concrete's own typed error, naming the setting.
+- **Member and adapter declarations.** A member declares:
+  - the forms it accepts for each named input slot;
+  - any plan parameters governing acceptance or emission;
+  - any relation required across slots;
+  - its fixed inner family selection(s), if any (or expected service-varying inner forms);
+  - whether it performs an irreversible side effect, together with its finality mode (`compensable`, `resumable`, or `terminal`) and crash-repetition behavior;
+  - whether it can raise a runtime refusal or failure after plan admission; and
+  - where it both performs an irreversible side effect and can raise a refusal, whether that refusal can follow its own effect.
+  An adapter's declaration states the forms the outside service accepts and emits (read from the service before the fold where service-varying); a refusal raised by the service after plan admission is a **value refusal**.
+- **What a form describes and inheritance.** A form fully describes the properties fixed by the selection, the input forms, and the plan parameters. A property that varies with payload values is stated as a relation to an input or as a plan parameter fixed before the run — **never** a value read from the payload. Every form is therefore computable from the plan and declarations alone (including pre-fold service declarations). Each output product's form declares which fields it inherits from which named input slot for every input property that output still depends on.
+- **Acceptance.** Acceptance is **one function per family**, owned by the family package. Given a member's declaration, the stage's plan parameters, and the input form descriptors, it checks slot forms and descriptor relations and returns the computed output forms or the composition refusal directly.
+  - **Fold and receipt checks.** The fold calls acceptance with declared forms and plan parameters; the concrete/adapter calls acceptance on receipt with the stage's plan parameters and received form descriptors before decoding. Cross-slot relations over decoded payload values are checked in the fold by DAG provenance where declared, and enforced by the concrete after decode as a **value refusal**.
+- **Emission and plan shape.** A member emits a specific form, which a downstream stage may accept or refuse. The plan is a directed acyclic graph (DAG) of products; a stage consumes the objects earlier families define, may consume several earlier products, and states every constraint against a form it consumes.
+- **The fold.** The orchestrator folds the plan over the cycle-free declaration graph in dependency order, reading declarations and plan parameters alone. Per stage it runs the family's acceptance function to compute output forms, checks inner service-adapter form expectations against service-read declarations, enforces single-use single-consumer rules, checks stage crash-repetition admission, and verifies irreversible-effect topological ordering and compensation/finalization wiring across the DAG. It refuses the plan at the first violation. Only once the whole plan is admitted does the composition root construct the remaining collaborators, and only then does the plan run.
 
-### A concrete's settings precede the concrete
+<a id="inner-calls"></a>
+## Inner calls and value refusals
 
-A concrete is constructed from its admitted settings, so its file needs the settings type, and its settings module precedes it in dependency order. The settings module is the first consumer of the concrete's declaration constant and authors it in the concrete's interface (see [Ownership at the first consumer](#ownership-at-the-first-consumer)). The family's selection admission follows both, since it calls the settings module's guard and admission and builds the selection that names the concrete.
+- **Inner calls.** A concrete may invoke another family's call inside its transform and receive a product back. The inner selection is fixed per concrete identifier, declared on that concrete, and proven in the concrete's own producer and consumer contract tests (using the real inner concrete, or the port substitute where the inner family is an adapter). Where an inner call targets an adapter whose forms vary with the service, the concrete declares the forms it sends and accepts and the fold checks them against the service-read forms. The concrete's member error carries the inner family's error unchanged. An inner call with an irreversible side effect follows all irreversible-effect rules under an idempotency key derived from the enclosing stage's key and the inner call's identity.
+- **Value refusal.** A value refusal partway through an admitted plan is distinct from a composition refusal: the plan was admitted, and a runtime payload value or outside service then failed stage validation.
 
-### Where a concrete's settings live in a document
+<a id="irreversible-side-effects-and-saga-orchestration"></a>
+## Irreversible side effects and saga orchestration
 
-A concrete with a settings module has its settings in a table the concrete owns, keyed by its identifier's spelling and nested beneath the family's table. The configuration layers declare the family's table alone; the concrete's settings admission owns every key beneath its own table. A further concrete adds a table and no key to any shared table, and no configuration function, layer, or composition root names a concrete's setting. A concrete with no settings module has no table.
+Every stage, inner call, or compensation performing an irreversible side effect is idempotent under a run-supplied key carrying its issue time:
 
-### A list of members defaults to the declared set
+- **Durable store and at-rest encryption.** Records live in an injected durable store adapter port and are retained for the stage's configured retention. Any secret-wrapped encoding held in in-flight custody or in an outcome record is encrypted at rest under an injected cipher port and erased when claimed or expired.
+- **Before the effect.** The stage records the key, a keyed digest fingerprint of the input object (computed via any secret wrapper's keyed digest operation without exposing raw secret bytes), any in-flight single-use input custody, and the deduplication identity the effect will carry with the outside service.
+- **Outcome records.** On settlement, the stage writes an outcome record holding either output product encodings or observed service settlement (never stored errors or error codes; see [errors-and-returns](errors-and-returns.md#outcome-records-are-data-never-errors)). Retries with a matching key and input fingerprint (or key-only resume when single-use inputs are in custody) return the recorded outputs or `ReplayedFailure` carrying the outcome record. Reusing a key with a different input fingerprint is refused as `KeyPayloadMismatch`. Every refusal decidable before an irreversible stage is decided before it.
+- **In-flight leases.** An unsettled record holds a configured lease with a fencing token the store increments on every grant. The holder renews the lease and writes the outcome under its token; the store rejects any renewal or write carrying a superseded token. A retry while a lease is live is refused as `LiveLeaseConflict`.
+- **Retry, reconciliation, and completion.** After a lease lapses, a retry or background completer reconciles by querying the outside service under the recorded identity. If the service has no record and deduplicates on that identity, the stage re-runs the effect under the same identity. If the service cannot query or deduplicate by identity, the member declares that its effect may repeat after a crash; the plan must explicitly admit repetition for that stage as a plan parameter or the fold refuses the plan. Each irreversible family exposes a reconciliation entrypoint over its store and service ports; a completer reconciles lapsed records without waiting for retries and raises unresolvable records through a driven operator-escalation adapter port.
+- **Finality modes and later refusals.** Each irreversible member declares one finality mode:
+  - *Compensable* — declares both an idempotent finalizer for pipeline completion and an idempotent compensation for later refusal, marking its effect provisional to outside readers until finalized or compensated;
+  - *Resumable* — idempotent under its key and retried to completion once begun;
+  - *Terminal* — neither resumable nor compensable.
+  For every stage capable of raising a post-admission refusal, the fold refuses the plan unless every other irreversible stage not strictly downstream of it is *compensable* with both finalizer and compensation wired in the plan (and if that stage's refusal can follow its own effect, the stage itself must be *compensable* with both wired). *Resumable* and *terminal* stages therefore stand strictly downstream of every other refusal-capable stage; a *terminal* stage is the point past which the run no longer refuses, and *resumable* stages complete the run after it.
+- **Orchestration and sagas.** The orchestrator invokes families in DAG dependency order without nesting composition. Where a plan contains compensable stages, the orchestrator persists run-level saga progress under the run's key, runs wired compensations in reverse topological order over provisionally committed stages if a later stage refuses, and runs wired finalizers once all refusal-capable stages succeed; the completer reconciles lapsed provisional saga runs and escalates unresolvable compensation failures.
 
-Where configuration selects a list of members, an absent list is the family's declared set, and a present list is admitted name by name against the spelling of each identifier in the declared set and narrows the set. A name no member is named by is the admission's own error. The admission reads the spellings from the identifiers; it never holds them as literals and never compares `Debug` text.
+## Canary, halt triggers, and precedence
 
-### Configuration naming a member
-
-A configuration file is configuration: it names a member by its identifier's spelling, and that naming conforms. A node that authors a configuration file states, for each value, the declaration or default it comes from.
-
-## Reading a declaration before construction
-
-A value a member's declaration fixes is known before the member is constructed. The family provides a **declaration lookup**, a family-owned function from an identifier to its member's declaration, so a level that holds an identifier reads what the member declares without constructing it and hands it inward (see [composition](composition.md#nested-calls-build-their-inputs-from-what-they-receive-rust)). A value only a constructed concrete produces is read where the concrete is received: in Rust inside the family's consumer method (see [composition](composition.md#a-return-that-carries-the-callers-type-rust)), in TypeScript from the adapter the factory returns. A caller never restates a member's declared value from its own knowledge of the member.
-
-## Compatibility is admitted before construction and before effort
-
-Whether members of different families can be composed is determinate from their declarations. A family provides a **composition admission** where its members state a requirement of another family, require a `<Family>CollaboratorSet` that not every member shares, or a selection requires a value its members provide.
-
-It is a family-owned function whose params carry the selection's identifier, the supplied `<Family>CollaboratorSet` where the family owns one, and each value the selection requires, and whose payload carries the declarations of the members it is to be composed with. It compares what the selected member's declaration requires — including its `<Family>CollaboratorSet` against the `SET` of `deps.collaborators` — with what each other member declares, and what the member provides with what the params require, and returns the family's `Incompatible` flavor, naming the identifiers and declared values that disagree and no concrete, where they do not match. The factory calls it before constructing anything. Any other family has no composition admission, and its factory constructs the member its selection names.
-
-A composition whose members perform side effects — writing files, sending requests, spending resources — calls the composition admission of every member whose family provides one, through the declaration lookups, before its first side effect. A refusal never follows work the refused composition caused. A missing runtime input is not an incompatibility: it is the failure of the step that reads it.
-
-## A family's surface carries no concrete's model
-
-The family's interface, its method names, params, payloads, success flavors, and error flavors use the family's vocabulary: the capability every member provides, named for what it does, never for how one member does it. A field, a flavor, or a word only one member's model has does not appear on the family's surface.
-
-- **A failure.** Where the failure is decided and where it is declared is owned by [errors-and-returns](errors-and-returns.md#a-familys-errors). A concrete's own variant is the one place a family's error union names a concrete; a consumer carries the family's union intact and never branches on a concrete's variant.
-- **A result only one member's model shapes.** A result whose shape differs per member crosses the consumer chain as the family's **description**: a type the factory module declares, whose entries carry names and units from the producing member's declaration and values of the family's own types. Consumers carry, compare, and render the description without naming any entry. In Rust, the family's trait declares the member's own result as an associated type and a method that describes it, and the consumer method produces the description where the member's types are in scope, since a consumer chain's return cannot be generic in the member. In TypeScript, the interface method returns the description, and the member's own result type never leaves its module.
-
-```rust
-// my_family/factory/interface.rs
-pub trait IMyAdapter {
-    type MyOutcome;
-
-    fn my_method(&self, params: MyMethodParams, payload: MyMethodPayload) -> MyMethodReturn<Self::MyOutcome>;
-    fn describe_my_outcome(&self, params: DescribeMyOutcomeParams, payload: DescribeMyOutcomePayload<'_, Self::MyOutcome>) -> DescribeMyOutcomeReturn;
-}
-
-pub struct MyOutcomeDescription {
-    pub entries: Vec<MyOutcomeEntry>,
-}
-
-pub struct MyOutcomeEntry {
-    pub name: &'static str,     // from the producing member's declaration
-    pub unit: &'static str,     // from the producing member's declaration
-    pub quantity: MyQuantity,   // a family type
-}
-```
-
-```ts
-// myFamily/factory/factory.interface.ts
-export interface IMyAdapter {
-  myMethod: IMyAdapterMyMethodFn;   // returns MyOutcomeDescription in its success arm
-}
-
-export interface MyOutcomeEntry {
-  name: string;
-  unit: string;
-  quantity: MyQuantity;
-}
-
-export interface MyOutcomeDescription {
-  entries: ReadonlyArray<MyOutcomeEntry>;
-}
-```
-
-## Concretes are unreachable outside their family
-
-A family module exposes the family's surface and never a concrete's.
-
-The Rust form. The family module's `mod.rs` declares each concrete module private and its `provides` re-exports the factory module's `provides` and each family-owned function's `provides`, never a concrete's. The factory and the family-owned functions reach a concrete through the family module's private path, which no module outside the family can name. This holds identically for a family that is its own crate, where `lib.rs` re-exports the family's `provides`, and for a family that is a module of a larger crate, where the crate boundary does not hide the concrete and the module's privacy does.
-
-```rust
-// my_family/mod.rs
-mod admit_my_family_selection;
-mod factory;
-mod my_concrete;
-mod other_concrete;
-pub mod provides;
-
-// my_family/provides.rs
-pub use super::admit_my_family_selection::provides::*;
-pub use super::factory::provides::*;
-```
-
-The TypeScript form. The family folder's `provides.ts` re-exports the factory's and each family-owned function's `provides` and never a concrete's. A concrete's `provides` is imported only by the factory and the family-owned functions in its own family folder. TypeScript gives no compiler boundary here, so the import is the boundary: a module outside the family folder that imports from a concrete's folder is defective.
-
-```ts
-// myFamily/myFamily.provides.ts
-export * from "./factory/factory.provides.ts";
-export * from "./admitMyFamilySelection/admitMyFamilySelection.provides.ts";
-```
-
-## Counterparts in another language or runtime
-
-A concrete whose behavior includes a component outside the codebase's language — a program deployed to another runtime, a schema a remote service holds, source a generator emits — owns that component under the concrete's declared identity. The component's location, its build and deployment outputs, and every record of where it is deployed are keyed by that identity, so a further concrete's component is placed beside it and never over it. A generator concrete declares the identity it emits for, and a client concrete declares the identity it requires; the composition admission compares them. The component's own language and tooling are that concrete's vocabulary, named in its own nodes and nowhere else.
-
-## A value families must agree on
-
-Where members of more than one family must agree on a value, the value's identifier type, with its spelling, is owned by the providing family: the family whose members produce or realize the value. Its factory module declares the type, its `provides` exports it, and its members' declarations state in it what they provide.
-
-A family whose members require the value, consume it, or state support for it is a consumer. It depends on the providing family's `provides` for the value identifier, its declarations state their requirements in that type, and its composition admission compares the two as identifiers. A consumer names the provider's value identifier and its variants, and never the provider's member identifier variants, selection, settings, or concretes.
-
-A value identifier has a variant only for a value some member of the declared set provides. The first member to provide a value adds its variant, and a mock concrete declares only values the real members provide.
-
-No module outside the providing family enumerates the value's members, declares its own copy of the type, or holds the value as text. A value no family's members provide is declared in the module that implements it and is not an identifier over members.
-
-The dependency runs from consumer to provider and never back. Two families that would each provide a value the other consumes form a cycle, and that is a discovery. A value whose realization lies outside the codebase's language is provided by the family whose concrete owns that counterpart (see [Counterparts in another language or runtime](#counterparts-in-another-language-or-runtime)).
-
-## Tests
-
-A test reaches a family's members as production code does, names no concrete but its own subject, and runs over the declared set; how is owned by [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust), [mocks](mocks.md#families--the-typescript-form), and [integrationTest](integrationTest.md#configuration-over-the-declared-set-rust).
-
-## A further concrete extends its family
-
-A family location is complete when it covers every concrete that exists. Each concrete's node is followed, in dependency order, by an increment node for each family location the measure lists, which adds that concrete to the location. A family location never names a concrete before that concrete's node, and is never left without the increment that adds it. Every file other than a family location is written once, complete, in its one node.
-
-## Ownership at the first consumer
-
-A family, a family-owned function, and every value a family owns are [authored once, complete](#a-further-concrete-extends-its-family), in the node for their first consumer (see [workplan-structure](workplan-structure.md#node-constructions--wrong-vs-right)). Where that consumer precedes the family's concretes in the work breakdown, the family's nodes are inserted ahead of it. No module holds a family's value for a later node to take over. A consumer family's first use of a providing family's value identifier makes it a first consumer of the providing family, whose nodes precede it.
-
-## Canary
-
-A node's `deps` element states each family the node consumes by the family's name and the surface it consumes it through: the factory, the consumer surface, the declaration lookup, the selection admission, or the composition admission. A concrete's type, constant, constructor, or settings name appearing in any node, element, or file outside that concrete's family trips the canary, and the node or file is discarded (see [traceability](traceability.md#canaries)). A declaration that carries a name as text, a declared value that names a member of a closed set typed as text, or a `Debug` rendering used as a name, key, or comparison operand trips the canary likewise. A declaration requirement that names another family's member, or a value identifier declared outside its providing family, trips the canary likewise.
-
-## Halt triggers
-
-Each of these is a discovery: report, propose the node, and halt (see [discovery-halt](discovery-halt.md)).
-
-- The work needs to name a concrete, its types, its constants, its constructors, or its settings outside its family.
-- The family's surface needs a field, flavor, or word only one member's model has.
-- A declaration lacks what a caller would otherwise know from a concrete's name, or lacks a requirement a composition admission must compare.
-- A side effect of a composition precedes the admission of one of its members.
-- A family's value has no owner at the node of its first consumer.
-- A value names a member of a closed set and no identifier type with its spelling exists for that set in the family that provides it.
-- A requirement can be stated only by naming another family's member.
-- A concrete is constructed from a value configuration sets and has no settings module, or a settings module exists for a concrete with no settable value.
-- A collaborator only some members of a family require is placed directly on the family's `deps`, wrapped in `Option`, or constructed privately inside a factory branch instead of arriving through a capability bundle (see [composition](composition.md#collaborators-follow-ownership-rust-and-typescript)).
-- A value families must agree on has no single providing family, or two families would each provide a value the other consumes.
-
-## Precedence
-
-This topic outranks the workplan. A node step is defective — comply with this topic and report the discrepancy — when it:
-
-- names a concrete outside its family, names a concrete outside its family in place of a family location's increment, builds a selection outside the family's selection admission, or re-exports a concrete beyond its family;
-- carries a concrete's settings in a shared table or as a literal outside its declaration, authors a settings module for a concrete with no settable value, orders a concrete ahead of its settings module, states a value a concrete fixes as a setting, or places a subset-only collaborator on family-wide `deps` or constructs a collaborator inside a factory branch;
-- restates a member's declared value from knowledge of the member, names a member by text other than its identifier's spelling or compares members as text, declares a value families share outside its providing family, as a second copy of its type, or as text, states a requirement on another family's member, makes a providing family depend on a consumer of its value, takes a value a member's declaration fixes from configuration, puts a member's own model on the family's surface, branches on a concrete's error variant outside the family, or constructs a member or causes a side effect before the composition admits it.
+- **Isolation canary.** Any concrete or adapter package imported by production code outside a composition root (or concrete test target wiring its declared inner concrete), any algebraic value crossing a family boundary outside a product encoding, any concrete variant added to a family error type, or any non-`dyn`-compatible item on a family port interface invalidates the folder (see [traceability](traceability.md)).
+- **Halt triggers.** Report a discovery and halt (see [discovery-halt](discovery-halt.md)) whenever: a required form property cannot be computed from plan parameters and declarations alone; a stage needs a concrete's private type or vocabulary across a family boundary; an irreversible stage lacks a store port, cipher port (where secrets exist), finality declaration, or required compensation/finalizer wiring; or a declaration/package/folder cycle appears.
+- **Precedence.** This topic outranks the statement of work. Any plan or implementation that models an algebraic capability as a family, returns a concrete or callback from a family entry, places concretes inside the family package, reads payload values into form descriptors, constructs non-service-reading members before the fold, omits single-use pre-effect recovery or store custody, or violates finality ordering is defective — comply with this topic and report the discrepancy.

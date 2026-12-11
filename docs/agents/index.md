@@ -1,79 +1,77 @@
 # Agent Instruction Index
 
-Single source of truth for how agents work in this repo. Every rule lives in exactly one topic file below (DRY / SSOT / SRP). Nothing here is duplicated into a harness's native path — each harness entry file (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.cursor/rules/rules.mdc`) is a thin pointer to this index.
+Single source of truth for how agents work in this repo across **Rust and TypeScript** packages. Every rule lives in exactly one topic file below (DRY / SSOT / SRP). Nothing here is duplicated into a harness's native path — each harness entry file (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.cursor/rules/rules.mdc`, `.windsurf/rules/agent-instructions.md`) is a thin pointer to this index.
 
 ## How to use this index
 
-- **Process topics** govern every turn regardless of which file you touch. Read them first, every turn.
-- **Standards topics** govern the content of one file/element. A workplan node element and its implementer prompt cite the **same** standards topic(s) — the two views never diverge.
+- **Process topics** govern every turn regardless of which file or folder you touch. Read them first, every turn.
+- **Standards topics** govern the content of packages, node folders, module documentation, and source/test files. Planning roles and implementation roles cite the **same** standards topic(s) — the two views never diverge.
 
 ## Process topics — govern every turn
 
-- [precedence](precedence.md) — authority order, single-turn completeness, rejection-attribution
-- [scope](scope.md) — what a scope is; drawing, respecting, and stating it in full
-- [loop](loop.md) — Read → Analyze → Explain → Propose → (Edit → Lint) → Halt; one file per turn
-- [discovery-halt](discovery-halt.md) — multi-file / underspecified → report, propose node, halt
-- [modes](modes.md) — Builder vs Reviewer; EO&D review
+- [precedence](precedence.md) — authority order (user → instructions → statement of work), single-turn completeness, rejection-attribution
+- [scope](scope.md) — what a scope is; drawing, respecting, and stating it in full; `Covers:` and symbol coverage canaries
+- [loop](loop.md) — Read → Analyze → Explain → Propose → (Edit → Lint) → Halt
+- [discovery-halt](discovery-halt.md) — cross-folder / wrong-owner / cycle / underspecified → report, propose planning update, halt
+- [modes](modes.md) — Builder, Reviewer (EO&D), and Orchestrator
 - [traceability](traceability.md) — model signature, required report elements, canary mechanism
 - [output](output.md) — no code in chat, no unbidden writes, safe edit boundaries
-- [fidelity](fidelity.md) — no whole-file rewrites, preserve behavior on refactor, no unrequested renames
-- [environment](environment.md) — tools / MCPs, language-server, worktrees, tests run only in the orchestrate role
-- [terminal-policy](terminal-policy.md) — terminal denied by default; two-gate allowlist; per-env enforcement
-- [linting-proof](linting-proof.md) — lint after edit, no silencing, linter error = RED proof
-- [logging](logging.md) — debug by logging, believe failures literally
-- [insanity-loop](insanity-loop.md) — break repetitive failure and recover by starting over
-- [line-length](line-length.md) — do not wrap lines, do not write long lines 
-- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), authority of the handoff, a run is a turn, reports as output, who runs tests and commits
-- [roles](roles.md) — each role's mode, selection, sources, product, report, and routes
+- [fidelity](fidelity.md) — no whole-file rewrites on built files, preserve behavior on refactor, no unrequested renames
+- [environment](environment.md) — tools / MCPs, language-server, worktrees, tests/commits/live-verification run only in `orchestrate`
+- [terminal-policy](terminal-policy.md) — terminal denied by default; two-gate allowlist including documentation verification; per-env enforcement
+- [linting-proof](linting-proof.md) — type-check, lint, and private+public doc-check; plan-only CLI flag allowances vs zero-exemption completed packages; RED proof
+- [logging](logging.md) — direct instrumentation facade, secret-wrapper rendering safety, debug by logging, believe failures literally
+- [insanity-loop](insanity-loop.md) — break repetitive failure and recover from evidence
+- [line-length](line-length.md) — do not hard-wrap at arbitrary width, never write lines over 1000 chars
+- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, planning vs node commits, live port verification
+- [roles](roles.md) — each role's mode, selection, sources, product, report, and routes over planning docs, plan-only folders, and module documentation
 
-## Standards topics — govern file content
+## Standards topics — govern packages, node folders, and file content
 
-- [tdd-ordering](tdd-ordering.md) — TDD cycle + bottom-up dependency order
-- [workplan-structure](workplan-structure.md) — node anatomy, one file per node
-- [types](types.md) — strict typing, narrowest type, `unknown` only at a boundary
-- [composition](composition.md) — function signature shape (deps / params / payload / return union)
-- [dependency-injection](dependency-injection.md) — DI at the boundary, context factory
-- [families](families.md) — adapter families in production code: factory, declaration, selection and its admission, declared set, compatibility admission, family surface, concretes unreachable outside their family
-- [mocks](mocks.md) — builders, invalidators, function mocks, values the mock cannot construct, family mock concretes and their failures
-- [guards](guards.md) — guard everything, authorship, boundary litmus
-- [tests](tests.md) — test authoring, contract headers, derangement audit; anchors `#interface` `#guard` `#unit` `#integration` `#integration-private` `#integration-public` `#e2e` `#audit`
-- [errors-and-returns](errors-and-returns.md) — `Success | Error` handling
-- [boundaries](boundaries.md) — provides / barrels, directionality
+- [tdd-ordering](tdd-ordering.md) — intra-folder dependency order (`interface → builders → tests → conformance checks & implementation`) and bottom-up package/folder order
+- [workplan-structure](workplan-structure.md) — flat child node folders, plan-only packages/folders, edges, executable module documentation (`Requirements:` & branch contracts with `@vN`), commits, and the walk
+- [types](types.md) — strict typing, narrowest type, `unknown` only at untrusted boundaries, closed form descriptors, secret and single-use wrappers
+- [composition](composition.md) — only objects cross; standalone four-slot signature, family call, `dyn`-compatible port interface, acceptance signature, TypeScript/Rust classes
+- [dependency-injection](dependency-injection.md) — composition-root pre-fold/post-fold lifecycle, OS/service process-boundary ports, direct instrumentation facade, context object
+- [families](families.md) — bounded product transforms vs algebraic capabilities, product encoders & receipt decoders, ports, acceptance, DAG fold, separate concrete/adapter packages, irreversible side effects & sagas
+- [mocks](mocks.md) — owned-object builders, invalidators, function mocks, multi-sample seeded product form builders & malformed-encoding generators, stateful service port substitutes
+- [guards](guards.md) — TypeScript runtime type guards (`unknown` narrowing, predicate search, `instanceof` vs params shape) and family product receipt decoders
+- [tests](tests.md) — contract headers with `Covers:` tags, opaque-source & single-use error assertions, derangement audit; anchors `#interface` `#guard` `#doctest` `#unit` `#contract` `#plan` `#integration` `#e2e` `#audit`
+- [errors-and-returns](errors-and-returns.md) — two-arm outcomes, direct family/port/acceptance/orchestrator returns, failure dispositions + opaque member sources, single-use recovery, data-only outcome records
+- [boundaries](boundaries.md) — flat node folders without `provides`/`index` barrels or root re-exports, package dependency boundary, strict acyclicity
 
 ## Views
 
-- **Construction view** (workplan author): the node in [empty-workplan](../workplans/empty-workplan.md) is the node template, and the element → topic citations in [workplan-structure](workplan-structure.md) name, per element, the standards topic(s) that element must conform to.
-- **Implementation view** (file author): each element prompt points at the same standards topic(s) as its node element, plus all Process topics.
+- **Planning view** (`refine`, `frame`, `plan`, `generate`, `validate`, `fix`, `correction`, `planning-correction`): structures the work inside the application as plan-only packages, plan-only node folders, module-documentation edges, `Requirements:` tags, and branch contracts per [workplan-structure](workplan-structure.md).
+- **Implementation view** (`implement`, `revise`, `lint-complaint`, `test-failure`, and interactive file steps): builds or updates a node folder's files against the same Standards topics and all Process topics.
 
+<a id="implementation-routing"></a>
 ## Implementation routing
 
-A map from the file you are building to the topic that governs it, the template or example to copy, and its most common halt trigger. Every element is also governed by all Process topics. [workplan-structure](workplan-structure.md#element-files-by-language) maps the elements to their files per language; copy the form of the language you are building in.
+A map from the artifact you are authoring or building to the topics that govern it, the pattern to follow, and its primary halt trigger. Every artifact is also governed by all Process topics. [workplan-structure](workplan-structure.md#element-files-by-language) maps node-folder files for TypeScript and Rust.
 
 | Building | Conforms to | Copy from | Halt if |
 |---|---|---|---|
-| interface test (TypeScript, Solidity) | [tests](tests.md#interface), [composition](composition.md), [types](types.md), [errors-and-returns](errors-and-returns.md) | typed-assignment example ([tests#interface](tests.md#interface)) | a type it needs lives in another interface that does not exist yet |
-| interface | [composition](composition.md), [types](types.md), [errors-and-returns](errors-and-returns.md), [dependency-injection](dependency-injection.md), [families](families.md) | signature template ([composition](composition.md)); a family's identifier, selection, declaration, and declared set ([families](families.md#what-a-family-owns)); a family's description ([families](families.md#a-familys-surface-carries-no-concretes-model)); the consumer-generic return template ([composition](composition.md#a-return-that-carries-the-callers-type-rust)); the case runner's types ([mocks](mocks.md#the-case-runner--composing-families-for-a-subject-rust)) | a required type has no locatable definition, or the type needs a concrete's name, field, or vocabulary outside its family |
-| mock (TypeScript) | [mocks](mocks.md), [families](families.md) | builder / invalidator / function-mock templates ([mocks](mocks.md)); the family's interface builder, the factory's function mock, and the declared-selection builder ([mocks](mocks.md#families--the-typescript-form)) | an imported type's mock is missing from its home package, or the family's interface builder is missing from the factory module's mock file |
-| mock (Rust) | [mocks](mocks.md), [families](families.md) | builder / invalidator / function-mock templates ([mocks](mocks.md)); mock concrete and declared-selection builder ([mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust)); handed, produced, consumer-invoking, and independent forms ([mocks](mocks.md#fields-with-no-default-rust), [mocks](mocks.md#a-return-that-carries-the-consumers-type-rust)); type parameters and configuration ([composition](composition.md#type-parameters-follow-dependency-rust), [composition](composition.md#configuration-follows-ownership-rust)); the case runner ([mocks](mocks.md#the-case-runner--composing-families-for-a-subject-rust)) and inputs by what a level receives ([composition](composition.md#nested-calls-build-their-inputs-from-what-they-receive-rust)) | an imported type's mock, or a composed family's consumer trait or params builder, is missing from its home package, or the family's selection lacks its mock concrete |
-| mock (Solidity) | [mocks](mocks.md#the-solidity-form) | builder and interface-mock templates ([mocks](mocks.md#the-solidity-form)) | an imported struct's builder or an imported interface's mock is missing from its home mock file |
-| guard test (TypeScript, Solidity) | [tests](tests.md#guard), [guards](guards.md), [mocks](mocks.md) | case-checklist example ([tests#guard](tests.md#guard)) | a needed builder or invalidator is absent from its mock file |
-| guard (TypeScript, Solidity) | [guards](guards.md) | guard skeleton + forbidden substitutes ([guards](guards.md)) | an imported type's guard is absent after the predicate search |
-| unit test | [tests](tests.md#unit), [errors-and-returns](errors-and-returns.md), [composition](composition.md) | no positive template — the branch contract ([interaction spec](workplan-structure.md#the-interaction-spec-is-a-branch-contract)) and the forbidden catalog | the implementation's producer does not exist yet, or a family collaborator's mock concrete is not selectable through its factory |
-| implementation | [composition](composition.md), [dependency-injection](dependency-injection.md), [types](types.md), [errors-and-returns](errors-and-returns.md), [guards](guards.md), [logging](logging.md), [families](families.md) | guard-on-entry skeleton ([guards](guards.md)); body from the branch contract | an undeclared dependency or a missing guard is required, or the body needs a concrete outside its family |
-| provides | [boundaries](boundaries.md), [families](families.md) | export-surface example ([boundaries](boundaries.md)); a family module's surface ([families](families.md#concretes-are-unreachable-outside-their-family)) | a symbol a consumer needs is not available to export, or a consumer outside the family needs a concrete's symbol |
-| integration test (TypeScript, Solidity) | [tests](tests.md#integration) | boundary-mocking example ([tests#integration](tests.md#integration)) | a function in the integrated chain is not built yet |
-| private integration test (Rust) | [tests](tests.md#integration-private), [workplan-structure](workplan-structure.md#the-interaction-spec-carries-the-integration-elements) | the spec's private surface and the entries it lists | a function in the integrated chain is not built yet |
-| public integration test (Rust) | [tests](tests.md#integration-public), [boundaries](boundaries.md#public-entries), [workplan-structure](workplan-structure.md#the-interaction-spec-carries-the-integration-elements) | the spec's public surface and the entries it lists | a carried entry cannot be observed through the public API, or a function in its route is not built yet |
+| module documentation / executable spec (Rust, TypeScript) | [workplan-structure](workplan-structure.md#executable-spec), [boundaries](boundaries.md), [families](families.md) | `//!` (Rust) and `/** @module */` (TypeScript) spec templates ([workplan-structure#executable-spec](workplan-structure.md#executable-spec)) | a required requirement is absent from planning sources, two sources conflict, or a cross-referenced folder does not exist |
+| interface test (TypeScript) | [tests](tests.md#interface), [composition](composition.md), [types](types.md), [errors-and-returns](errors-and-returns.md) | typed-assignment surface and union examples ([interfaceTest](interfaceTest.md)) | a type it needs lives in another folder's interface that does not exist yet |
+| interface (Rust, TypeScript) | [composition](composition.md), [types](types.md), [errors-and-returns](errors-and-returns.md), [dependency-injection](dependency-injection.md), [families](families.md) | standalone, port, family-call, and acceptance signatures ([composition](composition.md#family-call-port-and-acceptance-signatures-rust-and-typescript)); family error dispositions ([errors-and-returns](errors-and-returns.md#a-familys-errors)) | a required type has no locatable owner, or a family surface requires a concrete's private type or non-`dyn`-compatible signature |
+| mock / builders (TypeScript) | [mocks](mocks.md), [families](families.md) | builder, invalidator, function-mock, and class templates ([mocks](mocks.md#builders--valid-objects-only)); product form builders ([mocks](mocks.md#product-form-builders-and-malformed-encoding-generators)); port substitutes ([mocks](mocks.md#port-substitutes)) | an imported type's builder or an external-service family's port substitute is missing or in the wrong owner |
+| mock / builders (Rust) | [mocks](mocks.md), [families](families.md) | `Option`-override builders and handed/produced/independent fields ([mocks](mocks.md#fields-with-no-default-rust)); product form builders ([mocks](mocks.md#product-form-builders-and-malformed-encoding-generators)); port substitutes ([mocks](mocks.md#port-substitutes)); generic dependency rule ([composition](composition.md#type-parameters-follow-dependency-rust)) | an imported type's builder or an external-service family's port substitute is missing or in the wrong owner |
+| guard test (TypeScript) | [tests](tests.md#guard), [guards](guards.md), [mocks](mocks.md) | mechanical 6-case checklist ([guardTest](guardTest.md)) | a needed builder or invalidator is absent from its owning folder's mock file |
+| conformance check / receipt decoder & guard (Rust, TypeScript) | [families](families.md#family-boundary-types), [guards](guards.md), [types](types.md) | product receipt decoder ([families](families.md#family-boundary-types)); TypeScript guard skeleton and forbidden substitutes ([guards](guards.md)) | an imported type's guard or product decoder is absent from its owning package |
+| unit test & executable doc examples (Rust, TypeScript) | [tests](tests.md#unit), [tests](tests.md#doctest), [errors-and-returns](errors-and-returns.md#error-equality-and-opaque-source-recovery), [workplan-structure](workplan-structure.md#the-branch-contract) | `Covers:` five-field contract header ([tests](tests.md#every-test-states-its-contract)); whole-error + opaque-source + single-use assertions ([unitTest](unitTest.md)) | a dependency folder or port substitute does not exist yet, or a branch outcome contradicts the interface |
+| contract, port & plan tests (Rust, TypeScript) | [tests](tests.md#contract), [tests](tests.md#plan), [integrationTest](integrationTest.md), [families](families.md) | form conformance, reusable producer/consumer/port contract runners, plan tests, and TypeScript outer-boundary rules ([integrationTest](integrationTest.md)) | a reusable runner, port substitute, or real function in the chain is missing |
+| implementation (Rust, TypeScript) | [composition](composition.md), [dependency-injection](dependency-injection.md), [types](types.md), [errors-and-returns](errors-and-returns.md), [guards](guards.md), [logging](logging.md), [families](families.md) | receipt acceptance + receipt decode ([families](families.md#family-boundary-types)); guard-on-entry ([guards](guards.md)); irreversible-effect custody & leases ([families](families.md#irreversible-side-effects-and-saga-orchestration)) | an undeclared dependency or missing decoder/guard is needed, or production code outside a composition root reaches a concrete package |
 
-A file whose module plays a role in a family is governed by its element's row above and by its role's row below.
+A file whose package plays one of the architectural roles below is governed both by its row above and by its package role row below (external-runtime counterparts such as Solidity contracts are private to their concrete/adapter package and verified from its test target; see [mocks](mocks.md#external-runtime-counterparts)).
 
-| Role | Conforms to | Copy from | Halt if |
+| Package role | Conforms to | Copy from | Halt if |
 |---|---|---|---|
-| a family's factory | [families](families.md), [composition](composition.md#configuration-follows-ownership-rust), [composition](composition.md#collaborators-follow-ownership-rust-and-typescript), [errors-and-returns](errors-and-returns.md#a-familys-errors), [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust) | the family-level types ([families](families.md#what-a-family-owns)); capability collaborator bundles ([composition](composition.md#collaborators-follow-ownership-rust-and-typescript)); the compatibility refusal ([families](families.md#compatibility-is-admitted-before-construction-and-before-effort)) | a member's declaration lacks a requirement the composition admission must compare, or the surface needs one member's model |
-| a concrete | [families](families.md), [composition](composition.md#configuration-follows-ownership-rust), [errors-and-returns](errors-and-returns.md#a-familys-errors) | the declaration ([families](families.md#the-declaration)); the settings admission ([families](families.md#selecting-a-concrete-from-configuration)); the settings ordering ([families](families.md#a-concretes-settings-precede-the-concrete)) | a setting has no bounds or default in its declaration, or the concrete is constructed from a value configuration sets and has no settings module |
-| a family-owned function | [families](families.md), [composition](composition.md) | the selection admission ([families](families.md#selecting-a-concrete-from-configuration)); the declaration lookup ([families](families.md#reading-a-declaration-before-construction)); the composition admission ([families](families.md#compatibility-is-admitted-before-construction-and-before-effort)) | it needs a concrete outside its family's private path |
-| a family's consumer | [families](families.md), [composition](composition.md#nested-calls-build-their-inputs-from-what-they-receive-rust) | the consumer-generic return ([composition](composition.md#a-return-that-carries-the-callers-type-rust)); the family's description ([families](families.md#a-familys-surface-carries-no-concretes-model)) | it needs a concrete's name, field, or error variant |
-| a configuration admission | [families](families.md), [composition](composition.md#parameter-jurisdiction--what-is-trusted-vs-proven), [guards](guards.md) | the selection admission and the settings table ([families](families.md#selecting-a-concrete-from-configuration)) | it needs a concrete's type, constant, constructor, or setting key |
-| a composition root | [families](families.md), [dependency-injection](dependency-injection.md) | the composition admission ([families](families.md#compatibility-is-admitted-before-construction-and-before-effort)) | a side effect precedes the admission of a member it composes |
+| a family or shared-product package | [families](families.md), [boundaries](boundaries.md#package-placement-and-dependency-boundary), [composition](composition.md#family-call-port-and-acceptance-signatures-rust-and-typescript), [errors-and-returns](errors-and-returns.md#a-familys-errors), [mocks](mocks.md#product-form-builders-and-malformed-encoding-generators), [mocks](mocks.md#port-substitutes) | product wrapper/encoder/decoder ([families](families.md#family-boundary-types)); `dyn`-compatible port & family call ([composition](composition.md#family-call-port-and-acceptance-signatures-rust-and-typescript)); acceptance & reconciliation ([families](families.md#the-declaration)) | the port interface requires associated types/generics, or a form property depends on runtime payload values |
+| an algebraic-capability package | [families](families.md#what-a-family-is), [composition](composition.md#type-parameters-follow-dependency-rust), [mocks](mocks.md#fields-with-no-default-rust), [boundaries](boundaries.md#package-placement-and-dependency-boundary) | generic capability trait/interface below concretes ([families](families.md#what-a-family-is)) | an algebraic value crosses a family boundary outside a product encoding |
+| a concrete or adapter package | [families](families.md), [boundaries](boundaries.md#package-placement-and-dependency-boundary), [errors-and-returns](errors-and-returns.md#a-familys-errors), [integrationTest](integrationTest.md#contract-tests) | private concrete input/output & vendor types; constructor, declaration (or service-declaration reader), settings admission, and member error ([families](families.md#configuration-intake)); producer, consumer, and port contract runners ([integrationTest](integrationTest.md)) | a setting lacks declared bounds/defaults, OS/service state is accessed without an injected port, or vendor/concrete types leak publicly |
+| a configuration or plan intake | [families](families.md#configuration-intake), [composition](composition.md#parameter-jurisdiction--what-is-trusted-vs-proven), [guards](guards.md), [types](types.md#a-name-is-a-typed-identifier-text-exists-only-at-a-boundary) | identifier-spelling mapping, declaration-graph cycle check, and settings admissions ([families](families.md#configuration-intake)) | an unmapped member name or cycle is not refused before the fold |
+| a composition root / orchestrator | [families](families.md#construction-wiring-and-family-call), [families](families.md#irreversible-side-effects-and-saga-orchestration), [dependency-injection](dependency-injection.md), [integrationTest](integrationTest.md#plan-tests) | pre-fold declaration reads, DAG fold, post-fold bottom-up construction, inner-call wiring, saga finalization/compensation, and named plan tests ([dependency-injection](dependency-injection.md#composition-root-lifecycle)) | construction of non-service-reading members or any side effect precedes fold admission, or finality ordering is violated |
+
 
 

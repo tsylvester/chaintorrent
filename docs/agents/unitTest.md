@@ -1,27 +1,35 @@
-# Unit test
+# Unit Test and Executable Documentation Examples
 
 Part of the [Tests](tests.md) topic; the [shared standards](tests.md#shared-standards-all-test-files) and [fixture rules](tests.md#fixtures-call-the-builder-directly) apply here.
 
-Cited by: construction view (workplan node `unit.test` element) and implementation view (unitTest prompt). Governed by all Process topics.
+Cited by: planning view (`generate`, `validate`) and implementation view (`implement`, `revise`, `unitTest` step). Governed by all Process topics.
 
-Written **before** the implementation (TDD). Validates behavior.
+## Two surfaces for folder obligations
 
-- Only imports, contract headers, test blocks, and assertions; a test's consumer is part of its block. Import the function from its implementation file.
-- **RED is the implementation not yet existing.** Import from its path; the compiler error is the deliverable; never create or edit the implementation file. Missing producer owned by another interface → halt (same rule as the interface test).
-- Factories and helpers go in the **mock file**, never in the test (see [mocks](mocks.md)). Do not build mocks for imported functions — use theirs.
-- A family collaborator is the family's mock concrete, reached through the family's factory by configuration and named as [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust) states. Where the subject's types come from more than one family, every collaborator is reached through the subject's case runner, and the block's consumer is the case consumer (see [mocks](mocks.md#the-case-runner--composing-families-for-a-subject-rust)). In TypeScript a family collaborator is the family's interface builder, injected into the subject's deps (see [mocks](mocks.md#families--the-typescript-form)).
-- A subject whose deps hold a function mock whose return carries the consumer's type is given that mock typed at the test's consumer, and the test asserts what the subject did to the output, never the output (see [mocks](mocks.md#a-return-that-carries-the-consumers-type-rust)).
-- **When updating an existing suite for new requirements, update the existing tests in the same pass.** Do not leave stale tests for a second pass after the implementation changes — add the new tests and correct the existing ones together.
-- Focus on correct transformations and branching logic. Do **not** re-test type shape (interface test) or guard correctness (guard test).
+Every folder's module documentation declares a non-empty `Requirements:` list (`REQ-ID` or `REQ-ID@vN`) and, where the folder holds a function, a branch contract (`BRANCH-ID` or `BRANCH-ID@vN`; see [workplan-structure](workplan-structure.md#executable-spec)). Together, unit tests and executable documentation examples match every current requirement tag and every current branch tag via structured `Covers:` lines:
+
+- **Executable documentation examples** (`///` doctests in Rust; `@example` JSDoc doctests in TypeScript) carry the **public surface** of exported entry folders (including public type-only or interface-only folders).
+- **In-folder unit test files** (`test.rs` / `test_*.rs` in Rust; `[folder].test.ts` / `[folder].*.test.ts` in TypeScript) carry **private obligations** — every internal branch, failure disposition, pre-effect single-use recovery path, and the obligations of package-visible folders.
+
+## Authoring rules
+
+- **Test precedes implementation.** Where a folder has a conformance check or an implementation, unit tests and executable doc examples are written **before** that conformance check or implementation, and the resulting missing-item build failure is the RED proof (see [tdd-ordering](tdd-ordering.md)). Type-only or interface-only folders have no separate RED build-failure step in Rust.
+- **Collaborators and port substitutes.**
+  - An external-service or OS-boundary adapter dependency (entropy, clock, file system, durable idempotency store, cipher, escalation, or remote service) is wired to its family package's stateful **port substitute** constructed in the state that triggers the target branch or refusal (see [mocks](mocks.md#port-substitutes)), asserting that the concrete's typed error carries the port's refusal unchanged.
+  - A concrete's fixed inner call to an in-process family is wired to the declared inner concrete (or the port substitute where the inner family is an adapter).
+  - Non-family TypeScript collaborator interfaces use their owning folder's interface builder (`buildIMyCollaborator`; see [mocks](mocks.md#classes--decompose-never-mock-the-class)).
+- **Revisions and `@vN` tag updates.** When revising a built folder whose module documentation carries new or `@vN`-versioned requirement or branch tags, update implementation, unit tests, and executable doc examples in the same pass, update `Covers:` headers to match the current `@vN` tags, and **remove tests for retired branches**.
+- Focus on transformations, receipt validation, branching, error dispositions, opaque-source fidelity, and single-use recovery. In TypeScript, do not duplicate type-surface checks ([interfaceTest](interfaceTest.md)) or per-property guard checklists ([guardTest](guardTest.md)).
 - One behavior per test.
 
 ### The contract header here
 
-This scope takes the **full four-field header and the inline markers** — the body has distinct sections, so they separate (see [tests](tests.md#every-test-states-its-contract)).
+Unit test blocks take the **full five-field header (`Covers`, `Contract`, `Arrange`, `Act`, `Assert`) and the inline `// Arrange` / `// Act` / `// Assert` markers** (see [tests](tests.md#every-test-states-its-contract)):
 
-- **Contract** — the one branch from the node's `interaction.spec`, condition → outcome.
-- **Arrange** — the fixture and the variation the branch discriminates over. A fixture containing nothing the branch would treat differently is an incidental test (see [tests](tests.md#audit)).
-- **Act** — the single call to the function under test. Where the subject receives its types from a family's factory, the single call to the subject is made inside the test's consumer, which the factory call runs with configuration selecting the mock concrete (see [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust)), or, where the subject composes more than one family, which the subject's case runner runs (see [mocks](mocks.md#the-case-runner--composing-families-for-a-subject-rust)); the subject is the only function of its module that runs. In TypeScript the subject receives the family's adapter in its deps, and the single call is made directly.
-- **Assert** — each transformation or branch outcome checked, stated independently of the arrangement. An expected value read back out of the arrangement is a tautological test.
+- **Covers** — the exact `REQ-ID` (including `@vN`) and `BRANCH-ID` (including `@vN`) from the folder's module documentation.
+- **Contract** — the single branch from the folder's branch contract, condition → outcome.
+- **Arrange** — the fixture (from builders/form generators) and port-substitute state establishing the variation the branch discriminates over.
+- **Act** — the single call to the function under test.
+- **Assert** — each output property or whole outer error, reference-downcast opaque member error, and extracted single-use input, stated independently of the arrangement.
 
 

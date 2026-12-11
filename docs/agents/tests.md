@@ -1,107 +1,107 @@
 # Tests
 
-Tests define a function's requirements and assert that they are met. This topic owns test authoring. It splits into five scope files — [interface](interfaceTest.md), [guard](guardTest.md), [unit](unitTest.md), [integration](integrationTest.md), [e2e](e2eTest.md). Load only the scope you are working; the shared standards and fixture rules below apply to every scope.
+Tests and executable documentation examples prove a folder's requirements, branch contracts, product form contracts, port contracts, and named application plans. This topic owns shared test standards, contract headers with structured `Covers:` tags, error assertions, fixture rules, test derangement probes, and block remedies across Rust and TypeScript. Scope-specific rules live in [interface](interfaceTest.md), [guard](guardTest.md), [unit](unitTest.md), [integration and contract](integrationTest.md), and [e2e](e2eTest.md).
 
-Cited by: construction view (workplan node `interface.test`, `guard.test`, `unit.test`, `integration.test` elements) and implementation view (interfaceTest, guardTest, unitTest, integrate prompts). Governed by all Process topics.
+Cited by: planning view (`generate`, `validate`) and implementation view (`implement`, `revise`, `test-failure`, and every test prompt). Governed by all Process topics.
 
-## Shared standards (all test files)
+<a id="shared-standards-all-test-files"></a>
+## Shared standards (all test files and executable doc examples)
 
 - Tests define the requirements for the code to be correct and complete, and assert those requirements are met.
-- Assert the desired **passing** state. No RED/GREEN labels in names. New tests are appended to the end of the file.
-- Tests are not stateful — no "was", "used to be", or "will later". Prior iterations of the file or function are irrelevant.
-- Requirements are finite and bounded; negative conditions are infinite. Assert the bounded requirements. Bounded negative cases derived from a requirement (e.g. the guard checklist) are requirements, not open-ended enumeration.
-- Each test covers **one** behavior, so a failure names the exact defect.
-- Use production types, objects, helpers, and mocks. Never invent parallel types or shadow implementations. Each mock must name the production type it mirrors.
+- Assert the desired **passing** state. No RED/GREEN labels in names. New tests are appended to the end of the file; tests for retired branches are removed during revision.
+- Tests are stateless — no `"was"`, `"used to be"`, or `"will later"`.
+- Requirements are finite and bounded; negative conditions are infinite. Assert bounded requirements and bounded negative cases derived from requirements (such as the TypeScript guard checklist, unaccepted form-descriptor variants, and out-of-bounds boundary refusals).
+- Each test covers **one** behavior so a failure names the exact defect.
+- Use production types, objects, helpers, builders, and port substitutes. Never invent parallel shadow types.
 - Never change an assertion to match broken code — fix the code.
-- An error outcome is asserted by equality with the whole expected error, every field and every carried callee error stated — `assert_eq!` in Rust. A pattern that elides fields with `..`, or an assertion of the arm alone, asserts less than the branch returns.
-- Fixtures come from the mock file's builders and invalidators (see [mocks](mocks.md)), never hand-rolled.
-- Test files mirror the source tree and may split by behavior (`bar.basic.test.ts`, `bar.error.test.ts`, `bar.edge.test.ts`); group related tests in nested `Deno.test` / `t.step` blocks.
-- In Rust each test element is a `#[cfg(test)]` module file in the function's module directory, `test.rs`, splitting by behavior as `test_basic.rs`, `test_error.rs`; the runner is `cargo test` with `assert!` and `assert_eq!`, and the agent still never runs it. A private integration test is `integration_test.rs`, a `#[cfg(test)]` module of its own beside `test.rs`, and a public integration test is a file under the crate's `tests/`; neither is ever a `test_*.rs` split of the unit test.
-- The agent never runs tests (see [environment](environment.md)). A test's RED or GREEN state is proven by compiler/linter output, not by execution.
-- Examples in this topic use `test(...)` for a test block and `assert(...)` for a truthy assertion as neutral placeholders. Substitute your project's own runner and assertion library — `Deno.test` + `@std/assert`, `test` / `it` + `expect`, and so on — and its module-resolution convention for import paths.
-- End each test block with a comment stating the test's unique name so that every test has a unique start and stop anchor. 
-- Reason and write every test one test block at a time, block by block, in a single turn. Do not halt between writing test blocks, only halt once every test block is written. 
+- **Whole-error, opaque-source, and single-use recovery assertions.** Assert an error outcome by equality with the whole expected outer error (`assert_eq!` in Rust; deep value equality in TypeScript over disposition, stage context, family-level refusal details, and owned fields), recover each opaque member source by reference (via `Error` downcasting in Rust or typed `cause`/`instanceof` recovery in TypeScript, including nested inner-family opaque sources) to assert equality with the whole expected member error where equality is implemented, and where applicable extract by value and assert any returned single-use inputs (using test-only constant-time equality on secret and single-use wrappers; see [errors-and-returns](errors-and-returns.md#error-equality-and-opaque-source-recovery)).
+- Fixtures come from builders, invalidators, product form generators, and port substitutes (see [mocks](mocks.md)), never hand-rolled.
+- In TypeScript, test files live in their node folder (`[folder].interface.test.ts`, `[folder].guard.test.ts`, `[folder].test.ts`, splitting by behavior as `[folder].basic.test.ts`, `[folder].error.test.ts`).
+- In Rust, unit tests live in the node folder as `test.rs` (`#[cfg(test)]`), splitting by behavior as `test_basic.rs`, `test_error.rs`; executable documentation examples live as `///` doctests on public items and `//!` module examples.
+- Only the [orchestrate role](roles.md#orchestrate) executes tests (see [environment](environment.md)); every other role proves RED/GREEN compile and lint state statically and reasons from test output provided by the orchestrator or user.
+- End each test block with a trailing comment stating the test's unique name so every block has a unique start and stop anchor.
+- Reason and write every test block by block in a single turn; halt only once every required block in the file is written.
 
-## Every test states its contract
+<a id="every-test-states-its-contract"></a>
+## Every test states its contract and `Covers:` tags
 
-A test file outlives the workplan node that specified it. The node's `interaction.spec` (see [workplan-structure](workplan-structure.md)) states, per branch, the condition, decision, dependency call, and outcome — and then the node is set aside. Unless that contract is carried into the test, the next reader reverse-engineers intent from the assertions, and an auditor has nothing to audit the assertions against.
+Every folder's module documentation declares a non-empty `Requirements:` list (`REQ-ID` or `REQ-ID@vN`) and, where the folder holds a function, a branch contract (`BRANCH-ID` or `BRANCH-ID@vN`; see [workplan-structure](workplan-structure.md#executable-spec)). The walk matches those obligations mechanically against structured `Covers:` lines in unit test headers and executable documentation examples.
 
-So every test block carries its contract. In full form that is two places:
+In full form (unit, contract, plan, and integration tests), every test block carries:
 
-- a **fixed-field header comment** immediately above the block — `Contract`, `Arrange`, `Act`, `Assert`;
+- a **fixed-field header comment** immediately above the block — `Covers`, `Contract`, `Arrange`, `Act`, `Assert` (plus `Boundary` and `Mocked` where a boundary is crossed);
 - **inline section markers** — `// Arrange`, `// Act`, `// Assert` — at the body's section boundaries.
 
-The block's name is its title. Do not repeat the title inside the header.
+Field meanings:
 
-- **Contract** transcribes the one branch this test proves, condition → outcome, from the node's `interaction.spec`. One test, one branch.
-- **Arrange** names the fixture and the variation it establishes.
+- **Covers** names the exact requirement tag(s) (`REQ-ID` or `REQ-ID@vN`) and, where the folder has a branch contract, the exact branch tag (`BRANCH-ID` or `BRANCH-ID@vN`) this block proves.
+- **Contract** transcribes the single branch or requirement condition → outcome.
+- **Arrange** names the fixture and the input or port-substitute variation it establishes.
 - **Act** names the single call under test.
 - **Assert** names every property the body checks — no more, no fewer.
 
-The four labels are fixed so they can be located mechanically. Prose in place of the labels is not a contract; it defeats the audit. What fills each field is scope-specific, and each scope file names what fills it there.
+<a id="doctest"></a>
+### Executable documentation examples (public surface)
 
-### The collapsed form
+Executable documentation examples (`///` doctests in Rust; `@example` JSDoc doctests in TypeScript) prove a public folder's public-surface obligations. Each example's leading comment carries a structured `Covers:` line naming the exact `REQ-ID` (and `BRANCH-ID` where applicable), including any `@vN` revision.
 
-Where a scope's blocks are a single expression or a single typed assignment — the [guard](guardTest.md) and [interface](interfaceTest.md) scopes — the header collapses to the `Contract` line alone and the inline markers are omitted. Two reasons, both structural: the remaining three fields are **invariant for every block in that scope**, so repeating them per block is duplication, and stating them once in the scope file is the only non-duplicative place for them; and a single-expression body has no section boundaries for a marker to mark.
+### The collapsed form (TypeScript `interfaceTest` and `guardTest`)
 
-The [unit](unitTest.md) and [integration](integrationTest.md) scopes take the full form. Which form a scope takes is decided by the scope file, never by the author of an individual test — "this block felt simple enough" is not a collapse.
+Where a scope's blocks are a single typed assignment or single guard expression — TypeScript [interface](interfaceTest.md) and [guard](guardTest.md) tests — the header collapses to `Contract` (with `Covers` where tied to a folder requirement tag) and inline markers are omitted, because `Arrange`, `Act`, and `Assert` are structurally invariant across every block in that scope.
 
 Rendered — the full form:
 
 ```ts
 /**
- * Contract: given documents from more than one session, only the current session's
- *   documents are returned.
- * Arrange: two documents in the current session, one in a foreign session.
- * Act:     selectSessionDocuments over all three.
- * Assert:  both current-session ids are returned; the foreign id is absent.
+ * Covers: REQ-ITEM-FILTER, BRANCH-MATCHING-GROUP@v2
+ * Contract: given items from more than one group, only items in the requested group are returned.
+ * Arrange: two items in group "alpha", one item in group "beta".
+ * Act:     selectGroupItems over all three for group "alpha".
+ * Assert:  both "alpha" items are returned; the "beta" item is absent.
  */
-test("selectSessionDocuments returns only the current session's documents", () => {
+test("selectGroupItems returns only items in the requested group", () => {
   // Arrange
-  const mine = buildDocument({ sessionId: "session-1" });
-  const alsoMine = buildDocument({ sessionId: "session-1" });
-  const foreign = buildDocument({ sessionId: "session-2" });
+  const firstMatch = buildMyItem({ groupId: "alpha" });
+  const secondMatch = buildMyItem({ groupId: "alpha" });
+  const excluded = buildMyItem({ groupId: "beta" });
 
   // Act
-  const result = selectSessionDocuments([mine, alsoMine, foreign], "session-1");
+  const result = selectGroupItems([firstMatch, secondMatch, excluded], "alpha");
 
   // Assert
   assert(result.length === 2);
-  assert(!result.includes(foreign));
-});
+  assert(!result.includes(excluded));
+}); // selectGroupItems returns only items in the requested group
 ```
 
 ```rust
-/// Contract: given documents from more than one session, only the current session's
-///   documents are returned.
-/// Arrange: two documents in the current session, one in a foreign session.
-/// Act:     select_session_documents over all three.
-/// Assert:  both current-session ids are returned; the foreign id is absent.
+/// Covers: REQ-ITEM-FILTER, BRANCH-MATCHING-GROUP@v2
+/// Contract: given items from more than one group, only items in the requested group are returned.
+/// Arrange: two items in group "alpha", one item in group "beta".
+/// Act:     select_group_items over all three for group "alpha".
+/// Assert:  both "alpha" items are returned; the "beta" item is absent.
 #[test]
-fn select_session_documents_returns_only_the_current_sessions_documents() {
+fn select_group_items_returns_only_items_in_the_requested_group() {
     // Arrange
-    let mine = build_document(DocumentOverrides { session_id: Some("session-1".into()), ..Default::default() });
-    let also_mine = build_document(DocumentOverrides { session_id: Some("session-1".into()), ..Default::default() });
-    let foreign = build_document(DocumentOverrides { session_id: Some("session-2".into()), ..Default::default() });
+    let first_match = build_my_item(MyItemOverrides { group_id: Some("alpha".into()), ..Default::default() });
+    let second_match = build_my_item(MyItemOverrides { group_id: Some("alpha".into()), ..Default::default() });
+    let excluded = build_my_item(MyItemOverrides { group_id: Some("beta".into()), ..Default::default() });
 
     // Act
-    let result = select_session_documents(&[mine, also_mine, foreign.clone()], "session-1");
+    let result = select_group_items(&[first_match, second_match, excluded.clone()], "alpha");
 
     // Assert
     assert_eq!(result.len(), 2);
-    assert!(!result.contains(&foreign));
-}
+    assert!(!result.contains(&excluded));
+} // select_group_items_returns_only_items_in_the_requested_group
 ```
 
-The header states what the test **is**, never what it was — the no-stateful-tests standard above governs the header exactly as it governs the block name.
+**Contract canary.** A test block or executable doc example missing its required contract header or `Covers:` tag, or whose `Assert` line names a property the body does not check, is discarded (see [traceability](traceability.md)).
 
-The header is a claim about the body, not a description of it. It is checked against the body and never trusted over it (see [Test derangements](#audit)).
-
-**Contract canary.** A test block with no header, or whose `Assert` line names a property the body does not check, is discarded (see [traceability](traceability.md)).
-
+<a id="fixtures-call-the-builder-directly"></a>
 ## Fixtures: call the builder directly
 
-Applies to every scope that uses fixtures — [guard](guardTest.md), [unit](unitTest.md), [integration](integrationTest.md). [Interface tests](interfaceTest.md) are the exception: they never call builders, using typed literals and `declare const` instead.
+Applies to every scope that uses fixtures — [guard](guardTest.md), [unit](unitTest.md), [integration](integrationTest.md). [Interface tests](interfaceTest.md) are the exception: they never call builders, using typed literals and type-only surface assertions instead.
 
 Every fixture is a direct call to the mock's builder, passing **only** the overrides that test needs; the builder fills every other field with a valid default. The builder call *is* the fixture — there is nothing to stage, spread, or assemble around it, and no fixture in the file is exempt.
 
@@ -135,7 +135,7 @@ const make = (o) => buildMyObject({ ...fixed, ...o });   // buildMyObject alread
 
 If you catch yourself writing a local object, spreading a built value, reassembling fields by hand, or wrapping the builder, stop — the builder replaces all of it. One direct `buildMyObject({ … })` per fixture, with only the overrides that fixture needs. The same applies to invalidators: `invalidateMyObject({ … })` directly, never staged or spread.
 
-The Solidity form. A builder takes no overrides (see [mocks](mocks.md#the-solidity-form)). A fixture is one direct builder call, followed by one member assignment for each member the test's objective depends on, made on the value that call returned and before the value is used. That assignment is the override; it is not a spread, a decomposition, or a reassembly. A block reaches a refusal the same way: it assigns the member a value its type admits and its invariant refuses, stated as an independent literal. Solidity has no invalidator.
+In a concrete or adapter package's private Solidity counterpart suite, a builder takes no overrides (see [mocks](mocks.md#external-runtime-counterparts)). A fixture is one direct builder call, followed by one member assignment for each member the test's objective depends on, made on the value that call returned and before the value is used. That assignment is the override; it is not a spread, a decomposition, or a reassembly. A block reaches a refusal the same way: it assigns the member a value its type admits and its invariant refuses, stated as an independent literal. Solidity has no invalidator.
 
 **Overrides are scoped to the test's objective.** Pass only the fields this test asserts on or depends on; every other field takes the builder's default. When adapting an existing test, do not carry the old literal's incidental values into the builder call — overriding `irrelevantField` merely because the pre-builder object happened to set it rebuilds the hand-rolled object one override at a time, which is the same defeat. Ask of each field: does this test's objective depend on it? If not, omit the override and let the default stand.
 
@@ -144,17 +144,17 @@ The Solidity form. A builder takes no overrides (see [mocks](mocks.md#the-solidi
 Each scope is its own topic file. Load only the one you are working; the shared standards and fixture rules above apply to all of them.
 
 <a id="interface"></a>
-- **[Interface test](interfaceTest.md)** — proves the interface's contract by typed assignment, before the interface exists (TDD RED).
+- **[Interface test (TypeScript)](interfaceTest.md)** — proves a TypeScript interface's contract by typed assignment before the interface exports exist (TDD RED).
 <a id="guard"></a>
-- **[Guard test](guardTest.md)** — proves a guard has no false positives and no false negatives, per the mechanical case checklist.
+- **[Guard test (TypeScript)](guardTest.md)** — proves a TypeScript guard has no false positives and no false negatives, per the mechanical case checklist.
 <a id="unit"></a>
-- **[Unit test](unitTest.md)** — validates behavior, before the implementation exists (TDD RED).
+- **[Unit test and executable doc examples](unitTest.md)** — proves folder requirements and branch contracts (`Covers:` tags), with executable documentation examples carrying the public surface and unit test files carrying private obligations.
+<a id="contract"></a>
+<a id="plan"></a>
 <a id="integration"></a>
-<a id="integration-private"></a>
-<a id="integration-public"></a>
-- **[Integration test](integrationTest.md)** — exercises real code across an approved boundary, mocking only at that boundary. In Rust it has a private tier inside the crate and a public tier outside it, each with its own section.
+- **[Contract, port, plan, and boundary integration tests](integrationTest.md)** — owns product form conformance tests, reusable producer/consumer/port contract test runners, out-of-band live port verification, composition-root plan tests, and TypeScript non-stage-pair outer-boundary integration tests.
 <a id="e2e"></a>
-- **[End-to-end test](e2eTest.md)** — reserved; full-stack against real infrastructure, in an isolated pipeline, outside the ordinary node cycle.
+- **[End-to-end test](e2eTest.md)** — reserved; full-stack against real infrastructure in an isolated pipeline outside package checks.
 
 <a id="audit"></a>
 ## Test derangements
@@ -167,7 +167,7 @@ Every derangement below is a defect in the **test**. Finding one is not a licenc
 
 ### Incidental — the arrangement admits no counterfactual
 
-The test asserts an outcome, but the fixture contains no subject the behavior would treat differently, so the assertion holds whether or not the behavior exists. A filtering test arranged with a single matching document passes with the filter deleted.
+The test asserts an outcome, but the fixture contains no subject the behavior would treat differently, so the assertion holds whether or not the behavior exists. A filtering test arranged with a single matching item passes with the filter deleted.
 
 **Probe.** No-op the behavior under test — delete the filter, skip the transform, return the input unchanged. Does the test still pass? If yes, it is incidental.
 
@@ -175,11 +175,11 @@ The test asserts an outcome, but the fixture contains no subject the behavior wo
 
 ### Tautological — the expectation is derived from the arrangement
 
-The test cannot fail because the answer was supplied to it. The input was constructed to be the expected output, or the expected value is computed by the same expression the implementation uses. A filtering test handed exactly the document that satisfies its assertion proves only that the document it was given is the document it was given.
+The test cannot fail because the answer was supplied to it. The input was constructed to be the expected output, or the expected value is computed by the same expression the implementation uses. A filtering test handed exactly the item that satisfies its assertion proves only that the item it was given is the item it was given.
 
 **Probe.** Is any expected value produced by, derived from, or identical to the arrangement, rather than stated independently? If yes, it is tautological.
 
-**Pass-through form.** The asserted value came from a builder default or a mock's return and the subject merely relayed it. The test proves the fixture, not the transform. A value a function mock relayed from a consumer is a pass-through, whichever consumer the test supplied.
+**Pass-through form.** The asserted value came from a builder default or a substitute's return and the subject merely relayed it. The test proves the fixture, not the transform.
 
 **Remedy.** State expectations as independent literals, and arrange inputs that are not already the answer. Where the value must originate in a builder, assert what the subject *did to it*, never the value itself.
 
@@ -187,17 +187,17 @@ The separator in one line: **incidental fails to vary the input; tautological de
 
 ### Contract–assertion mismatch
 
-The header claims a property the body does not check, or the body checks a property the header does not claim. An unenforced comment drifts, and a drifted header is worse than no header — it tells the next auditor to stop looking.
+The header claims a property or `Covers:` tag the body does not check, or the body checks a property the header does not claim. An unenforced comment drifts, and a drifted header is worse than no header — it tells the next auditor to stop looking.
 
-**Probe.** Walk the `Assert` line and the body's assertions in both directions. Every claim has an assertion; every assertion has a claim.
+**Probe.** Walk the `Covers` and `Assert` lines and the body's assertions in both directions. Every claim has an assertion; every assertion has a claim.
 
 **Remedy.** Correct whichever is wrong. If the body is right, restate the header. If the header is right, the missing assertion is the defect.
 
 ### Layer misplacement — the property belongs to another scope
 
-Each scope owns a kind of property: shape and membership to the interface test, validity to the guard test, behavior and branching to the unit test, boundary crossing to the integration test. In Rust the private integration test owns the cross-module properties provable inside the crate, and the public integration test owns the properties an outside caller can observe.
+Each scope owns a kind of property: TypeScript shape and membership to the interface test, TypeScript guard validity to the guard test, public-surface usage to executable documentation examples, private folder and branch behavior to the unit test, product form and port declarations to contract tests, named pipeline plans to plan tests, and non-family TypeScript outer-boundary chains to integration tests.
 
-**Probe.** Name the property the test asserts, then name the scope that owns it. If that is not this file's scope, the test is misplaced. A block that runs more than its subject inside a unit test file is an integration block and is misplaced there.
+**Probe.** Name the property the test asserts, then name the scope that owns it. If that is not this file's scope, the test is misplaced. A test naming a producer-consumer pair of plan stages or mocking both a producer and a downstream call is likewise misplaced (see [integrationTest](integrationTest.md)).
 
 **Remedy.** Report the owning scope and where the property is already covered. Deleting a misplaced test that duplicates real coverage is correct; deleting one whose property is covered nowhere is a coverage loss — propose the move, not the deletion.
 
@@ -207,7 +207,7 @@ The behavior asserted belongs to a different function. The subject appears in th
 
 **Probe.** Which function must be correct for this assertion to hold? If it is not the subject, the test belongs to that function.
 
-**Remedy.** Report the function the test actually covers, and propose it against that function's own node.
+**Remedy.** Report the function the test actually covers, and propose it against that function's own folder.
 
 ### Audit evidence — the carve-out from Reviewer mode
 
@@ -215,25 +215,26 @@ The behavior asserted belongs to a different function. The subject appears in th
 
 The audit reports and halts; it does not edit ([discovery-halt](discovery-halt.md)).
 
+<a id="applying-a-remedy"></a>
 ## Applying a remedy
 
-A **block remedy** is an instruction to correct one existing test block. It is the input a test-authoring step takes when there is no workplan node — the block exists, the code it covers exists, and what is wrong is the block.
+A **block remedy** is an instruction to correct one existing test block.
 
 Two things produce one, and they are not interchangeable:
 
 - **An audit** ([Test derangements](#audit)) — the block passes but could not have failed, or its header and body disagree. The evidence is the probe result.
-- **A failure diagnosis** — the block fails, and the root cause is the block rather than the source: a stale expectation after a requirements change, or an assertion that never matched the contract. The evidence is the failure output and the requirement the block is wrong about.
+- **A failure diagnosis** — the block fails, and the root cause is the block rather than the source: a stale expectation after a `@vN` tag update, or an assertion that never matched the folder's module documentation. The evidence is the failure output and the requirement or branch tag the block misstates.
 
-A remedy from either producer carries the same three things forward, because the step that applies it has nothing else to work from: **the block's location**, **the contract it should prove**, and **what must change** for it to prove it. A remedy missing any of the three is not actionable, and the receiving step halts rather than inventing the difference (see [discovery-halt](discovery-halt.md)).
+A remedy from either producer carries three things forward: **the block's location**, **the contract and `Covers:` tags it should prove**, and **what must change** for it to prove it. A remedy missing any of the three is not actionable, and the receiving step halts rather than inventing the difference (see [discovery-halt](discovery-halt.md)).
 
-Neither producer edits. A remedy is applied in a later, separately instructed step, and two rules govern that step.
+Neither producer edits. A remedy is applied in a later step, governed by two rules:
 
-**A corrected block is fixed where it sits.** A defect *in* a block is remedied by rewriting that block in place. Do not append a corrected copy to the end of the file. The shared standard that new tests are appended (see [Shared standards](#shared-standards-all-test-files)) governs tests that did not exist before, not corrections to tests that did — appending a correction leaves the original sitting above it, still wrong, which is the defect now duplicated.
+**A corrected block is fixed where it sits.** Rewrite the defective block in place rather than appending a corrected copy below it.
 
-**A misplaced test moves; it is not rewritten.** Layer misplacement and subject misplacement are not corrected in place at all. The block's property belongs to another scope, or to another function, and the remedy relocates it there as those sections state. Rewriting a misplaced block where it sits preserves the misplacement.
+**A misplaced test moves; it is not rewritten.** Layer misplacement and subject misplacement relocate the block to its owning scope or folder.
 
 ## Precedence
 
-This topic outranks the workplan. A node step that silences a RED compiler error, defines the thing under test inside its test, hand-rolls fixtures, specifies an arrangement that admits no counterfactual, derives a test's expectation from its own arrangement, re-tests shape or guard correctness in a unit test, mocks a function that is supposed to be integrated, or leaves existing tests stale during a requirements change is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. Any folder contract or edit that silences a RED compiler error, omits `Covers:` tags or contract headers, hand-rolls fixtures, elides outer error fields or skips opaque-source downcasting and single-use input extraction, arranges an incidental or tautological test, tests a producer-consumer stage pair, mocks both a producer and a downstream call, or retains tests for retired branches is defective — comply with this topic and report the discrepancy.
 
 

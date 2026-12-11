@@ -1,12 +1,16 @@
 # Composition
 
-Every exported function has a defined signature built from four typed objects and a discriminated-union return. This topic owns the **shape** of that signature.
+Every exported function has a defined signature built from typed input objects and a two-arm outcome, and only data objects cross call boundaries. This topic owns the **shape** of standalone, family-call, port, acceptance, and class signatures across Rust and TypeScript.
 
-Cited by: construction view (workplan node `interface` and `implementation` elements) and implementation view (interface prompt, implement prompt). Governed by all Process topics.
+Cited by: planning view (folder module-documentation contracts) and implementation view (interface and implementation steps). Governed by all Process topics.
 
-## The signature
+## Only objects cross
 
-The payload slot has two forms, chosen by the function's role; deps and params never vary between them.
+No adapter, concrete, or callback is ever returned to a caller. Collaborators are built at the composition root and passed down as dependencies, never handed back up. Every call takes typed request/input objects and returns a typed output object or typed error.
+
+## The standalone function signature
+
+For standalone functions, the payload slot has two forms chosen by the function's role; `deps` and `params` never vary between them.
 
 ```ts
 // TRUSTED form — payload arrives already narrowed, from an in-TS caller
@@ -17,8 +21,8 @@ myFunction: MyFunctionFn {
 }: MyFunctionReturn = MyFunctionSuccessReturn | MyFunctionErrorReturn
 
 // VALIDATING form — payload arrives as untrusted data from a runtime boundary
-// (queue, JSON, API, DB row). Typed `unknown`, guarded on the first line, narrowed
-// to MyFunctionPayload for the whole body. Mechanics: guards.md#guard-on-entry--validating-functions-take-unknown.
+// (configuration document, wire JSON, inbound message). Typed `unknown`, guarded on line 1,
+// narrowed to MyFunctionPayload for the whole body. Mechanics: guards.md#guard-on-entry--validating-functions-take-unknown.
 myFunction: MyFunctionFn {
   deps:    MyFunctionDeps
   params:  MyFunctionParams
@@ -26,7 +30,7 @@ myFunction: MyFunctionFn {
 }: MyFunctionReturn = MyFunctionSuccessReturn | MyFunctionErrorReturn
 ```
 
-The Rust form, with the same slots and the same two-arm return:
+The Rust form, with the same slots and the same two-arm `Result`:
 
 ```rust
 // interface.rs
@@ -35,7 +39,7 @@ pub type MyFunctionReturn = Result<MyFunctionSuccessReturn, MyFunctionErrorRetur
 // interface.rs — TRUSTED form
 pub type MyFunctionFn = fn(&MyFunctionDeps, MyFunctionParams, MyFunctionPayload) -> MyFunctionReturn;
 
-// interface.rs — VALIDATING form: the payload slot is the untrusted type the guard consumes
+// interface.rs — VALIDATING form: the payload slot is the untrusted type the intake consumes
 pub type MyFunctionFn = fn(&MyFunctionDeps, MyFunctionParams, serde_json::Value) -> MyFunctionReturn;
 
 // mod.rs — TRUSTED form: payload arrives already narrowed, from an in-crate caller
@@ -46,7 +50,7 @@ pub fn my_function(
 ) -> MyFunctionReturn { … }
 
 // mod.rs — VALIDATING form: payload arrives as untrusted data from a runtime boundary,
-// guarded on the first line and narrowed to MyFunctionPayload for the whole body
+// narrowed on the first line to MyFunctionPayload for the whole body
 pub fn my_function(
     deps: &MyFunctionDeps,
     params: MyFunctionParams,
@@ -54,212 +58,89 @@ pub fn my_function(
 ) -> MyFunctionReturn { … }
 ```
 
-`Result` is the two-arm union: `Ok` is the success arm, `Err` the error arm, and each may be an enum of flavors. An `async fn` keeps the same slots and the same `Result`. `deps` is a struct of collaborator handles, each typed by the repo-owned trait its adapter implements, `Box<dyn LoggerAdapter>` or a generic bound, never by the implementing type.
-
-- a defined function name
-- a signature type ending in `Fn`
-- a typed `deps` object — injected collaborators
-- a typed `params` object — per-invocation control values
-- a typed `payload` object — the data the function operates on; typed `unknown` in the validating form (see [parameter jurisdiction](#parameter-jurisdiction--what-is-trusted-vs-proven))
-- a return that is a discriminated union of a named success and a named error
+`Result` is the two-arm union: `Ok` is the success arm, `Err` the error arm. `deps` is a struct of collaborator handles typed by repo-owned port traits (`Arc<dyn IMyPort>`, `&dyn IMyPort`, `Box<dyn IMyPort>`, or an algebraic-capability generic bound inside a concrete), never by an implementing concrete or adapter type.
 
 Rules:
 
-- **Deps are never placed in params.** Do not blob `params` and `payload`, and do not invent other objects to define the function.
-- **Supply every element**, even one the function does not use *right now*. The slot is part of the contract, not an optimization.
-- **The return is always the union.** "This function only ever succeeds, so it returns only the success type" is not the author's call. The union is deliberate. See [errors-and-returns](errors-and-returns.md) for how the union is handled; this topic owns only its shape.
-- **One function per file, one file per function.** Tempted to add a second function to a file → stop, report, propose the node, halt (see [discovery-halt](discovery-halt.md)).
+- **Deps are never placed in params.** Do not blob `params` and `payload`, and do not invent extra positional slots.
+- **Supply every slot** (`deps`, `params`, `payload`) on standalone four-slot functions, even when a slot is currently fieldless.
+- **The return is always a two-arm union.** See [errors-and-returns](errors-and-returns.md) for how arms and flavors are handled.
+- **One primary function per node folder.** Tempted to add an unrelated function to a folder → stop, report, propose the planning update for its own folder, and halt (see [discovery-halt](discovery-halt.md)).
 
-## A return that carries the caller's type (Rust)
+## Family call, port, and acceptance signatures (Rust and TypeScript)
 
-A function that hands its caller a value only it can produce, such as the concrete a factory selects, delivers it by calling a consumer the caller supplies. The caller cannot name the concrete's type, so the signature stays generic over the consumer and the output the consumer returns is the caller's type.
+Family calls, port interfaces, acceptance functions, and the orchestrator return either their output object or their typed error **directly, with no per-function return wrapper** (see [families](families.md), [errors-and-returns](errors-and-returns.md#a-familys-errors)):
 
-- The consumer is a repo-owned trait declared in the function's `interface.rs` with one associated `Output`, held in `deps` like any other collaborator.
-- The success return is generic over the output and holds it in a field.
-- The function type names the output through the trait, so the return is the two-arm union at every consumer.
+- **Port interface.** A family's port interface is dynamically dispatchable (`dyn`-compatible in Rust; a pure `interface` in TypeScript):
+  - In Rust, it requires no `Sized` bound on implementers or any extended supertrait, declares no associated constants, no associated types, and no generic methods, takes `&self` by shared reference, names the implementing type nowhere but the receiver, and declares no `async fn` and no `impl Trait` opaque return type.
+  - Each port call takes only call `params` and the family call `payload` (per-run execution context plus the stage invocation envelope) and returns the family boundary output object or the family error directly.
+  - A family whose members are all in-process concretes returns synchronously (`Result<MyFamilyOutput, MyFamilyError>` in Rust; `MyFamilyOutput | MyFamilyError` in TypeScript).
+  - A family whose members include an adapter returns inside a heap-allocated, sendable future type named by the family package in Rust (`Pin<Box<dyn Future<Output = Result<MyFamilyOutput, MyFamilyError>> + Send + '_>>`) and `Promise<MyFamilyOutput | MyFamilyError>` in TypeScript.
+- **Family call.** The single entry into its family takes `deps` (holding the constructed port members keyed by identifier), `params` (carrying the selected member identifier and stage plan parameters from the admitted plan), and `payload` (holding per-run execution context such as the stage's idempotency key together with the invocation envelope: a fresh input object, or a key-only resume for an irreversible stage whose single-use inputs are in store custody). It returns the output object or family error directly, with no per-function return wrapper.
+- **Acceptance function.** Owned by the family package (one per family): given a member's declaration, the stage's plan parameters, and the input form descriptors, it checks slot forms and descriptor relations and returns the computed output forms or the composition refusal directly, with no per-function return wrapper.
 
 ```rust
-// interface.rs
-pub trait IMyConsumer {
-    type Output;
+// my_family/port/interface.rs — adapter-bearing family
+pub type MyFamilyCallFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<MyFamilyOutput, MyFamilyError>> + Send + 'a>>;
 
-    fn consume<K: IMyAdapter>(&self, params: ConsumeParams, payload: ConsumePayload<K>) -> Self::Output;
+pub trait IMyFamilyPort: Send + Sync {
+    fn invoke<'a>(&'a self, params: MyPortParams, payload: MyFamilyPayload) -> MyFamilyCallFuture<'a>;
 }
-
-pub struct MyFunctionDeps<C: IMyConsumer> {
-    pub consumer: C,
-}
-
-pub struct MyFunctionSuccessReturn<O> {
-    pub output: O,
-}
-
-pub type MyFunctionReturn<O> = Result<MyFunctionSuccessReturn<O>, MyFunctionErrorReturn>;
-
-pub type MyFunctionFn<C> = fn(&MyFunctionDeps<C>, MyFunctionParams, MyFunctionPayload)
-    -> MyFunctionReturn<<C as IMyConsumer>::Output>;
 ```
 
-How the builders take the output and the consumer is owned by [mocks](mocks.md#fields-with-no-default-rust); how the function is mocked is owned by [mocks](mocks.md#a-return-that-carries-the-consumers-type-rust).
+```ts
+// myFamily/port/port.interface.ts — adapter-bearing family
+export type IMyFamilyPortInvokeFn = (
+  params: MyPortParams,
+  payload: MyFamilyPayload,
+) => Promise<MyFamilyOutput | MyFamilyError>;
 
+export interface IMyFamilyPort {
+  readonly invoke: IMyFamilyPortInvokeFn;
+}
+```
+
+<a id="methods-take-params-and-payload-never-positional-arguments-rust"></a>
 ## Methods take params and payload, never positional arguments (Rust)
 
-Every method of a trait — a consumer trait, a case consumer trait, an adapter trait — takes exactly `&self`, one params object, and one payload object, and returns its named return. No method takes an adapter, a borrow, or a value as a positional argument of its own. A selection is a field of the params; every adapter, borrow, and data value the method receives is a field of the payload. The params and payload are named structs declared in the same `interface.rs` as the trait, under the same `cfg` as the trait, and carry the method's type parameters and bounds where a field depends on them. A method that takes no selection still takes its params, as a fieldless struct, and a method that receives nothing still takes its payload, as a fieldless struct. Their builders live in the mock file. The arity of a method is therefore fixed at three, and `clippy::too_many_arguments` cannot fire on it.
+Every method of a repo-owned trait — a family port trait or an algebraic-capability trait — takes `&self`, one `params` struct, and one `payload` struct, and returns its named return type. No method takes a collaborator, a borrow, or a data value as an extra positional argument. Control and plan parameters live on `params`; borrows and data values live on `payload`. A method with no control parameters still takes a fieldless `<Method>Params`, and a method with no data values takes a fieldless `<Method>Payload`. Method arity is therefore fixed at three, and `clippy::too_many_arguments` cannot fire on it.
 
-Mechanical resolution, applied when `clippy::too_many_arguments` fires on a method or function outside `mock.rs`, and applied when authoring a trait method so it never fires:
+Mechanical resolution, applied when `clippy::too_many_arguments` fires outside `mock.rs`, and applied when authoring a trait method so it never fires:
 
-- List every argument other than `&self`. Classify each as a selection (params) or as an adapter, borrow, or data value (payload), by the rule in [Nested calls build their inputs from what they receive](#nested-calls-build-their-inputs-from-what-they-receive-rust).
-- Declare `<Method>Params` with the selections as fields, fieldless if there are none, in the owning `interface.rs`.
-- Declare `<Method>Payload<'a, …>` with the remaining arguments as fields of the same names and types, carrying the method's lifetime and type parameters with the bounds the method carries, in the owning `interface.rs`.
-- Re-declare the method as `(&self, params: <Method>Params, payload: <Method>Payload<'a, …>) -> <its return>`, keeping its type parameters and bounds.
-- In the owning `mock.rs`, add `build_<method>_params` and `build_<method>_payload`, the payload builder taking its handed fields as leading parameters (see [mocks](mocks.md#fields-with-no-default-rust)).
-- Rewrite every implementer of the method to read each value from `payload.<field>` and each selection from `params.<field>`.
-- Rewrite every caller of the method to build both objects through their builders in a mock or test, and through their struct literals in production code, and pass them.
-- Never add `#[allow(clippy::too_many_arguments)]` outside `mock.rs`, never split the arguments into an unnamed tuple, and never drop an argument the callers need.
+- List every argument other than `&self` and classify each into `params` (selections and fixed parameters) or `payload` (borrows, execution context, and input data).
+- Declare `<Method>Params` and `<Method>Payload` in the owning `interface.rs`.
+- Re-declare the method as `(&self, params: <Method>Params, payload: <Method>Payload) -> <Return>`.
+- In the owning `mock.rs`, add `build_<method>_params` and `build_<method>_payload` (taking handed fields as leading parameters; see [mocks](mocks.md#fields-with-no-default-rust)).
+- Update implementers and callers to pass the typed structs (via builders in tests and struct literals in production code).
+- Never add `#[allow(clippy::too_many_arguments)]` outside `mock.rs`, never group arguments into an unnamed tuple, and never drop a required field.
 
-A standalone function already takes the four-slot signature above, so this lint firing on a standalone function outside `mock.rs` means its signature departed from that form; restore the four slots by the same classification.
-
+<a id="type-parameters-follow-dependency-rust"></a>
 ## Type parameters follow dependency (Rust)
 
-An item carries exactly the type parameters its value depends on. A value depends on a type parameter when the parameter's choice can change it. A generic item's associated items are reached only by filling in every parameter of the item, so the item a value is declared on decides who can reach it.
+Inside algebraic-capability and concrete packages that use generic traits (never on a family port trait, which has zero generic parameters and zero associated types), an item carries **only** the type parameters its value depends on:
 
-For each value an item declares or computes — an associated constant, a default, a field — list the type parameters it depends on:
+- **Depends on one or more type parameters.** Declare the item generic in those parameters; builders obtain defaults through handed parameters or the production bound's operations (see [mocks](mocks.md#fields-with-no-default-rust)).
+- **Depends on no type parameter.** Declare the value once on a parameter-free item; generic impls reference that item rather than duplicating literals, and parameter-free callers read it without inventing a dummy type argument such as `()`.
 
-- **One or more.** The value is declared on an item generic in those parameters, and a reader reaches it by filling them in. A mock's forms for such a value are handed and produced (see [mocks](mocks.md#fields-with-no-default-rust)).
-- **None.** The value is declared once, on an item that has no type parameter. The generic item's associated item names it rather than repeating it, and a reader not generic in the parameter reads the parameter-free item.
+<a id="nested-calls-build-their-inputs-from-what-they-receive-rust"></a>
+## Nested calls build their inputs from what they receive
 
-Forbidden as substitutes:
+A function making an inner call or delegating to a lower module builds the callee's `params` and `payload` from what the current level owns or received:
 
-- choosing a type for a parameter only to reach a value that depends on none of it — another family's concrete or mock concrete, or a placeholder such as `()`;
-- adding a type parameter to an item whose output does not carry it;
-- repeating the value as literals in a second item.
+- **Fixed inner selection or plan parameter** — comes from the concrete's own declaration or admitted stage `params`, never relayed for an unrelated member.
+- **Determined property** — read from a declaration or form descriptor, never guessed or duplicated by matching member names at a caller.
+- **Runtime input data and derived execution context** — assembled in `payload` (for an inner irreversible call, under an idempotency key derived from the enclosing stage's key and the inner call's identity; see [families](families.md#inner-calls)).
 
-This holds for production items and mocks alike. How a mock file declares the parameter-free item is owned by [mocks](mocks.md#fields-with-no-default-rust).
-
-## Configuration follows ownership (Rust)
-
-A family's factory takes its configuration in two kinds, and each is declared by the owner it belongs to:
-
-- **The family's.** A value the factory takes whichever concrete the selection names, the mock concrete's included, is the family's. Its type is declared in the factory module's interface, it is carried in the factory's params beside the selection, and its builder lives in the factory module's mock file.
-- **A concrete's own.** A value the factory takes for one concrete alone is that concrete's. Its type is declared in the interface of the concrete's settings module, it is carried in that concrete's variant of the selection, and its builder lives in the settings module's mock file. A concrete with no value of its own has no settings module, and its variant carries none.
-
-The test is the one the type-parameter rule above applies: declare a value on the least specific owner that serves every reader. A family value carried inside one concrete's configuration is repeated in every other concrete's configuration or missing from it; a concrete's own value carried in the family's params is configuration every other concrete must ignore.
-
-How a test varies each kind is owned by [integrationTest](integrationTest.md#configuration-over-the-declared-set-rust); how a test obtains a concrete's default configuration is owned by [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust).
-
-## Collaborators follow ownership (Rust and TypeScript)
-
-The same ownership split governs the collaborators a family's factory takes in `deps`:
-
-- **The family's.** A collaborator every concrete uses, the mock concrete included, is the family's: it sits directly on `Create<Family>Deps` as a handle typed by its repo-owned trait.
-- **A capability bundle's.** Collaborators that only a subset of concretes require are grouped into a **collaborator bundle** named by capability, never by concrete. The factory's `deps` holds one `collaborators` handle, and only a caller selecting a member that requires a capability supplies that capability's collaborators or names their type parameters.
-
-Forbidden as substitutes:
-
-- placing a subset-only collaborator directly on `Create<Family>Deps`, which forces callers of members that do not use it to construct an unused adapter or supply a placeholder type parameter;
-- wrapping a collaborator on `deps` in `Option<…>` or ` null` (see [dependency-injection](dependency-injection.md));
-- carrying a collaborator's factory params on `Create<Family>Params` and constructing the collaborator privately inside one branch of `create_<family>`, which puts concrete-owned configuration in family params and hides an injected boundary;
-- `Box<dyn Any>`, `unsafe`, `panic!`, or `unreachable!` to downcast or unwrap a bundle.
-
-**The Rust form.** Because a collaborator trait with associated types or `Sized` methods is not `dyn`-compatible and an `enum` over bundles would still expose an unused type parameter on its other variants, the factory module's `interface.rs` owns:
-
-1. `<Family>CollaboratorSet`, a value identifier with `fn name(self) -> &'static str` naming `None` (where any member or `MockI<Trait>` requires none) and each capability combination any member requires;
-2. `I<Family>Collaborators`, held on `Create<Family>Deps<B: I<Family>Collaborators, C: I<Family>Consumer>` as `pub collaborators: B`, declaring `const SET: <Family>CollaboratorSet` and one visitor-dispatch method per non-empty variant in the three-argument method form, whose visitor trait carries a generic method receiving the bundle's typed collaborator borrows;
-3. one bundle struct per variant of `<Family>CollaboratorSet`, carrying **only** the lifetime and type parameters its own fields hold (`No<Family>Collaborators` has zero type parameters).
-
-```rust
-// my_family/factory/interface.rs
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MyCollaboratorSet {
-    None,
-    Other,
-}
-
-impl MyCollaboratorSet {
-    pub const fn name(self) -> &'static str {
-        match self {
-            MyCollaboratorSet::None => "none",
-            MyCollaboratorSet::Other => "other",
-        }
-    }
-}
-
-pub trait IOtherMyCollaboratorsVisitor {
-    type Output;
-
-    fn visit_other<A: IOtherAdapter>(
-        self,
-        params: VisitOtherParams,
-        payload: VisitOtherPayload<'_, A>,
-    ) -> Self::Output;
-}
-
-pub struct VisitOtherCollaboratorsParams;
-
-pub struct VisitOtherCollaboratorsPayload<V: IOtherMyCollaboratorsVisitor> {
-    pub visitor: V,
-}
-
-pub struct VisitOtherCollaboratorsSuccessReturn<O> {
-    pub output: O,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VisitCollaboratorsErrorReturn {
-    Mismatch {
-        expected: MyCollaboratorSet,
-        provided: MyCollaboratorSet,
-    },
-}
-
-pub type VisitOtherCollaboratorsReturn<O> =
-    Result<VisitOtherCollaboratorsSuccessReturn<O>, VisitCollaboratorsErrorReturn>;
-
-pub trait IMyCollaborators {
-    const SET: MyCollaboratorSet;
-
-    fn visit_other_collaborators<V: IOtherMyCollaboratorsVisitor>(
-        &self,
-        params: VisitOtherCollaboratorsParams,
-        payload: VisitOtherCollaboratorsPayload<V>,
-    ) -> VisitOtherCollaboratorsReturn<V::Output>;
-}
-
-pub struct NoMyCollaborators;
-
-pub struct OtherMyCollaborators<'a, A: IOtherAdapter> {
-    pub other: &'a A,
-}
-```
-
-`admit_<family>_composition` compares `declaration.collaborators == B::SET` before construction (see [families](families.md#compatibility-is-admitted-before-construction-and-before-effort)). In `create_<family>`, a member's branch dispatches through `deps.collaborators.visit_<bundle>_collaborators(…)`: the matching bundle invokes the visitor with its borrows, constructs the concrete, hands it to `deps.consumer` (whose `IMyConsumer` bound carries none of the bundle's type parameters), and returns the consumer's output; every non-matching bundle returns `Err(VisitCollaboratorsErrorReturn::Mismatch { … })`, propagated in `Create<Family>ErrorReturn::Collaborators`.
-
-**The TypeScript form.** Interfaces carry no monomorphized associated-type parameter, so `factory.interface.ts` declares `<Family>CollaboratorSet`, one bundle interface per literal (`NoMyCollaborators { readonly set: "none" }`, `OtherMyCollaborators { readonly set: "other"; readonly other: IOtherAdapter }`), and the named union `MyCollaborators` held on `CreateMyAdapterDeps`; `admitMyFamilyComposition` compares `declaration.collaborators` with `deps.collaborators.set` before construction, and `createMyAdapter` narrows `deps.collaborators` by `switch (deps.collaborators.set)`.
-
-## Nested calls build their inputs from what they receive (Rust)
-
-The type-parameter rule above, applied along a call chain. A function that composes nested calls — a factory's consumer calling the next factory, a case runner's levels — builds each call's deps, params, and payload from what the calling level received, through the owners' builders in a mock and the owners' constructors and operations in production code. Each input is one of three things, and its kind decides where it comes from:
-
-- **A selection** — a choice no received type or adapter fixes, such as which concrete or which scope. It is configuration, carried from the caller in params.
-- **A determined value** — a value whose correct value a received type or adapter fixes, such as the form a received type declares. It is read at the level that receives the type or adapter and handed inward. It is never carried in as configuration, and never supplied by a caller that already knows, or guesses, the answer.
-- **Handed data** — a value the caller owns that no level determines. It is carried in the payload.
-
-A function generic in a type parameter that takes, as a param, a value that type parameter declares has taken a determined value as a selection: the wrong value constructs, and the error surfaces nowhere. The function reads the value from the type parameter, and an admission it performs compares what the type declares with what the selected concrete declares, returning its own error where they disagree.
-
-Forbidden as substitutes:
-
-- a determined value carried in params, defaulted by a builder, or left for the caller to supply;
-- a caller that reproduces a determined value from its own knowledge of the concretes — a `match` on a selection that restates each concrete's declaration;
-- a level whose inputs are assembled by hand where its owner's builder or constructor exists.
-
+<a id="classes--two-admitted-roles-and-how-the-signature-maps"></a>
 ## Classes — two admitted roles, and how the signature maps
 
 "One function per file" governs **exported standalone functions**. A class holding several methods is not an exception to that rule and not a way around it; it is a different kind of symbol, admitted in exactly two roles:
 
 1. **An adapter at the boundary** — it implements a repo-owned interface and wraps an external dependency, so the rest of the repo depends on the interface rather than the vendor (see [dependency-injection](dependency-injection.md)).
-2. **An owned value or error type** the code constructs — a domain entity, a value object, a typed error.
+2. **An owned value or error type** the code constructs — a domain entity, a value object, a product/secret/single-use wrapper, or a typed error.
 
-Anything that is neither is a function, and takes the signature above. Tempted to write a class for a third reason → stop, report, propose the node, halt.
+Anything that is neither is a function, and takes the signature above. Tempted to write a class for a third reason → stop, report, propose the planning update, halt.
 
 **One class per file, one file per class** — the same rule, one level up. A class file hosts no standalone exported functions beside the class.
 
@@ -307,24 +188,26 @@ What originates a shape: the success and error arms and their flavors; an interm
 
 ### Two things that are not construction
 
-**Modifying an object you were handed.** A function that receives a `PipelineObject`, changes it, and returns or passes it on is still working with a `PipelineObject` — same shape, same type, same owner, nothing to declare here. The discriminator is the shape, not the values in it: changing what a field holds does not produce a new kind of thing. Only a genuinely different shape does.
+**Modifying an object you were handed.** A function that receives a `MyRecord`, changes it, and returns or passes it on is still working with a `MyRecord` — same shape, same type, same owner, nothing to declare here. The discriminator is the shape, not the values in it: changing what a field holds does not produce a new kind of thing. Only a genuinely different shape does.
 
 **Building a value for a collaborator.** A dependency's signature already declares its own `params` and `payload` types, so a function assembling one is constructing a *value* of a type that dependency's interface owns — not a new type of its own. The type lives with the receiver, not the builder.
 
 If the dependency declares no type for what it receives, that is a defect in **that** interface. Report it and halt (see [discovery-halt](discovery-halt.md)). Declaring the missing type here puts it in the wrong file, where the owner cannot maintain it and every other caller will mint its own.
 
-**Resolve this at the interface, not in the body.** An object first noticed while writing the implementation is a type discovered at the worst moment — the element that should have declared it is closed, and the quick exits are all prohibited: typing it inline, widening it to `unknown`, or minting a union at the use site (see [types](types.md)). The node's `interaction.spec` (see [workplan-structure](workplan-structure.md)) states per branch what is decided, called, and returned, which is where these objects are visible while the interface is still open.
+**Resolve this at the interface, not in the body.** An object first noticed while writing the implementation is a type discovered at the worst moment — the quick exits are all prohibited: typing it inline, widening it to `unknown`, or minting a union at the use site (see [types](types.md)). The folder's module-documentation branch contract (see [workplan-structure](workplan-structure.md)) states per branch what is decided, called, and returned, making every intermediate object visible when `interface` is written.
 
+<a id="parameter-jurisdiction--what-is-trusted-vs-proven"></a>
 ## Parameter jurisdiction — what is trusted vs. proven
 
 The three parameters differ by where their values come from, which decides how they are typed:
 
 - **`deps`** — constructed in trusted TypeScript by the composition root, never serialized. Typed strong, never `unknown`, never guarded at entry. Typing deps `unknown` would blind the compiler where it is competent and break DI. See [dependency-injection](dependency-injection.md).
 - **`params`** — assembled by the caller in-TS from already-narrowed values. Typed strong. A field that provably originates from outside the type system is payload-natured and belongs in `payload`.
-- **`payload`** — the data the function operates on. When it arrives from a runtime boundary (queue, JSON, external) and the function validates it, the parameter is typed `unknown` and guarded on the first line. See [guards](guards.md#guard-on-entry--validating-functions-take-unknown).
+- **`payload`** — the data the function operates on. When it arrives from a runtime boundary (configuration document, wire JSON, inbound message) and the function validates it, the parameter is typed `unknown` and guarded on the first line. See [guards](guards.md#guard-on-entry--validating-functions-take-unknown).
 
 The rule the agent cannot fumble: **does this value arrive as data from outside the type system?** Yes → `unknown` + guard. No → strong type, trust it.
 
+<a id="the-validating-form--what-changes-what-does-not"></a>
 ### The validating form — what changes, what does not
 
 `payload: unknown` is the entry annotation only, and only for the one function that validates untrusted input. Four things follow; none is optional.
@@ -338,6 +221,6 @@ Deps and params never take this form. A params field that originates outside the
 
 ## Precedence
 
-This topic outranks the workplan. A node step that puts deps inside params, blobs params and payload, puts a subset-only collaborator on family-wide deps or constructs a collaborator privately inside a factory branch, returns only the success type, hosts two functions in one file, types an untrusted payload strong instead of `unknown` + guard, throws on an invalid payload instead of returning the error arm, or takes as a param a value a received type or adapter determines is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. Any contract or step that returns a concrete, adapter, or callback to a caller, wraps a family/port/acceptance/orchestrator return in a per-function wrapper, makes a family port trait non-`dyn`-compatible, puts deps inside params, blobs params and payload, returns only the success arm on a fallible operation, types an untrusted TypeScript payload strong instead of `unknown` + guard, or throws on an invalid payload instead of returning the error arm is defective — comply with this topic and report the discrepancy.
 
 

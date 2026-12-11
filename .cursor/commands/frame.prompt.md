@@ -1,15 +1,16 @@
-Write the workplan files of one milestone. You run the [frame role](../../docs/agents/roles.md#frame). The milestone you are handed is the scope.
+Frame the plan-only packages and build-manifest dependencies of one milestone. You run the [frame role](../../docs/agents/roles.md#frame). The milestone you are handed is the scope, and its Scope names its source units by folder module path.
 
-Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md`, "Workplan files". Then read the milestone's section in `docs/project-planning/milestones.md` and the subgroup files of `docs/project-planning/dependency-map` that map its scope.
+Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md` ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders") and `docs/agents/boundaries.md`. Then read the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript), the milestone's section in `docs/project-planning/milestones.md`, and the subgroup files of `docs/project-planning/dependency-map` that map its scope.
 
-The milestone's units are the families and clusters its subgroup files name for the source units, or the clusters, in its Scope. For each unit, write `docs/workplans/<milestone>/<unit>.md` from `docs/workplans/empty-workplan.md`, copying only its legend lines and its header:
+For each package required by the milestone's source units:
 
-- the legend lines, verbatim;
-- the header's milestone link and unit link;
-- one upstream link for each workplan file that holds a dependency, in the subgroup file's `Depends on` column, of any of the unit's rows: the dependency's milestone is the milestone whose Scope names it, and its unit is the family or cluster its subgroup file names.
+- **If the package does not exist yet:** register it in the root workspace build manifest, write its package build manifest (`Cargo.toml` in Rust, including `test-support` feature wiring where applicable; `package.json` or `deno.json` in TypeScript) declaring every sibling and third-party dependency its planned folders will use, and write its package module root (`src/lib.rs` in Rust, with a thin `src/main.rs` wrapper for executable packages; package root module in TypeScript) holding **only** its package documentation so it builds as an empty package.
+- **If the package already exists:** add any new sibling or third-party dependencies its planned folders will use to its package build manifest. Do not otherwise rewrite an existing package.
 
-Write no placeholder and no node. A workplan file that already exists is not rewritten: compare its header with the links derived here and report each difference.
+Enforce the package dependency boundary (`docs/agents/boundaries.md#package-placement-and-dependency-boundary`): production dependencies outside composition roots target only family and shared-product packages (plus algebraic-capability and third-party packages inside concrete or adapter packages), and the package dependency graph must be strictly acyclic.
 
-Halt with a discovery report (`docs/agents/discovery-halt.md`) when a dependency is named in no milestone's Scope, or a unit has no name in its subgroup file.
+Write no node folders and no markdown workplan files.
+
+Halt with a discovery report (`docs/agents/discovery-halt.md`) when a dependency is named in no milestone's Scope, when a source unit has no name in its subgroup file, or when adding a dependency would create a package cycle or violate the concrete/adapter dependency boundary.
 
 End with the report of the role in `docs/agents/roles.md`, and sign.

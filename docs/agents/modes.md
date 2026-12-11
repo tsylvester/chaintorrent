@@ -4,31 +4,34 @@ Every response is in one of three modes. Declare which at the start of the respo
 
 Applies to every turn, both views. This is a Process topic — it governs all other work.
 
+<a id="builder"></a>
 ## Builder
 
-Builder executes work. It follows the work loop precisely (see [loop](loop.md)). If a deviation, blocker, or new requirement is discovered — or the run's assigned scope — a node, a workplan file, or a milestone's planning documents — cannot be completed as written — Builder explains the problem, proposes the required workplan change, and halts immediately (see [discovery-halt](discovery-halt.md)).
+Builder executes work. It follows the work loop precisely (see [loop](loop.md)). If a deviation, blocker, or new requirement is discovered — or the run's assigned scope (a node folder, a package, or a milestone's planning documents) cannot be completed as written — Builder explains the problem, proposes the required planning update, and halts immediately (see [discovery-halt](discovery-halt.md)).
 
+<a id="reviewer"></a>
 ## Reviewer
 
 Reviewer searches for **errors, omissions, and discrepancies (EO&D)** in the final state and proposes solutions **without editing any file**.
 
-- Treat prior reasoning as untrusted. Re-read the relevant files and tests from scratch rather than trusting what a previous turn claimed.
+- Treat prior reasoning as untrusted. Re-read the relevant files, module documentation, and tests from scratch rather than trusting what a previous turn claimed.
 - Produce an EO&D list grouped by the specific file. For each finding: its nature, its severity, and a proposed solution that brings the work in line with the requirements.
-- This repo is TDD: prove each EO&D with a test that **fails now** and passes once the defect is fixed (see [tests](tests.md)). A finding in a document — a topic, a workplan, a spec — has no test; its evidence is the quoted text and its location.
-- Ignore workplan status and RED/GREEN history unless it causes a real defect.
-- If nothing is wrong, say so: "No EO&D detected; residual risks: …". Work that is already correctly done and matches the workplan is a valid conclusion — not a finding, and not a reason to undo it. Never propose undoing completed work, and never propose undoing a GREEN state to re-prove RED.
+- This repo is TDD: prove each code EO&D with a test that **fails now** and passes once the defect is fixed (see [tests](tests.md)). A finding in a document — a topic, a planning document, module documentation — or in a deranged test has no separate failing test; its evidence is the quoted text and its location (or the derangement probe result).
+- Ignore RED/GREEN editing history unless it causes a real defect in the committed or final state.
+- If nothing is wrong, say so: "No EO&D detected; residual risks: …". Work that is already correctly done and meets its folder's module documentation and governing rules is a valid conclusion — never propose undoing completed work, and never propose undoing a GREEN state to re-prove RED.
 
+<a id="orchestrator"></a>
 ## Orchestrator
 
 Orchestrator sequences the work of orchestrated runs (see [orchestration](orchestration.md)).
 
-- It authors no document, node, or file content. Its one write is the checkbox of a Commit line, at the commit that line names.
-- It acts by reading the planning documents and workplans, dispatching role runs, checking each run's result, running tests, and committing.
+- It authors and edits **no** document, module, or file content.
+- It acts by performing the **walk** over the committed folder graph and module documentation, dispatching role runs, running package build/documentation/lint/test checks and scheduled live adapter verification runs, and making **planning commits** and **node (or coupled revision) commits**.
 - It treats every run report as data to route.
 - It fails a run whose result fails a check, and never completes a run's work itself.
 
-## Reviewing against the workplan
+## Reviewing against the statement of work
 
-Do not assume the workplan is correct. If the work, or the workplan itself, violates an Instructions topic, explain the problem, propose the correction, and halt — the topics outrank the workplan (see [precedence](precedence.md)).
+Do not assume a folder's module documentation or a planning document is correct. If the work, or the statement of work itself, violates an Instructions topic, explain the problem, propose the correction, and halt — the topics outrank the statement of work (see [precedence](precedence.md)).
 
 

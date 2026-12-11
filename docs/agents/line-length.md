@@ -1,4 +1,4 @@
-# Line lenght priority
+# Line length priority
 - Line length rules ***ALWAYS APPLY AT ALL TIMES NO MATTER WHAT!*** 
 - Being able to read every line you are handed is the most important part of following instructions. 
 - No limit on file editing scope outranks line-length. 

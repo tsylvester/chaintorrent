@@ -2,19 +2,20 @@
 
 How an agent works a run when an [orchestrator](roles.md#orchestrate), not the user, hands it its scope and receives its result.
 
-Applies to every orchestrated run, both views. This is a Process topic — it governs all other work.
+Applies to every orchestrated run, both views, across Rust and TypeScript packages. This is a Process topic — it governs all other work.
 
 ## The orchestrator
 
-The [orchestrator](roles.md#orchestrate) is an agent in [Orchestrator](modes.md#orchestrator) mode on the IDE's built-in agentic functions, running the [orchestrate role](roles.md#orchestrate).
+The [orchestrator](roles.md#orchestrate) is an agent in [Orchestrator](modes.md#orchestrator) mode running the [orchestrate role](roles.md#orchestrate):
 
-- It reads the planning documents and workplans, and determines each node's state.
-- It chooses ready work, dispatches role runs, and checks each result.
-- It runs the tests, and commits at a node's Commit step.
+- It performs the [walk](workplan-structure.md#walk) directly over the committed folder graph, module documentation (`Requirements:` and branch contracts), and check/test outputs — with **no script, command, stored state, marker, or checkbox**.
+- It selects ready work, dispatches non-overlapping role runs, and checks each returned diff and check output.
+- It runs package build, documentation, lint, and test checks, plus scheduled out-of-band live adapter port-verification runs at each adapter's configured cadence.
+- It makes **planning commits** across validated planning batches and **node commits** (or **coupled revision commits**) for validated built folders (see [workplan-structure](workplan-structure.md#commits)).
 - It routes each report by its role's routes in [roles](roles.md).
-- It authors no document, node, or file content. Its one write is the checkbox of a Commit line.
+- It authors and modifies **no** document, module, or file content.
 
-An orchestration session runs from the orchestrator's start until its report.
+An orchestration session runs from the orchestrator's start until its report when no run is ready and none is in flight.
 
 ## Authority
 
@@ -22,12 +23,15 @@ A run's role prompt and selection are the user's instruction, delivered by the [
 
 ## A run is a turn
 
-An orchestrated run is one turn. Where a topic says to halt and wait, the run ends and returns its report; the [orchestrator](roles.md#orchestrate) is the next speaker, and a run never waits for an answer inside itself. The role prompt names the files the run may write. For the run, that list replaces the one-file-per-turn limit of [loop](loop.md), and nothing outside it is written.
+An orchestrated run is one turn. Where a topic says to halt and wait, the run ends and returns its report; the [orchestrator](roles.md#orchestrate) is the next speaker, and a run never waits for an answer inside itself. The role declaration and role prompt name the files the run may write for its selection; that scope replaces the single-file interactive limit of [loop](loop.md), and nothing outside it is written.
 
 ## Reports are the output
 
-A run's final response is its report, in the form its role prompt and the Process topics require. A discovery report ends the run; the [orchestrator](roles.md#orchestrate) routes it and continues the work that does not depend on it. A handoff from one run to another, such as a validate report's findings to a fix run, passes through the orchestrator and is not written to disk.
+A run's final response is its report, in the form its role prompt and the Process topics require. A discovery report ends the run; the [orchestrator](roles.md#orchestrate) routes it to the owner queue (or to [correction](roles.md#correction) where declared) and continues work that does not depend on it. Run-to-run handoffs (such as a `validate` or `test-failure` report's items to `fix` or `revise`) pass through the orchestrator in memory and are never written to disk as markdown files.
 
-## Tests, lint, and commits
+<a id="tests-lint-and-commits"></a>
+## Tests, lint, documentation checks, live verification, and commits
 
-The [orchestrator](roles.md#orchestrate) runs the tests and the commits; no other role runs either. A run lints the files it wrote. An error in a file the run did not write is reported, not resolved, does not fail the run, and is routed by the role declaration. A test that cannot compile because of such an error is reported pending and held until that error's correction completes. The orchestrator commits at a node's Commit step.
+- **Checks and tests.** A build or lint run checks its package with type-checking, linting, and the documentation tool over private and public items alike (unresolved cross-references denied). While a package still contains any plan-only folder, check invocations pass CLI flag-level allowances (never source-level suppression attributes) admitting unused package-internal items and unused manifest dependencies declared for planned sibling folders; once the package has zero plan-only folders, dead-code and unused-dependency checks run with strict denial and zero exemptions (see [linting-proof](linting-proof.md)).
+- **Exclusive orchestrator actions.** Only the [orchestrate role](roles.md#orchestrate) runs package tests, runs scheduled live adapter port-verification checks (routing any live drift failure to the owner queue without failing any folder), and creates planning commits and node (or coupled revision) commits.
+- **Errors outside the selected folder.** An error in a folder the run did not write is reported, not resolved, does not fail the run's own scope, and is routed by the role declaration. A test blocked by an error in another folder is held pending until that folder's correction completes.

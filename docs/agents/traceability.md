@@ -15,14 +15,15 @@ Each response includes:
 - its [mode](modes.md) declaration;
 - the read manifest — the topics and files read before any reasoning (see [loop](loop.md));
 - plan bullets (Builder) or the EO&D findings (Reviewer);
-- the workplan node it fulfils or reviews;
-- lint and test evidence (see [linting-proof](linting-proof.md));
+- the node folder (with its requirement and branch tags), package, or planning document it fulfils or reviews;
+- lint, documentation, and test evidence (see [linting-proof](linting-proof.md));
 - the model signature.
 
+<a id="canaries"></a>
 ## Canaries
 
-The Instructions topics and templates are seeded with **canaries** — small, exactly checkable requirements whose violation proves the output was not read or not obeyed. A canary is not busywork; it is a tripwire. When a canary trips, the output is invalid and the work restarts, because an agent that fails a simple, explicit requirement is demonstrably not honoring the harder ones.
+The Instructions topics are seeded with **canaries** — small, exactly checkable requirements whose violation proves the output was not read or not obeyed. A canary is not busywork; it is a tripwire. When a canary trips, the output is invalid and the work restarts, because an agent that fails a simple, explicit requirement is demonstrably not honoring the harder ones.
 
-This topic owns the mechanism. Specific canaries live with the topics they protect — for example, the node-template canaries in [workplan-structure](workplan-structure.md).
+This topic owns the mechanism. Specific canaries live with the topics they protect — for example, the `Covers:` tag-matching and Coverage canaries in [scope](scope.md#coverage-canary) and [tests](tests.md#every-test-states-its-contract), and the concrete-isolation canary in [families](families.md#canary-halt-triggers-and-precedence).
 
 

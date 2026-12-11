@@ -8,7 +8,7 @@ Applies to every turn, every file, both views. This is a Process topic — it go
 
 ## Never rewrite a whole file
 
-If your solution to a problem is "rewrite the entire file," you have made an error. Stop — do not rewrite it. Make the specific, bounded edit the work requires (see [output](output.md) for edit-boundary safety). If the change genuinely cannot be expressed as bounded edits, that is a discovery: explain it and halt (see [discovery-halt](discovery-halt.md)).
+If your solution to a problem in an existing built file is "rewrite the entire file," you have made an error. Stop — do not rewrite it. Make the specific, bounded edit the work requires (see [output](output.md) for edit-boundary safety). Rewriting a plan-only folder's empty module root across that folder's build steps before its node commit is explicitly admitted (see [workplan-structure](workplan-structure.md#plan-only-folder)). If any other change genuinely cannot be expressed as bounded edits, that is a discovery: explain it and halt (see [discovery-halt](discovery-halt.md)).
 
 ## Refactors preserve behavior
 

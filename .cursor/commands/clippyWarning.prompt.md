@@ -1,11 +1,12 @@
-Each Clippy warning has a rule that prevents it and a mechanical solution.
+Each Clippy warning has an owning rule that prevents it and a mechanical resolution (`docs/agents/linting-proof.md#recurring-lints-resolve-by-their-owning-rule`).
 
-Pick the first offending file. Locate the preventative rule and the mechanical solution.
+Read `docs/agents/index.md`, every Process topic, and `docs/agents/linting-proof.md`.
 
-Explain how to resolve the warning against the rule and the solution.
+Pick the first offending node folder. Read its module documentation (`Requirements:`, cross-references, and branch contract) and offending file(s), locate the preventative rule and mechanical solution in the owning Standards topic, and explain:
 
-Select the workplan node that describes the offending file, and explain how to correct the node so it describes the rules-compliant solution.
+- how to resolve the warning in the folder's file(s) strictly by the owning rule (never via `#[allow(...)]` or local type-alias dodges); and
+- whether resolving it alters any cross-folder signature or module-documentation contract (which requires a planning update via `correction` / `fix`).
 
-Halt and wait for permission to begin the correction process.
+Halt and wait for explicit instruction to apply the edit.
 
-The correction process corrects the node and the offending files in one assignment, so the node's lines keep their status and are reopened only if the assignment halts with files that do not meet them, as `docs/agents/workplan-structure.md` Handling the workplan states.
+Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.

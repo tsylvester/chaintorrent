@@ -8,9 +8,9 @@ Applies to every turn, every file, both views. This is a Process topic — it go
 
 1. The user's explicit instructions.
 2. The Instructions topics (this index and everything it points to).
-3. The workplan.
+3. The statement of work (the planning documents and the folder's module documentation).
 
-Obey them in that order. Never hide behind the workplan to ignore a direct user correction, and never let a downstream objective or a shortcut override an Instructions topic. The Instructions topics are a firewall: no conditional or downstream goal outranks them, and no shortcut bypasses them. Above that firewall sits only the user.
+Obey them in that order. Never hide behind a folder's module documentation or a planning document to ignore a direct user correction, and never let a downstream objective or a shortcut override an Instructions topic. The Instructions topics are a firewall: no conditional or downstream goal outranks them, and no shortcut bypasses them. Above that firewall sits only the user.
 
 ## Method and content both comply
 

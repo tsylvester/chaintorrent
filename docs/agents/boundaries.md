@@ -1,69 +1,88 @@
 # Boundaries
 
-A module (a folder) exposes itself to the rest of the repo through exactly one public surface — its `provides` file. This topic owns that surface and the direction of dependencies across it.
+A package holds flat child node folders beneath its library module root, declares exported entry folders at its package root without barrel re-exports, and obeys strict package-level and folder-level dependency boundaries. This topic owns package and node-folder visibility, placement, and dependency directionality across Rust and TypeScript.
 
-Cited by: construction view (workplan node `provides` and `directionality` sections) and implementation view (provide prompt). Governed by all Process topics.
+Cited by: planning view (package and folder layout, `frame` and `plan` roles) and implementation view (every package root and node folder). Governed by all Process topics.
 
-## The provides file is the only public surface
+## Flat node folders and no barrel re-exports
 
-A folder is a module: it contains everything it needs and exposes only what it chooses, through named imports and exports. External consumers import **only** from the module's `provides` file; nothing reaches into a module's internal files directly.
+A node is a folder, and a package is a folder holding flat child node folders beneath its library module root. Node folders never nest inside other node folders. An executable package wraps a thin binary or CLI entrypoint around its library root so documentation tests and module checks run uniformly.
 
-The `provides` file re-exports every symbol a consumer needs — interfaces, guards, functions, and mocks — so a consumer can build against the module and test against it from one import point:
+Barrel re-export modules (`provides.rs`, `*.provides.ts`, `index.ts`) and package-root re-exports (`pub use` at `lib.rs`, `export *` at a package root) are prohibited. Callers always import symbols through the owning node folder's module path.
 
-```ts
-// enqueueCompressJobs.provides.ts
-export * from "./enqueueCompressJobs.ts";
-export * from "./enqueueCompressJobs.interface.ts";
-export * from "./enqueueCompressJobs.guard.ts";
-export * from "./enqueueCompressJobs.mock.ts";
-```
+### The Rust form
 
-The Rust form: the module's `mod.rs` keeps every element private and exposes `provides` as its only `pub mod`; `provides.rs` re-exports the surface, and `lib.rs` re-exports each module's `provides` and nothing else.
+`src/lib.rs` holds package documentation and declares exported entry folders `pub mod` and internal helper or concrete-type folders `pub(crate) mod`, with no root `pub use`:
 
 ```rust
-// mod.rs
-mod interface;
-#[cfg(feature = "mocks")]
-mod mock;
-pub mod provides;
-#[cfg(test)]
-mod test;
-#[cfg(test)]
-mod integration_test;
+// src/lib.rs
+//! Package documentation.
 
-pub fn enqueue_compress_jobs(…) -> EnqueueCompressJobsReturn { … }
-
-// provides.rs
-pub use super::enqueue_compress_jobs;
-pub use super::interface::*;
-#[cfg(feature = "mocks")]
-pub use super::mock::*;
+pub mod my_entry;
+pub(crate) mod my_internal_helper;
 ```
 
-A module's `provides` re-exports each internal file and each child module's `provides` whole. A family module re-exports its factory's and its family-owned functions' `provides` and never a concrete's; how a family keeps its concretes unreachable is owned by [families](families.md#concretes-are-unreachable-outside-their-family).
+Inside a node folder, `mod.rs` is the folder's module root: it carries the folder's module documentation, wires the folder's internal files (`interface.rs`, `test.rs`, and test-support items behind `#[cfg(feature = "test-support")]`), and exposes the folder's items at `my_package::my_entry::MyItem`:
 
-The mock is part of the public surface on purpose: a consumer's tests import the module's official mock rather than hand-rolling a test double (see [mocks](mocks.md)); a family's mock concrete is reached through the family's factory (see [mocks](mocks.md#families--the-mock-is-a-concrete-of-the-family-rust)).
+```rust
+// src/my_entry/mod.rs
+//! Module documentation, cross-references, Requirements, and branch contract.
 
-## Barrels are the only place to re-export
+mod interface;
+#[cfg(feature = "test-support")]
+mod mock;
+#[cfg(test)]
+mod test;
 
-Re-exporting is permitted **only** in barrel files — the ones named `index` or `provides`, and in Rust `provides.rs` and the crate's `lib.rs`. No other file re-exports. This is the home of the barrel rule that [types](types.md) points to.
+pub use self::interface::{MyEntryDeps, MyEntryError, MyEntryParams, MyEntryPayload, MyEntryReturn, MyEntrySuccess};
+#[cfg(feature = "test-support")]
+pub use self::mock::{MyEntryParamsOverrides, build_my_entry_params};
 
-## Public entries
+pub fn my_entry(deps: &MyEntryDeps, params: MyEntryParams, payload: MyEntryPayload) -> MyEntryReturn { … }
+```
 
-A module is a **public entry** when the crate's `lib.rs` re-exports its `provides`. The public entries are the crate's public surface, and the public surface is everything a consumer outside the crate can call. A module that is not re-exported is internal: nothing outside the crate reaches it, and its behavior is observable from outside only through the public entries that carry it.
+### The TypeScript form
 
-Tests outside the crate consume the public surface and the official mocks under the `mocks` feature, and nothing else (see [integrationTest](integrationTest.md#integration-public)).
+A TypeScript package holds flat child node folders beneath its `src/` library root (`src/myEntry/`). No `*.provides.ts` or `index.ts` barrel re-export files exist. Exported entry folders are exposed by their folder module path through explicit subpath entries in `package.json` or `deno.json`, and internal helper or concrete-type folders are omitted from `exports` so external packages cannot import them:
 
-## Directionality
+```json
+{
+  "name": "@workspace/my-package",
+  "exports": {
+    "./my-entry": "./src/myEntry/myEntry.ts",
+    "./my-entry/interface": "./src/myEntry/myEntry.interface.ts",
+    "./my-entry/guard": "./src/myEntry/myEntry.guard.ts",
+    "./my-entry/test-support": "./src/myEntry/myEntry.mock.ts"
+  }
+}
+```
 
-- **Deps face inward, provides face outward.** A module depends on the modules beneath it and is depended on by the modules above it.
-- No reverse dependencies. No lateral layer violations.
-- Modules of one layer may depend on one another in one direction: a consumer on the provider of what it consumes. That dependency is not a lateral violation; a cycle among them is.
-- No dependency cycles unless a cycle is explicitly justified and recorded.
-- This is the same order the repo builds in — producers before consumers (see [tdd-ordering](tdd-ordering.md)).
+Test-support exports (builders, invalidators, form generators, contract runners, and port substitutes) live behind the dedicated `test-support` Cargo feature in Rust and dedicated `/test-support` subpath exports in TypeScript, excluded from production binaries and bundles.
+
+<a id="public-entries"></a>
+## Public entries vs package-visible folders
+
+An **exported entry folder** (`pub mod` in `src/lib.rs` in Rust; listed in package `exports` in TypeScript) is part of the package's public surface. Its requirement tags are proven on the public surface through executable documentation examples (`///` doctests in Rust; `@example` JSDoc doctests in TypeScript), supplemented by unit and contract tests for private branches and declarations.
+
+A **package-visible folder** (`pub(crate) mod` in Rust; omitted from package `exports` in TypeScript) is internal to its package. Nothing outside the package imports it, and its requirement tags are proven through tagged in-folder unit tests.
+
+## Package placement and dependency boundary
+
+- **Family packages.** A family's package is the port for its concretes and adapters. It holds its product and boundary types, declaration and selection types, dynamically dispatchable port interface, acceptance function, family call, reconciliation entrypoint (where irreversible), port substitute (behind test-support), and family-owned helpers — each in its own flat node folder ordered from leaf types up to the family call.
+- **Shared-product packages.** A product type produced by one family lives in that family's package; a product type produced by more than one family lives in a shared-product package below all of them.
+- **Algebraic-capability packages.** Shared algebraic traits/interfaces and implementations live in algebraic-capability packages below the concrete packages that use them.
+- **Permanent placement.** Every family, shared-product, and algebraic-capability package is built in its permanent location ahead of its first dependent and is never nested inside a caller.
+- **Concrete and adapter packages.** Each selectable concrete (one thin package per concrete identifier) and each adapter is its own package. It depends on its family package (and any shared-product, algebraic-capability, or third-party package it consumes), keeps its concrete input and output types, vendor types, and any owned external-runtime counterpart private, and exports only its constructor, declaration (or service-declaration reader), settings admission, member error type, and the public settings, params, deps, and return types their signatures name.
+- **Dependency boundary.** Production code outside composition roots depends **only** on family and shared-product packages (plus algebraic-capability and third-party packages inside concrete or adapter packages). Only composition roots — and a concrete package's test target when wiring its declared inner concretes — depend on concrete or adapter packages. A measurement or compatibility harness is a driving composition root over the application's families and plans, never a parallel owner of application transforms or requirements.
+
+## Directionality and strict acyclicity
+
+- **Dependencies run strictly downward.** Consumers depend on family and shared-product ports; concrete and adapter packages depend inward on their family port and downward on algebraic-capability packages; composition roots sit at the top and wire them.
+- **No reverse dependencies and no lateral violations.** Folders within a package depend only on lower folders in the same package or exported entry folders of declared dependency packages.
+- **Zero cycles.** Package cycles, folder cycles (including module-documentation cross-reference edges), and declaration-graph inner-selection cycles are unconditionally forbidden and refused by the walk and pre-fold check as defects.
 
 ## Precedence
 
-This topic outranks the workplan. A node step that imports from a module's internal file instead of its `provides`, re-exports outside a barrel, omits a symbol a consumer needs from `provides`, or introduces a reverse/lateral/cyclic dependency is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. Any plan or edit that nests a node folder inside another node folder, adds a `provides` or `index` barrel or package-root re-export, makes production code outside a composition root depend on a concrete or adapter package, leaks a concrete's private input/output or vendor types, or introduces a package, folder, or declaration cycle is defective — comply with this topic and report the discrepancy.
 
 

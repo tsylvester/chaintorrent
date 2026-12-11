@@ -15,14 +15,15 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 `cargo fmt --all` is admitted as the one exception to gate 2: it is non-destructive.
 
-The [orchestrate role's](roles.md#orchestrate) commands, listed under its role in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for that role alone: they run the tests, stage and commit a node's files, and read the change state of the working tree.
+The [orchestrate role's](roles.md#orchestrate) commands, listed under its role in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for that role alone: they run package tests and doctests, run scheduled live adapter port-verification checks, inspect working-tree diff state, and stage and commit planning batches and finished node folders.
 
 ## By category
 
-**Allowed** (passes both — the proof surface the methodology depends on):
+**Allowed** (the static proof surface every build and lint role depends on across TypeScript, Rust, and private external-runtime counterparts):
 
 - read-only type-check — e.g. `deno check`, `tsc --noEmit`, `cargo check`, `forge build`
 - read-only lint — e.g. `deno lint`, `eslint` (no `--fix`), `biome check` (no `--write`), `cargo clippy`, `cargo fmt --check`, `forge fmt --check`
+- documentation verification (private and public items alike, unresolved cross-references denied) — e.g. `cargo doc`, `deno doc`, `typedoc`
 - formatting — `cargo fmt --all`, which is non-destructive: it rewrites layout only
 
 **Denied, and why:**
@@ -66,6 +67,6 @@ Each environment folder documents its own allowlist mechanism and its limits.
 
 ## Precedence
 
-This policy outranks the workplan. An agent that runs a denied command, or routes around the guard, is defective — comply, and if a command is genuinely needed, stop and ask the user to run it.
+This policy outranks the statement of work. An agent that runs a denied command, or routes around the guard, is defective — comply, and if a command is genuinely needed, stop and ask the user to run it.
 
 

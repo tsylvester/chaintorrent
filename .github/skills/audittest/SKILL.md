@@ -11,19 +11,19 @@ Enter Reviewer mode (`docs/agents/modes.md`). Read-only: do not edit the test, t
 
 Before reasoning, read — this is a gate (`docs/agents/loop.md`):
 
-1. The selected block in full: its title, its contract header, its body.
-2. `docs/agents/tests.md` — the shared standards, the contract-header rule, and `#audit` in full — plus the scope file for the kind of test this is.
-3. The function under test, from disk. You cannot judge whether a block could have failed without reading what it calls.
+1. The selected block in full: its title, its contract header (`Covers:` and contract fields), and its body.
+2. `docs/agents/tests.md` — the shared standards, the contract-header and `Covers:` rule, and `#audit` in full — plus the scope file for the kind of test this is.
+3. The folder's module documentation (`Requirements:` and branch contract) and the function under test, from disk. You cannot judge whether a block could have failed without reading what it calls.
 
 Produce the read manifest before any analysis.
 
 Judge the block on five questions, in order:
 
 - Does the title state a behavior, or does it merely name the function?
-- Does the contract name one branch — for an integration block, one spec entry — and is that branch or entry this function's to own?
-- Does the arrangement contain the variation that branch discriminates over?
-- Does the action call the subject, and is the subject the function this file tests?
-- Do the assertions prove that contract, and could they have failed?
+- Does the contract header name the exact `Covers:` requirement/branch tag(s) (including `@vN`) and single branch or requirement owned by this folder?
+- Does the arrangement contain the input or port-substitute variation that branch discriminates over?
+- Does the action call the subject, and is the subject the function this folder owns?
+- Do the assertions prove that contract (including whole outer-error equality, opaque-source downcasting, and single-use extraction on pre-effect errors), and could they have failed?
 
 Then run every probe in `docs/agents/tests.md#audit` against the block — all five, named, each with its result: incidental, tautological, contract–assertion mismatch, layer misplacement, subject misplacement. Stopping at the first hit is not an audit; a block can be two of these at once.
 
@@ -35,15 +35,15 @@ State each finding's probe result concretely — "no-op the filter and this bloc
 
 "This block is sound" is a complete and valid outcome. Do not manufacture a finding to look productive, and do not return "verify that" or "check whether" placeholders — this is the verification, so perform it now (`docs/agents/precedence.md`).
 
-This is not `check`. That reviews a completed node against the workplan; this judges one test block on its own terms, with no node in scope. Do not go looking for one.
+This is not `check`. That reviews a built node folder against its module documentation and governing topics; this judges one test block on its own terms.
 
 **Name the successor.** A remedy is applied in a later, separately instructed step (`docs/agents/tests.md#applying-a-remedy`), so a finding that does not say where it goes dead-ends. Close every finding with the command that executes it:
 
 - **Incidental, tautological, contract–assertion mismatch** — corrected in place, in this block, by the command owning this block's scope: `unitTest`, `guardTest`, `interfaceTest`, or `integrate`. Name which.
-- **Layer misplacement** — the property moves to the scope that owns it. Name that scope's command, and say where the property is already covered if it is. In Rust an integration block is judged against its tier too: a private block asserting what only an outside caller can observe, a public block asserting an in-crate seam, and an integration block inside a unit test file are all layer misplacement.
-- **Subject misplacement** — the block belongs to another function, so it is placed against that function's node by `plan`, not rewritten here.
+- **Layer misplacement** — the property moves to the scope that owns it (`docs/agents/tests.md#audit`): executable doc examples for public surface, unit tests for private folder/branch obligations, contract tests for product form and port declarations, plan tests for named plans, or TypeScript outer-boundary integration tests (flagging any test that names a producer-consumer stage pair or mocks both a producer and a downstream call).
+- **Subject misplacement** — the block belongs to another function, so it is proposed against that function's owning node folder rather than rewritten here.
 
-Carry the remedy forward with the finding: the reconstructed contract, the probe result, and the block's location. The successor command has no node and no `interaction.spec` to work from — what you hand it is the whole of its input.
+Carry the remedy forward with the finding: the reconstructed contract and `Covers:` tags, the probe result, and the block's location.
 
 Conforms to: `docs/agents/tests.md#audit`, `docs/agents/tests.md#applying-a-remedy`, `docs/agents/modes.md`.
 

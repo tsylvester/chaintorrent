@@ -10,7 +10,7 @@ The entries live in [`.vscode/settings.json`](settings.json) (repo-committed, sh
 
 ## Set the allowlist — a second copy, in VS Code format
 
-Copilot can't read `.agent/terminal-guard/allowlist.json`, so the allowed read-only checks are **re-expressed here** as `true` entries. Keep them in sync with the shared allowlist:
+Copilot can't read `.agent/terminal-guard/allowlist.json`, so the allowed read-only type-check, lint, and documentation-verification checks are **re-expressed here** as `true` entries. Keep them in sync with the shared allowlist:
 
 - `"deno check": true` — auto-approve (runs without prompting).
 - `"/^\\s*git\\s+(add|commit|push)\\b/": false` — never auto-approve (always ask you).

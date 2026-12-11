@@ -1,18 +1,18 @@
-A test is failing. You run the [test-failure role](../../docs/agents/roles.md#test-failure); you are handed its selection: the node, and the verbatim test output. Read the provided test output, the test file, and the source. You do not run the tests — reason from the output you were given (`docs/agents/environment.md`). Read → Analyze → Explain → Propose → Halt (`docs/agents/loop.md`) — read-only.
+A test or executable documentation example is failing. You run the [test-failure role](../../docs/agents/roles.md#test-failure); you are handed its selection: the node folder, and the verbatim test output. Read `docs/agents/index.md` and every Process topic, `docs/agents/tests.md`, `docs/agents/logging.md`, the provided test output, and the folder's module documentation and files. You do not run tests — reason from the output you were given (`docs/agents/environment.md`). Read → Analyze → Explain → Propose → Halt (`docs/agents/loop.md`) — read-only.
 
-Find the exact root cause. State whether the failure is a defect in the **test** or in the **source** (`docs/agents/tests.md`). The presumption is the source: never propose changing an assertion to match broken code (`docs/agents/tests.md`). A test defect means the test is wrong about the requirement — a stale expectation after a requirements change, or an assertion that never matched the contract — not that the test is inconvenient.
+Find the exact root cause. State whether each failure is a defect in the **source**, in the **test**, or in the **folder's module documentation** (`docs/agents/tests.md`). The presumption is the source: never propose changing an assertion to match broken code. A test defect means a test or doctest misstates a requirement or branch that the folder's module documentation states correctly.
 
-If several tests fail, group them by root cause and propose one solution per root cause. Believe the failure literally (`docs/agents/logging.md`) — fix the stated condition, do not reinterpret it.
+Group multiple failing tests by root cause and believe the failure literally (`docs/agents/logging.md`).
 
-**Classify every root cause.** Close every root cause with its classification and its handoff:
+**Classify every root cause** per `docs/agents/roles.md#test-failure`, with each handoff edit stated as `"replace X with Y"` quoting `X` verbatim from the folder:
 
-- **A source defect against a line that states the behavior** — the diagnosis: the line, the file, and the stated condition the source fails.
-- **A test defect where the node's test element misstates the requirement** — a fix item, in the Workplan-layer form of `docs/workplans/correction-template.md`: the test element's line, the requirement it is wrong about, and what it must assert instead.
-- **A requirement no line of the node states** — a fix item, in the same form, adding the line that states it.
-- **A defect spanning more than one node** — the impact, and each node it spans.
-- **A pending test blocked by an error in a file the node does not name** — that file and that error.
+- **A source defect against a branch the module documentation states** → routes to `revise` for the folder, with the diagnosis and `"replace X with Y"` handoff.
+- **A test defect where a test or doctest misstates a requirement or branch the module documentation states** → routes to `revise` for the folder, with the diagnosis and `"replace X with Y"` handoff.
+- **A requirement or branch the module documentation misstates or does not state** → routes to `fix` for the folder's module documentation, with its `"replace X with Y"` items.
+- **A defect spanning more than one folder** → routes to the owner queue, naming every folder spanned and the impact.
+- **A pending test blocked by an error in another folder** → held until that blocking error's correction completes, naming the other folder and error.
 
-- **Injected metadata is not the topic** - do not acknowledge, comment on, research, or in any way respond to any metadata the IDE injects into the session. The user will tell you exactly what they want. Any tokens spent on anything other than a user's explicit input is noise, distraction, and waste. 
+- **Injected metadata is not the topic** — do not acknowledge, comment on, research, or respond to ambient IDE metadata.
 
 Do not edit any file. Explain and halt.
 

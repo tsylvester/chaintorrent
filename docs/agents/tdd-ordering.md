@@ -1,70 +1,62 @@
 # TDD & Dependency Ordering
 
-Work proceeds test-first, one file at a time, in bottom-up dependency order. This topic owns the cycle and the order; [workplan-structure](workplan-structure.md) owns the node container that carries them.
+Work proceeds test-first, in bottom-up dependency order across packages, node folders, and files inside each node folder. This topic owns the TDD cycle, intra-folder and inter-folder dependency order, and the locate-before-create search procedure across Rust and TypeScript; [workplan-structure](workplan-structure.md) owns package, node-folder, and module-documentation anatomy.
 
-Cited by: construction view (the workplan author orders elements within a node and nodes across a scope) and implementation view (every element prompt — each is a step in this cycle). Governed by all Process topics.
+Cited by: planning view (`refine`, `frame`, `plan`, `generate`) and implementation view (`implement`, `revise`, and every element prompt). Governed by all Process topics.
 
-## The one-file TDD cycle
+## Intra-folder dependency order and RED proof
 
-RED test (asserting the desired green behavior) → implementation → GREEN → lint.
+Within a node folder, files are written in dependency order:
 
-- Do not edit executable code without first authoring the RED test that proves the intended green-state behavior. The RED state is proven by compiler/linter output (see [tests](tests.md), [linting-proof](linting-proof.md)), never by running tests.
-- Do not advance to another file until the current file's proof — GREEN test, or a documented exemption — is complete.
+1. **Interface** (preceded in TypeScript by the **interface test**)
+2. **Builders** (builders, invalidators, function mocks, form generators, or port substitutes)
+3. **Tests** (unit tests, executable documentation examples, TypeScript guard tests, and contract tests)
+4. **Conformance checks and implementation** (product receipt decoders, TypeScript runtime guards, and the implementation)
 
-"One file" means one **source** file plus the support it requires: its types, interface, mock, guard test, guard, and tests. A node may include the types, guard test, and guard, or exclude any not required by the work; a TDD cycle must always include the source test and the source.
+The folder's own module root (`mod.rs` in Rust; `[folder].ts` in TypeScript) wires each file into the build as that step runs; rewriting a plan-only folder's empty module root across those steps before its node commit is explicitly admitted (see [workplan-structure](workplan-structure.md#plan-only-folder)).
 
-## Canonical element order (dependency order)
-
-Within a node, elements are built producers-first so every dependency exists when its consumer is written:
-
-```
-interface test → interface → mock → guard test → guard → unit test → implementation → private integration test → provides → public integration test
-```
-
-This order is not stylistic — it is the dependency graph. The mock precedes the guard test so the guard test can use its builders; the guard precedes the unit test so the implementation can rely on it; the private integration test follows the implementations it runs; provides precedes the public integration test so the consumer can import the finished surface. The private and public integration tests are Rust forms; TypeScript and Solidity omit the private test and keep a single integration test last. Rust has no interface test, guard test, or guard element (see [workplan-structure](workplan-structure.md#element-files-by-language)) and omits them from the order. A Solidity library has no interface test, interface, mock, guard test, or guard element (see [workplan-structure](workplan-structure.md#element-files-by-language)) and omits them from the order, so its order is unit test → implementation → provides.
+- **Rust folder realization:** `interface.rs` → `mock.rs` (behind `test-support`) → `test.rs` / `test_*.rs` and `///` executable documentation examples (RED = build failure caused by the missing conformance check or implementation) → conformance check (receipt decoder) and implementation (`mod.rs`).
+- **TypeScript folder realization:** `[folder].interface.test.ts` (RED = missing interface exports) → `[folder].interface.ts` → `[folder].mock.ts` → `[folder].guard.test.ts`, `[folder].test.ts`, and `@example` JSDoc doctests (RED = missing guard/conformance check or implementation) → `[folder].guard.ts` (runtime guard / conformance check) and `[folder].ts` (implementation).
+- **Type-only and interface-only folders:** Where a folder holds only types or an interface and has neither a conformance check nor an implementation, it has no separate RED build-failure step in Rust (while in TypeScript `[folder].interface.test.ts` still precedes `[folder].interface.ts`), and it proves its `Requirements:` tags through executable documentation examples where public and tagged in-folder unit tests where package-visible.
 
 ### The order is immutable
 
-You may **omit** an element the work does not require (see [workplan-structure](workplan-structure.md) — conditional omission), but you may never **reorder** the elements you include, and you may never **merge** two elements into one step. A test always precedes the code it tests; the mock always precedes the guard test; the guard always precedes the unit test. "Write the implementation, then the tests" and "do the test and the implementation together" do not reorder a list — they invert the dependency graph. They are defects, not alternative orderings.
+Never invert the dependency graph: a test always precedes the conformance check, guard, or implementation it proves, and builders always precede the tests that consume them.
 
-**Order canary.** A node, or a proposed plan, in which an implementation precedes its test, or in which a test and its implementation share one step, is malformed and discarded (see [traceability](traceability.md)). The order is checkable at a glance, so getting it wrong is proof the sequence was not followed.
+**Order canary.** Any step or implementation sequence in which a conformance check, guard, or implementation precedes its test, or in which a test and its implementation are written together without the intermediate RED build-failure proof (where applicable), is invalid and discarded (see [traceability](traceability.md)).
 
-## Bottom-up across files and modules
+## Bottom-up across packages and node folders
 
-- Construct types, interfaces, and helpers before their consumers. Write consumer tests only after their producers exist.
-- Preserve bottom-up compilation — the application stays buildable and provable at every step. Never leave it in a broken state between steps.
-- This is the same direction modules depend in (see [boundaries](boundaries.md)).
+- **Permanent package placement.** Shared-product, family, and algebraic-capability packages are built in their permanent locations ahead of their first dependent and never nested inside a caller.
+- **Leaf-to-entry folder order.** Within a family package, node folders build from leaf product and declaration types up through the port interface and acceptance function to the family call (and port substitute).
+- **Acyclic readiness.** Because plan-only packages and plan-only folders build empty and the workspace graph is strictly acyclic, a node folder is ready to build and check as soon as the folders it depends on are committed. Building a folder touches no other folder, and the node commit holds that finished folder alone.
 
 ## Locate before create
 
-Always try to locate an existing resource — type, guard, test, source — before assuming it does not exist, proposing its creation, or creating it inline. If a required resource is genuinely missing, that is a discovery: report and halt (see [discovery-halt](discovery-halt.md)).
+Always locate an existing resource — type, product form, guard, builder, port substitute, or helper — before assuming it does not exist or proposing a new folder for it.
 
+<a id="search-the-invariant-never-the-convention"></a>
 ### Search the invariant, never the convention
 
-The standards in this repo describe where the codebase is **going**. They do not describe the code you are searching. A resource that predates a standard, or was written against an older one, is still the resource — and it will not answer to the name, the file, or the folder the standard would give it today.
+Never search solely by guessed symbol names or assumed folder paths. Search on the **structural invariant** that defines the resource:
 
-So never search on a convention. Do not search for what a symbol would be **called**, or look only where it would **live**. Both are guesses, and a guess that returns nothing produces a confident "it does not exist" about something that does.
+- TypeScript type guard → type predicate `is SomeType` (see [guards](guards.md));
+- Builder → `SomeType` in the return position (see [mocks](mocks.md));
+- Function mock → `: SomeFn` type annotation;
+- Port substitute → `impl IMyServicePort` (Rust) or `: IMyServicePort` (TypeScript) inside the family package's test-support module.
 
-Search on the **structural invariant** — the property that makes a thing what it is, whatever it was named and wherever it was put. Each topic names the invariant for its own resource: the type predicate `is SomeType` for a guard (see [guards](guards.md)), the declared type for a mock (see [mocks](mocks.md)). Search the repo on that, not a folder.
+When the invariant search returns nothing, inspect existing call sites to trace imports to their true definition.
 
-When the invariant search comes up empty, existing **call sites** are the last fact available: if anything already consumes the resource, it imports it from wherever it truly lives. Follow the consumer to the definition.
-
+<a id="outcomes-of-the-search"></a>
 ### Outcomes of the search
 
-**Found and usable.** Use it. If it is non-compliant in ways that do not block you — wrong name, wrong folder, owned by an interface that should not own it — **use it anyway and record the debt** in the To-Do list (see [workplan-structure](workplan-structure.md)). Writing a second, compliant copy beside it is duplication, and the duplicate is a worse defect than the non-compliance it was meant to avoid. Legacy is closed incrementally, by scheduled work, never opportunistically in the middle of another task.
-
-**Found, but missing what this task needs.** The builder exists but doesn't accept overrides, the invalidator does not exist, the guard exists but does not cover the property you need. Completing it means editing a file you were not given, which is a discovery: report and halt with the node that adds it.
-
-**Not found.** Report and halt — and the report carries the **exact patterns searched and the paths searched**. A halt report without search evidence is a guess (see [guards](guards.md), [discovery-halt](discovery-halt.md)).
-
-**More than one candidate.** Where the search returns more than one — the one the repo actually imports, and another nearer the interface that should own it — report both and let the user choose. Picking silently entrenches whichever you picked, and if you picked the wrong one the next agent finds yet another.
-
-## Types and interfaces are test-exempt
-
-Types and interfaces are exempt from RED/GREEN unit testing — their contract is proven by the interface test's typed assignments (see [tests](tests.md#interface)), not by a behavioral test of their own. Rust has no interface test element; there the compiler checks the interface's contract wherever the elements that follow it consume it. They still follow the Read → … → Halt loop.
+- **Found in its rightful owner and compliant.** Import it through its folder module path and use it. Writing a duplicate copy is prohibited.
+- **Found in the wrong owner, under a non-compliant name, or missing required capabilities.** Do **not** use a wrong-owner symbol and do **not** record deferred debt in a separate To-Do list. Touching another built folder is outside your scope: report a discovery naming that built folder and the required correction (see [discovery-halt](discovery-halt.md), [roles](roles.md#correction)) and halt.
+- **Not found.** Report a discovery carrying the **exact patterns and paths searched** and halt (see [discovery-halt](discovery-halt.md)).
+- **More than one candidate.** Report both locations as a duplication discovery and halt so the non-owning duplicate can be retired cleanly.
 
 ## Precedence
 
-This topic outranks the workplan. A node step that edits executable code before its RED test, builds a consumer before its producer, advances past an unproven file, recreates a resource that already exists, or leaves the build broken between steps is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. Any step that writes a conformance check, guard, or implementation before its test, builds a consumer ahead of its producer package or folder, touches another folder during a node-folder build, uses a wrong-owner symbol instead of halting with a discovery, or introduces a cycle between unbuilt folders is defective — comply with this topic and report the discrepancy.
 
 

@@ -37,7 +37,7 @@ A tool call is admitted if and only if:
 
 A path is admitted by a list when the list is `any`, or when, after normalization, the path equals an entry or lies beneath it. Normalization makes the path relative to the project directory, uses `/` separators, and on Windows compares without case. A read call with no path reads from the project root, so it is admitted only by `any`. Every other case is a deny: an unreadable policy, an unparsable call, a path outside the project, and a write call with no path all fail closed.
 
-The guard bounds a role's files, not a run's. That a run wrote only its role's product for its selection, and that a [generate](../../docs/agents/roles.md#generate) or [fix](../../docs/agents/roles.md#fix) run wrote only its node's region of the workplan file, is checked by [the orchestrator's](../../docs/agents/roles.md#orchestrate) diff gate.
+The guard bounds a role's path prefixes, not a specific run's selection. That a run wrote only its role's product for its selected milestone, package, or folder — for example, that a [generate](../../docs/agents/roles.md#generate) run edited only the selected folder's module documentation and an [implement](../../docs/agents/roles.md#implement) run touched only the selected node folder — is checked by [the orchestrator's](../../docs/agents/roles.md#orchestrate) diff gate.
 
 ## Runtime
 

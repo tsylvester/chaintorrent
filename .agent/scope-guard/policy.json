@@ -1,33 +1,33 @@
 {
-  "description": "Per-role file scope for orchestrated runs (docs/agents/orchestration.md; roles: docs/agents/roles.md). Engine and environment contract: .agent/scope-guard/README.md. Each role names the repo-relative path prefixes a run may read and write. 'any' admits every path inside the project. An entry ending in '/' admits everything beneath it; any other entry admits that path and everything beneath it.",
+  "description": "Per-role file scope for orchestrated runs (docs/agents/orchestration.md; roles: docs/agents/roles.md). Engine and environment contract: .agent/scope-guard/README.md. Each role names the repo-relative path prefixes a run may read and write. 'any' admits every path inside the project, while the orchestrator's diff gate verifies that each run touched only its role's product for its selected milestone, package, or folder. An entry ending in '/' admits everything beneath it; any other entry admits that path and everything beneath it.",
   "roles": {
     "orchestrate": {
       "read": "any",
-      "write": ["docs/workplans/"]
+      "write": []
     },
     "refine": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "read": "any",
       "write": ["docs/project-planning/"]
     },
     "frame": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["docs/workplans/"]
+      "read": "any",
+      "write": "any"
     },
     "plan": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["docs/workplans/"]
+      "read": "any",
+      "write": "any"
     },
     "generate": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["docs/workplans/"]
+      "read": "any",
+      "write": "any"
     },
     "validate": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "read": "any",
       "write": []
     },
     "fix": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["docs/workplans/"]
+      "read": "any",
+      "write": "any"
     },
     "implement": {
       "read": "any",
@@ -46,11 +46,11 @@
       "write": []
     },
     "correction": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
-      "write": ["docs/research/", "docs/project-planning/", "docs/workplans/"]
+      "read": "any",
+      "write": "any"
     },
     "planning-correction": {
-      "read": ["docs/", ".cursor/commands/", "CLAUDE.md"],
+      "read": ["docs/", ".cursor/commands/", ".github/skills/", "CLAUDE.md", "AGENTS.md"],
       "write": ["docs/research/", "docs/project-planning/"]
     }
   }

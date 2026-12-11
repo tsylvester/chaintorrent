@@ -23,7 +23,7 @@ import type { Call, Policy } from "./engine.mts";
 const PROJECT = path.resolve("/repo");
 const POLICY: Policy = {
   roles: {
-    generate: { read: ["docs/", ".cursor/commands/"], write: ["docs/workplans/"] },
+    refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/project-planning/"] },
     implement: { read: "any", write: "any" },
     validate: { read: ["docs/"], write: [] },
   },
@@ -320,7 +320,7 @@ test("decide denies when the policy is unreadable", () => {
   // Arrange
   const call = READ_DOCS;
   // Act
-  const result = decide(null, "generate", PROJECT, call, "linux");
+  const result = decide(null, "refine", PROJECT, call, "linux");
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the scope policy is unreadable" });
 }); // decide denies when the policy is unreadable
@@ -389,7 +389,7 @@ test("decide denies a target outside the project", () => {
 
 /**
  * Contract: a read admitted by the role's read list is allowed; one it does not admit is denied.
- * Arrange: the generate role reading under docs and under adapters.
+ * Arrange: the refine role reading under docs and under adapters.
  * Act:     decide for each.
  * Assert:  docs allowed; adapters denied naming role, kind, and path.
  */
@@ -397,34 +397,34 @@ test("decide applies the role's read list to a read", () => {
   // Arrange
   const outside: Call = { kind: "read", label: "Read", target: inProject("adapters", "x", "mod.rs") };
   // Act
-  const admitted = decide(POLICY, "generate", PROJECT, READ_DOCS, "linux");
-  const refused = decide(POLICY, "generate", PROJECT, outside, "linux");
+  const admitted = decide(POLICY, "refine", PROJECT, READ_DOCS, "linux");
+  const refused = decide(POLICY, "refine", PROJECT, outside, "linux");
   // Assert
   assert.deepEqual(admitted, { allowed: true, reason: "" });
-  assert.deepEqual(refused, { allowed: false, reason: "the generate role may not read adapters/x/mod.rs" });
+  assert.deepEqual(refused, { allowed: false, reason: "the refine role may not read adapters/x/mod.rs" });
 }); // decide applies the role's read list to a read
 
 /**
  * Contract: a write admitted by the role's write list is allowed; one it does not admit is denied.
- * Arrange: the generate role writing a workplan file and a research file.
+ * Arrange: the refine role writing a project-planning file and a research file.
  * Act:     decide for each.
- * Assert:  the workplan file allowed; the research file denied naming role, kind, and path.
+ * Assert:  the project-planning file allowed; the research file denied naming role, kind, and path.
  */
 test("decide applies the role's write list to a write", () => {
   // Arrange
-  const workplan: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "u.md") };
+  const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "project-planning", "milestones.md") };
   const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
-  const admitted = decide(POLICY, "generate", PROJECT, workplan, "linux");
-  const refused = decide(POLICY, "generate", PROJECT, research, "linux");
+  const admitted = decide(POLICY, "refine", PROJECT, planning, "linux");
+  const refused = decide(POLICY, "refine", PROJECT, research, "linux");
   // Assert
   assert.deepEqual(admitted, { allowed: true, reason: "" });
-  assert.deepEqual(refused, { allowed: false, reason: "the generate role may not write docs/research/a.md" });
+  assert.deepEqual(refused, { allowed: false, reason: "the refine role may not write docs/research/a.md" });
 }); // decide applies the role's write list to a write
 
 /**
  * Contract: a read with no target reads the project root, which a restricted role may not read.
- * Arrange: a Grep with no target by the generate role.
+ * Arrange: a Grep with no target by the refine role.
  * Act:     decide.
  * Assert:  denied naming the project root.
  */
@@ -432,9 +432,9 @@ test("decide denies a restricted read of the project root", () => {
   // Arrange
   const call: Call = { kind: "read", label: "Grep", target: null };
   // Act
-  const result = decide(POLICY, "generate", PROJECT, call, "linux");
+  const result = decide(POLICY, "refine", PROJECT, call, "linux");
   // Assert
-  assert.deepEqual(result, { allowed: false, reason: "the generate role may not read the project root" });
+  assert.deepEqual(result, { allowed: false, reason: "the refine role may not read the project root" });
 }); // decide denies a restricted read of the project root
 
 // --- roleOf --------------------------------------------------------------------
@@ -447,20 +447,20 @@ test("decide denies a restricted read of the project root", () => {
  */
 test("roleOf returns the trimmed role or null when the run carries none", () => {
   // Arrange
-  const values: unknown[] = [undefined, 7, "  ", " generate "];
+  const values: unknown[] = [undefined, 7, "  ", " refine "];
   // Act
   const results = values.map((value) => roleOf(value));
   // Assert
-  assert.deepEqual(results, [null, null, null, "generate"]);
+  assert.deepEqual(results, [null, null, null, "refine"]);
 }); // roleOf returns the trimmed role or null when the run carries none
 
 // --- decideCall ----------------------------------------------------------------
 
 /**
  * Contract: the call is decided from the policy the reader returns for the project.
- * Arrange: a reader that records the directory it is asked for; a write to a workplan file and to a research file.
+ * Arrange: a reader that records the directory it is asked for; a write to a project-planning file and to a research file.
  * Act:     decideCall for each.
- * Assert:  the reader asked for the project; the workplan write allowed; the research write denied.
+ * Assert:  the reader asked for the project; the project-planning write allowed; the research write denied.
  */
 test("decideCall decides from the policy the reader returns", () => {
   // Arrange
@@ -469,15 +469,15 @@ test("decideCall decides from the policy the reader returns", () => {
     asked.push(projectDir);
     return POLICY_TEXT;
   };
-  const workplan: Call = { kind: "write", label: "Write", target: inProject("docs", "workplans", "m", "u.md") };
+  const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "project-planning", "milestones.md") };
   const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
-  const admitted = decideCall("generate", PROJECT, workplan, reader, "linux");
-  const refused = decideCall("generate", PROJECT, research, reader, "linux");
+  const admitted = decideCall("refine", PROJECT, planning, reader, "linux");
+  const refused = decideCall("refine", PROJECT, research, reader, "linux");
   // Assert
   assert.deepEqual(asked, [PROJECT, PROJECT]);
   assert.deepEqual(admitted, { allowed: true, reason: "" });
-  assert.deepEqual(refused, { allowed: false, reason: "the generate role may not write docs/research/a.md" });
+  assert.deepEqual(refused, { allowed: false, reason: "the refine role may not write docs/research/a.md" });
 }); // decideCall decides from the policy the reader returns
 
 /**
@@ -490,7 +490,7 @@ test("decideCall denies an unreadable policy", () => {
   // Arrange
   const noPolicy = (_projectDir: string): string | null => null;
   // Act
-  const result = decideCall("generate", PROJECT, READ_DOCS, noPolicy, "linux");
+  const result = decideCall("refine", PROJECT, READ_DOCS, noPolicy, "linux");
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the scope policy is unreadable" });
 }); // decideCall denies an unreadable policy

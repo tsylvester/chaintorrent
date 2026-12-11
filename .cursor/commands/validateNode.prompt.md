@@ -1,27 +1,26 @@
-Validate one authored node. You run the [validate role](../../docs/agents/roles.md#validate). Edit nothing. Treat the node as untrusted: re-read it, its dependency-map row, its milestone, the specification rows they cite, and the nodes of its direct dependencies, each found in its workplan file or a workplan file that file's header links as upstream, from disk, now.
+Validate one planned, amended, or built node folder. You run the [validate role](../../docs/agents/roles.md#validate). Edit nothing.
 
-A check passes only on a complete enumeration that proves it. A finding exists only when it cites both the node line it concerns and the source or topic text it fails, each quoted with its location; a suspicion without both is not reported. "No EO&D detected" is a valid conclusion.
+Identify from your selection whether you are validating:
 
-Run every check below. For each, give its enumeration, then its findings.
+- **a planned or amended folder before its planning commit** (read rules, package build manifest, package module root, the folder's module documentation, its dependency-map row, its milestone, cited specification rows, and cross-referenced folders' module documentation — do **not** read implementation source files); or
+- **a built folder before its node or coupled revision commit** (read all of the above **plus** every file in the built folder and the check and test outputs provided by the orchestrator).
 
-**Grounding.** Every line of the node traced to the statement that requires it: a specification row, the dependency-map row, the milestone scope or exit, an upstream node, or a topic. A line that traces to nothing is a finding. A source statement the node must satisfy that no line satisfies is a finding.
+A check passes only on a complete enumeration proving it. A finding exists only when it cites both the folder line/file it concerns and the quoted planning source or rules topic text it fails, with exact locations. `"No EO&D detected"` is a valid conclusion.
 
-**Reuse.** For every type, function, record, constant, and construction the node declares: the workplan nodes searched for an existing owner, by name and by the shape it holds, and the result. An item an upstream node already authors is a recreation and a finding. For every item the sources say the node works over or receives: the line that uses it by name from its owning node. One left unused is a finding.
+Run every check below, giving its enumeration and then its findings:
 
-**Types.** Every object the node's function receives, constructs, emits, or returns, each layer to the primitive: its named type and its owner. An object with no named type, a type in the wrong owner, or an error that cannot be printed and compared is a finding.
+**Grounding.** Every requirement tag, cross-reference, and branch in the folder's module documentation traced to its planning/specification source, and every cited source obligation accounted for (confirming application requirements are never assigned to a harness).
 
-**Form.** The node against `docs/agents/workplan-structure.md`: one source file; the element names, order, and nesting of the node in `docs/workplans/empty-workplan.md`; each omitted element and the reason its concern is absent; the canaries; every line unchecked; no numbering, history, or deferred decision. Each departure is a finding.
+**Edges and boundaries.** Package manifest dependencies, package-root visibility (`pub mod` vs `pub(crate) mod` in Rust; `exports` subpaths vs internal folders in TypeScript; zero root re-exports and zero `provides`/`index` barrels), module-path-only cross-references, acyclicity, and the concrete/adapter dependency boundary (`docs/agents/boundaries.md`).
 
-**Mocks.** Every symbol the node's interface owns and the mock `docs/agents/mocks.md` requires of it, or the rule that requires none. A missing or extra mock is a finding.
+**Form and obligations.** Non-empty `Requirements:` list; non-empty branch contract if and only if the folder holds a function; `@vN` tag versioning on amended obligations; tautological, unnumbered, non-historical wording (`docs/agents/workplan-structure.md`); lines within `docs/agents/line-length.md`.
 
-**Branches.** Every branch of the interaction spec, condition to outcome, paired with the unit block that proves it, or with the statement that no input and no failure mode of the official mocks reaches it and why. Every block's contract header, its arranged variation, and its expectation, shown to be stated independently of the arrangement. A branch with neither block nor reason, or a block that is incidental or tautological, is a finding.
+**Types, products, and errors.** Strict typing (`docs/agents/types.md`), closed bounded form descriptors, product wrappers/encoders/receipt decoders, secret and single-use wrappers, direct returns without per-function wrappers on family/port/acceptance/orchestrator signatures (`docs/agents/composition.md`), and family/orchestrator error dispositions, opaque member sources, thread safety, and single-use recovery (`docs/agents/errors-and-returns.md`).
 
-**Internal integration.** Every entry of every direct dependency's node, marked as passing through one of this node's functions, ending at one of its tests, or neither. Each of the first two paired with its disposition and, if absorbed, the private block that proves it; each own entry paired with its private block. An entry that passes through and is not dispositioned, or a disposition with no block or route, is a finding.
+**Families, ports, and side effects.** Family vs algebraic-capability separation; `dyn`-compatible port interface; concrete vs adapter process-boundary separation (including OS entropy/clock/fs ports); form computability from plan and declarations alone; durable store custody, fencing-token leases, reconciliation, and finality modes where irreversible (`docs/agents/families.md`).
 
-**External surface.** Whether the node's boundary is a public entry, from the public surface the node's `provides` element states. If it is, every outcome an outside caller can observe through the public surface and the official mocks, each paired with the public block that proves it. An observable outcome with no block is a finding.
+**Built-folder verification (built folders only).** Complete `Covers:` tag matching (including `@vN`) across unit tests (private obligations) and executable documentation examples (public surface), plus TypeScript interface and 6-case guard tests where applicable; no tests left behind for retired branches; non-incidental, non-tautological assertions with whole-error equality, opaque-source downcasting, and single-use extraction (`docs/agents/tests.md`); multi-sample form builders/malformed-encoding generators, reusable producer/consumer/port contract runners, or named plan tests where required (`docs/agents/mocks.md`, `docs/agents/integrationTest.md`); direct instrumentation facade; clean check, documentation, lint, and test outputs.
 
-**Families.** Every family the node consumes, paired with the surface its `deps` element names for it. Every concrete's name, type, constant, constructor, or setting the node states outside that concrete's family. What a further concrete in each family the node consumes or belongs to would change, against the measure `docs/agents/families.md` states. A family with no named surface, a concrete named outside its family, or a change beyond the measure is a finding.
-
-Each finding states its location, the quoted source or topic it fails, its nature, and its severity; an upstream node is named by its ticket, a planning document or rules topic by its path. Each handoff item names its node and states every edit exactly. Write no file. State the node complete, correct, and compliant only when every enumeration is complete and no check has a finding.
+Route every finding by `docs/agents/roles.md#validate`, stating each handoff edit as `"replace X with Y"` with `X` quoted verbatim from the routed folder or document. Write no file.
 
 End with the report of the role in `docs/agents/roles.md`, and sign.

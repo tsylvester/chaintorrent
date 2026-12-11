@@ -1,9 +1,11 @@
-Enter Reviewer mode (`docs/agents/modes.md`) and review the nominally-completed node.
+Enter Reviewer mode (`docs/agents/modes.md`) and review the nominally-completed node folder.
 
-Re-read every file the node describes from scratch and check the final state against the node's requirements and the topics each element conforms to (`docs/agents/workplan-structure.md`).
+Re-read the folder's module documentation (`Requirements:`, cross-references, and branch contract), package manifest, package module root, and every file in the node folder from scratch, checking the final state against the folder's declared obligations and every governing topic in `docs/agents/index.md#implementation-routing`.
 
-Produce the EO&D report exactly as `docs/agents/modes.md` defines it — findings grouped by file, each with its nature, severity, and a proposed solution, and (per this repo's TDD) a test that fails now and passes once the defect is fixed (`docs/agents/tests.md`).
+Verify that every current `REQ-ID` (including `@vN`) and every current `BRANCH-ID` (including `@vN`) is matched by a structured `Covers:` header in the folder's unit tests or executable documentation examples, that no retired-branch tests remain, and that all Rust/TypeScript typing, boundary, family, error, guard, and mock rules hold.
 
-"The work has been done correctly and matches the node" is a complete finding. Do not manufacture non-issues to look productive, and do not return "verify if" / "check that" placeholders — this is verification, so perform it now. Do not edit files, run tests, or use the terminal (`docs/agents/environment.md`). Explain, propose, halt.
+Produce the EO&D report as `docs/agents/modes.md` defines it — findings grouped by file, each with its nature, severity, quoted evidence or failing-test proof (`docs/agents/tests.md`), and proposed solution.
+
+`"No EO&D detected; residual risks: …"` is a complete and valid conclusion when the folder meets its module documentation and all governing topics. Do not manufacture non-issues and do not return `"verify if"` / `"check that"` placeholders. Do not edit files, run tests, or run denied terminal commands (`docs/agents/environment.md`). Explain, propose, halt.
 
 Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.

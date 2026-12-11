@@ -3,14 +3,19 @@ name: plan
 description: plan
 disable-model-invocation: true
 ---
-Write the placeholders of one workplan file. You run the [plan role](../../docs/agents/roles.md#plan). The workplan file you are handed is the scope.
+Declare the plan-only node folders and module-documentation cross-references of one package. You run the [plan role](../../../docs/agents/roles.md#plan). The package you are handed (for the active milestone) is the scope.
 
-Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md`, `docs/agents/tdd-ordering.md`, and `docs/agents/families.md`, "A further concrete extends its family". Then read the file's header, the milestone section it links, and the unit's rows in the subgroup file it links.
+Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/workplan-structure.md`, `docs/agents/tdd-ordering.md`, and `docs/agents/boundaries.md`. Then read the selected package's build manifest and package module root, the milestone section in `docs/project-planning/milestones.md`, the subgroup rows naming this package's source units, and the module documentation of the folders those rows depend on.
 
-Beneath the header, write one placeholder for each source unit of this unit that the milestone's Scope names, in the dependency order of the subgroup file, and one placeholder for each family location's increment, after the concrete it adds. A placeholder is the placeholder line of `docs/workplans/empty-workplan.md`, its path filled from the ticket.
+For each source unit of this package named in the milestone's Scope, in dependency order:
 
-Keep every placeholder and every authored node already in the file, in place. Author no node. Edit nothing but this file.
+- **If the node folder does not exist yet:**
+  - Declare the flat child folder at the package root (`pub mod <folder>;` in `src/lib.rs` for exported entry folders and `pub(crate) mod <folder>;` for internal helper or concrete-type folders in Rust; explicit subpath entry in package `exports` for exported entry folders and omitted from `exports` for internal folders in TypeScript), with **zero root re-exports** and **no nested node folders**.
+  - Write the plan-only folder module root (`src/<folder>/mod.rs` with `//!` in Rust; `src/<folder>/<folder>.ts` with `/** @module */` in TypeScript) holding its module-documentation cross-references to the **module path** of every folder its subgroup row depends on (never an item inside a folder), building cleanly as an empty module.
+- **If the source unit amends an existing built folder:** update that folder's module-documentation cross-references to match its updated folder dependencies without disturbing existing declarations or code.
 
-Halt with a discovery report (`docs/agents/discovery-halt.md`) when the milestone names this unit only as a cluster with no source units, or when a source unit in the Scope has no row in the subgroup file.
+Keep all existing declarations in the package root intact. Edit nothing outside this package.
+
+Halt with a discovery report (`docs/agents/discovery-halt.md`) when the milestone names a unit only as an unrefined cluster with no source units (routing to `refine`), when a source unit in the Scope has no row in its subgroup file, or when cross-references would form a folder cycle.
 
 End with the report of the role in `docs/agents/roles.md`, and sign.

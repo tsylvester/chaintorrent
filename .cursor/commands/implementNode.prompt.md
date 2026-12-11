@@ -1,49 +1,30 @@
-# Implement a node
+# Implement a plan-only node folder
 
-You run the [implement role](../../docs/agents/roles.md#implement). You are handed a workplan node that has been validated and is not yet implemented. Your job is to bring its files on disk into line with the node. The node is the whole scope; `docs/agents/scope.md`, "Context the user hands you", governs how a handed selection is treated.
+You run the [implement role](../../docs/agents/roles.md#implement). You are handed one validated, committed plan-only node folder reported by the walk. Your job is to write its files in dependency order so the folder meets every requirement tag and branch tag in its module documentation — touching **no other folder**.
 
 ## First
 
-- Read `docs/agents/index.md` and every Process topic it lists. Acknowledge them in one line.
-- State your scope, as the canary: the node's path, and the file of the first element you will work. A response whose first substantive output is not this statement is discarded.
-- Enter the work loop immediately after stating your scope. Reason only about the element in front of you.
+- Read `docs/agents/index.md` and every Process topic it lists, then read the selected folder's module root (`Requirements:`, cross-references, and branch contract) and the cross-referenced folders it depends on.
+- Output your read manifest and state your scope (`docs/agents/loop.md`, `docs/agents/scope.md`): the selected node folder's path, its requirement and branch tags, and the ordered files you will build.
 
-## The rule
+## Intra-folder dependency order
 
-- **Removals.** The only removal you may make is one a line names: this item, from this file. Content in a file that the node does not mention stays exactly as it is.
-- **Additions.** Write what each line states, and what the element's governing topics require for what the line states. Every addition a line does not state is reported, by element and symbol, so the node can be brought to match.
+Write the folder's files strictly in the dependency order of `docs/agents/tdd-ordering.md` and `docs/agents/workplan-structure.md#element-files-by-language`, wiring each file into the folder's own module root (`mod.rs` in Rust; `[folder].ts` in TypeScript) as that step runs while keeping the folder's module-documentation `Requirements:`, cross-references, and branch contract intact:
 
-## The loop
+1. **Interface** (in TypeScript, write `[folder].interface.test.ts` first and capture its missing-export RED type-check output before writing `[folder].interface.ts`; in Rust, write `interface.rs`).
+2. **Builders and test-support** (`mock.rs` behind `#[cfg(feature = "test-support")]` in Rust; `[folder].mock.ts` in TypeScript — builders, invalidators, multi-sample product form builders/malformed-encoding generators, or stateful port substitutes as required by `docs/agents/mocks.md`).
+3. **Tests** (unit tests in `test.rs` / `[folder].test.ts`, executable documentation examples `///` / `@example`, TypeScript `[folder].guard.test.ts`, and reusable producer/consumer/port contract runners or plan tests where applicable — matching every `REQ-ID` and `BRANCH-ID` with structured `Covers:` headers per `docs/agents/tests.md`). Where the folder has a conformance check/guard or implementation, run the package's read-only type-check now and record the missing-item build failure as the **RED proof** (`docs/agents/linting-proof.md`). Type-only or interface-only folders without a conformance check or implementation have no separate RED build-failure step in Rust.
+4. **Conformance checks and implementation** (product receipt decoder, TypeScript `[folder].guard.ts`, and the implementation in `mod.rs` / `[folder].ts`). Never create a `provides.rs` or `*.provides.ts` barrel.
 
-Work the node's elements in the node's order, one at a time:
+## Verification
 
-- Read the topics the element's row in the routing matrix of `docs/agents/index.md` names, then the file the element names. If it does not exist and a line requires it, create it.
-- Walk every line of the element. A line the file does not meet: make the edit, then mark the line `[✅]`. A line the file meets: mark it `[✅]`.
-- After a test element, run the read-only type-check `docs/agents/terminal-policy.md` admits for the language of the element's file, over the package that holds it. The errors naming this node's symbols not yet written are the RED proof; record them in your report.
-- When every line of the element is `[✅]`, mark the element `[✅]` and move to the next element.
+- Run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md` over the package (`cargo fmt --all`, `cargo check`, `cargo clippy`, `cargo doc --no-deps --document-private-items` in Rust; `deno check` / `tsc --noEmit`, `deno lint`, `deno doc --lint` in TypeScript; passing CLI flag-level allowances only if sibling plan-only folders remain in the package, never source-level suppressions).
+- Resolve every in-folder error by its owning rule (`docs/agents/linting-proof.md#recurring-lints-resolve-by-their-owning-rule`).
+- Report — and never edit — any error located in another folder (`docs/agents/orchestration.md`, `docs/agents/roles.md#implement`).
+- Report any auxiliary detail not stated in module documentation as an addition for `fix`.
 
-Planning sections (`objective`, `role`, `module`, `deps`, `context_slice`, `construction`, `directionality`, `requirements`) have no file. Read them as context for the file elements. Mark their lines `[✅]` when every file element of the node is `[✅]`. The Commit line belongs to the [orchestrate role](../../docs/agents/roles.md#orchestrate); leave it as it is.
+## Halt triggers
 
-When every element is `[✅]`:
-
-- Run the formatting, then the read-only lint, that `docs/agents/terminal-policy.md` admits for the language of the node's files, over the package that holds them.
-- Resolve every error in a file this node names, by the rules and the node.
-- An error in a file this node does not name is reported and not resolved, per `docs/agents/orchestration.md`.
-- When no error remains in a file this node names, mark the node's top-level line `[✅]`.
-
-## What you may edit and read
-
-- You may edit the files the node's elements name, and the checkboxes of this node in its workplan file. Nothing else. This replaces the one-file-per-turn limit of `docs/agents/loop.md` for this command.
-- You may read the files the node names, and another file only where a line names it and the edit cannot be written without its exact text; then read only the named symbol.
-
-## Halt only on these
-
-- A line's target symbol does not exist in the file it names, and the line does not say to create it.
-- A producer the node uses does not exist.
-- Two lines of the node contradict each other.
-- A line cannot be met without editing a file the node does not name.
-- An edit result shows content destroyed. Follow `docs/agents/output.md`.
-
-On a halt, report the line, the file, and what blocks it, following `docs/agents/discovery-halt.md`. A slight misstatement in the node that reading forward from the rules resolves is not a halt.
+Halt with a discovery report (`docs/agents/discovery-halt.md`) if a required upstream symbol is missing or in the wrong owner, if the folder's module documentation contradicts a governing topic or itself, if meeting a requirement requires touching another folder or build manifest, or if an edit destroys content (`docs/agents/output.md`).
 
 Do not output code in chat. End with the report of the role in `docs/agents/roles.md`, and sign.

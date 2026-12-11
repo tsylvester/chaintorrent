@@ -9,11 +9,11 @@ Do no work. This is a statement of where things stand, not a step toward finishi
 
 **Assemble the scope from where it was established.** Usually more than one place:
 
-- the workplan, if a node or set of nodes is in play — its elements, in their order;
+- the folder graph and module documentation (`Requirements:` tags, cross-references, and branch contracts), if a node folder, package, or milestone is in play;
 - this conversation — everything agreed, added, deferred, or withdrawn since the work began, including items raised and not yet confirmed;
-- the files themselves, for anything whose state is a fact on disk rather than a claim.
+- the files on disk themselves, including whether each requirement tag and branch tag (including `@vN`) is matched by a `Covers:` header in unit tests or executable documentation examples.
 
-Where an item's completion is recorded but not verifiable from what you have read, say so rather than repeating the claim as fact. A checkbox is not evidence (`docs/agents/scope.md`).
+Where an item's completion is claimed in conversation but not verified from disk, say so rather than repeating the claim as fact (`docs/agents/scope.md`).
 
 **State every item, with its disposition.** Not the items that changed — every item, whether or not anything about it moved this turn. Use these dispositions:
 

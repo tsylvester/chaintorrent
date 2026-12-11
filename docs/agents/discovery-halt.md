@@ -8,51 +8,51 @@ Applies to every turn, every file, both views. This is a Process topic — it go
 
 Every trigger below is the same event: the work has reached the edge of its scope (see [scope](scope.md)). Stop the moment any of these appears:
 
-- The required change spans more than one file, or needs an implicit refactor.
-- A dependency is missing — a type, guard, mock, test, or source that should already exist does not (see [tdd-ordering](tdd-ordering.md) for locate-before-create).
-- A function must be refactored to proceed — it is too long, too complex, deeply nested, or does not use DI (see [dependency-injection](dependency-injection.md)).
-- The contract is underspecified, or a requirement is misstated by the workplan.
-- Completing the task appears to require touching a file you were not told to touch.
-- A carried integration entry cannot be observed through the public API, or an entry a disposition cites does not exist (see [integrationTest](integrationTest.md#integration-public)).
+- Completing the task requires touching another node folder, another package, or a file outside your assigned scope.
+- A dependency is missing, or exists in the wrong owner or in a non-compliant form — a type, product form, receipt decoder, TypeScript guard, builder, port substitute, or helper that must first be built or corrected in its owning folder (see [tdd-ordering](tdd-ordering.md) for locate-before-create).
+- A package cycle, folder cycle, or declaration-graph inner-selection cycle is encountered (see [boundaries](boundaries.md)).
+- A function must be refactored to proceed — it exceeds size/complexity limits or reads process-boundary state without an injected port (see [dependency-injection](dependency-injection.md)).
+- The folder's module-documentation contract is underspecified, contradicts a planning document or rule, or lacks a required form property or branch.
+- An out-of-band live service port-verification run fails, revealing drift between the live service, the port substitute, and recorded fixtures (see [integrationTest](integrationTest.md#port-substitutes-and-port-verification)).
 
 ### What is not a halt trigger
 
-Finishing the element you were given is never one of these, however much of it the node left unstated. A symbol the node did not name, a slot it did not mention, a case it did not enumerate — these are inside your scope, and completing them is the work, not an expansion of it (see [scope](scope.md)). Halting there stops for permission you already have.
+Finishing the file or node folder you were given is never one of these, however terse a prose summary was. An auxiliary builder, TypeScript guard, or checklist case required by the folder's exported interface and governing standard is inside your scope (see [scope](scope.md)). Halting there stops for permission you already have.
 
-The line is the boundary, not the effort. Reaching past the file, the node, or the element is a halt. Doing all of the element is not.
+The line is the boundary, not the effort. Reaching past the assigned file or node folder is a halt. Doing all of the assigned unit is not.
 
 ## The discovery report
 
 Produce a report with three parts and then halt:
 
-- **Discovery** — what you found, grounded in the actual files.
-- **Impact** — the dependent files and the minimal workplan additions required.
-- **Proposed workplan insert** — the new node(s), in the exact node structure (see [workplan-structure](workplan-structure.md)).
+- **Discovery** — what you found, grounded in the actual files and module documentation (including exact search patterns and paths searched when reporting a missing resource).
+- **Impact** — the dependent folders/packages and the minimal planning updates required.
+- **Proposed planning update** — the planned or amended node folder(s), build-manifest dependencies, module-documentation cross-references, requirement tags (or `@vN` revisions), and branch contracts needed (see [workplan-structure](workplan-structure.md)).
 
-Then wait for explicit permission. Do not attempt the multi-file edit, the implicit refactor, or the out-of-scope touch on your own.
+Then wait for explicit permission (or, in an orchestrated run, end the run so the orchestrator routes the report). Do not attempt the cross-folder edit, implicit refactor, or out-of-scope touch on your own.
 
-The permission you are waiting for is **for the boundary crossing** — the second file, the refactor, the node insert. It is never permission to follow a rule you have already read (see [scope](scope.md#infill-and-report--never-ask-permission-to-comply)).
+The permission you are waiting for is **for the boundary crossing** — the other folder, the refactor, the planning update. It is never permission to follow a rule you have already read (see [scope](scope.md#infill-and-report--never-ask-permission-to-comply)).
 
 ## The report proposes compliance, never a choice between violations
 
 A halt report names **the compliant action** and the boundary that blocks it. It does not present the user with options, and it never presents an option that violates a topic — not as a question, not as an alternative, not as "or I could."
 
-**Every prohibition in this instruction set is paired with a prescription.** [guards](guards.md) forbids re-authoring a foreign guard **and** gives the predicate search and the halt that follows it. [mocks](mocks.md) forbids mocking an imported symbol **and** says to locate the builder in its home package. [types](types.md) forbids minting a union inline **and** says to propose the node that declares it in its owning interface. [mocks](mocks.md) forbids a `Default` bound to manufacture a value **and** names the forms that replace it: handed, produced through the production bound, named by the mock concrete, and invoked through the consumer. There is no rule here that only forbids.
+**Every prohibition in this instruction set is paired with a prescription.** [guards](guards.md) forbids re-authoring a foreign guard **and** gives the predicate search and the halt that follows it. [mocks](mocks.md) forbids mocking an imported symbol **and** says to locate the builder or port substitute in its home package. [types](types.md) forbids minting a union inline **and** says to propose the planning update that declares it in its owning interface. [mocks](mocks.md) forbids a `Default` bound to manufacture a value **and** names the handed, produced, and independent forms that replace it. There is no rule here that only forbids.
 
 So a prohibition is never the end of your analysis. If you have found the rule that blocks your plan and not the rule that replaces it, you have stopped reading one paragraph early — go back to the same topic and finish it.
 
 **If every option you can see violates a topic, that is the proof you are still routing around the rule rather than reading forward from it.** The compliant action exists; you have not found it yet. Asking which violation to commit is not a discovery report — it converts your unfinished reading into a decision for the user, who then hands you back the topic you already had.
 
-Worked example. The guard test needs `buildFoo`; the only `buildFoo` you can find lives outside `Foo`'s owning interface.
+Worked example. The TypeScript guard test needs `buildFoo`; the only `buildFoo` you can find lives outside `Foo`'s owning folder.
 
-> **Wrong** — "I'm not supposed to import a mock from anywhere but the owning interface,
+> **Wrong** — "I'm not supposed to import a mock from anywhere but the owning folder,
 > and the only one I can find is elsewhere. Should I import it anyway, or write one inline
 > here?" Both options violate [mocks](mocks.md), and the report asks the user to pick one.
 
 > **Right** — *Discovery:* `foo.mock.ts` exports no `buildFoo`; the only builder of that
-> name lives in an unrelated package. *Impact:* `foo.mock.ts` must export the four symbols
-> for `Foo` before this guard test can consume them. *Proposed insert:* the node adding
-> them.
+> name lives in an unrelated package. *Impact:* `foo`'s folder must export the four mock
+> symbols for `Foo` before this guard test can consume them. *Proposed planning update:*
+> the planning update to `foo`'s folder adding those symbols.
 
 Nothing in the right-hand version is a question. It is the prescribed action, the file that blocks it, and the node that unblocks it.
 
