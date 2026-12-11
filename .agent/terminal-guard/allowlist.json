@@ -16,8 +16,10 @@
   "roles": {
     "orchestrate": [
       "cargo test",
+      "cargo bench",
       "forge test",
       "deno test",
+      "deno bench",
       "node --test",
       "git diff",
       "git status --porcelain --untracked-files=all",

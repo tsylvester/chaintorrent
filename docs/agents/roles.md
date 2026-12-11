@@ -27,7 +27,7 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
   - each run report;
   - the output of each build, documentation, lint, test, and live verification check it runs;
   - `.agent/orchestrate/settings.json`.
-- **Product:** dispatches, check and test runs, live port-verification runs at the cadence each adapter's configuration states, planning commits, and node (or coupled revision) commits; **no other content**.
+- **Product:** dispatches, check, test, and microbenchmark runs, live port-verification runs at the cadence each adapter's configuration states, planning commits, and node (or coupled revision) commits; **no other content**.
 - **Report:** each run dispatched, with its role, selection, check result, and route; each commit, with its folders; and the owner queue, each item with the run that produced it and its report.
 - **Routes:**
   - each report goes to the role its producing role's routes name;
@@ -67,7 +67,7 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a milestone whose Scope names its source units by folder module path.
 - **Sources:** [workplan-structure](workplan-structure.md#node-folder-anatomy) ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders"); the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript); the milestone's section in `docs/planning/milestones.md`; and the subgroup files that map its scope.
-- **Product:** each plan-only package the milestone's source units need that does not exist, registered in the root workspace build manifest, written as its package build manifest declaring every sibling and third-party dependency its folders will use plus its package module root (`src/lib.rs` in Rust; package root module in TypeScript) holding only its package documentation; and, for a package that already exists, the dependencies its planned folders will use, added to its build manifest. An existing package is not otherwise rewritten.
+- **Product:** each plan-only package the milestone's source units need that does not exist, registered in the root workspace build manifest, written as its package build manifest declaring every sibling and third-party dependency its folders will use (placing microbenchmark harness libraries strictly in `dev-dependencies`, without `[[bench]]` target entries until [plan](#plan) creates the folder) plus its package module root (`src/lib.rs` in Rust; package root module in TypeScript) holding only its package documentation; and, for a package that already exists, the dependencies its planned folders will use, added to its build manifest. An existing package is not otherwise rewritten.
 - **Report:** each package written or extended, with each dependency its manifest declares and the subgroup row that requires it.
 - **Routes:**
   - done → [plan](#plan), for each package holding a source unit of the milestone;
@@ -79,7 +79,7 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one package holding source units the milestone's Scope names.
 - **Sources:** the package's build manifest and package module root; the milestone section and the subgroup rows that name the package's source units; and the module documentation of the folders those rows depend on.
-- **Product:** in the package root (and package `exports` where applicable in TypeScript), the declaration of each source unit's folder that does not exist — public where the folder is an exported entry and package-visible otherwise, with root re-exports forbidden — as a plan-only folder module root holding its cross-references to the module path of each folder it depends on; and, for a source unit that changes a built folder, that folder's updated cross-references. Existing declarations are kept.
+- **Product:** in the package root (and package `exports` where applicable in TypeScript), the declaration of each source unit's folder that does not exist — public where the folder is an exported entry and package-visible otherwise, with root re-exports forbidden — as a plan-only folder module root holding its cross-references to the module path of each folder it depends on (plus, where the source unit's row declares a microbenchmark, its `[[bench]]` entry in the package build manifest and an empty plan-only `src/<folder>/bench.rs` in Rust, or an empty plan-only `src/<folder>/<folder>.bench.ts` omitted from `exports` in TypeScript); and, for a source unit that changes a built folder, that folder's updated cross-references (adding the microbenchmark target and plan-only benchmark file if newly declared). Existing declarations are kept.
 - **Report:** each folder declared or updated, with the row that requires it, and each cross-reference with the dependency that requires it.
 - **Routes:**
   - done → [generate](#generate), for each folder declared or updated;

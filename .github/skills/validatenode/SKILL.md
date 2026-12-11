@@ -16,7 +16,7 @@ Run every check below, giving its enumeration and then its findings:
 
 **Grounding.** Every requirement tag, cross-reference, and branch in the folder's module documentation traced to its planning/specification source, and every cited source obligation accounted for (confirming application requirements are never assigned to a harness).
 
-**Edges and boundaries.** Package manifest dependencies, package-root visibility (`pub mod` vs `pub(crate) mod` in Rust; `exports` subpaths vs internal folders in TypeScript; zero root re-exports and zero `provides`/`index` barrels), module-path-only cross-references, acyclicity, and the concrete/adapter dependency boundary (`docs/agents/boundaries.md`).
+**Edges and boundaries.** Package manifest dependencies (keeping microbenchmark harness libraries in `dev-dependencies` and `[[bench]]` entries at `src/<folder>/bench.rs` with `harness = false`), package-root visibility (`pub mod` vs `pub(crate) mod` in Rust; `exports` subpaths vs internal folders in TypeScript; zero root re-exports, zero `provides`/`index` barrels, zero `mod bench;` declarations in `mod.rs`, and `[folder].bench.ts` omitted from `exports`), module-path-only cross-references, acyclicity, and the concrete/adapter dependency boundary (`docs/agents/boundaries.md`).
 
 **Form and obligations.** Non-empty `Requirements:` list; non-empty branch contract if and only if the folder holds a function; `@vN` tag versioning on amended obligations; tautological, unnumbered, non-historical wording (`docs/agents/workplan-structure.md`); lines within `docs/agents/line-length.md`.
 

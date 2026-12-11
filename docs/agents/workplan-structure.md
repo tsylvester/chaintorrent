@@ -24,8 +24,8 @@ Cited by: planning view (`refine`, `frame`, `plan`, `generate`, `validate`, `fix
 Unbuilt work is a **plan-only package** or **plan-only folder**: its level's built form with the implementation content left empty.
 
 - **Plan-only package.** A package build manifest (`Cargo.toml` in Rust; `package.json` or `deno.json` in TypeScript) declaring its edges plus a package module root (`src/lib.rs` in Rust; package root module in TypeScript) holding only its package documentation, building cleanly as an empty package.
-- **Plan-only folder.** Inside a package, a folder declared at the package root whose folder module root (`src/<folder>/mod.rs` in Rust; `src/<folder>/<folder>.ts` in TypeScript) holds **only** its module documentation (cross-references, `Requirements:` tags, and branch contract), building cleanly as an empty module.
-- A plan-only folder is a planned node, not a stub. The no-stubs and every-file-once rules explicitly admit rewriting that folder module root across the folder's build steps before its node commit.
+- **Plan-only folder.** Inside a package, a folder declared at the package root whose folder module root (`src/<folder>/mod.rs` in Rust; `src/<folder>/<folder>.ts` in TypeScript) holds **only** its module documentation (cross-references, `Requirements:` tags, and branch contract), building cleanly as an empty module (accompanied, where the folder's dependency-map row declares a microbenchmark, by an empty plan-only `src/<folder>/bench.rs` registered as a `harness = false` `[[bench]]` target in Rust, or an empty plan-only `src/<folder>/<folder>.bench.ts` omitted from package `exports` in TypeScript).
+- A plan-only folder is a planned node, not a stub. The no-stubs and every-file-once rules explicitly admit rewriting that folder module root (and any plan-only benchmark file) across the folder's build steps before its node commit.
 
 <a id="edges"></a>
 ## Edges and documentation verification
@@ -115,6 +115,7 @@ Within a node folder, files are written in dependency order: interface, then bui
 | unit test | `[folder].test.ts` (may split by behavior as `[folder].*.test.ts`) | `test.rs`, `#[cfg(test)]` (may split by behavior as `test_*.rs`) |
 | contract / plan test | `[folder].contract.test.ts` / `[plan].plan.test.ts` (or in-target runner invocation) | `#[cfg(test)]` or `tests/` target invoking reusable contract runner or plan test |
 | implementation | `[folder].ts` | `mod.rs` |
+| microbenchmark (optional) | `[folder].bench.ts` (omitted from package `exports`) | `bench.rs` (external `[[bench]]` target at `path = "src/<folder>/bench.rs"` with `harness = false`, never declared via `mod bench;` in `mod.rs`, exercising only the public and `test-support` surface) |
 
 External-runtime counterparts (such as Solidity contracts and Foundry tests under a concrete or adapter package) are private to that concrete or adapter package and verified from its test target (see [families](families.md#concretes-adapters-and-ports), [mocks](mocks.md#external-runtime-counterparts)).
 

@@ -17,7 +17,7 @@ The selected folder (or coupled folder set) is your entire scope (`docs/agents/s
 
 Work through each selected folder in dependency order (`docs/agents/tdd-ordering.md`):
 
-- Bring `interface`, builders/test-support, unit tests, executable documentation examples (`///` in Rust; `@example` in TypeScript), TypeScript interface/guard tests and guards where applicable, contract tests, and implementation into full alignment with the folder's current module documentation and routed items.
+- Bring `interface`, builders/test-support, unit tests, executable documentation examples (`///` in Rust; `@example` in TypeScript), TypeScript interface/guard tests and guards where applicable, contract tests, implementation, and optional microbenchmark (`bench.rs` / `[folder].bench.ts`, never declared via `mod bench;` in `mod.rs` or exposed in package `exports`) into full alignment with the folder's current module documentation and routed items.
 - Update `Covers:` headers in unit tests and executable documentation examples to match every current `REQ-ID` (including `@vN` revisions) and `BRANCH-ID` (including `@vN` revisions), and **remove tests for retired branches** (`docs/agents/unitTest.md`).
 - Preserve all valid, unaffected behavior (`docs/agents/fidelity.md`). Never edit any unselected folder, and never edit a folder's module-documentation `Requirements:` or branch contract tags (module-documentation defects belong to `fix` or `correction`).
 

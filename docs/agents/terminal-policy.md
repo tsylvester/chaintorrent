@@ -15,7 +15,7 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 `cargo fmt --all` is admitted as the one exception to gate 2: it is non-destructive.
 
-The [orchestrate role's](roles.md#orchestrate) commands, listed under its role in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for that role alone: they run package tests and doctests, run scheduled live adapter port-verification checks, inspect working-tree diff state, and stage and commit planning batches and finished node folders.
+The [orchestrate role's](roles.md#orchestrate) commands, listed under its role in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for that role alone: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, inspect working-tree diff state, and stage and commit planning batches and finished node folders.
 
 ## By category
 
