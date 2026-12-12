@@ -1,0 +1,21 @@
+[package]
+name = "boundary-wrappers"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = ["dep:subtle"]
+
+[dependencies]
+subtle = { version = "2.6", optional = true }
+tiny-keccak = { version = "2.0", features = ["kmac"] }
+zeroize = { version = "1.9", features = ["derive"] }
+
+[dev-dependencies]
+subtle = "2.6"

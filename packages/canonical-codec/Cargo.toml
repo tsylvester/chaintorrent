@@ -1,0 +1,21 @@
+[package]
+name = "canonical-codec"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = ["dep:proptest"]
+
+[dependencies]
+alloy-primitives = "1.7"
+alloy-sol-types = "1.7"
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+
+[dev-dependencies]
+proptest = { version = "1.11", default-features = false, features = ["std"] }

@@ -1,6 +1,9 @@
 [workspace]
 resolver = "3"
-members = []
+members = [
+    "packages/boundary-wrappers",
+    "packages/canonical-codec",
+]
 
 [workspace.package]
 edition = "2024"
