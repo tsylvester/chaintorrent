@@ -45,7 +45,7 @@
 //!   `SchemaDescriptorBounds`, `FrameFieldCountOutOfBounds`, `FrameFieldBytesExceedMax`, `FieldCountMismatch`,
 //!   `FieldKindMismatch`, `FieldLengthOutOfBounds`, `EncodedFrameExceedsLimit`, `TruncatedHeader`, `UnknownFieldTag`,
 //!   `TruncatedField`, `NonCanonicalEncoding`, and `TrailingBytes`.
-//! - Behind `#[cfg(feature = "test-support")]`:
+//! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` and `build_*` builders (handing borrowed fields ahead of `overrides`) and `mock_validate_field_frame`.
 //!   - `proptest` multi-sample boundary/interior frame generator `arb_field_frame_for_schema` and shrinking malformed wire-byte generator `arb_malformed_frame_bytes` parameterized by `MalformedFrameStrategyParams` (with `MalformedFrameStrategyParamsOverrides` and `build_malformed_frame_strategy_params`).
 //!   - Reusable four-slot codec conformance runner `run_canonical_word_codec_conformance` with persisted regression replay (`CodecConformanceReturn = Result<CodecConformanceSuccessReturn, CodecConformanceError>`), four-slot conformance types `CodecConformanceDeps`, `CodecConformanceParams`, `CodecConformancePayload`, and `CodecConformanceRegressionCase`, and closed refusal-check identifier `CodecConformanceRefusalCheck` (`ALL`, `name`).
@@ -191,19 +191,19 @@
 //!   Dependency: `FieldFrame::try_new`.
 //!   Outcome: returns `Ok(DecodeFrameSuccessReturn { frame })`.
 //!
-//! Branches (`arb_field_frame_for_schema`, `#[cfg(feature = "test-support")]`):
+//! Branches (`arb_field_frame_for_schema`, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-PROPTEST-VALID-FRAME-STRATEGY`: Condition: caller supplies a validated `FieldFrameSchema`.
 //!   Decision: composes per-descriptor `proptest` strategies covering boundary extremes and seeded interior values across all `FieldDescriptor` variants in `schema.descriptors()`.
 //!   Dependency: `FieldFrame::try_new`.
 //!   Outcome: returns `BoxedStrategy<FieldFrame>` emitting valid `FieldFrame` samples conforming to `schema`.
 //!
-//! Branches (`arb_malformed_frame_bytes`, `#[cfg(feature = "test-support")]`):
+//! Branches (`arb_malformed_frame_bytes`, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-PROPTEST-MALFORMED-BYTES-STRATEGY`: Condition: caller supplies `MalformedFrameStrategyParams` carrying a validated `FieldFrameSchema` and canonical `FieldFrameCodec` bytes for `schema`.
 //!   Decision: composes shrinking `proptest` byte-corruption strategies producing over-limit, header-truncated, field-truncated, trailing-byte, count-mismatched, unknown-tag, kind-mismatched, and non-canonical byte vectors.
 //!   Dependency: none.
 //!   Outcome: returns `BoxedStrategy<Vec<u8>>` emitting shrinking malformed wire encodings refused by `FieldFrameCodec::decode_frame` under `schema`.
 //!
-//! Branches (`run_canonical_word_codec_conformance`, `#[cfg(feature = "test-support")]`):
+//! Branches (`run_canonical_word_codec_conformance`, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-CONFORMANCE-VIOLATION`: Condition: tested `C: ICanonicalWordCodec` fails canonical encode/decode round-trip equality, deterministic re-encoding byte equality, encode-side field-count or lowest-index kind/length or byte-limit refusal, or universal decode-side over-limit, empty-header truncation, mid-field truncation, non-canonical `Bool` byte (`0x02`), or `32`-byte trailing-bytes refusal across boundary fixtures or persisted/seeded `proptest` samples.
 //!   Decision: conformance runner halts at the violated contract check and records the offending case in `CodecConformanceError`.
 //!   Dependency: `ICanonicalWordCodec::encode_frame`, `ICanonicalWordCodec::decode_frame`, `arb_field_frame_for_schema`.
