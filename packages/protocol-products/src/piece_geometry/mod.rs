@@ -405,3 +405,141 @@
 //!   Decision: wraps deterministic minimal regression fixtures and shrinking wire-level corruptions (`arb_malformed_frame_bytes` from [`canonical_codec::field_frame`] or `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`]) together with domain-invalid canonical `6`-field frames (unknown or form-mismatched `counter_layout` wire code, sub-`16 KiB` or non-power-of-two `piece_size`, sub-`16 KiB` or non-`16`-byte-aligned or non-piece-multiple `piece_group_size`, non-zero upper `128` bits on `Uint256` extent, `total_bytes > counter_layout.max_addressable_bytes()`, mismatched `piece_count`, and mismatched `group_count`) inside `PieceGeometryProduct` under `form`.
 //!   Dependency: `arb_malformed_frame_bytes` or `arb_malformed_evm_abi_bytes`, `FieldFrameCodec::encode_frame` or `EvmAbiCodec::encode_frame`.
 //!   Outcome: returns persisted `Vec<PieceGeometryProduct>` fixtures and `BoxedStrategy<PieceGeometryProduct>` whose emitted wrappers carry `form` and fail `PieceGeometryProduct::decode_receipt` with `Err(PieceGeometryError)`.
+
+mod error;
+mod geometry;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_group;
+mod product;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_geometry;
+#[cfg(test)]
+mod test_product_refusals;
+#[cfg(test)]
+mod test_products;
+#[cfg(test)]
+mod test_proptest;
+#[cfg(test)]
+mod test_spans;
+
+pub use self::interface::{
+    AES_CTR_64_64_MAX_ADDRESSABLE_BYTES, AES_CTR_64_64_MAX_BLOCKS,
+    AES_CTR_96_32_MAX_ADDRESSABLE_BYTES, AES_CTR_96_32_MAX_BLOCKS, AES_CTR_BLOCK_BYTES,
+    AddressableExtent, AddressableExtentConstructorParams, AddressableExtentTryNewReturn,
+    CLASSICAL_DEFAULT_PIECE_GROUP_SIZE_BYTES, CounterLayout, CounterLayoutTryFromNameReturn,
+    CounterLayoutTryFromWireCodeReturn, DecodeGroupIndexReceiptParams,
+    DecodeGroupIndexReceiptReturn, DecodePieceGeometryReceiptParams,
+    DecodePieceGeometryReceiptReturn, EncodeGroupIndexParams, EncodeGroupIndexReturn,
+    EncodePieceGeometryParams, EncodePieceGeometryReturn, ExtentWireWidth,
+    ExtentWireWidthTryFromNameReturn, GROUP_INDEX_MAX_ENCODED_BYTES, GroupIndex,
+    GroupIndexConstructorParams, GroupIndexForm, GroupIndexFormTryFromNameReturn,
+    GroupIndexProduct, GroupIndexTryNewReturn, GroupIndexView, GroupSpan, MAX_GROUP_INDEX,
+    MAX_PIECE_INDEX, MAX_PIECE_SIZE_BYTES, MIN_PIECE_SIZE_BYTES, PIECE_GEOMETRY_MAX_ENCODED_BYTES,
+    PQ_DEFAULT_PIECE_GROUP_SIZE_BYTES, PieceGeometry, PieceGeometryConstructorParams,
+    PieceGeometryError, PieceGeometryForm, PieceGeometryFormTryFromNameReturn,
+    PieceGeometryProduct, PieceGeometryTryNewReturn, PieceGeometryView, PieceGeometryWireEncoding,
+    PieceGeometryWireEncodingTryFromNameReturn, PieceGroupSize, PieceGroupSizeConstructorParams,
+    PieceGroupSizeTryNewReturn, PieceIndex, PieceIndexConstructorParams, PieceIndexTryNewReturn,
+    PieceSize, PieceSizeConstructorParams, PieceSizeTryNewReturn, PieceSpan,
+    ResolveGroupSpanParams, ResolveGroupSpanReturn, ResolvePieceSpanParams, ResolvePieceSpanReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AddressableExtentConstructorParamsOverrides, DecodeGroupIndexReceiptParamsOverrides,
+    DecodePieceGeometryReceiptParamsOverrides, EncodeGroupIndexParamsOverrides,
+    EncodePieceGeometryParamsOverrides, GroupIndexConstructorParamsOverrides,
+    GroupIndexProductOverrides, GroupIndexViewOverrides, GroupSpanOverrides,
+    MalformedGroupIndexStrategyParamsOverrides, MalformedPieceGeometryStrategyParamsOverrides,
+    PieceGeometryConstructorParamsOverrides, PieceGeometryProductOverrides,
+    PieceGeometryViewOverrides, PieceGroupSizeConstructorParamsOverrides,
+    PieceIndexConstructorParamsOverrides, PieceSizeConstructorParamsOverrides, PieceSpanOverrides,
+    ResolveGroupSpanParamsOverrides, ResolvePieceSpanParamsOverrides, build_addressable_extent,
+    build_addressable_extent_constructor_params, build_decode_group_index_receipt_params,
+    build_decode_piece_geometry_receipt_params, build_encode_group_index_params,
+    build_encode_piece_geometry_params, build_group_index, build_group_index_constructor_params,
+    build_group_index_product, build_group_index_view, build_group_span,
+    build_malformed_group_index_strategy_params, build_malformed_piece_geometry_strategy_params,
+    build_piece_geometry, build_piece_geometry_constructor_params, build_piece_geometry_product,
+    build_piece_geometry_view, build_piece_group_size, build_piece_group_size_constructor_params,
+    build_piece_index, build_piece_index_constructor_params, build_piece_size,
+    build_piece_size_constructor_params, build_piece_span, build_resolve_group_span_params,
+    build_resolve_piece_span_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    MalformedPieceGeometryStrategyParams, arb_any_piece_geometry_product,
+    arb_malformed_piece_geometry_product, arb_piece_geometry_product,
+    malformed_piece_geometry_regression_fixtures,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_group::{
+    MalformedGroupIndexStrategyParams, arb_any_group_index_product, arb_group_index_product,
+    arb_malformed_group_index_product, malformed_group_index_regression_fixtures,
+};
+
+impl PieceGeometryWireEncoding {
+    /// Returns the unique canonical lowercase ASCII spelling for this closed `PieceGeometryWireEncoding`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::FieldFrame => "field_frame",
+            Self::EvmAbi => "evm_abi",
+        }
+    }
+
+    /// Admits boundary text into its owning `PieceGeometryWireEncoding` by comparing against `Self::ALL`.
+    pub fn try_from_name(name: &str) -> PieceGeometryWireEncodingTryFromNameReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(PieceGeometryError::UnknownWireEncodingName {
+            unrecognized_name: String::from(name),
+        })
+    }
+}
+
+impl TryFrom<&str> for PieceGeometryWireEncoding {
+    type Error = PieceGeometryError;
+
+    fn try_from(value: &str) -> PieceGeometryWireEncodingTryFromNameReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl ExtentWireWidth {
+    /// Returns the unique canonical lowercase ASCII spelling for this closed `ExtentWireWidth`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Uint64 => "uint64",
+            Self::Uint256 => "uint256",
+        }
+    }
+
+    /// Admits boundary text into its owning `ExtentWireWidth` by comparing against `Self::ALL`.
+    pub fn try_from_name(name: &str) -> ExtentWireWidthTryFromNameReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(PieceGeometryError::UnknownExtentWireWidthName {
+            unrecognized_name: String::from(name),
+        })
+    }
+}
+
+impl TryFrom<&str> for ExtentWireWidth {
+    type Error = PieceGeometryError;
+
+    fn try_from(value: &str) -> ExtentWireWidthTryFromNameReturn {
+        Self::try_from_name(value)
+    }
+}
