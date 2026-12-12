@@ -17,7 +17,7 @@
 //!   - Classical key widths: `ED25519_PUBLIC_KEY_BYTES` (`32`), `SECP256K1_COMPRESSED_PUBLIC_KEY_BYTES` (`33`), `SECP256K1_RAW_PUBLIC_KEY_BYTES` (`64`), `SECP256K1_UNCOMPRESSED_PUBLIC_KEY_BYTES` (`65`), `ECDSA_P256_COMPRESSED_PUBLIC_KEY_BYTES` (`33`), `ECDSA_P256_UNCOMPRESSED_PUBLIC_KEY_BYTES` (`65`), `ECDSA_P384_COMPRESSED_PUBLIC_KEY_BYTES` (`49`), and `ECDSA_P384_UNCOMPRESSED_PUBLIC_KEY_BYTES` (`97`).
 //!   - DID and TLS code points and JCS bounds: `RFC9964_AKP_THUMBPRINT_BYTES` (`64`), `MULTICODEC_MLDSA87_PUB_CODE` (`0x1212_u16`), `MULTICODEC_MLDSA65_PUB_CODE` (`0x1211_u16`), `MULTICODEC_MLKEM1024_PUB_CODE` (`0x120D_u16`), `MIN_DID_DOCUMENT_JCS_BYTES` (`2`), `MAX_DID_DOCUMENT_JCS_BYTES` (`65_536`), `TLS_GROUP_SECP384R1_MLKEM1024_CODE` (`0x11ED_u16`), `TLS_GROUP_X25519_MLKEM768_CODE` (`0x11EC_u16`), and `TLS_CIPHER_SUITE_AES_256_GCM_SHA384_CODE` (`0x1302_u16`).
 //!   - Canonical `EvmAbiCodec` frame ceilings: `HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES` (`96`), `PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES` (`96`), `PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES` (`7_552`), `ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES` (`64`), `MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES` (`65_824`), `MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES` (`65_792`), `PINNED_TLS_PROFILE_ENCODED_BYTES` (`352`), and `WEBPKI_TLS_PROFILE_ENCODED_BYTES` (`256`).
-//! - Closed domain, signature-scheme, replay-keying, DID-representation, and TLS-profile identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `wire_code` (`u8` or `u16`), and boundary wire-code admission `try_from_wire_code` (delegated by `TryFrom<u8>` or `TryFrom<u16>`):
+//! - Closed domain, signature-scheme, replay-keying, DID-representation, and TLS-profile identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `wire_code` (`u8` or `u16`), and boundary wire-code admission `try_from_wire_code` (delegated by `TryFrom<u8>` or `TryFrom<u16>`) returning its named `*AdmissionReturn` alias (`Result<<Identifier>, KeyCommitmentError>`):
 //!   - `KeyCommitmentDomain` (`Domain`, `SignatureScheme`, `ReplayKeyingMode`, `DidVerificationMethodEncoding`, `DidKeyAgreementSuite`, `TlsKeyExchangeGroup`, `TlsCipherSuite`, `TlsPeerAuthenticationMode`, `HandshakeKeyCommitmentForm`, `PqKeyCommitmentForm`, `DidDocumentAnchorForm`, `TlsProfileDescriptorForm`, `u8` wire codes `1_u8..=12_u8`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
 //!   - `SignatureSchemeId` (`MlDsa87`, `MlDsa65`, `CompositeMlDsa87EcdsaP384Sha512`, `CompositeMlDsa65EcdsaP384Sha512`, `Ed25519`, `Secp256k1`, `EcdsaP256`, `EcdsaP384`, spellings `"ml_dsa_87"`, `"ml_dsa_65"`, `"composite_mldsa87_ecdsa_p384_sha512"`, `"composite_mldsa65_ecdsa_p384_sha512"`, `"ed25519"`, `"secp256k1"`, `"ecdsa_p256"`, `"ecdsa_p384"`, `u16` wire codes `0x0001_u16..=0x0008_u16`).
 //!   - `SignatureSchemeId` capability and preimage operations: `const fn is_post_quantum_or_hybrid(self) -> bool`, `const fn is_admitted_for_handshake_binding(self) -> bool` (admitting `MlDsa87`, `MlDsa65`, both `P-384` `RFC 10073` composites, and classical launch-stage `Ed25519`, refusing `Secp256k1`, `EcdsaP256`, and `EcdsaP384`), `const fn has_pq_rotation_and_migration_authority(self) -> bool` (`true` solely for `MlDsa87` per `X33`), `const fn supports_public_key_recovery(self) -> bool` (`true` solely for `Secp256k1`), `const fn public_key_byte_bounds(self) -> ByteLengthBounds`, and `frame_commitment_preimage(self, public_key_bytes: &[u8]) -> KeyCommitmentPreimageReturn` framing `b"CT-KEY-COMMIT-V1" || u16be(scheme_id) || u32be(|pk|) || pk` (`S42`).
@@ -27,7 +27,8 @@
 //!   - `TlsKeyExchangeGroupIdentifier` (`SecP384r1MlKem1024`, `X25519MlKem768`, spellings `"secp384r1_mlkem1024"`, `"x25519_mlkem768"`, `u16` wire codes `0x11ED_u16`, `0x11EC_u16`, plus `const fn is_category5_primary_capable(self) -> bool` returning `true` solely for `SecP384r1MlKem1024` per `XA-11`).
 //!   - `TlsCipherSuiteIdentifier` (`TlsAes256GcmSha384`, spelling `"tls_aes_256_gcm_sha384"`, `u16` wire code `0x1302_u16`).
 //!   - `TlsPeerAuthenticationMode` (`PinnedPureMlDsa87`, `WebPkiHybridChain`, spellings `"pinned_pure_ml_dsa_87"`, `"webpki_hybrid_chain"`, `u8` wire codes `1_u8`, `2_u8`).
-//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), and `schema(self) -> KeyCommitmentFormSchemaReturn` (`Result<FieldFrameSchema, KeyCommitmentError>`) over [`canonical_codec::field_frame`]:
+//!   - Named identifier boundary-admission return aliases (`Result<<Identifier>, KeyCommitmentError>`): `KeyCommitmentDomainAdmissionReturn`, `SignatureSchemeIdAdmissionReturn`, `ReplayKeyingModeIdentifierAdmissionReturn`, `DidVerificationMethodEncodingAdmissionReturn`, `DidKeyAgreementSuiteIdentifierAdmissionReturn`, `TlsKeyExchangeGroupIdentifierAdmissionReturn`, `TlsCipherSuiteIdentifierAdmissionReturn`, and `TlsPeerAuthenticationModeAdmissionReturn`.
+//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`) returning its named `*AdmissionReturn` alias (`Result<<FormDescriptor>, KeyCommitmentError>`), and `schema(self) -> KeyCommitmentFormSchemaReturn` (`Result<FieldFrameSchema, KeyCommitmentError>`) over [`canonical_codec::field_frame`]:
 //!   - `HandshakeKeyCommitmentFormDescriptor` (`PostQuantumOrHybridHandshake`, `LaunchStageHandshake`, `AnySchemeSigner`, spellings `"handshake_key_commitment_pq_or_hybrid"`, `"handshake_key_commitment_launch_stage"`, `"handshake_key_commitment_any_scheme_signer"`, wire codes `1_u8..=3_u8`, `const fn admits_scheme(self, scheme_id: SignatureSchemeId) -> bool`, schema `[FieldDescriptor::Uint16, FieldDescriptor::Bytes64]` with `max_encoded_bytes: HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES`).
 //!   - `PqKeyCommitmentFormDescriptor` (`InitialMlDsa87Anchor` with schema `[FieldDescriptor::Uint16, FieldDescriptor::Bytes64]` and `max_encoded_bytes: PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES`; `RotationGuardedMlDsa87` with schema `[FieldDescriptor::Uint16, FieldDescriptor::Bytes64, FieldDescriptor::Bytes64, FieldDescriptor::Uint64, FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: ML_DSA_87_PUBLIC_KEY_BYTES, max_bytes: ML_DSA_87_PUBLIC_KEY_BYTES }), FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: ML_DSA_87_SIGNATURE_BYTES, max_bytes: ML_DSA_87_SIGNATURE_BYTES })]` and `max_encoded_bytes: PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES`, spellings `"pq_key_commitment_initial_ml_dsa_87"` and `"pq_key_commitment_rotation_guarded_ml_dsa_87"`, wire codes `1_u8` and `2_u8`).
 //!   - `DidDocumentAnchorFormDescriptor` (`OnChainJcsDigest`, `W3cCidRfc9964AkpProfile`, `W3cCidMultikeyDocument`, spellings `"did_document_anchor_on_chain_jcs_digest"`, `"did_document_anchor_w3c_cid_rfc9964_akp_profile"`, `"did_document_anchor_w3c_cid_multikey_document"`, wire codes `1_u8..=3_u8`, plus `const fn verification_method_encoding(self) -> Option<DidVerificationMethodEncoding>`):
@@ -37,6 +38,7 @@
 //!   - `TlsProfileDescriptorFormDescriptor` (`PinnedMlDsa87Channel`, `WebPkiBrowserEndpoint`, spellings `"tls_profile_pinned_ml_dsa_87_channel"` and `"tls_profile_webpki_browser_endpoint"`, wire codes `1_u8` and `2_u8`, plus `const fn peer_authentication_mode(self) -> TlsPeerAuthenticationMode`):
 //!     - `PinnedMlDsa87Channel` schema: `[FieldDescriptor::Uint16, FieldDescriptor::Uint16, FieldDescriptor::Uint16, FieldDescriptor::Uint8, FieldDescriptor::Bool, FieldDescriptor::Bool, FieldDescriptor::Bool, FieldDescriptor::Bool, FieldDescriptor::Uint16, FieldDescriptor::Bytes64]` with `max_encoded_bytes: PINNED_TLS_PROFILE_ENCODED_BYTES`.
 //!     - `WebPkiBrowserEndpoint` schema: `[FieldDescriptor::Uint16, FieldDescriptor::Uint16, FieldDescriptor::Uint16, FieldDescriptor::Uint8, FieldDescriptor::Bool, FieldDescriptor::Bool, FieldDescriptor::Bool, FieldDescriptor::Bool]` with `max_encoded_bytes: WEBPKI_TLS_PROFILE_ENCODED_BYTES`.
+//!   - Named form-descriptor boundary-admission return aliases (`Result<<FormDescriptor>, KeyCommitmentError>`): `HandshakeKeyCommitmentFormDescriptorAdmissionReturn`, `PqKeyCommitmentFormDescriptorAdmissionReturn`, `DidDocumentAnchorFormDescriptorAdmissionReturn`, and `TlsProfileDescriptorFormDescriptorAdmissionReturn`.
 //! - Typed views and owned boundary product wrappers (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`), each wrapper keeping `form_descriptor` and canonical `EvmAbiCodec` `encoding: Vec<u8>` in private fields, exposing form encoder `try_new`, pre-decode descriptor reader `form_descriptor`, receipt-decoder conformance check `decode_receipt`, and `KMAC256` fingerprinter `keyed_digest(&self, params: ProductKeyedDigestParams<'_>) -> KeyCommitmentKeyedDigestReturn` (`Result<KeyedDigest, KeyCommitmentError>` over `ProductKeyedDigestParams` from [`crate::deployment_identity`], prefixing a distinct per-product tag `1_u8..=4_u8` and `form_descriptor.wire_code()`):
 //!   - `HandshakeKeyCommitment` (`HandshakeKeyCommitmentView { pub scheme_id: SignatureSchemeId, pub commitment: [u8; BYTES64_IDENTIFIER_BYTES] }`, `HandshakeKeyCommitmentConstructorParams`, `HandshakeKeyCommitmentReceiptParams`, `HandshakeKeyCommitmentTryNewReturn`, `HandshakeKeyCommitmentDecodeReceiptReturn`), enforcing `form_descriptor.admits_scheme(scheme_id)` and refusing `[0_u8; 64]`.
 //!   - `PqKeyCommitment` (`InitialPqKeyCommitmentView`, `RotationGuardedPqKeyCommitmentView`, `PqKeyCommitmentView { InitialAnchor(InitialPqKeyCommitmentView), RotationGuarded(RotationGuardedPqKeyCommitmentView) }` with `PqKeyCommitmentView::form_descriptor`, `PqKeyCommitmentConstructorParams`, `PqKeyCommitmentReceiptParams`, `PqKeyCommitmentTryNewReturn`, `PqKeyCommitmentDecodeReceiptReturn`):
@@ -56,9 +58,10 @@
 //!   - TLS-profile variants: `TlsProfileDescriptorFormMismatch { expected_form: TlsProfileDescriptorFormDescriptor, actual_form: TlsProfileDescriptorFormDescriptor }`, `TlsPeerAuthenticationModeMismatch { expected_mode: TlsPeerAuthenticationMode, actual_mode: TlsPeerAuthenticationMode }`, `NonCategory5PrimaryTlsGroup { actual_group: TlsKeyExchangeGroupIdentifier }`, `ClassicalOnlyEcdheEnabled`, `KyberDraftEnabled`, `Fips203EkValidationDisabled`, `HedgedEncapsulationRngDisabled`, `NonMlDsa87PinnedTlsPeerScheme { actual_scheme: SignatureSchemeId }`, and `ZeroPinnedTlsPeerKeyCommitment`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` and `build_*` builders for every view struct, `*ConstructorParams`, `*ReceiptParams`, and real product instances (`build_handshake_key_commitment`, `build_pq_key_commitment`, `build_did_document_anchor`, `build_tls_profile_descriptor`), reusing `build_product_keyed_digest_params` from [`crate::deployment_identity`] for handed-borrow `ProductKeyedDigestParams`.
+//!   - Named `proptest` strategy return aliases (`BoxedStrategy<<Product>>`): `HandshakeKeyCommitmentStrategy`, `PqKeyCommitmentStrategy`, `DidDocumentAnchorStrategy`, and `TlsProfileDescriptorStrategy`, returned by the multi-sample valid-form builders and shrinking malformed-encoding generators.
 //!   - Multi-sample seeded `proptest` form builders covering every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme, and seeded interior range (`arb_handshake_key_commitment_for_form`, `arb_handshake_key_commitment`, `arb_pq_key_commitment_for_form`, `arb_pq_key_commitment`, `arb_did_document_anchor_for_form`, `arb_did_document_anchor`, `arb_tls_profile_descriptor_for_form`, `arb_tls_profile_descriptor`).
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_handshake_key_commitment`, `arb_malformed_pq_key_commitment`, `arb_malformed_did_document_anchor`, `arb_malformed_tls_profile_descriptor`) composing `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`] with domain-invariant corruptions wrapped under valid form descriptors.
-//!   - Reusable four-slot form conformance runner `run_key_commitment_form_conformance(deps: &KeyCommitmentConformanceDeps, params: KeyCommitmentConformanceParams, payload: KeyCommitmentConformancePayload) -> KeyCommitmentConformanceReturn` (`Result<KeyCommitmentConformanceSuccessReturn, KeyCommitmentConformanceError>`, `KeyCommitmentConformanceFn`) with persisted regression replay (`KeyCommitmentRegressionCase`, closed `KeyCommitmentConformanceCheck` with `ALL` and `name`, and `Overrides` plus `build_*` builders for all conformance structs).
+//!   - Reusable four-slot form conformance runner `run_key_commitment_form_conformance(deps: &KeyCommitmentConformanceDeps, params: KeyCommitmentConformanceParams, payload: KeyCommitmentConformancePayload) -> KeyCommitmentConformanceReturn` (`Result<KeyCommitmentConformanceSuccessReturn, KeyCommitmentConformanceError>`, `KeyCommitmentConformanceFn`), standalone function mock `mock_run_key_commitment_form_conformance` for `KeyCommitmentConformanceFn`, and persisted regression replay (`KeyCommitmentRegressionCase` carrying closed `KeyCommitmentProductSample`, closed `KeyCommitmentConformanceCheck` with `ALL` and `name`, and `Overrides` plus `build_*` builders for all conformance structs).
 //!
 //! Branches (`KeyCommitmentDomain::name`, `SignatureSchemeId::name`, `ReplayKeyingModeIdentifier::name`, `DidVerificationMethodEncoding::name`, `DidKeyAgreementSuiteIdentifier::name`, `DidKeyAgreementSuiteIdentifier::did_type_value`, `TlsKeyExchangeGroupIdentifier::name`, `TlsCipherSuiteIdentifier::name`, `TlsPeerAuthenticationMode::name`):
 //! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of the domain, scheme, replay-mode, DID, or TLS identifier types is queried via `name(self)` (or `did_type_value(self)` on `DidKeyAgreementSuiteIdentifier`). Decision: exhaustive `match` maps each closed variant to its distinct static canonical `&'static str` spelling (or W3C verification-method type string). Dependency: none. Outcome: returns the variant's distinct `&'static str`.
@@ -172,3 +175,153 @@
 //! - `BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS`: Condition: caller requests a malformed-encoding `proptest` strategy under a valid `*FormDescriptor` for any of the four product wrappers. Decision: composes shrinking `arb_malformed_evm_abi_bytes` wire corruptions from [`canonical_codec::evm_abi`] with domain-invariant corruptions (disallowed/non-`ML-DSA-87` schemes, all-zero `bytes64` commitments/anchors/thumbprints, zero rotation nonces, degenerate self-rotations, malformed or `"priv"`-bearing or mixed-representation JCS strings, non-`0x11ED` primary TLS groups, classical/draft TLS codes, and disabled `FIPS 203` or hedged-RNG flags) wrapped under the target valid `*FormDescriptor`. Dependency: `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`]. Outcome: returns `BoxedStrategy<<Product>>` emitting shrinking malformed instances refused by `decode_receipt`.
 //! - `BRANCH-FORM-CONFORMANCE-VIOLATION`: Condition: persisted regression replay or seeded `proptest` execution in `run_key_commitment_form_conformance` encounters a valid-form sample rejected by `decode_receipt`, a non-deterministic re-encoding, or a malformed-encoding sample accepted by `decode_receipt`. Decision: shrinks and persists the minimal failing case inside the package ahead of returning a typed conformance error naming the violated `KeyCommitmentConformanceCheck`. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Err(KeyCommitmentConformanceError)`.
 //! - `BRANCH-FORM-CONFORMANCE-SUCCESS`: Condition: every replayed regression fixture, boundary fixture, and seeded `proptest` sample across every closed `*FormDescriptor` variant of all four product wrappers passes `decode_receipt` round-trip conformance and every shrinking malformed-encoding sample fails `decode_receipt`. Decision: records total verified cases across all product forms. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Ok(KeyCommitmentConformanceSuccessReturn { cases_verified })`.
+
+mod descriptors;
+mod error_fmt;
+mod identifiers;
+mod identifiers_did_and_tls;
+mod interface;
+mod interface_error;
+mod interface_products;
+mod jcs_validate;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_did_and_tls;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_did_and_tls;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod products_commitments;
+mod products_did_and_tls;
+mod products_tls;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_descriptors_and_handshake;
+#[cfg(test)]
+mod test_did_anchor;
+#[cfg(test)]
+mod test_did_anchor_decode;
+#[cfg(test)]
+mod test_error_display;
+#[cfg(test)]
+mod test_handshake_commitment;
+#[cfg(test)]
+mod test_pq_commitment;
+#[cfg(test)]
+mod test_scheme_preimage;
+#[cfg(test)]
+mod test_tls_profile;
+
+pub use self::interface::{
+    COMPOSITE_MLDSA65_P384_PUBLIC_KEY_BYTES, COMPOSITE_MLDSA87_P384_PUBLIC_KEY_BYTES,
+    DidDocumentAnchorFormDescriptor, DidDocumentAnchorFormDescriptorAdmissionReturn,
+    DidKeyAgreementSuiteIdentifier, DidKeyAgreementSuiteIdentifierAdmissionReturn,
+    DidVerificationMethodEncoding, DidVerificationMethodEncodingAdmissionReturn,
+    ECDSA_P256_COMPRESSED_PUBLIC_KEY_BYTES, ECDSA_P256_UNCOMPRESSED_PUBLIC_KEY_BYTES,
+    ECDSA_P384_COMPRESSED_PUBLIC_KEY_BYTES, ECDSA_P384_UNCOMPRESSED_PUBLIC_KEY_BYTES,
+    ED25519_PUBLIC_KEY_BYTES, HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES,
+    HandshakeKeyCommitmentFormDescriptor, HandshakeKeyCommitmentFormDescriptorAdmissionReturn,
+    KEY_COMMITMENT_DOMAIN_TAG, KEY_COMMITMENT_KEYED_DIGEST_CUSTOMIZATION, KeyCommitmentDomain,
+    KeyCommitmentDomainAdmissionReturn, KeyCommitmentFormSchemaReturn, KeyCommitmentPreimageReturn,
+    MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, MAX_DID_DOCUMENT_JCS_BYTES,
+    MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, MIN_DID_DOCUMENT_JCS_BYTES,
+    ML_DSA_65_PUBLIC_KEY_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTES,
+    MULTICODEC_MLDSA65_PUB_CODE, MULTICODEC_MLDSA87_PUB_CODE, MULTICODEC_MLKEM1024_PUB_CODE,
+    ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, PINNED_TLS_PROFILE_ENCODED_BYTES,
+    PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES, PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES,
+    PqKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptorAdmissionReturn,
+    RFC9964_AKP_THUMBPRINT_BYTES, ReplayKeyingModeIdentifier,
+    ReplayKeyingModeIdentifierAdmissionReturn, SECP256K1_COMPRESSED_PUBLIC_KEY_BYTES,
+    SECP256K1_RAW_PUBLIC_KEY_BYTES, SECP256K1_UNCOMPRESSED_PUBLIC_KEY_BYTES, SignatureSchemeId,
+    SignatureSchemeIdAdmissionReturn, TLS_CIPHER_SUITE_AES_256_GCM_SHA384_CODE,
+    TLS_GROUP_SECP384R1_MLKEM1024_CODE, TLS_GROUP_X25519_MLKEM768_CODE, TlsCipherSuiteIdentifier,
+    TlsCipherSuiteIdentifierAdmissionReturn, TlsKeyExchangeGroupIdentifier,
+    TlsKeyExchangeGroupIdentifierAdmissionReturn, TlsPeerAuthenticationMode,
+    TlsPeerAuthenticationModeAdmissionReturn, TlsProfileDescriptorFormDescriptor,
+    TlsProfileDescriptorFormDescriptorAdmissionReturn, WEBPKI_TLS_PROFILE_ENCODED_BYTES,
+};
+pub use self::interface_error::KeyCommitmentError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    DidDocumentAnchorStrategy, HandshakeKeyCommitmentStrategy, KeyCommitmentConformanceCheck,
+    KeyCommitmentConformanceDeps, KeyCommitmentConformanceError, KeyCommitmentConformanceFn,
+    KeyCommitmentConformanceParams, KeyCommitmentConformancePayload,
+    KeyCommitmentConformanceReturn, KeyCommitmentConformanceSuccessReturn,
+    KeyCommitmentProductSample, KeyCommitmentRegressionCase, PqKeyCommitmentStrategy,
+    TlsProfileDescriptorStrategy,
+};
+pub use self::interface_products::{
+    AkpDidDocumentAnchorView, DidDocumentAnchor, DidDocumentAnchorConstructorParams,
+    DidDocumentAnchorDecodeReceiptReturn, DidDocumentAnchorReceiptParams,
+    DidDocumentAnchorTryNewReturn, DidDocumentAnchorView, HandshakeKeyCommitment,
+    HandshakeKeyCommitmentConstructorParams, HandshakeKeyCommitmentDecodeReceiptReturn,
+    HandshakeKeyCommitmentReceiptParams, HandshakeKeyCommitmentTryNewReturn,
+    HandshakeKeyCommitmentView, InitialPqKeyCommitmentView, KeyCommitmentKeyedDigestReturn,
+    MultikeyDidDocumentAnchorView, OnChainDidDocumentAnchorView, PinnedTlsProfileView,
+    PqKeyCommitment, PqKeyCommitmentConstructorParams, PqKeyCommitmentDecodeReceiptReturn,
+    PqKeyCommitmentReceiptParams, PqKeyCommitmentTryNewReturn, PqKeyCommitmentView,
+    RotationGuardedPqKeyCommitmentView, TlsProfileDescriptor,
+    TlsProfileDescriptorConstructorParams, TlsProfileDescriptorDecodeReceiptReturn,
+    TlsProfileDescriptorReceiptParams, TlsProfileDescriptorTryNewReturn, TlsProfileDescriptorView,
+    WebPkiTlsProfileView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    HandshakeKeyCommitmentConstructorParamsOverrides, HandshakeKeyCommitmentReceiptParamsOverrides,
+    HandshakeKeyCommitmentViewOverrides, InitialPqKeyCommitmentViewOverrides,
+    PqKeyCommitmentConstructorParamsOverrides, PqKeyCommitmentReceiptParamsOverrides,
+    RotationGuardedPqKeyCommitmentViewOverrides, build_handshake_key_commitment,
+    build_handshake_key_commitment_constructor_params,
+    build_handshake_key_commitment_receipt_params, build_handshake_key_commitment_view,
+    build_initial_pq_key_commitment_view, build_pq_key_commitment,
+    build_pq_key_commitment_constructor_params, build_pq_key_commitment_receipt_params,
+    build_rotation_guarded_pq_key_commitment_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_key_commitment_form_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_fixtures::{
+    KeyCommitmentConformanceDepsOverrides, KeyCommitmentConformanceParamsOverrides,
+    KeyCommitmentConformancePayloadOverrides, KeyCommitmentConformanceSuccessReturnOverrides,
+    KeyCommitmentRegressionCaseOverrides, build_key_commitment_conformance_deps,
+    build_key_commitment_conformance_params, build_key_commitment_conformance_payload,
+    build_key_commitment_conformance_success_return, build_key_commitment_regression_case,
+    mock_run_key_commitment_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_did_and_tls::{
+    AkpDidDocumentAnchorViewOverrides, DidDocumentAnchorConstructorParamsOverrides,
+    DidDocumentAnchorReceiptParamsOverrides, MultikeyDidDocumentAnchorViewOverrides,
+    OnChainDidDocumentAnchorViewOverrides, PinnedTlsProfileViewOverrides,
+    TlsProfileDescriptorConstructorParamsOverrides, TlsProfileDescriptorReceiptParamsOverrides,
+    WebPkiTlsProfileViewOverrides, build_akp_did_document_anchor_view, build_did_document_anchor,
+    build_did_document_anchor_constructor_params, build_did_document_anchor_receipt_params,
+    build_multikey_did_document_anchor_view, build_on_chain_did_document_anchor_view,
+    build_pinned_tls_profile_view, build_tls_profile_descriptor,
+    build_tls_profile_descriptor_constructor_params, build_tls_profile_descriptor_receipt_params,
+    build_webpki_tls_profile_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_handshake_key_commitment, arb_malformed_pq_key_commitment,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_did_and_tls::{
+    arb_malformed_did_document_anchor, arb_malformed_tls_profile_descriptor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_did_document_anchor, arb_did_document_anchor_for_form, arb_handshake_key_commitment,
+    arb_handshake_key_commitment_for_form, arb_pq_key_commitment, arb_pq_key_commitment_for_form,
+    arb_tls_profile_descriptor, arb_tls_profile_descriptor_for_form,
+};
