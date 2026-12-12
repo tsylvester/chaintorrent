@@ -1,0 +1,1 @@
+//! Explicit-nonce signed intent and dual-signed claim-voucher boundary product forms over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`canonical_codec::field_frame`], [`canonical_codec::evm_abi`], [`crate::deployment_identity`], [`crate::merkle_commitment`], and [`crate::key_commitment`].

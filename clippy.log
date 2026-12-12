@@ -1,14 +1,9 @@
-    Checking random v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\random)
-    Checking hashing v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\hashing)
-    Checking pairing v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\pairing)
-    Checking encoding v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\encoding)
-    Checking signature v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\signature)
-    Checking hash-to-scalar v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\hash-to-scalar)
-    Checking kdf v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\kdf)
-    Checking chain-forms v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\chain-forms)
-    Checking kem v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\kem)
-    Checking envelope v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\envelope)
-    Checking workflows v0.0.0 (C:\Users\Tim\ChainTorrent\crates\workflows)
-    Checking chain v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\chain)
-    Checking proof v0.0.0 (C:\Users\Tim\ChainTorrent\adapters\proof)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.17s
+    Blocking waiting for file lock on package cache
+warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Blocking waiting for file lock on build directory
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.63s
