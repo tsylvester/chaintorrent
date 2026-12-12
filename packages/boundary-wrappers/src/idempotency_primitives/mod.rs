@@ -22,7 +22,7 @@
 //!   - Lease fencing variants: `ZeroFencingToken`, `FencingTokenOverflow`, `SupersededFencingToken { presented: FencingToken, current_grant: FencingToken }`, and `UnissuedFencingToken { presented: FencingToken, current_grant: FencingToken }`.
 //!   - Fingerprint variants: `ZeroInputFingerprintDigest`, `EmptyFingerprintDigestKey`, `FingerprintDigestKeyExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, `EmptyFingerprintCustomization`, `FingerprintCustomizationExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, `EmptyFingerprintInput`, `FingerprintPublicInputExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, `FingerprintSecretDigestCountExceedsMaximum { actual_count: usize, max_count: usize }`, `InputFingerprintMismatch`, and `SecretWrapper(SecretWrapperError)`.
 //!   - Outcome-record variants: `UnknownSettlementOutcomeKindTag { tag: u8 }`, `UnknownOutputSlotCustodyModeTag { tag: u8 }`, `UnknownObservedSettlementFactKindTag { tag: u8 }`, `EmptyOutcomePayload`, `OutcomePayloadExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, `ZeroObservationTimestamp`, `ObservedFactExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, `ZeroSettlementTimestamp`, `EmptyOutputSlotList`, `OutputSlotCountExceedsMaximum { actual_count: usize, max_count: usize }`, `NonAscendingOutputSlotOrder { previous_slot_index: u16, offending_slot_index: u16 }`, and `SettlementTimestampPrecedesObservation { observed_at_unix_millis: u64, settled_at_unix_millis: u64 }`.
-//! - `#[cfg(feature = "test-support")]` builders for every owned object and parameter struct:
+//! - `#[cfg(any(test, feature = "test-support"))]` builders for every owned object and parameter struct:
 //!   - Key and token builders: `StageIdempotencyKeyConstructorParamsOverrides`, `build_stage_idempotency_key_constructor_params`, `build_stage_idempotency_key`, `ChildIdempotencyKeyParamsOverrides`, `build_child_idempotency_key_params`, `FencingTokenConstructorParamsOverrides`, `build_fencing_token_constructor_params`, and `build_fencing_token`.
 //!   - Fingerprint builders: `InputFingerprintConstructorParamsOverrides`, `build_input_fingerprint_constructor_params`, `build_input_fingerprint`, `SecretInputFingerprintParamsOverrides`, `build_secret_input_fingerprint_params` (taking handed `&'a SecretWrapper` ahead of `overrides`), `CompositeInputFingerprintParamsOverrides`, and `build_composite_input_fingerprint_params`.
 //!   - Outcome-record builders: `SettledOutputSlotConstructorParamsOverrides`, `build_settled_output_slot_constructor_params`, `build_settled_output_slot`, `ObservedServiceSettlementConstructorParamsOverrides`, `build_observed_service_settlement_constructor_params`, `build_observed_service_settlement`, `SettlementOutcomeEnvelopeConstructorParamsOverrides`, `build_settlement_outcome_envelope_constructor_params`, and `build_settlement_outcome_envelope`.
@@ -229,3 +229,331 @@
 //! Branches (`IdempotencyPrimitiveError::source` for `std::error::Error`):
 //! - `BRANCH-ERROR-SOURCE-SECRET-WRAPPER`: Condition: `self` matches `IdempotencyPrimitiveError::SecretWrapper(error)`. Decision: exposes the wrapped `SecretWrapperError` reference as the underlying error cause. Dependency: none. Outcome: returns `Some(error)` as `Option<&(dyn std::error::Error + 'static)>`.
 //! - `BRANCH-ERROR-SOURCE-LOCAL`: Condition: `self` matches any local validation, tag, ordering, overflow, or mismatch variant of `IdempotencyPrimitiveError`. Decision: reports no nested error cause. Dependency: none. Outcome: returns `None`.
+
+mod fingerprint;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod outcome_and_error;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_envelope_and_error;
+#[cfg(test)]
+mod test_fencing_token;
+#[cfg(test)]
+mod test_fingerprint;
+#[cfg(test)]
+mod test_outcome_records;
+
+use tiny_keccak::{Hasher, Kmac};
+
+pub use self::interface::{
+    CHILD_IDEMPOTENCY_CUSTOMIZATION, CORRELATION_ID_BYTE_LENGTH, ChildIdempotencyKeyParams,
+    CompositeInputFingerprintParams, FencingToken, FencingTokenComparison,
+    FencingTokenConstructorParams, FencingTokenReturn, INITIAL_FENCING_TOKEN_VALUE,
+    IdempotencyPrimitiveError, IdempotencyScopeKind, IdempotencyScopeKindReturn, InputFingerprint,
+    InputFingerprintConstructorParams, InputFingerprintReturn,
+    MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH, MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH,
+    MAX_FINGERPRINT_SECRET_DIGEST_COUNT, MAX_OBSERVED_FACT_BYTE_LENGTH,
+    MAX_OUTCOME_PAYLOAD_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS, MIN_ISSUED_AT_UNIX_MILLIS,
+    ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
+    ObservedServiceSettlementReturn, ObservedSettlementFactKind, ObservedSettlementFactKindReturn,
+    OutputSlotCustodyMode, OutputSlotCustodyModeReturn, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+    SecretInputFingerprintParams, SettledOutputSlot, SettledOutputSlotConstructorParams,
+    SettledOutputSlotReturn, SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
+    SettlementOutcomeEnvelopeReturn, SettlementOutcomeKind, SettlementOutcomeKindReturn,
+    SettlementOutcomePayload, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+    StageIdempotencyKeyReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChildIdempotencyKeyParamsOverrides, CompositeInputFingerprintParamsOverrides,
+    FencingTokenConstructorParamsOverrides, InputFingerprintConstructorParamsOverrides,
+    ObservedServiceSettlementConstructorParamsOverrides, SecretInputFingerprintParamsOverrides,
+    SettledOutputSlotConstructorParamsOverrides,
+    SettlementOutcomeEnvelopeConstructorParamsOverrides,
+    StageIdempotencyKeyConstructorParamsOverrides, build_child_idempotency_key_params,
+    build_composite_input_fingerprint_params, build_fencing_token,
+    build_fencing_token_constructor_params, build_input_fingerprint,
+    build_input_fingerprint_constructor_params, build_observed_service_settlement,
+    build_observed_service_settlement_constructor_params, build_secret_input_fingerprint_params,
+    build_settled_output_slot, build_settled_output_slot_constructor_params,
+    build_settlement_outcome_envelope, build_settlement_outcome_envelope_constructor_params,
+    build_stage_idempotency_key, build_stage_idempotency_key_constructor_params,
+};
+
+impl IdempotencyScopeKind {
+    /// Returns the total canonical snake-case spelling for this execution scope kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::SagaRun => "saga_run",
+            Self::StageExecution => "stage_execution",
+            Self::InnerFamilyCall => "inner_family_call",
+            Self::SagaCompensation => "saga_compensation",
+            Self::SagaFinalizer => "saga_finalizer",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` framing tag (`1_u8..=5_u8`) for this execution scope kind.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::SagaRun => 1_u8,
+            Self::StageExecution => 2_u8,
+            Self::InnerFamilyCall => 3_u8,
+            Self::SagaCompensation => 4_u8,
+            Self::SagaFinalizer => 5_u8,
+        }
+    }
+
+    /// Admits a nonzero framing tag (`1_u8..=5_u8`) into [`IdempotencyScopeKind`] at a decode boundary.
+    pub const fn from_tag(tag: u8) -> IdempotencyScopeKindReturn {
+        match tag {
+            1_u8 => Ok(Self::SagaRun),
+            2_u8 => Ok(Self::StageExecution),
+            3_u8 => Ok(Self::InnerFamilyCall),
+            4_u8 => Ok(Self::SagaCompensation),
+            5_u8 => Ok(Self::SagaFinalizer),
+            0_u8 | 6_u8..=u8::MAX => Err(IdempotencyPrimitiveError::UnknownScopeKindTag { tag }),
+        }
+    }
+}
+
+impl StageIdempotencyKey {
+    /// Validates non-zero correlation identity, non-zero stage digest, and nonzero issue timestamp and constructs [`StageIdempotencyKey`].
+    pub fn try_new(params: StageIdempotencyKeyConstructorParams) -> StageIdempotencyKeyReturn {
+        if params.correlation_id == [0_u8; CORRELATION_ID_BYTE_LENGTH] {
+            return Err(IdempotencyPrimitiveError::ZeroCorrelationId);
+        }
+        if params.stage_identity_digest == [0_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH] {
+            return Err(IdempotencyPrimitiveError::ZeroStageIdentityDigest);
+        }
+        if params.issued_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(IdempotencyPrimitiveError::ZeroIssueTimestamp);
+        }
+        Ok(Self {
+            scope_kind: params.scope_kind,
+            correlation_id: params.correlation_id,
+            stage_identity_digest: params.stage_identity_digest,
+            issued_at_unix_millis: params.issued_at_unix_millis,
+        })
+    }
+
+    /// Derives a deterministic domain-separated `KMAC256` child key for an inner irreversible call, compensation, or finalizer.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-03, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-DERIVE-CHILD-SUCCESS
+    /// // Contract: StageIdempotencyKey::try_new admits non-zero identities and derive_child binds a distinct child digest to the parent correlation_id.
+    /// // Arrange: construct a StageExecution parent key and InnerFamilyCall ChildIdempotencyKeyParams.
+    /// // Act: derive a child key via StageIdempotencyKey::derive_child.
+    /// // Assert: child key preserves correlation_id, updates scope_kind and timestamp, and derives a distinct stage_identity_digest.
+    /// use boundary_wrappers::idempotency_primitives::{
+    ///     CORRELATION_ID_BYTE_LENGTH, ChildIdempotencyKeyParams, IdempotencyPrimitiveError,
+    ///     IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey,
+    ///     StageIdempotencyKeyConstructorParams,
+    /// };
+    ///
+    /// // Arrange
+    /// let parent = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+    ///     scope_kind: IdempotencyScopeKind::StageExecution,
+    ///     correlation_id: [0x41_u8; CORRELATION_ID_BYTE_LENGTH],
+    ///     stage_identity_digest: [0x52_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+    ///     issued_at_unix_millis: 1_700_000_000_000,
+    /// })?;
+    /// let child_params = ChildIdempotencyKeyParams {
+    ///     child_scope_kind: IdempotencyScopeKind::InnerFamilyCall,
+    ///     child_identity_label: b"escrow-lock-call",
+    ///     issued_at_unix_millis: 1_700_000_000_250,
+    /// };
+    ///
+    /// // Act
+    /// let child = parent.derive_child(child_params)?;
+    ///
+    /// // Assert
+    /// assert_eq!(child.scope_kind(), IdempotencyScopeKind::InnerFamilyCall);
+    /// assert_eq!(child.correlation_id(), parent.correlation_id());
+    /// assert_ne!(child.stage_identity_digest(), parent.stage_identity_digest());
+    /// assert_eq!(child.issued_at_unix_millis(), 1_700_000_000_250);
+    /// Ok::<(), IdempotencyPrimitiveError>(())
+    /// ```
+    pub fn derive_child(&self, params: ChildIdempotencyKeyParams<'_>) -> StageIdempotencyKeyReturn {
+        if params.child_scope_kind == IdempotencyScopeKind::SagaRun {
+            return Err(IdempotencyPrimitiveError::InvalidChildScopeKind {
+                scope_kind: params.child_scope_kind,
+            });
+        }
+        if params.child_identity_label.is_empty() {
+            return Err(IdempotencyPrimitiveError::EmptyChildIdentityLabel);
+        }
+        if params.child_identity_label.len() > MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH {
+            return Err(
+                IdempotencyPrimitiveError::ChildIdentityLabelExceedsMaximum {
+                    actual_byte_length: params.child_identity_label.len(),
+                    max_byte_length: MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH,
+                },
+            );
+        }
+        if params.issued_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(IdempotencyPrimitiveError::ZeroIssueTimestamp);
+        }
+        let parent_issued_at_unix_millis = self.issued_at_unix_millis();
+        if params.issued_at_unix_millis < parent_issued_at_unix_millis {
+            return Err(IdempotencyPrimitiveError::ChildTimestampPrecedesParent {
+                parent_issued_at_unix_millis,
+                child_issued_at_unix_millis: params.issued_at_unix_millis,
+            });
+        }
+
+        let Ok(label_len_u32) = u32::try_from(params.child_identity_label.len()) else {
+            return Err(
+                IdempotencyPrimitiveError::ChildIdentityLabelExceedsMaximum {
+                    actual_byte_length: params.child_identity_label.len(),
+                    max_byte_length: MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH,
+                },
+            );
+        };
+
+        let mut kmac = Kmac::v256(&self.correlation_id, CHILD_IDEMPOTENCY_CUSTOMIZATION);
+        kmac.update(&[self.scope_kind.tag()]);
+        kmac.update(&self.stage_identity_digest);
+        kmac.update(&self.issued_at_unix_millis.to_le_bytes());
+        kmac.update(&[params.child_scope_kind.tag()]);
+        kmac.update(&label_len_u32.to_le_bytes());
+        kmac.update(params.child_identity_label);
+
+        let mut stage_identity_digest = [0_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH];
+        kmac.finalize(&mut stage_identity_digest);
+        Self::try_new(StageIdempotencyKeyConstructorParams {
+            scope_kind: params.child_scope_kind,
+            correlation_id: self.correlation_id,
+            stage_identity_digest,
+            issued_at_unix_millis: params.issued_at_unix_millis,
+        })
+    }
+
+    /// Returns this key's [`IdempotencyScopeKind`] classification.
+    #[must_use]
+    pub const fn scope_kind(&self) -> IdempotencyScopeKind {
+        self.scope_kind
+    }
+
+    /// Borrows this key's `32`-byte correlation identifier in place.
+    #[must_use]
+    pub const fn correlation_id(&self) -> &[u8; CORRELATION_ID_BYTE_LENGTH] {
+        &self.correlation_id
+    }
+
+    /// Borrows this key's `64`-byte stage or derived child identity digest in place.
+    #[must_use]
+    pub const fn stage_identity_digest(&self) -> &[u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH] {
+        &self.stage_identity_digest
+    }
+
+    /// Returns this key's clock-issued Unix timestamp in milliseconds.
+    #[must_use]
+    pub const fn issued_at_unix_millis(&self) -> u64 {
+        self.issued_at_unix_millis
+    }
+}
+
+impl FencingTokenComparison {
+    /// Returns the total canonical snake-case spelling for this grant-ordering classification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Superseded => "superseded",
+            Self::Current => "current",
+            Self::AheadOfGrant => "ahead_of_grant",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` tag (`1_u8..=3_u8`) for this grant-ordering classification.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::Superseded => 1_u8,
+            Self::Current => 2_u8,
+            Self::AheadOfGrant => 3_u8,
+        }
+    }
+}
+
+impl FencingToken {
+    /// Constructs the initial lease grant token at [`INITIAL_FENCING_TOKEN_VALUE`] (`1`).
+    #[must_use]
+    pub const fn initial() -> Self {
+        Self {
+            sequence: INITIAL_FENCING_TOKEN_VALUE,
+        }
+    }
+
+    /// Validates that `params.sequence >= INITIAL_FENCING_TOKEN_VALUE` and constructs [`FencingToken`].
+    pub const fn try_new(params: FencingTokenConstructorParams) -> FencingTokenReturn {
+        if params.sequence < INITIAL_FENCING_TOKEN_VALUE {
+            Err(IdempotencyPrimitiveError::ZeroFencingToken)
+        } else {
+            Ok(Self {
+                sequence: params.sequence,
+            })
+        }
+    }
+
+    /// Returns the private nonzero `u64` grant sequence.
+    #[must_use]
+    pub const fn sequence(self) -> u64 {
+        self.sequence
+    }
+
+    /// Computes the strictly greater successor grant token, refusing wrap-around at `u64::MAX`.
+    pub const fn advance(self) -> FencingTokenReturn {
+        match self.sequence.checked_add(1) {
+            Some(sequence) => Ok(Self { sequence }),
+            None => Err(IdempotencyPrimitiveError::FencingTokenOverflow),
+        }
+    }
+
+    /// Orders this token against the store's `current_grant` via [`Ord::cmp`].
+    #[must_use]
+    pub fn compare_to_grant(self, current_grant: Self) -> FencingTokenComparison {
+        match self.cmp(&current_grant) {
+            std::cmp::Ordering::Less => FencingTokenComparison::Superseded,
+            std::cmp::Ordering::Equal => FencingTokenComparison::Current,
+            std::cmp::Ordering::Greater => FencingTokenComparison::AheadOfGrant,
+        }
+    }
+
+    /// Returns `true` when this token's sequence is strictly less than `current_grant`.
+    #[must_use]
+    pub fn is_superseded_by(self, current_grant: Self) -> bool {
+        self.compare_to_grant(current_grant) == FencingTokenComparison::Superseded
+    }
+
+    /// Confirms this token equals `current_grant`, refusing superseded or unissued tokens fail-closed.
+    pub fn verify_active_grant(self, current_grant: Self) -> FencingTokenReturn {
+        match self.compare_to_grant(current_grant) {
+            FencingTokenComparison::Superseded => {
+                Err(IdempotencyPrimitiveError::SupersededFencingToken {
+                    presented: self,
+                    current_grant,
+                })
+            }
+            FencingTokenComparison::AheadOfGrant => {
+                Err(IdempotencyPrimitiveError::UnissuedFencingToken {
+                    presented: self,
+                    current_grant,
+                })
+            }
+            FencingTokenComparison::Current => Ok(self),
+        }
+    }
+}
+
+impl std::fmt::Display for FencingToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "FencingToken({})", self.sequence())
+    }
+}

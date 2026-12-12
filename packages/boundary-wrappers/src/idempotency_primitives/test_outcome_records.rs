@@ -1,0 +1,307 @@
+//! Unit tests proving settlement outcome identifiers, [`SettledOutputSlot`], and [`ObservedServiceSettlement`] branches of [`super`].
+
+#![allow(clippy::expect_used)]
+
+use std::collections::BTreeSet;
+
+use super::interface::{
+    IdempotencyPrimitiveError, MAX_OBSERVED_FACT_BYTE_LENGTH, MAX_OUTCOME_PAYLOAD_BYTE_LENGTH,
+    ObservedServiceSettlement, ObservedSettlementFactKind, OutputSlotCustodyMode,
+    SettledOutputSlot, SettlementOutcomeKind,
+};
+use super::mock::{
+    ObservedServiceSettlementConstructorParamsOverrides,
+    SettledOutputSlotConstructorParamsOverrides,
+    build_observed_service_settlement_constructor_params,
+    build_settled_output_slot_constructor_params,
+};
+
+/// Covers: XA-03, BRANCH-OUTCOME-KIND-SPELLING, BRANCH-OUTCOME-KIND-TAG, BRANCH-OUTCOME-KIND-FROM-TAG-VALID, BRANCH-OUTCOME-KIND-FROM-TAG-UNKNOWN
+/// Contract: SettlementOutcomeKind maps its two closed variants to canonical spellings and tags 1..=2 and refuses unknown tags.
+/// Arrange: OutputProducts and ObservedServiceSettlement plus out-of-range tags 0_u8, 3_u8, and u8::MAX.
+/// Act: evaluate name(), tag(), valid from_tag(), and invalid from_tag().
+/// Assert: spellings and tags are distinct and canonical, valid tags round-trip, and invalid tags return Err(UnknownSettlementOutcomeKindTag).
+#[test]
+fn settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches() {
+    // Arrange
+    let variants = [
+        SettlementOutcomeKind::OutputProducts,
+        SettlementOutcomeKind::ObservedServiceSettlement,
+    ];
+    let invalid_tags = [0_u8, 3_u8, u8::MAX];
+
+    // Act
+    let spellings = variants.map(SettlementOutcomeKind::name);
+    let tags = variants.map(SettlementOutcomeKind::tag);
+    let decoded = tags.map(SettlementOutcomeKind::from_tag);
+
+    // Assert
+    assert_eq!(
+        spellings,
+        ["output_products", "observed_service_settlement"]
+    );
+    assert_eq!(tags, [1_u8, 2_u8]);
+    assert_eq!(
+        decoded,
+        [
+            Ok(SettlementOutcomeKind::OutputProducts),
+            Ok(SettlementOutcomeKind::ObservedServiceSettlement),
+        ]
+    );
+    for tag in invalid_tags {
+        assert_eq!(
+            SettlementOutcomeKind::from_tag(tag),
+            Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeKindTag { tag })
+        );
+    }
+} // settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches
+
+/// Covers: XA-03, BRANCH-CUSTODY-MODE-SPELLING, BRANCH-CUSTODY-MODE-TAG, BRANCH-CUSTODY-MODE-FROM-TAG-VALID, BRANCH-CUSTODY-MODE-FROM-TAG-UNKNOWN, BRANCH-CUSTODY-MODE-SINGLE-USE-TRUE, BRANCH-CUSTODY-MODE-SINGLE-USE-FALSE, BRANCH-CUSTODY-MODE-ENCRYPTED-TRUE, BRANCH-CUSTODY-MODE-ENCRYPTED-FALSE
+/// Contract: OutputSlotCustodyMode maps its four variants to canonical spellings, tags 1..=4, single-use flags, and at-rest encryption flags, refusing unknown tags.
+/// Arrange: all four closed OutputSlotCustodyMode variants and invalid tags 0_u8, 5_u8, and u8::MAX.
+/// Act: evaluate name(), tag(), from_tag(), is_single_use(), and is_encrypted_at_rest().
+/// Assert: spellings/tags are distinct, round-trips match, boolean classifiers match exact custody semantics, and unknown tags fail with UnknownOutputSlotCustodyModeTag.
+#[test]
+fn output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches() {
+    // Arrange
+    let variants = [
+        OutputSlotCustodyMode::PublicMultiUse,
+        OutputSlotCustodyMode::EncryptedMultiUse,
+        OutputSlotCustodyMode::PublicSingleUseClaimOnce,
+        OutputSlotCustodyMode::EncryptedSingleUseClaimOnce,
+    ];
+    let invalid_tags = [0_u8, 5_u8, u8::MAX];
+
+    // Act
+    let spellings = variants.map(OutputSlotCustodyMode::name);
+    let tags = variants.map(OutputSlotCustodyMode::tag);
+    let decoded = tags.map(OutputSlotCustodyMode::from_tag);
+    let single_use_flags = variants.map(OutputSlotCustodyMode::is_single_use);
+    let encrypted_flags = variants.map(OutputSlotCustodyMode::is_encrypted_at_rest);
+
+    // Assert
+    assert_eq!(
+        spellings,
+        [
+            "public_multi_use",
+            "encrypted_multi_use",
+            "public_single_use_claim_once",
+            "encrypted_single_use_claim_once",
+        ]
+    );
+    let unique_spellings: BTreeSet<&'static str> = spellings.into_iter().collect();
+    assert_eq!(unique_spellings.len(), 4);
+    assert_eq!(tags, [1_u8, 2_u8, 3_u8, 4_u8]);
+    assert_eq!(
+        decoded,
+        [
+            Ok(OutputSlotCustodyMode::PublicMultiUse),
+            Ok(OutputSlotCustodyMode::EncryptedMultiUse),
+            Ok(OutputSlotCustodyMode::PublicSingleUseClaimOnce),
+            Ok(OutputSlotCustodyMode::EncryptedSingleUseClaimOnce),
+        ]
+    );
+    assert_eq!(single_use_flags, [false, false, true, true]);
+    assert_eq!(encrypted_flags, [false, true, false, true]);
+    for tag in invalid_tags {
+        assert_eq!(
+            OutputSlotCustodyMode::from_tag(tag),
+            Err(IdempotencyPrimitiveError::UnknownOutputSlotCustodyModeTag { tag })
+        );
+    }
+} // output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches
+
+/// Covers: XA-03, BRANCH-OBSERVED-FACT-KIND-SPELLING, BRANCH-OBSERVED-FACT-KIND-TAG, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-VALID, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-UNKNOWN
+/// Contract: ObservedSettlementFactKind maps its four closed variants to canonical spellings and tags 1..=4 and refuses unknown tags.
+/// Arrange: all four ObservedSettlementFactKind variants and invalid tags 0_u8, 5_u8, and u8::MAX.
+/// Act: evaluate name(), tag(), valid from_tag(), and invalid from_tag().
+/// Assert: spellings and tags are distinct, valid tags round-trip, and invalid tags return Err(UnknownObservedSettlementFactKindTag).
+#[test]
+fn observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches() {
+    // Arrange
+    let variants = [
+        ObservedSettlementFactKind::NoEffectObserved,
+        ObservedSettlementFactKind::CounterpartyStateOccupied,
+        ObservedSettlementFactKind::DeadlineElapsedUnfulfilled,
+        ObservedSettlementFactKind::RevertedOnServiceState,
+    ];
+    let invalid_tags = [0_u8, 5_u8, u8::MAX];
+
+    // Act
+    let spellings = variants.map(ObservedSettlementFactKind::name);
+    let tags = variants.map(ObservedSettlementFactKind::tag);
+    let decoded = tags.map(ObservedSettlementFactKind::from_tag);
+
+    // Assert
+    assert_eq!(
+        spellings,
+        [
+            "no_effect_observed",
+            "counterparty_state_occupied",
+            "deadline_elapsed_unfulfilled",
+            "reverted_on_service_state",
+        ]
+    );
+    let unique_spellings: BTreeSet<&'static str> = spellings.into_iter().collect();
+    assert_eq!(unique_spellings.len(), 4);
+    assert_eq!(tags, [1_u8, 2_u8, 3_u8, 4_u8]);
+    assert_eq!(
+        decoded,
+        [
+            Ok(ObservedSettlementFactKind::NoEffectObserved),
+            Ok(ObservedSettlementFactKind::CounterpartyStateOccupied),
+            Ok(ObservedSettlementFactKind::DeadlineElapsedUnfulfilled),
+            Ok(ObservedSettlementFactKind::RevertedOnServiceState),
+        ]
+    );
+    for tag in invalid_tags {
+        assert_eq!(
+            ObservedSettlementFactKind::from_tag(tag),
+            Err(IdempotencyPrimitiveError::UnknownObservedSettlementFactKindTag { tag })
+        );
+    }
+} // observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches
+
+/// Covers: XA-03, BRANCH-OUTPUT-SLOT-TRY-NEW-EMPTY, BRANCH-OUTPUT-SLOT-TRY-NEW-EXCEEDS-MAXIMUM
+/// Contract: SettledOutputSlot::try_new refuses empty payloads and payloads exceeding MAX_OUTCOME_PAYLOAD_BYTE_LENGTH.
+/// Arrange: one SettledOutputSlotConstructorParams with empty encoded_bytes and one with MAX_OUTCOME_PAYLOAD_BYTE_LENGTH + 1 bytes.
+/// Act: invoke SettledOutputSlot::try_new on both parameter structs.
+/// Assert: empty fails with EmptyOutcomePayload and oversized fails with OutcomePayloadExceedsMaximum.
+#[test]
+fn settled_output_slot_try_new_refuses_empty_and_oversized_payloads() {
+    // Arrange
+    let empty_params =
+        build_settled_output_slot_constructor_params(SettledOutputSlotConstructorParamsOverrides {
+            encoded_bytes: Some(Vec::new()),
+            ..Default::default()
+        });
+    let oversized_params =
+        build_settled_output_slot_constructor_params(SettledOutputSlotConstructorParamsOverrides {
+            encoded_bytes: Some(vec![0xAB_u8; MAX_OUTCOME_PAYLOAD_BYTE_LENGTH + 1]),
+            ..Default::default()
+        });
+
+    // Act
+    let empty_outcome = SettledOutputSlot::try_new(empty_params);
+    let oversized_outcome = SettledOutputSlot::try_new(oversized_params);
+
+    // Assert
+    assert_eq!(
+        empty_outcome,
+        Err(IdempotencyPrimitiveError::EmptyOutcomePayload)
+    );
+    assert_eq!(
+        oversized_outcome,
+        Err(IdempotencyPrimitiveError::OutcomePayloadExceedsMaximum {
+            actual_byte_length: MAX_OUTCOME_PAYLOAD_BYTE_LENGTH + 1,
+            max_byte_length: MAX_OUTCOME_PAYLOAD_BYTE_LENGTH,
+        })
+    );
+} // settled_output_slot_try_new_refuses_empty_and_oversized_payloads
+
+/// Covers: XA-03, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-OUTPUT-SLOT-INSPECT-INDEX, BRANCH-OUTPUT-SLOT-INSPECT-CUSTODY-MODE, BRANCH-OUTPUT-SLOT-INSPECT-BYTES
+/// Contract: SettledOutputSlot::try_new moves valid bounded payload bytes into SettledOutputSlot and exposes slot_index, custody_mode, and encoded_bytes.
+/// Arrange: SettledOutputSlotConstructorParams at slot_index 3, EncryptedSingleUseClaimOnce, and ciphertext bytes b"ciphertext-slot-3".
+/// Act: construct SettledOutputSlot via try_new and inspect all three accessors.
+/// Assert: slot_index() equals 3_u16, custody_mode() equals EncryptedSingleUseClaimOnce, and encoded_bytes() equals b"ciphertext-slot-3".
+#[test]
+fn settled_output_slot_try_new_admits_bounded_payload_and_exposes_accessors() {
+    // Arrange
+    let params =
+        build_settled_output_slot_constructor_params(SettledOutputSlotConstructorParamsOverrides {
+            slot_index: Some(3_u16),
+            custody_mode: Some(OutputSlotCustodyMode::EncryptedSingleUseClaimOnce),
+            encoded_bytes: Some(b"ciphertext-slot-3".to_vec()),
+        });
+
+    // Act
+    let slot = SettledOutputSlot::try_new(params).expect("non-empty bounded payload is admitted");
+
+    // Assert
+    assert_eq!(slot.slot_index(), 3_u16);
+    assert_eq!(
+        slot.custody_mode(),
+        OutputSlotCustodyMode::EncryptedSingleUseClaimOnce
+    );
+    assert_eq!(slot.encoded_bytes(), b"ciphertext-slot-3");
+} // settled_output_slot_try_new_admits_bounded_payload_and_exposes_accessors
+
+/// Covers: XA-03, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-ZERO-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-EXCEEDS-MAXIMUM
+/// Contract: ObservedServiceSettlement::try_new refuses zero observation timestamps and fact slices exceeding MAX_OBSERVED_FACT_BYTE_LENGTH.
+/// Arrange: one ObservedServiceSettlementConstructorParams with observed_at_unix_millis 0 and one with MAX_OBSERVED_FACT_BYTE_LENGTH + 1 bytes.
+/// Act: invoke ObservedServiceSettlement::try_new on both parameter structs.
+/// Assert: zero timestamp fails with ZeroObservationTimestamp and oversized fact fails with ObservedFactExceedsMaximum.
+#[test]
+fn observed_service_settlement_try_new_refuses_zero_timestamp_and_oversized_fact() {
+    // Arrange
+    let zero_ts_params = build_observed_service_settlement_constructor_params(
+        ObservedServiceSettlementConstructorParamsOverrides {
+            observed_at_unix_millis: Some(0_u64),
+            ..Default::default()
+        },
+    );
+    let oversized_params = build_observed_service_settlement_constructor_params(
+        ObservedServiceSettlementConstructorParamsOverrides {
+            observed_fact_bytes: Some(vec![0xCD_u8; MAX_OBSERVED_FACT_BYTE_LENGTH + 1]),
+            ..Default::default()
+        },
+    );
+
+    // Act
+    let zero_ts_outcome = ObservedServiceSettlement::try_new(zero_ts_params);
+    let oversized_outcome = ObservedServiceSettlement::try_new(oversized_params);
+
+    // Assert
+    assert_eq!(
+        zero_ts_outcome,
+        Err(IdempotencyPrimitiveError::ZeroObservationTimestamp)
+    );
+    assert_eq!(
+        oversized_outcome,
+        Err(IdempotencyPrimitiveError::ObservedFactExceedsMaximum {
+            actual_byte_length: MAX_OBSERVED_FACT_BYTE_LENGTH + 1,
+            max_byte_length: MAX_OBSERVED_FACT_BYTE_LENGTH,
+        })
+    );
+} // observed_service_settlement_try_new_refuses_zero_timestamp_and_oversized_fact
+
+/// Covers: XA-03, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-SETTLEMENT-INSPECT-FACT-KIND, BRANCH-OBSERVED-SETTLEMENT-INSPECT-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-INSPECT-BYTES
+/// Contract: ObservedServiceSettlement::try_new admits empty and bounded non-secret fact bytes and exposes fact_kind, observed_at_unix_millis, and observed_fact_bytes.
+/// Arrange: one empty-bytes observation and one CounterpartyStateOccupied observation at 9_500 ms with b"remote-slot-occupied".
+/// Act: construct both ObservedServiceSettlement records via try_new and inspect all accessors.
+/// Assert: both succeed and accessors return the exact admitted fact_kind, timestamp, and fact byte slices.
+#[test]
+fn observed_service_settlement_try_new_admits_empty_and_bounded_fact_and_exposes_accessors() {
+    // Arrange
+    let empty_fact_params = build_observed_service_settlement_constructor_params(
+        ObservedServiceSettlementConstructorParamsOverrides {
+            observed_fact_bytes: Some(Vec::new()),
+            ..Default::default()
+        },
+    );
+    let populated_params = build_observed_service_settlement_constructor_params(
+        ObservedServiceSettlementConstructorParamsOverrides {
+            fact_kind: Some(ObservedSettlementFactKind::CounterpartyStateOccupied),
+            observed_at_unix_millis: Some(9_500_u64),
+            observed_fact_bytes: Some(b"remote-slot-occupied".to_vec()),
+        },
+    );
+
+    // Act
+    let empty_record = ObservedServiceSettlement::try_new(empty_fact_params)
+        .expect("0-byte observed_fact_bytes is admitted");
+    let populated_record = ObservedServiceSettlement::try_new(populated_params)
+        .expect("bounded observed_fact_bytes is admitted");
+
+    // Assert
+    assert!(empty_record.observed_fact_bytes().is_empty());
+    assert_eq!(
+        populated_record.fact_kind(),
+        ObservedSettlementFactKind::CounterpartyStateOccupied
+    );
+    assert_eq!(populated_record.observed_at_unix_millis(), 9_500_u64);
+    assert_eq!(
+        populated_record.observed_fact_bytes(),
+        b"remote-slot-occupied"
+    );
+} // observed_service_settlement_try_new_admits_empty_and_bounded_fact_and_exposes_accessors
