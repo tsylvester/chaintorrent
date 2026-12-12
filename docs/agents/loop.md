@@ -11,7 +11,7 @@ Applies to every turn, every file, both views. This is a Process topic — it go
 - **Explain** — state the delta in bullets.
 - **Propose** — restate the exact edit you will make and commit to it: "I will implement exactly this plan now," naming the node folder and requirement/branch tags it fulfils.
 - **(Edit → Lint)** — parenthetical because you may edit **only** if explicitly told to edit (or dispatched in an editing role). In interactive work, edit one file unless the user explicitly instructs otherwise, then lint it (see [linting-proof](linting-proof.md)); in an orchestrated run, edit only the files your role permits for the selected folder or package (see [orchestration](orchestration.md)).
-- **Halt** — stop and wait (or end the run with your report).
+- **Halt** — stop and wait (or end the run with your report; an orchestrator halts only at its session's end, as [orchestration](orchestration.md#the-orchestrator) states).
 
 If you were **not** told to edit, the cycle is Read → Analyze → Explain → Propose → Halt. Do not edit.
 

@@ -19,11 +19,13 @@
     "deno test": true,
     "deno bench": true,
     "node --test": true,
+    
     "git diff": true,
     "git status --porcelain --untracked-files=all": true,
+    "/^\\s*git\\s+(add|commit)\\b/": true,
 
     "/^\\s*(rm|del|rmdir|erase)\\b/": false,
-    "/^\\s*git\\s+(add|commit|push|reset|checkout|clean)\\b/": false,
+    "/^\\s*git\\s+(push|reset|checkout|clean)\\b/": false,
     "/^\\s*(npm|pnpm|yarn)\\s+(i|install|add)\\b/": false,
     "/^\\s*deno\\s+(add|install|task|run)\\b/": false,
     "/[;&|`$()<>]/": false

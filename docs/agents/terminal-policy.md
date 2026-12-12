@@ -17,7 +17,7 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 `mkdir` is admitted as an exception to gate 2: it creates only empty directories, which the file tools cannot.
 
-The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](roles.md#orchestrate) runs: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, and inspect working-tree diff state.
+The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](roles.md#orchestrate) runs: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, inspect working-tree diff state, and stage and commit, by path, the files of a set the orchestrator commits ([workplan-structure](workplan-structure.md#commits)). Prefix matching cannot exclude an all-files flag or an extra path, so the orchestrator names each file of the set and nothing else.
 
 ## By category
 
@@ -34,7 +34,7 @@ The root session's commands, listed under `root` in `.agent/terminal-guard/allow
 - file read/search (`cat`, `head`, `grep`, `find`, `ls`) — gate 1: use Read / Grep / Glob
 - web fetch (`curl`, `wget`) — gate 1: use the internal fetch tool
 - test / app execution — gate 2: state is proven by the compiler, not by running; except the root session's commands
-- mutation (`git add`/`commit`, `fmt --write`, file writes) — gate 2
+- mutation (`git add`/`commit` outside the root session's commits, `fmt --write`, file writes) — gate 2
 - installs (`npm i`, `deno add`) — gate 2: mutation + network + supply chain
 
 ## Asymmetry — bias to deny

@@ -20,29 +20,29 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 ## orchestrate
 
 - **Mode:** [Orchestrator](modes.md#orchestrator).
-- **Selection:** the [walk's](workplan-structure.md#walk) report, and each run report as it returns.
+- **Selection:** in a session the owner starts, the [walk's](workplan-structure.md#walk) report, and each run report as it returns.
 - **Sources:**
   - the planning documents (`docs/research` and `docs/planning`);
   - the committed folder graph and its module documentation;
   - each run report;
   - the output of each build, documentation, lint, test, and live verification check it runs;
   - `.agent/orchestrate/settings.json`.
-- **Product:** dispatches, check, test, and microbenchmark runs, and live port-verification runs at the cadence each adapter's configuration states; **no other content** and no commit.
-- **Report:** each run dispatched, with its role, selection, check result, and route; each planning batch and each built folder (or coupled set) ready for the owner's commit, with its folders; and the owner queue, each item with the run that produced it and its report. Conclude with a brief handoff (no more than 1000 chars) that the user can optionally paste to the next orchestration agent that affirms your understanding of what was completed on your turn, and what believe is ready to be completed on the next turn. 
+- **Product:** dispatches, check, test, and microbenchmark runs, and live port-verification runs at the cadence each adapter's configuration states; and the planning, node, and coupled revision commits of clean sets, each staging only the files its runs touched and the lockfiles the toolchain rewrote for them; **no other content**.
+- **Report:** each run dispatched, with its role, selection, check result, and route; each commit made, with its files and checks; and the owner queue, each item with the run that produced it and its report. Conclude with a brief handoff (no more than 1000 chars) that the user can optionally paste to the next orchestration agent that affirms your understanding of what was completed on your turn, and what believe is ready to be completed on the next turn. 
 - **Routes:**
   - each report goes to the role its producing role's routes name;
   - a discovery report goes to the owner queue, while work that does not depend on it continues;
-  - every planned or amended folder in the touched packages of a planning batch validated → the report, the batch ready for the owner's planning commit;
+  - every planned or amended folder in the touched packages of a planning batch validated, with its checks clean → the batch's planning commit, then the walk;
   - a plan-only folder the walk reports → [implement](#implement), for that folder;
   - a built folder (or coupled correction set of built folders) the walk reports with unmet requirement or branch tags → [revise](#revise), for that folder (or coupled set);
   - checks and tests passing on an implement or revise run → [validate](#validate), for each built folder in the selection;
-  - a validated built folder (or validated coupled set of built folders) → the report, that folder ready for the owner's node commit (or that set ready for the owner's coupled revision commit);
+  - a validated built folder (or validated coupled set of built folders), with its checks and tests clean → its node commit (or that set's coupled revision commit), then the walk;
   - a failed lint check on an implement or revise run → [lint-complaint](#lint-complaint), for the folder, with the lint output;
   - a failed test check → [test-failure](#test-failure), for the folder, with the test output;
   - a failed live verification run → the owner queue, with the adapter and the run's output;
   - any other failed check on an implement or revise run → [revise](#revise), for the folder, with the check output, up to `loopBound` times for the folder, then the owner queue;
   - any other failed check on any other run fails the run: its selection is redispatched to the same role up to `loopBound` times, then goes to the owner queue;
-  - the session ends with its report when no run is ready and none is in flight.
+  - the session ends with its report when no run is ready and none is in flight, or when its harness tells it to wrap up.
 
 <a id="refine"></a>
 ## refine
@@ -247,9 +247,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
   - a research area [research-walk's](#research-walk) selection describes → [research-walk](#research-walk), for that area;
   - a ready chain document → [author-document](#author-document), for that document and each author or pair its stage runs for;
   - an upstream change → [author-document](#author-document) in amend mode, for each later chain document in chain order, each after the one before it is done;
-  - the chain complete → the report, ready for [orchestrate](#orchestrate);
+  - the chain complete → the report, and the session ends; only the owner starts [orchestrate](#orchestrate) ([the line between planning and building](orchestration.md#the-line-between-planning-and-building));
   - any failed check fails the run: its selection is redispatched to the same role up to `loopBound` times, then goes to the owner queue;
-  - the session ends with its report when no run is ready and none is in flight.
+  - the session ends with its report when no run is ready and none is in flight, or when its harness tells it to wrap up.
 
 <a id="interview"></a>
 ## interview

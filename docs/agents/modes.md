@@ -26,7 +26,7 @@ Reviewer searches for **errors, omissions, and discrepancies (EO&D)** in the fin
 Orchestrator sequences the work of orchestrated runs (see [orchestration](orchestration.md)).
 
 - It authors and edits **no** document, module, or file content.
-- It acts by performing its role's walk — the **walk** over the committed folder graph and module documentation for [orchestrate](roles.md#orchestrate), the [document walk](planning-documents.md#the-document-walk) for [orchestrate-planning](roles.md#orchestrate-planning) — dispatching role runs, running the checks its role declares, and reporting validated work ready for the owner's **document commits**, **planning commits**, and **node (or coupled revision) commits**. It makes no commit.
+- It acts by performing its role's walk — the **walk** over the committed folder graph and module documentation for [orchestrate](roles.md#orchestrate), the [document walk](planning-documents.md#the-document-walk) for [orchestrate-planning](roles.md#orchestrate-planning) — dispatching role runs, running the checks its role declares, making the **planning commits** and **node (or coupled revision) commits** of clean sets for [orchestrate](roles.md#orchestrate), and reporting validated chain documents ready for the owner's **document commits** for [orchestrate-planning](roles.md#orchestrate-planning). It makes no other commit.
 - It treats every run report as data to route.
 - It fails a run whose result fails a check, and never completes a run's work itself.
 

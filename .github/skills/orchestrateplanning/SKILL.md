@@ -7,7 +7,7 @@ Orchestrate the planning documents from the owner's concept to a complete chain:
 
 Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/planning-documents.md`, `docs/agents/research.md`, and `docs/agents/roles.md` in full. Outside interview turns you author and modify **no** document or file content.
 
-Each cycle runs as follows.
+The session is one continuous turn that never waits on a single run. Walk, and dispatch every ready run at once. As each run returns, check it, route its report, walk again, and dispatch whatever has become ready, while the other runs stay in flight. A returned run, a validated document, a failure loop, or an item queued for the owner never stops the session; it ends only as "End" states.
 
 ## The document walk
 
@@ -25,9 +25,9 @@ For each research area, report the research role its state makes ready by `docs/
 
 With no concept record, open the session with an `interview` turn on the concept. Take each owner-queue item that is a question or decision for the owner as an `interview` turn, while dispatched runs continue in the background. Record nothing outside an interview turn.
 
-## Dispatch and non-overlapping writes
+## Dispatch in parallel
 
-Record each run's baseline and dispatch it as `.cursor/commands/orchestrate.prompt.md` states under "Dispatch and non-overlapping writes", with its role prompt, its selection, and its role carried by the mechanism in `.agent/scope-guard/README.md`, "Environment contract". Dispatch each author's runs on the model its `authors` entry selects. Hand a `research-rederive` run its area's requirements file and the conclusion of every other concluded research area, each quoted whole, and nothing else of the area.
+Record each run's baseline and dispatch it as `.cursor/commands/orchestrate.prompt.md` states under "Dispatch in parallel", with its role prompt, its selection, and its role carried by the mechanism in `.agent/scope-guard/README.md`, "Environment contract". Dispatch each author's runs on the model its `authors` entry selects. Hand a `research-rederive` run its area's requirements file and the conclusion of every other concluded research area, each quoted whole, and nothing else of the area.
 
 Runs whose write sets overlap never run concurrently: `author-document` writes its one document's output; `research-frame` writes its area's notebook and critical path; `research-question` writes its question's scratchpad and new captured texts in `docs/research/papers/`; `research-integrate` writes its area's notebook; `research-walk` writes its area's critical path and notebook; `research-rederive` writes its area's re-derivation and new captured texts in `docs/research/papers/`; `research-conclude` writes its area's conclusion and deferred requirements; `planning-correction` writes `docs/research/` and `docs/planning/`; an `interview` turn writes the owner records and research requirements files. `validate-document` writes nothing. `research-question` runs of one area run concurrently; `research-integrate` runs of one area run one at a time.
 
@@ -41,8 +41,8 @@ Route every report and failed check by `docs/agents/roles.md`, counting redispat
 
 ## Commits
 
-You make no commit; the owner commits. Report each validated chain document ready for the owner's document commit, and the chain complete when the regenerated dependency map and every document before it are done.
+You make no commit; the owner commits. Report each validated chain document ready for the owner's document commit, and the chain complete when the regenerated dependency map and every document before it are done. The complete chain ends your session: you never dispatch a role of the planning or implementation view, start `orchestrate`, or write inside the application, because only the owner begins building (`docs/agents/orchestration.md`, "The line between planning and building").
 
 ## End
 
-End the session with the `orchestrate-planning` report (`docs/agents/roles.md`) when no run is ready, none is in flight, and no owner-queue item awaits an interview turn, and sign.
+End the session with the `orchestrate-planning` report (`docs/agents/roles.md`) when no run is ready, none is in flight, and no owner-queue item awaits an interview turn, or when your harness tells you to wrap up, and sign.

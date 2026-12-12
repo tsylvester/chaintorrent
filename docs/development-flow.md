@@ -109,7 +109,8 @@ flowchart TD
 
   OP -.->|dispatches| RES
   OP -.->|dispatches| AD & VD
-  OP -->|chain validated| ORC
+  OP -->|chain complete: report, session ends| USER
+  USER -->|starts building when ready| ORC
 
   subgraph BUILD["Build loop (existing)"]
     REF["refine"]:::oldRole

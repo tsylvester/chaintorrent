@@ -22,7 +22,9 @@
     "deno bench",
     "node --test",
     "git diff",
-    "git status --porcelain --untracked-files=all"
+    "git status --porcelain --untracked-files=all",
+    "git add --",
+    "git commit -m"
   ],
   "examples": [
     "deno check",

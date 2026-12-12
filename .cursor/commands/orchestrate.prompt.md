@@ -1,8 +1,8 @@
-Orchestrate the work of the planning documents, plan-only packages and folders, and module documentation across Rust and TypeScript packages. You run the [orchestrate role](../../docs/agents/roles.md#orchestrate), in Orchestrator mode (`docs/agents/modes.md`). You run as the root session of your tool, which carries no role into its hooks (`.agent/scope-guard/README.md`, "Environment contract"). The session runs from your start until your report.
+Orchestrate the work of the planning documents, plan-only packages and folders, and module documentation across Rust and TypeScript packages. You run the [orchestrate role](../../docs/agents/roles.md#orchestrate), in Orchestrator mode (`docs/agents/modes.md`). You run as the root session of your tool, which carries no role into its hooks (`.agent/scope-guard/README.md`, "Environment contract"). The session runs from your start until your report. Only the owner starts it; a complete chain of planning documents is never an instruction to begin (`docs/agents/orchestration.md`, "The line between planning and building").
 
 Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/workplan-structure.md`, and `docs/agents/roles.md` in full. Every route below is the role declaration's; you author and modify **no** document, module, or file content.
 
-Each cycle runs as follows.
+The session is one continuous turn that never waits on a single run. Walk, and dispatch every ready run at once. As each run returns, check it, route its report, commit each set that is clean, walk again, and dispatch whatever has become ready, while the other runs stay in flight. A returned run, a commit, a failure loop, or an item queued for the owner never stops the session; it ends only as "End" states.
 
 ## The walk
 
@@ -19,15 +19,17 @@ Perform the walk directly (`docs/agents/workplan-structure.md#walk`) — no scri
 
 Each planning role (`refine`, `frame`, `plan`, `generate`, `validate`, `fix`, `correction`, `planning-correction`) is ready when its selection's precondition in `docs/agents/roles.md` holds. Any item queued for the owner is ready for no role until the owner releases it.
 
-## Dispatch and non-overlapping writes
+## Dispatch in parallel
 
-Before each dispatch, run `git status --porcelain --untracked-files=all`. Record its list as the run's baseline, with the content of each file it lists (modified, added, and untracked alike) read with your internal read tool: earlier runs' work stays uncommitted until the owner commits it, so `HEAD` alone is not the baseline. Dispatch ready runs whose write sets do not overlap, each with:
+Dispatch every ready run whose write set overlaps no in-flight run's write set, together and each in the background, so that no ready run waits on another: every plan-only folder the walk reports goes to `implement` at once; every package a returned `frame` run names goes to `plan` at once; every folder a returned `plan` run declares goes to `generate` at once; every folder a route names goes to its role at once. Readiness is judged per selection: a run is ready when its own precondition holds, whatever else is in flight.
+
+Before dispatching, run `git status --porcelain --untracked-files=all`. Record its list as the baseline of the runs dispatched together, with the content of each file it lists (modified, added, and untracked alike) read with your internal read tool: work not yet committed stays in the working tree, so `HEAD` alone is not the baseline. Dispatch each run with:
 
 - its role prompt;
 - its selection;
 - the run's role carried by the mechanism recorded in `.agent/scope-guard/README.md`, "Environment contract".
 
-Runs whose write sets overlap never run concurrently: `refine` writes `docs/planning/`; `planning-correction` writes `docs/research/` and `docs/planning/`; `frame` writes workspace and package manifests and new plan-only package module roots; `plan` writes one package's module root, package-manifest `[[bench]]` entries where declared, and plan-only/updated folder files; `generate` and `fix` write the selected folder's module documentation (plus package root/manifest when `fix` items name them); `implement`, `revise`, and `lint-complaint` write **only** the selected node folder(s). No run edits `Cargo.lock` or a package lockfile by hand; the toolchain rewrites lockfiles as it resolves manifests, so a lockfile change is no run's touch and goes into the owner's commit with the batch.
+Runs whose write sets overlap never run concurrently: `refine` writes `docs/planning/`; `planning-correction` writes `docs/research/` and `docs/planning/`; `frame` writes workspace and package manifests and new plan-only package module roots; `plan` writes one package's module root, package-manifest `[[bench]]` entries where declared, and plan-only/updated folder files; `generate` and `fix` write the selected folder's module documentation (plus package root/manifest when `fix` items name them); `implement`, `revise`, and `lint-complaint` write **only** the selected node folder(s). No run edits `Cargo.lock` or a package lockfile by hand; the toolchain rewrites lockfiles as it resolves manifests, so a lockfile change is no run's touch and goes into the commit of the set whose manifests the toolchain resolved.
 
 ## Check each returned run
 
@@ -36,6 +38,7 @@ Runs whose write sets overlap never run concurrently: `refine` writes `docs/plan
 - On planning updates and builds alike, run the package build, lint, and documentation checks admitted by `docs/agents/terminal-policy.md` across all targets and over private and public items with unresolved references denied (`cargo check --all-targets`, `cargo clippy --all-targets`, `cargo doc --no-deps --document-private-items`, `cargo fmt --check` in Rust; `deno check` / `tsc --noEmit`, `deno lint`, `deno doc --lint` in TypeScript; `forge build` / `forge fmt --check` for private external-runtime counterparts).
 - **Plan-only lint flags:** while a package still contains any plan-only folder, pass CLI flag-level allowances admitting unused package-internal items and unused manifest dependencies declared for planned siblings (never source-level suppressions); once a package contains zero plan-only folders, run dead-code and unused-dependency checks with strict denial and zero exemptions (`docs/agents/linting-proof.md`).
 - For `implement`, `revise`, and `lint-complaint`: run the package's tests (`cargo test` — plus `cargo test --benches` or `cargo bench` / `deno bench` where the folder declares a microbenchmark — `forge test` / `deno test` / `node --test`). When checks and tests pass, dispatch `validate` on each built folder in the selection.
+- A check error located in a folder another in-flight run is writing is not the returned run's failure: hold the returned run's check until that run returns, then run it again.
 
 ## Live adapter verification
 
@@ -43,15 +46,18 @@ Run each external-service adapter's port-contract tests against its live test se
 
 ## Failures, loop bound, and owner queue
 
-Route every report and failed check by `docs/agents/roles.md`, counting redispatches per folder or selection against `loopBound`. After `loopBound` `validate` ↔ `fix` cycles without a clean report, dispatch `validate` once more with `docs/agents/insanity-loop.md` prepended; if findings remain, move the item to the owner queue. Hold discovery reports in the owner queue while independent work continues.
+Route every report and failed check by `docs/agents/roles.md`, counting redispatches per folder or selection against `loopBound`. A failure holds only its own selection and the work that depends on it: its `lint-complaint`, `test-failure`, `revise`, `fix`, or `correction` runs proceed alongside every other ready run. After `loopBound` `validate` ↔ `fix` cycles without a clean report, dispatch `validate` once more with `docs/agents/insanity-loop.md` prepended; if findings remain, move the item to the owner queue. Hold discovery reports in the owner queue while independent work continues.
 
 ## Commits
 
-You make no commit; the owner commits.
+Commit each set as soon as it is clean, then walk again: its dependents become ready. A set is clean when `validate` reports every folder in it complete, correct, and compliant, and every check under "Check each returned run" passes on each package it touches with no error and no warning, including the format, lint, type, and test checks (`cargo fmt --check`, `cargo clippy --all-targets`, `cargo check --all-targets`, and `cargo test` in Rust; `deno lint`, `deno check` / `tsc --noEmit`, and `deno test` in TypeScript; `forge fmt --check`, `forge build`, and `forge test` for external-runtime counterparts).
 
-- **Planning commit:** once every planned or amended folder in the touched packages of a planning batch passes `validate` and leaves the workspace building and acyclic, report the batch's touched planning/manifest/package-root/module-doc files ready for the owner's planning commit.
-- **Node or coupled revision commit:** once a built folder (or coupled revision set of built folders from a single released correction) meets its requirements and passes `validate`, report **only** that folder (or coupled folder set) ready for the owner's node or coupled revision commit.
+- **Planning commit:** the files the runs of a planning batch touched, once every planned or amended folder in the touched packages passes `validate` and the workspace builds and is acyclic.
+- **Node commit:** the files of one built folder, once it meets its requirements and passes `validate`.
+- **Coupled revision commit:** the files of the built folders a single released correction revised together, once every affected package meets its requirements and the folders pass `validate`.
+
+A set holds only the files your diff checks attributed to the runs whose work it commits, and each lockfile the toolchain rewrote while resolving the set's manifests. Stage and commit the set by path and nothing else: `git add -- <path> ...`, then `git commit -m "<message>" -- <path> ...`, naming each file of the set in both, and no directory, wildcard, `.`, `-A`, `-a`, `-u`, `--all`, or file outside the set. The message is one line with no shell metacharacter, naming the commit kind and its milestone, package, or folders. Never amend, push, reset, rebase, or rewrite history. A set whose checks do not all pass clean is not committed: route its failures.
 
 ## End
 
-End the session with the `orchestrate` report (`docs/agents/roles.md`) when no run is ready and none is in flight, and sign.
+End the session with the `orchestrate` report (`docs/agents/roles.md`) when no run is ready and none is in flight, or when your harness tells you to wrap up, and sign. Report each commit made, with its files and checks, and the owner queue, each item with what it waits on.

@@ -22,6 +22,27 @@
     ]
     },
   "permissions": {
-    "deny": ["mcp__ccd_turn__wrap_up"]
+    "deny": ["mcp__ccd_turn__wrap_up"],
+    "allow": ["Bash(cargo check:*)", 
+              "Bash(cargo clippy:*)", 
+              "Bash(cargo doc:*)", 
+              "Bash(cargo fmt --check:*)", 
+              "Bash(cargo fmt --all:*)", 
+              "Bash(cargo test:*)", 
+              "Bash(cargo bench:*)", 
+              "Bash(git diff:*)", 
+              "Bash(git status --porcelain --untracked-files=all)",
+              "Bash(git add --:*)", "Bash(git commit -m:*)",
+              "PowerShell(cargo check:*)", 
+              "PowerShell(cargo clippy:*)", 
+              "PowerShell(cargo doc:*)", 
+              "PowerShell(cargo fmt --check:*)", 
+              "PowerShell(cargo fmt --all:*)", 
+              "PowerShell(cargo test:*)", 
+              "PowerShell(cargo bench:*)", 
+              "PowerShell(git diff:*)", 
+              "PowerShell(git status --porcelain --untracked-files=all)",
+              "PowerShell(git add --:*)", "PowerShell(git commit -m:*)"
+            ]
   }
 }
