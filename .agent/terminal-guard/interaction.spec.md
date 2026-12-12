@@ -1,6 +1,6 @@
 # Terminal guard engine — interaction spec
 
-The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-guard adapters import. The policy it implements is [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md), "The engine"; this spec states each function's branches as condition, decision, dependency call, and outcome. Every function except `readAllowlistFile`, `isEntry`, and `readStdin` is pure: the allowlist, the role value, and the command are handed in.
+The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-guard adapters import. The policy it implements is [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md), "The engine"; this spec states each function's branches as condition, decision, dependency call, and outcome. Every function except `readAllowlistFile`, `isEntry`, and `readStdin` is pure: the allowlist, the role value, the receipts, and the command are handed in.
 
 ## `isPlainObject(value)`
 
@@ -15,9 +15,9 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 ## `parseAllowlist(text)`
 
 - **`text` is not a JSON object, or its `allow` is not an array of strings.** Dependency call: `parseRecord`. Outcome: `null`.
-- **The object has no own `root`.** Outcome: the allowlist, with its `allow` and no root entries.
-- **`root` is not an array of strings.** Outcome: `null`.
-- **Otherwise.** Outcome: the allowlist, with its `allow` and `root` as given.
+- **The object has an own `root` that is not an array of strings.** Outcome: `null`.
+- **The object has an own `receipts` that is not an object whose every value is a string.** Outcome: `null`.
+- **Otherwise.** Outcome: the allowlist, with its `allow` as given, its `root` as given or no root entries where it has no own `root`, and its `receipts` as given or no receipts where it has no own `receipts`.
 
 ## `roleOf(value)`
 
@@ -31,6 +31,13 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 - **`role` is not `null`: a dispatched run.** Outcome: the `allow` entries.
 - **`role` is `null`: the root session, where the orchestrator runs.** Outcome: the `allow` entries, then the `root` entries.
 
+## `withoutReceipt(command, receipts)`
+
+`receipts` maps each command prefix that takes a receipt to its receipt file. A receipt suffix is ` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>` ending the command ([terminal-policy](../../docs/agents/terminal-policy.md#receipt-suffix)).
+
+- **`command`, trimmed, ends with a receipt suffix; the text before the suffix equals a `receipts` prefix, trimmed and non-empty, or begins with it followed by a space; and `<file>` is the receipt file of the longest such prefix.** Outcome: the text before the suffix.
+- **Otherwise.** Outcome: `command`, trimmed, with any suffix it holds left in place.
+
 ## `matches(command, entries)`
 
 - **`command`, trimmed, is empty.** Outcome: `false`.
@@ -41,7 +48,7 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 ## `decide(allowlist, role, command)`
 
 - **`allowlist` is `null`.** Outcome: `false`.
-- **Otherwise.** Dependency calls: `entriesFor`, then `matches`. Outcome: whether the command matches the entries admitted for the session.
+- **Otherwise.** Dependency calls: `withoutReceipt` over the allowlist's `receipts`, `entriesFor`, then `matches`. Outcome: whether the command, with its admitted receipt suffix removed, matches the entries admitted for the session.
 
 ## `readAllowlistFile()`
 

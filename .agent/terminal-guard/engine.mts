@@ -10,10 +10,13 @@ import { pathToFileURL } from "node:url";
 export interface Allowlist {
   allow: string[];
   root: string[];
+  receipts: Record<string, string>;
 }
 
 // Composition, redirection, and subshell characters: a command holding any of them is never eligible.
 const METACHAR = /[;&|<>`$()\n\r]/;
+// The receipt suffix, PowerShell or POSIX, ending a command: the text before it, then the receipt file it names.
+const RECEIPT_SUFFIX = /^(.+) 2>&1 \| (?:Tee-Object|tee) (\S+)$/;
 const ALLOWLIST_URL = new URL("./allowlist.json", import.meta.url);
 
 export const DENIAL =
@@ -31,6 +34,10 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === "string");
 }
 
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return isPlainObject(value) && Object.values(value).every((entry) => typeof entry === "string");
+}
+
 export function parseRecord(raw: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(raw);
@@ -43,9 +50,11 @@ export function parseRecord(raw: string): Record<string, unknown> | null {
 export function parseAllowlist(text: string): Allowlist | null {
   const data = parseRecord(text);
   if (data === null || !isStringArray(data.allow)) return null;
-  if (!Object.hasOwn(data, "root")) return { allow: data.allow, root: [] };
-  if (!isStringArray(data.root)) return null;
-  return { allow: data.allow, root: data.root };
+  const root: unknown = Object.hasOwn(data, "root") ? data.root : [];
+  if (!isStringArray(root)) return null;
+  const receipts: unknown = Object.hasOwn(data, "receipts") ? data.receipts : {};
+  if (!isStringRecord(receipts)) return null;
+  return { allow: data.allow, root, receipts };
 }
 
 // The role value each adapter reads by its tool's mechanism (.agent/scope-guard/README.md, "Environment contract").
@@ -60,6 +69,26 @@ export function entriesFor(allowlist: Allowlist, role: string | null): string[] 
   return [...allowlist.allow, ...allowlist.root];
 }
 
+// A receipt suffix is admitted only on a command a `receipts` prefix admits, naming the receipt of the longest such prefix.
+export function withoutReceipt(command: string, receipts: Record<string, string>): string {
+  const trimmed = command.trim();
+  const suffixed = RECEIPT_SUFFIX.exec(trimmed);
+  if (suffixed === null) return trimmed;
+  const [, head, file] = suffixed;
+  if (head === undefined || file === undefined) return trimmed;
+  let prefix = "";
+  let receipt = "";
+  for (const [entry, mapped] of Object.entries(receipts)) {
+    const candidate = entry.trim();
+    const admits = candidate.length > 0 && (head === candidate || head.startsWith(candidate + " "));
+    if (admits && candidate.length > prefix.length) {
+      prefix = candidate;
+      receipt = mapped.trim();
+    }
+  }
+  return prefix !== "" && file === receipt ? head : trimmed;
+}
+
 export function matches(command: string, entries: string[]): boolean {
   const trimmed = command.trim();
   if (trimmed === "") return false; // empty: deny (fail closed)
@@ -72,7 +101,7 @@ export function matches(command: string, entries: string[]): boolean {
 
 export function decide(allowlist: Allowlist | null, role: string | null, command: string): boolean {
   if (allowlist === null) return false; // unreadable allowlist: deny everything (fail closed)
-  return matches(command, entriesFor(allowlist, role));
+  return matches(withoutReceipt(command, allowlist.receipts), entriesFor(allowlist, role));
 }
 
 export function readAllowlistFile(): string | null {

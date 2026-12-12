@@ -6,7 +6,12 @@ The session is one continuous turn that never waits on a single run. Walk, and d
 
 ## Function calls under a Gemini model
 
-Under a Gemini model, each function call you make carries a thought signature, and the model's API rejects a request whose history holds a function call without one: the request fails with `400 INVALID_ARGUMENT`, "Function call is missing a thought_signature in functionCall parts", naming the call, such as `read_agent`, and its position, and the session ends once the harness's retries fail. Make every function call, `read_agent` included, so that it carries its thought signature.
+Under a Gemini model, each function call you emit carries a thought signature, and the model's API rejects any request whose active turn holds a function call without one (`400 INVALID_ARGUMENT`, "Function call is missing a thought_signature in functionCall parts", naming `read_agent` and its position). When the root session ends its response and becomes idle while background runs are in flight, the GitHub Copilot host wakes the idle session on subagent completion by injecting a host-fabricated, unsigned `read_agent` call before invoking the model, terminating the turn once retries fail.
+
+- **Never end your response while any background run is in flight.** Superseding any tool-description hint to stop your response and wait for notifications, keep your single orchestration turn open continuously until "End" so the host never performs an idle wake-up.
+- **Poll concurrent background runs with parallel bounded-timeout `read_agent` batches.** Whenever multiple non-overlapping runs can execute or cascade concurrently (or another background run is already in flight), dispatch ready runs with `mode: "background"`. After finishing any immediate local diff, routing, or walk work, poll every currently running `agent_id` together in one parallel `read_agent` batch with `wait: true` and `timeout: 60` so Gemini signs every call and all waits run concurrently.
+- **Cascade each completed run on pickup.** Whenever a polled run returns `idle` or `completed`, immediately check its diff, route its report, and dispatch newly ready runs while still-`running` runs continue uninterrupted into the next parallel `read_agent` (`wait: true, timeout: 60`) batch, emitting a brief one-line progress update at least once every eight tool batches.
+- **Use `mode: "sync"` for a lone bottleneck run.** When only one run is ready and zero other runs are in flight, dispatch that single run with `mode: "sync"` so its report returns directly inside the signed `task` response the moment it finishes, with zero poll ticks and zero `read_agent` calls.
 
 ## The document walk
 
@@ -22,7 +27,7 @@ For each research area, report the research role its state makes ready by `docs/
 
 ## Interviews
 
-With no concept record, open the session with an `interview` turn on the concept. Take each owner-queue item that is a question or decision for the owner as an `interview` turn, while dispatched runs continue in the background. Record nothing outside an interview turn.
+With no concept record, open the session with an `interview` turn on the concept. Take each owner-queue item that is a question or decision for the owner as an `interview` turn (asking via an in-turn question tool while background runs continue, or under a Gemini model draining in-flight background runs via signed `read_agent` batches before ending a response to wait on the owner). Record nothing outside an interview turn.
 
 ## Dispatch in parallel
 

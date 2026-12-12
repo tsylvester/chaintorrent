@@ -36,7 +36,7 @@ Lint-clean and documentation-clean are judged on the package checks over all tar
 <a id="work-receipts"></a>
 ## Work receipts
 
-Every run of a command that takes a receipt carries the [receipt suffix](terminal-policy.md#receipt-suffix), so its whole output persists in its receipt file at the repository root. Each run overwrites the receipt. A dispatched run's final checks leave its local receipts; the orchestrator's pass over the runs dispatched together overwrites them with the global receipts, and the global receipts are committed with each set that pass proves (see [workplan-structure](workplan-structure.md#commits)).
+Every run of a command that takes a receipt carries the [receipt suffix](terminal-policy.md#receipt-suffix), so its whole output persists in its receipt file at the repository root. Each run overwrites the receipt. A dispatched run's final checks leave its local receipts; the orchestrator's pass over each quiescent touched package overwrites them with the global receipts, and the global receipts are committed with each set that pass proves (see [workplan-structure](workplan-structure.md#commits)).
 
 <a id="recurring-lints-resolve-by-their-owning-rule"></a>
 ## Recurring lints resolve by their owning rule

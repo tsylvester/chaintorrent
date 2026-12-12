@@ -42,7 +42,7 @@ Entries under `root` are admitted, in addition to `allow`, to the root session, 
 Rules for entries (full spec in the policy doc):
 
 - Each entry is a **literal command prefix** — `deno check` also permits `deno check src/`.
-- A command with any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) is **always denied**, even if it starts with an allowed prefix (`deno check && rm -rf x` → denied).
+- A command with any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) is **always denied**, even if it starts with an allowed prefix (`deno check && rm -rf x` → denied), outside a receipt suffix (` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>`) naming the file `receipts` maps to the command's prefix.
 - Only add commands that pass **both gates**: read-only *and* with no internal-tool equivalent. Type-check and lint qualify; file reading, web fetch, tests, and anything that mutates or installs do not.
 
 ## Limits
