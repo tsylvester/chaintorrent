@@ -1,0 +1,128 @@
+# Development flow
+
+```mermaid
+flowchart TD
+  classDef newRole fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef oldRole fill:#e5e7eb,stroke:#374151,color:#111
+  classDef doc fill:#fef9c3,stroke:#a16207,color:#111
+  classDef outside fill:#f3f4f6,stroke:#9ca3af,stroke-dasharray:2 2,color:#6b7280
+  classDef person fill:#dcfce7,stroke:#15803d,color:#111
+
+  USER(["User / owner"]):::person
+  OQ[["Owner queue"]]:::doc
+
+  subgraph ROOT["Root sessions (user-facing)"]
+    IV["interview<br/>concept · feature · open-questions"]:::newRole
+    OP["orchestrate-planning"]:::newRole
+    ORC["orchestrate"]:::oldRole
+  end
+
+  subgraph CFG["Configuration"]
+    ORD[("Chain order<br/>Document descriptors")]:::doc
+    AUTH[("Author list")]:::doc
+  end
+
+  USER <-->|answers| IV
+  OQ -->|questions and decisions| IV
+  CR[("Concept record")]:::doc
+  FR[("Feature record")]:::doc
+  IV --> CR
+  IV --> FR
+
+  subgraph RES["Research area (one per area)"]
+    RT[("Research templates<br/>extracted from the cryptography area")]:::doc
+    RQ[("Requirements file<br/>objective · requirements · concessions · gated document")]:::doc
+    RF["research-frame"]:::newRole
+    NB[("Notebook<br/>backward chain · queue · registers · log")]:::doc
+    CP[("Critical path")]:::doc
+    QN["research-question<br/>one run per queue item, concurrent"]:::newRole
+    SP[("Scratchpad subfolder")]:::doc
+    SRC[("Source captures")]:::doc
+    RI["research-integrate<br/>one push at a time"]:::newRole
+    RW["research-walk"]:::newRole
+    RC["research-conclude"]:::newRole
+    CON[("Conclusion")]:::doc
+    DEF[("Deferred requirements")]:::doc
+  end
+
+  IV -->|outcome without a method| RQ
+  IV -->|concession on a residual| RQ
+  RT --> RF
+  RQ --> RF
+  RF --> NB & CP
+  NB -->|queue item| QN
+  QN --> SP & SRC
+  SP --> RI --> NB
+  RQ & NB & CP & SRC --> RW
+  RW -->|step status| CP
+  RW -->|new questions| NB
+  RW -->|residual needs a decision| OQ
+  RW -->|walk changes nothing| RC
+  RC --> CON & DEF
+
+  subgraph DOC["Planning document chain"]
+    TPL[("Templates<br/>proposal · review · refinement · planning")]:::doc
+    BC[("Business case<br/>one per author")]:::doc
+    PS[("Feature spec · Success metrics · Technical approach<br/>one per author")]:::doc
+    RV[("Critique · Feasibility · Risk register · NFR<br/>one set per author")]:::doc
+    CV[("Comparison vector")]:::doc
+    SY[("Pairwise and document synthesis")]:::doc
+    PRD[("Product requirements")]:::doc
+    AR[("System architecture · Tech stack")]:::doc
+    TRD[("Technical requirements")]:::doc
+    MP[("Master plan")]:::doc
+    MS[("Milestones")]:::doc
+    DM[("Dependency map + subgroup files")]:::doc
+    HX[("Checklist · Advisor recommendations · Updated master plan<br/>human-facing, outside the walk")]:::outside
+  end
+
+  AD["author-document<br/>template · author · new or amend"]:::newRole
+  VD["validate-document"]:::newRole
+
+  CR --> BC --> PS --> RV
+  PS -->|review stage: presumptive shape| DM
+  RV --> CV
+  RV & CV --> SY --> PRD --> AR --> TRD --> MP --> MS
+  MS -->|regenerated after milestones| DM
+  MP -.-> HX
+  CON -->|gates its declared document| DOC
+  DEF --> DOC
+  FR -->|amend| AD
+  TPL & ORD & AUTH --> AD
+  AD -->|writes each document| DOC
+  AD -->|question for the user or need for research| OQ
+  DOC --> VD
+  VD -->|clean: ready for document commit| USER
+  VD -->|finding| PC
+
+  PC -->|writes| DOC & RES
+  PC -->|upstream change| OP
+  FR -->|upstream change| OP
+  OP -->|walks the change through every later document| AD
+
+  OP -.->|dispatches| RES
+  OP -.->|dispatches| AD & VD
+  OP -->|chain validated| ORC
+
+  subgraph BUILD["Build loop (existing)"]
+    REF["refine"]:::oldRole
+    FRM["frame"]:::oldRole
+    PLN["plan"]:::oldRole
+    GEN["generate"]:::oldRole
+    VAL["validate"]:::oldRole
+    IMP["implement"]:::oldRole
+    REP["fix · revise · lint-complaint · test-failure · correction"]:::oldRole
+    PC["planning-correction"]:::oldRole
+  end
+
+  MS & DM --> REF
+  REF --> FRM --> PLN --> GEN --> VAL
+  VAL -->|planned, clean: planning commit| USER
+  ORC -->|walk: plan-only folder ready| IMP --> VAL
+  VAL & IMP -->|findings, failures| REP --> VAL
+  VAL -->|built, clean: node commit| USER
+  VAL -->|discovery| OQ
+  OQ -->|owner releases| REP
+  ORC -.->|dispatches| BUILD
+  ORC -->|milestone built: next milestone| REF
+```

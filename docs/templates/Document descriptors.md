@@ -22,11 +22,11 @@ system_architecture, System Architecture, "How the application is designed. Stru
 
 tech_stack, Tech Stack, "What technologies will be used to build the system. Frontend, backend, data platform, devops tooling, security tooling, libraries, services, components, open questions, next steps. For best results, you should edit the file or use the 'Feedback' section to answer the open questions so the agent has explicit direction on how to handle them. If you leave them blank, the agent will make its own choices." 
 
+technical_requirements, Technical Requirements, "What the application requires to function. One of the most important gating documents for a new project, informs the Master Plan and Milestones. Subsystems, APIs, database schemas, file tree, architecture, feature scope, feasibility insights, non-functional alignment, outcome alignment, north star metric, kpis, guardrails, measurement plan, services, components, data flows, interfaces, integration points, dependencies, security, observability, scalability, resilience, frontend, backend, data platform, devops, libraries, services." 
+
 master_plan, Master Plan, "The high level plan that explains the build. Implementation phases with milestones, dependency resolution, feature scope, features, MVP description, and more. This document summarizes everything that came before it into a cohesive view of the application."
 
 milestone_schema, Milestones, "Work segmentation from the Master Plan. What will be done, in what order, including its context and the reason for those milestones. Each milestone is the middle view between the Master Plan and the actual implementation work." 
-
-technical_requirements, Technical Requirements, "What the application requires to function. One of the most important gating documents for a new project, informs the Master Plan and Milestones. Subsystems, APIs, database schemas, file tree, architecture, feature scope, feasibility insights, non-functional alignment, outcome alignment, north star metric, kpis, guardrails, measurement plan, services, components, data flows, interfaces, integration points, dependencies, security, observability, scalability, resilience, frontend, backend, data platform, devops, libraries, services." 
 
 actionable_checklist, "Work Plan", "What you need to do to build the application, in order. This is the end goal of the entire process. Give this to your dev team or coding agent. Milestones are broken down into specific structured work steps."  
 

@@ -24,10 +24,12 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [insanity-loop](insanity-loop.md) — break repetitive failure and recover from evidence
 - [line-length](line-length.md) — do not hard-wrap at arbitrary width, never write lines over 1000 chars
 - [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, planning batches and node folders reported for the owner's commits, live port verification
-- [roles](roles.md) — each role's mode, selection, sources, product, report, and routes over planning docs, plan-only folders, and module documentation
+- [roles](roles.md) — each role's mode, selection, sources, product, report, and routes over owner records, research areas, planning docs, plan-only folders, and module documentation
 
 ## Standards topics — govern packages, node folders, and file content
 
+- [planning-documents](planning-documents.md) — owner records, the chain of planning documents with each template and output, authors, authoring, and the document walk
+- [research](research.md) — research area files, identifiers, the backward chain, the walk and its statuses, evidence levels, candidates and exclusions, scratchpads
 - [tdd-ordering](tdd-ordering.md) — intra-folder dependency order (`interface → builders → tests → conformance checks & implementation`) and bottom-up package/folder order
 - [workplan-structure](workplan-structure.md) — flat child node folders, plan-only packages/folders, edges, executable module documentation (`Requirements:` & branch contracts with `@vN`), commits, and the walk
 - [types](types.md) — strict typing, narrowest type, `unknown` only at untrusted boundaries, closed form descriptors, secret and single-use wrappers
@@ -42,6 +44,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 
 ## Views
 
+- **Document view** (`orchestrate-planning`, `interview`, `author-document`, `validate-document`, `research-frame`, `research-question`, `research-integrate`, `research-walk`, `research-conclude`): turns the owner's concept into the owner records, research areas, and chain of planning documents per [planning-documents](planning-documents.md) and [research](research.md).
 - **Planning view** (`refine`, `frame`, `plan`, `generate`, `validate`, `fix`, `correction`, `planning-correction`): structures the work inside the application as plan-only packages, plan-only node folders, module-documentation edges, `Requirements:` tags, and branch contracts per [workplan-structure](workplan-structure.md).
 - **Implementation view** (`implement`, `revise`, `lint-complaint`, `test-failure`, and interactive file steps): builds or updates a node folder's files against the same Standards topics and all Process topics.
 

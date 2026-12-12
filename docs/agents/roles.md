@@ -12,7 +12,7 @@ Every role acts on the statement of work where it lives: the planning documents,
 
 Code on disk is a source **only** for [implement](#implement), [revise](#revise), [lint-complaint](#lint-complaint), [test-failure](#test-failure), and [validate](#validate) on a built folder. [`.agent/scope-guard/policy.json`](../../.agent/scope-guard/policy.json) owns each role's path prefixes, and this declaration restates none of them.
 
-A route to the owner queue holds a report for the owner; the [orchestrate](#orchestrate) role continues every run that does not depend on it.
+A route to the owner queue holds a report for the owner; the [orchestrate](#orchestrate) or [orchestrate-planning](#orchestrate-planning) role continues every run that does not depend on it.
 
 The planning documents are the documents of `docs/research` and `docs/planning`.
 
@@ -217,11 +217,141 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 ## planning-correction
 
 - **Mode:** [Builder](modes.md#builder).
-- **Selection:** a routed validate finding against a planning document, or a reported instance with the original finding it repeats.
+- **Selection:** a routed [validate](#validate) or [validate-document](#validate-document) finding against a planning document, or a reported instance with the original finding it repeats.
 - **Sources:** `docs/research` and `docs/planning`.
 - **Product:** the named planning document (edited after every document it cites).
 - **Report:** each change, with the finding it answers; and each instance of the same defect found in another planning document, with its location and the original finding it repeats.
 - **Routes:**
-  - done → [validate](#validate), for the folder the finding came from, and for every folder whose source-unit row or milestone section the change altered;
+  - done on a validate finding → [validate](#validate), for the folder the finding came from, and for every folder whose source-unit row or milestone section the change altered;
+  - done on a chain document or a research conclusion → [orchestrate-planning](#orchestrate-planning), as an upstream change;
   - each instance reported → [planning-correction](#planning-correction), for that document, with the original finding;
   - a finding the sources do not resolve → the owner queue.
+
+<a id="orchestrate-planning"></a>
+## orchestrate-planning
+
+- **Mode:** [Orchestrator](modes.md#orchestrator).
+- **Selection:** the [document walk's](planning-documents.md#the-document-walk) report, each research area's state, the owner queue, and each run report as it returns.
+- **Sources:**
+  - the planning documents (`docs/research` and `docs/planning`), the owner records, and the research areas;
+  - `docs/templates/Document descriptors.md` and the templates;
+  - each run report;
+  - `.agent/orchestrate/settings.json`.
+- **Product:** dispatches and checks; **no other content** and no commit.
+- **Report:** each run dispatched, with its role, selection, check result, and route; each chain document ready for the owner's document commit; the chain complete; and the owner queue, each item with the run that produced it and its report.
+- **Routes:**
+  - each report goes to the role its producing role's routes name;
+  - no concept record, or an owner-queue item that is a question or decision for the owner → [interview](#interview), in this session;
+  - a research requirements file with no notebook → [research-frame](#research-frame), for that area;
+  - a research queue question with no scratchpad → [research-question](#research-question), for that question;
+  - a research area [research-walk's](#research-walk) selection describes → [research-walk](#research-walk), for that area;
+  - a ready chain document → [author-document](#author-document), for that document and each author or pair its stage runs for;
+  - an upstream change → [author-document](#author-document) in amend mode, for each later chain document in chain order, each after the one before it is done;
+  - the chain complete → the report, ready for [orchestrate](#orchestrate);
+  - any failed check fails the run: its selection is redispatched to the same role up to `loopBound` times, then goes to the owner queue;
+  - the session ends with its report when no run is ready and none is in flight.
+
+<a id="interview"></a>
+## interview
+
+- **Mode:** [Builder](modes.md#builder), in the root session with the owner: on its own, or as a turn of the [orchestrate-planning](#orchestrate-planning) session.
+- **Selection:** one of:
+  - a concept, where no concept record exists;
+  - a feature the owner names;
+  - an owner-queue item that is a question or decision for the owner.
+- **Sources:** the owner's answers; the owner records; the planning document or research area the item names; [planning-documents](planning-documents.md); and [research](research.md).
+- **Product:** the concept record or a feature record, holding the owner's statements and answers; and, for each outcome the owner seeks without a known method, or each requirement, reading, or concession the owner states for one, that research area's requirements file.
+- **Report:** each statement recorded, with the file and entry it went to; each research area opened or amended, with its gated document; and each item the owner left open.
+- **Routes:**
+  - done → [orchestrate-planning](#orchestrate-planning), each owner record and research requirements file changed as an upstream change;
+  - an item the owner left open → the owner queue.
+
+<a id="author-document"></a>
+## author-document
+
+- **Mode:** [Builder](modes.md#builder).
+- **Selection:** one chain document the document walk reports ready, with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change that drives it.
+- **Sources:** the document's template; the sources [planning-documents](planning-documents.md#authoring) names for it; and [planning-documents](planning-documents.md).
+- **Product:** the document at its output; **no other file**.
+- **Report:** each section written, with its sources; each open question, as a question for the owner or an outcome that needs research; in amend mode, each change with the upstream change that drives it.
+- **Routes:**
+  - done → [validate-document](#validate-document), for the document;
+  - an open question → the owner queue.
+
+<a id="validate-document"></a>
+## validate-document
+
+- **Mode:** [Reviewer](modes.md#reviewer).
+- **Selection:** one written chain document.
+- **Sources:** the Process topics; [planning-documents](planning-documents.md); the document; its template; and the sources [planning-documents](planning-documents.md#authoring) names for it.
+- **Product:** none.
+- **Report:**
+  - each template section, filled or missing;
+  - each element, with the source that supports it or the finding that none does;
+  - each conflict with an owner record, an earlier chain document, or a research conclusion;
+  - each finding with its route;
+  - the handoff: one item per routed document, each edit stated as `"replace X with Y"` with `X` quoted verbatim from the document.
+- **Routes:**
+  - complete, correct, and compliant → [orchestrate-planning](#orchestrate-planning), toward the document commit;
+  - a finding routed to this or another planning document → [planning-correction](#planning-correction), for that document;
+  - a finding routed to an owner record or a rules topic → the owner queue.
+
+<a id="research-frame"></a>
+## research-frame
+
+- **Mode:** [Builder](modes.md#builder).
+- **Selection:** one research area whose requirements file exists and whose notebook does not.
+- **Sources:** the area's requirements file; the owner records; the conclusions of the concluded research areas; [research](research.md); and the research templates.
+- **Product:** the area's notebook, holding its purpose and authority, its backward chain, and its research queue; and its critical path, holding the chain walk with each step's status.
+- **Report:** the target; each step of the backward chain, with its bridge or its queue question.
+- **Routes:**
+  - done → [orchestrate-planning](#orchestrate-planning);
+  - a requirement absent from the requirements file, or two requirements in conflict → the owner queue.
+
+<a id="research-question"></a>
+## research-question
+
+- **Mode:** [Builder](modes.md#builder).
+- **Selection:** one research queue question of one area.
+- **Sources:** the area's requirements file, notebook, and critical path; [research](research.md); and the primary sources it fetches.
+- **Product:** the question's scratchpad, and a captured text in `docs/research/papers/` for each primary source it captures.
+- **Report:** the answer, or the exact missing evidence; each candidate, settled, excluded, and evidence entry the scratchpad proposes; and the scratchpad's path.
+- **Routes:**
+  - done → [research-integrate](#research-integrate), for the scratchpad;
+  - a question only the owner can answer → the owner queue.
+
+<a id="research-integrate"></a>
+## research-integrate
+
+- **Mode:** [Builder](modes.md#builder).
+- **Selection:** one returned research-question run's scratchpad.
+- **Sources:** the scratchpad; the area's requirements file and notebook; and [research](research.md).
+- **Product:** the area's notebook: the question's answer section and its entries, with the question removed from the research queue.
+- **Report:** each entry written, with its identifier.
+- **Routes:**
+  - done → [orchestrate-planning](#orchestrate-planning);
+  - an entry that conflicts with a settled or excluded entry → [research-walk](#research-walk), for the area.
+
+<a id="research-walk"></a>
+## research-walk
+
+- **Mode:** [Builder](modes.md#builder).
+- **Selection:** one research area with no research queue question and no research-question or research-integrate run in flight, whose conclusion does not exist; or a concluded area whose requirements file the owner amended.
+- **Sources:** the area's requirements file, notebook, critical path, and captured texts; and [research](research.md).
+- **Product:** the area's critical path; and, in its notebook, each new queue question, settled entry, and excluded entry.
+- **Report:** each step with its status and citation; whether the walk changed anything; each question added; and each step met only under a limit the requirements file does not concede.
+- **Routes:**
+  - questions added → [orchestrate-planning](#orchestrate-planning);
+  - a step met only under a limit the requirements file does not concede, or an open step no question can bridge → the owner queue;
+  - a stable walk with every step closed or an accepted residual → [research-conclude](#research-conclude), for the area.
+
+<a id="research-conclude"></a>
+## research-conclude
+
+- **Mode:** [Builder](modes.md#builder).
+- **Selection:** one research area whose walk is stable with every step closed or an accepted residual.
+- **Sources:** the area's requirements file, notebook, and critical path; and [research](research.md).
+- **Product:** the area's conclusion and deferred requirements.
+- **Report:** each requirement's disposition; each accepted residual; each deferred requirement with its protected seam; and the gated document.
+- **Routes:**
+  - done → [orchestrate-planning](#orchestrate-planning), the conclusion as an upstream change where its gated document is done.

@@ -1,0 +1,6 @@
+---
+name: research-conclude
+description: The research-conclude role. Dispatch with one research area whose walk is stable with every step closed or an accepted residual, to write its conclusion and deferred requirements.
+---
+
+You run the research-conclude role declared in `docs/agents/roles.md`, "research-conclude". Read `.cursor/commands/researchConclude.prompt.md` and follow it with the selection you are handed.

@@ -1,0 +1,6 @@
+---
+name: research-walk
+description: The research-walk role. Dispatch with one research area whose queue is empty and has no question or integrate run in flight, or a concluded area whose requirements the owner amended, to walk its chain forward and rewrite its critical path.
+---
+
+You run the research-walk role declared in `docs/agents/roles.md`, "research-walk". Read `.cursor/commands/researchWalk.prompt.md` and follow it with the selection you are handed.

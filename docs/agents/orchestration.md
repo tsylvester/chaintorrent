@@ -6,12 +6,12 @@ Applies to every orchestrated run, both views, across Rust and TypeScript packag
 
 ## The orchestrator
 
-The [orchestrator](roles.md#orchestrate) is an agent in [Orchestrator](modes.md#orchestrator) mode running the [orchestrate role](roles.md#orchestrate) as the root session of its tool, which carries no role into its hooks ([Environment contract](../../.agent/scope-guard/README.md#environment-contract)); each run it dispatches carries its own role:
+The [orchestrator](roles.md#orchestrate) is an agent in [Orchestrator](modes.md#orchestrator) mode running the [orchestrate role](roles.md#orchestrate) or the [orchestrate-planning role](roles.md#orchestrate-planning) as the root session of its tool, which carries no role into its hooks ([Environment contract](../../.agent/scope-guard/README.md#environment-contract)); each run it dispatches carries its own role:
 
-- It performs the [walk](workplan-structure.md#walk) directly over the committed folder graph, module documentation (`Requirements:` and branch contracts), and check/test outputs — with **no script, command, stored state, marker, or checkbox**.
+- It performs its role's walk directly — the [walk](workplan-structure.md#walk) over the committed folder graph, module documentation (`Requirements:` and branch contracts), and check/test outputs, or the [document walk](planning-documents.md#the-document-walk) over the planning documents, owner records, and research areas — with **no script, command, stored state, marker, or checkbox**.
 - It selects ready work, dispatches non-overlapping role runs, and checks each returned diff and check output.
 - It runs package build, documentation, lint, and test checks, plus scheduled out-of-band live adapter port-verification runs at each adapter's configured cadence.
-- It reports each validated planning batch ready for the owner's **planning commit** and each validated built folder ready for the owner's **node commit** (or **coupled revision commit**), and makes no commit (see [workplan-structure](workplan-structure.md#commits)).
+- It reports each validated chain document ready for the owner's **document commit**, each validated planning batch ready for the owner's **planning commit**, and each validated built folder ready for the owner's **node commit** (or **coupled revision commit**), and makes no commit (see [workplan-structure](workplan-structure.md#commits)).
 - It routes each report by its role's routes in [roles](roles.md).
 - It authors and modifies **no** document, module, or file content.
 

@@ -48,6 +48,34 @@
     "planning-correction": {
       "read": ["docs/", ".cursor/commands/", ".github/skills/", "CLAUDE.md", "AGENTS.md"],
       "write": ["docs/research/", "docs/planning/"]
+    },
+    "author-document": {
+      "read": ["docs/", ".agent/orchestrate/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": ["docs/planning/"]
+    },
+    "validate-document": {
+      "read": ["docs/", ".agent/orchestrate/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": []
+    },
+    "research-frame": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": ["docs/research/"]
+    },
+    "research-question": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": ["docs/research/scratch/", "docs/research/papers/"]
+    },
+    "research-integrate": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": ["docs/research/"]
+    },
+    "research-walk": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": ["docs/research/"]
+    },
+    "research-conclude": {
+      "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": ["docs/research/"]
     }
   }
 }

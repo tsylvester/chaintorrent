@@ -1,1 +1,1 @@
-{ "loopBound": 3 }
+{ "loopBound": 3, "authors": [{ "name": "default" }] }
