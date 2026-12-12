@@ -84,3 +84,461 @@
 //! Branches (`SecretWrapper::ct_eq` and `SecretWrapper::eq`, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-TEST-CT-EQ-MATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` carry identical `SecretFormDescriptor` values (`SecretMaterialKind` tag, `SecretCustodyClass` tag, and `declared_byte_length`) and identical secret byte slices. Decision: combines constant-time tag comparisons with constant-time byte-slice comparison over the full private buffers without early data-dependent branching, and `PartialEq::eq` converts the resulting `subtle::Choice` via `bool::from`. Dependency: `subtle::ConstantTimeEq::ct_eq`. Outcome: `ct_eq` returns `subtle::Choice` equal to `1_u8` and `PartialEq::eq` returns `true`.
 //! - `BRANCH-TEST-CT-EQ-MISMATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` differ in `SecretFormDescriptor` (`SecretMaterialKind` or `declared_byte_length`) or in any secret byte position. Decision: combines constant-time tag comparisons with constant-time byte-slice comparison across both wrappers, yielding a zero `subtle::Choice` whenever either descriptor or content differs, and `PartialEq::eq` converts that `subtle::Choice` via `bool::from`. Dependency: `subtle::ConstantTimeEq::ct_eq`. Outcome: `ct_eq` returns `subtle::Choice` equal to `0_u8` and `PartialEq::eq` returns `false`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_digest_and_lifecycle;
+
+use tiny_keccak::{Hasher, Kmac};
+use zeroize::Zeroize;
+
+pub use self::interface::{
+    KEYED_DIGEST_BYTE_LENGTH, KeyedDigest, KeyedDigestParams, KeyedDigestReturn,
+    MAX_DIGEST_CONTEXT_BYTE_LENGTH, MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH,
+    MAX_DIGEST_KEY_BYTE_LENGTH, MAX_SECRET_BYTE_LENGTH, MIN_SECRET_BYTE_LENGTH,
+    SecretCustodyBytesReturn, SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
+    SecretWrapper, SecretWrapperConstructorParams, SecretWrapperError, SecretWrapperReturn,
+};
+#[cfg(feature = "test-support")]
+pub use self::mock::{
+    KeyedDigestOverrides, KeyedDigestParamsOverrides, SecretWrapperConstructorParamsOverrides,
+    build_keyed_digest, build_keyed_digest_params, build_secret_wrapper,
+    build_secret_wrapper_constructor_params,
+};
+
+impl SecretCustodyClass {
+    /// Returns the total canonical snake-case spelling for this custody class.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::CustodyProtected => "custody_protected",
+            Self::MemoryOnly => "memory_only",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` injective framing tag for this custody class.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::CustodyProtected => 1_u8,
+            Self::MemoryOnly => 2_u8,
+        }
+    }
+}
+
+impl SecretMaterialKind {
+    /// Returns the total canonical snake-case spelling for this secret material kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::IdentitySigningKey => "identity_signing_key",
+            Self::PostQuantumAnchorKey => "post_quantum_anchor_key",
+            Self::RecipientEnvelopeSecret => "recipient_envelope_secret",
+            Self::IssuanceSecret => "issuance_secret",
+            Self::HolderSeed => "holder_seed",
+            Self::PublisherDerivationSeed => "publisher_derivation_seed",
+            Self::WrappingKey => "wrapping_key",
+            Self::DecryptedCredential => "decrypted_credential",
+            Self::PieceGroupKey => "piece_group_key",
+            Self::VerificationSecret => "verification_secret",
+            Self::CipherState => "cipher_state",
+            Self::EphemeralPairingSecret => "ephemeral_pairing_secret",
+            Self::TrapdoorSetupIntermediate => "trapdoor_setup_intermediate",
+            Self::ProtocolWitness => "protocol_witness",
+            Self::DerivedKeyMaterial => "derived_key_material",
+            Self::EntropyDraw => "entropy_draw",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` injective framing tag (`1_u8..=16_u8`) for this secret material kind.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::IdentitySigningKey => 1_u8,
+            Self::PostQuantumAnchorKey => 2_u8,
+            Self::RecipientEnvelopeSecret => 3_u8,
+            Self::IssuanceSecret => 4_u8,
+            Self::HolderSeed => 5_u8,
+            Self::PublisherDerivationSeed => 6_u8,
+            Self::WrappingKey => 7_u8,
+            Self::DecryptedCredential => 8_u8,
+            Self::PieceGroupKey => 9_u8,
+            Self::VerificationSecret => 10_u8,
+            Self::CipherState => 11_u8,
+            Self::EphemeralPairingSecret => 12_u8,
+            Self::TrapdoorSetupIntermediate => 13_u8,
+            Self::ProtocolWitness => 14_u8,
+            Self::DerivedKeyMaterial => 15_u8,
+            Self::EntropyDraw => 16_u8,
+        }
+    }
+
+    /// Classifies whether this secret material kind is eligible for encrypted custody persistence or strictly memory-only.
+    #[must_use]
+    pub const fn custody_class(self) -> SecretCustodyClass {
+        match self {
+            Self::IdentitySigningKey
+            | Self::PostQuantumAnchorKey
+            | Self::RecipientEnvelopeSecret
+            | Self::IssuanceSecret
+            | Self::HolderSeed
+            | Self::PublisherDerivationSeed
+            | Self::WrappingKey => SecretCustodyClass::CustodyProtected,
+            Self::DecryptedCredential
+            | Self::PieceGroupKey
+            | Self::VerificationSecret
+            | Self::CipherState
+            | Self::EphemeralPairingSecret
+            | Self::TrapdoorSetupIntermediate
+            | Self::ProtocolWitness
+            | Self::DerivedKeyMaterial
+            | Self::EntropyDraw => SecretCustodyClass::MemoryOnly,
+        }
+    }
+}
+
+impl SecretFormDescriptor {
+    /// Returns the [`SecretMaterialKind`] identifier corresponding to this form descriptor variant.
+    #[must_use]
+    pub const fn material_kind(self) -> SecretMaterialKind {
+        match self {
+            Self::IdentitySigningKey { .. } => SecretMaterialKind::IdentitySigningKey,
+            Self::PostQuantumAnchorKey { .. } => SecretMaterialKind::PostQuantumAnchorKey,
+            Self::RecipientEnvelopeSecret { .. } => SecretMaterialKind::RecipientEnvelopeSecret,
+            Self::IssuanceSecret { .. } => SecretMaterialKind::IssuanceSecret,
+            Self::HolderSeed { .. } => SecretMaterialKind::HolderSeed,
+            Self::PublisherDerivationSeed { .. } => SecretMaterialKind::PublisherDerivationSeed,
+            Self::WrappingKey { .. } => SecretMaterialKind::WrappingKey,
+            Self::DecryptedCredential { .. } => SecretMaterialKind::DecryptedCredential,
+            Self::PieceGroupKey { .. } => SecretMaterialKind::PieceGroupKey,
+            Self::VerificationSecret { .. } => SecretMaterialKind::VerificationSecret,
+            Self::CipherState { .. } => SecretMaterialKind::CipherState,
+            Self::EphemeralPairingSecret { .. } => SecretMaterialKind::EphemeralPairingSecret,
+            Self::TrapdoorSetupIntermediate { .. } => SecretMaterialKind::TrapdoorSetupIntermediate,
+            Self::ProtocolWitness { .. } => SecretMaterialKind::ProtocolWitness,
+            Self::DerivedKeyMaterial { .. } => SecretMaterialKind::DerivedKeyMaterial,
+            Self::EntropyDraw { .. } => SecretMaterialKind::EntropyDraw,
+        }
+    }
+
+    /// Returns the [`SecretCustodyClass`] governing persistence eligibility for this form descriptor.
+    #[must_use]
+    pub const fn custody_class(self) -> SecretCustodyClass {
+        self.material_kind().custody_class()
+    }
+
+    /// Extracts the `declared_byte_length` carried by this form descriptor variant.
+    #[must_use]
+    pub const fn declared_byte_length(self) -> usize {
+        match self {
+            Self::IdentitySigningKey {
+                declared_byte_length,
+            }
+            | Self::PostQuantumAnchorKey {
+                declared_byte_length,
+            }
+            | Self::RecipientEnvelopeSecret {
+                declared_byte_length,
+            }
+            | Self::IssuanceSecret {
+                declared_byte_length,
+            }
+            | Self::HolderSeed {
+                declared_byte_length,
+            }
+            | Self::PublisherDerivationSeed {
+                declared_byte_length,
+            }
+            | Self::WrappingKey {
+                declared_byte_length,
+            }
+            | Self::DecryptedCredential {
+                declared_byte_length,
+            }
+            | Self::PieceGroupKey {
+                declared_byte_length,
+            }
+            | Self::VerificationSecret {
+                declared_byte_length,
+            }
+            | Self::CipherState {
+                declared_byte_length,
+            }
+            | Self::EphemeralPairingSecret {
+                declared_byte_length,
+            }
+            | Self::TrapdoorSetupIntermediate {
+                declared_byte_length,
+            }
+            | Self::ProtocolWitness {
+                declared_byte_length,
+            }
+            | Self::DerivedKeyMaterial {
+                declared_byte_length,
+            }
+            | Self::EntropyDraw {
+                declared_byte_length,
+            } => declared_byte_length,
+        }
+    }
+}
+
+impl std::fmt::Display for SecretFormDescriptor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}:{}:{}B",
+            self.material_kind().name(),
+            self.custody_class().name(),
+            self.declared_byte_length()
+        )
+    }
+}
+
+impl SecretWrapper {
+    /// Validates `params` bounds and moves `params.secret_bytes` into zeroize-on-drop custody, scrubbing `params.secret_bytes` in place on any refusal.
+    pub fn try_new(mut params: SecretWrapperConstructorParams) -> SecretWrapperReturn {
+        let declared_byte_length = params.form_descriptor.declared_byte_length();
+        if declared_byte_length == 0 {
+            params.secret_bytes.as_mut_slice().zeroize();
+            #[cfg(test)]
+            test::observe_scrubbed_slice(&params.secret_bytes);
+            params.secret_bytes.zeroize();
+            return Err(SecretWrapperError::ZeroDeclaredByteLength);
+        }
+        if declared_byte_length > MAX_SECRET_BYTE_LENGTH {
+            params.secret_bytes.as_mut_slice().zeroize();
+            #[cfg(test)]
+            test::observe_scrubbed_slice(&params.secret_bytes);
+            params.secret_bytes.zeroize();
+            return Err(SecretWrapperError::DeclaredByteLengthExceedsMaximum {
+                declared_byte_length,
+                max_byte_length: MAX_SECRET_BYTE_LENGTH,
+            });
+        }
+        let actual_byte_length = params.secret_bytes.len();
+        if actual_byte_length != declared_byte_length {
+            params.secret_bytes.as_mut_slice().zeroize();
+            #[cfg(test)]
+            test::observe_scrubbed_slice(&params.secret_bytes);
+            params.secret_bytes.zeroize();
+            return Err(SecretWrapperError::ByteLengthMismatch {
+                declared_byte_length,
+                actual_byte_length,
+            });
+        }
+        Ok(Self {
+            form_descriptor: params.form_descriptor,
+            secret_bytes: params.secret_bytes,
+        })
+    }
+
+    /// Returns this wrapper's closed [`SecretFormDescriptor`] without touching private secret bytes.
+    #[must_use]
+    pub const fn form_descriptor(&self) -> SecretFormDescriptor {
+        self.form_descriptor
+    }
+
+    /// Borrows the private secret byte slice in place for in-memory cryptographic or receipt-decoder operations.
+    #[must_use]
+    pub fn expose_secret_bytes(&self) -> &[u8] {
+        &self.secret_bytes
+    }
+
+    /// Borrows the private secret byte slice for encrypted at-rest custody persistence, refusing [`SecretCustodyClass::MemoryOnly`] material.
+    pub fn expose_for_custody(&self) -> SecretCustodyBytesReturn<'_> {
+        match self.form_descriptor.custody_class() {
+            SecretCustodyClass::MemoryOnly => {
+                Err(SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+                    material_kind: self.form_descriptor.material_kind(),
+                })
+            }
+            SecretCustodyClass::CustodyProtected => Ok(&self.secret_bytes),
+        }
+    }
+
+    /// Computes a `64`-byte domain-separated `NIST SP 800-185` `KMAC256` [`KeyedDigest`] over injective form framing, context, and private secret bytes.
+    pub fn keyed_digest(&self, params: KeyedDigestParams<'_>) -> KeyedDigestReturn {
+        if params.digest_key.is_empty() {
+            return Err(SecretWrapperError::EmptyDigestKey);
+        }
+        if params.digest_key.len() > MAX_DIGEST_KEY_BYTE_LENGTH {
+            return Err(SecretWrapperError::DigestKeyExceedsMaximum {
+                actual_byte_length: params.digest_key.len(),
+                max_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH,
+            });
+        }
+        if params.customization.is_empty() {
+            return Err(SecretWrapperError::EmptyDigestCustomization);
+        }
+        if params.customization.len() > MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH {
+            return Err(SecretWrapperError::DigestCustomizationExceedsMaximum {
+                actual_byte_length: params.customization.len(),
+                max_byte_length: MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH,
+            });
+        }
+        if params.context.len() > MAX_DIGEST_CONTEXT_BYTE_LENGTH {
+            return Err(SecretWrapperError::DigestContextExceedsMaximum {
+                actual_byte_length: params.context.len(),
+                max_byte_length: MAX_DIGEST_CONTEXT_BYTE_LENGTH,
+            });
+        }
+        let declared_byte_length = self.form_descriptor.declared_byte_length();
+        let Ok(declared_len_u32) = u32::try_from(declared_byte_length) else {
+            return Err(SecretWrapperError::DeclaredByteLengthExceedsMaximum {
+                declared_byte_length,
+                max_byte_length: MAX_SECRET_BYTE_LENGTH,
+            });
+        };
+        let Ok(context_len_u32) = u32::try_from(params.context.len()) else {
+            return Err(SecretWrapperError::DigestContextExceedsMaximum {
+                actual_byte_length: params.context.len(),
+                max_byte_length: MAX_DIGEST_CONTEXT_BYTE_LENGTH,
+            });
+        };
+
+        let mut kmac = Kmac::v256(params.digest_key, params.customization);
+        kmac.update(&[
+            self.form_descriptor.material_kind().tag(),
+            self.form_descriptor.custody_class().tag(),
+        ]);
+        kmac.update(&declared_len_u32.to_le_bytes());
+        kmac.update(&context_len_u32.to_le_bytes());
+        kmac.update(params.context);
+        kmac.update(&self.secret_bytes);
+
+        let mut bytes = [0_u8; KEYED_DIGEST_BYTE_LENGTH];
+        kmac.finalize(&mut bytes);
+        Ok(KeyedDigest { bytes })
+    }
+}
+
+impl std::fmt::Debug for SecretWrapper {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SecretWrapper")
+            .field("form_descriptor", &self.form_descriptor)
+            .finish()
+    }
+}
+
+impl std::fmt::Display for SecretWrapper {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "SecretWrapper({})", self.form_descriptor)
+    }
+}
+
+impl Clone for SecretWrapper {
+    fn clone(&self) -> Self {
+        Self {
+            form_descriptor: self.form_descriptor,
+            secret_bytes: self.secret_bytes.clone(),
+        }
+    }
+}
+
+impl Drop for SecretWrapper {
+    fn drop(&mut self) {
+        self.secret_bytes.as_mut_slice().zeroize();
+        #[cfg(test)]
+        test::observe_scrubbed_slice(&self.secret_bytes);
+        self.secret_bytes.zeroize();
+    }
+}
+
+impl zeroize::ZeroizeOnDrop for SecretWrapper {}
+
+impl std::fmt::Display for SecretWrapperError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ZeroDeclaredByteLength => write!(
+                f,
+                "secret form descriptor declared byte length must be at least {MIN_SECRET_BYTE_LENGTH}"
+            ),
+            Self::DeclaredByteLengthExceedsMaximum {
+                declared_byte_length,
+                max_byte_length,
+            } => write!(
+                f,
+                "secret form descriptor declared byte length {declared_byte_length} exceeds maximum {max_byte_length}"
+            ),
+            Self::ByteLengthMismatch {
+                declared_byte_length,
+                actual_byte_length,
+            } => write!(
+                f,
+                "secret byte length {actual_byte_length} does not match declared byte length {declared_byte_length}"
+            ),
+            Self::MemoryOnlySecretPersistenceRefused { material_kind } => write!(
+                f,
+                "memory-only secret material kind {} cannot be exposed for persistent custody",
+                material_kind.name()
+            ),
+            Self::EmptyDigestKey => write!(f, "keyed digest key must not be empty"),
+            Self::DigestKeyExceedsMaximum {
+                actual_byte_length,
+                max_byte_length,
+            } => write!(
+                f,
+                "keyed digest key byte length {actual_byte_length} exceeds maximum {max_byte_length}"
+            ),
+            Self::EmptyDigestCustomization => {
+                write!(f, "keyed digest customization domain tag must not be empty")
+            }
+            Self::DigestCustomizationExceedsMaximum {
+                actual_byte_length,
+                max_byte_length,
+            } => write!(
+                f,
+                "keyed digest customization byte length {actual_byte_length} exceeds maximum {max_byte_length}"
+            ),
+            Self::DigestContextExceedsMaximum {
+                actual_byte_length,
+                max_byte_length,
+            } => write!(
+                f,
+                "keyed digest context byte length {actual_byte_length} exceeds maximum {max_byte_length}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for SecretWrapperError {}
+
+#[cfg(any(test, feature = "test-support"))]
+impl subtle::ConstantTimeEq for SecretWrapper {
+    fn ct_eq(&self, other: &Self) -> subtle::Choice {
+        let material_match = self
+            .form_descriptor
+            .material_kind()
+            .tag()
+            .ct_eq(&other.form_descriptor.material_kind().tag());
+        let custody_match = self
+            .form_descriptor
+            .custody_class()
+            .tag()
+            .ct_eq(&other.form_descriptor.custody_class().tag());
+        let length_match = self
+            .form_descriptor
+            .declared_byte_length()
+            .ct_eq(&other.form_descriptor.declared_byte_length());
+        let bytes_match = self
+            .secret_bytes
+            .as_slice()
+            .ct_eq(other.secret_bytes.as_slice());
+        material_match & custody_match & length_match & bytes_match
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl PartialEq for SecretWrapper {
+    fn eq(&self, other: &Self) -> bool {
+        bool::from(subtle::ConstantTimeEq::ct_eq(self, other))
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Eq for SecretWrapper {}
