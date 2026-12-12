@@ -139,6 +139,17 @@ In a concrete or adapter package's private Solidity counterpart suite, a builder
 
 **Overrides are scoped to the test's objective.** Pass only the fields this test asserts on or depends on; every other field takes the builder's default. When adapting an existing test, do not carry the old literal's incidental values into the builder call — overriding `irrelevantField` merely because the pre-builder object happened to set it rebuilds the hand-rolled object one override at a time, which is the same defeat. Ask of each field: does this test's objective depend on it? If not, omit the override and let the default stand.
 
+<a id="repeated-cases"></a>
+## Repeated cases: one body, many cases
+
+Tests that share the same Act and Assert, and differ only in inputs and expected outcomes, are one test over a table of cases.
+
+- Each row holds the case's name, a direct builder or invalidator call with only that case's overrides ([fixtures](#fixtures-call-the-builder-directly)), and the expected outcome.
+- The body calls the real subject once per row and asserts that row's outcome. Each assertion's message carries the row's name, so a failure names its case.
+- The test's contract header lists every `Covers:` tag its rows prove. Each row names the branch tag it proves.
+
+A function local to the test file may hold an Act and Assert sequence that several tests repeat. It calls the real subject and takes built values as arguments. It never builds a fixture, never wraps a builder, and never returns a value that stands in for the subject. Building or wrapping fixtures is still forbidden by the fixtures rule above.
+
 ## Test scopes
 
 Each scope is its own topic file. Load only the one you are working; the shared standards and fixture rules above apply to all of them.

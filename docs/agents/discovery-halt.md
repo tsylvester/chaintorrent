@@ -11,7 +11,7 @@ Every trigger below is the same event: the work has reached the edge of its scop
 - Completing the task requires touching another node folder, another package, or a file outside your assigned scope.
 - A dependency is missing, or exists in the wrong owner or in a non-compliant form — a type, product form, receipt decoder, TypeScript guard, builder, port substitute, or helper that must first be built or corrected in its owning folder (see [tdd-ordering](tdd-ordering.md) for locate-before-create).
 - A package cycle, folder cycle, or declaration-graph inner-selection cycle is encountered (see [boundaries](boundaries.md)).
-- A function must be refactored to proceed — it exceeds size/complexity limits or reads process-boundary state without an injected port (see [dependency-injection](dependency-injection.md)).
+- A function or file must be refactored to proceed — a function exceeds size/complexity limits or reads process-boundary state without an injected port (see [dependency-injection](dependency-injection.md)), or a file still passes its length limit after its causes are removed (see [file-length](file-length.md)).
 - The folder's module-documentation contract is underspecified, contradicts a planning document or rule, or lacks a required form property or branch.
 - An out-of-band live service port-verification run fails, revealing drift between the live service, the port substitute, and recorded fixtures (see [integrationTest](integrationTest.md#port-substitutes-and-port-verification)).
 

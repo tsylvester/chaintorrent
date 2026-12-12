@@ -44,7 +44,6 @@ Where non-family application layers pass shared cross-cutting port handles down 
 
 Stop, report the discovery, propose the planning update, and halt (see [discovery-halt](discovery-halt.md)) when:
 
-- a file exceeds 600 lines — propose decomposing into focused node folders with clear separation of concerns;
 - you are tempted to create a deeply nested function — propose extracting helper folders;
 - you are working on a function that reads process-boundary state directly instead of through an injected port, is too long, or is too complex.
 
