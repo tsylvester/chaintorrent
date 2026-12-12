@@ -7,52 +7,40 @@ help: Check that the patched package version and available features are compatib
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-merkle_commitment\packages\protocol-products)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.38s
-     Running unittests src\lib.rs (.agent\worktrees\protocol-products-merkle_commitment\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
+    Blocking waiting for file lock on build directory
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-deployment_identity\packages\protocol-products)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.87s
+     Running unittests src\lib.rs (.agent\worktrees\protocol-products-deployment_identity\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
 
-running 27 tests
-test merkle_commitment::test::expected_leaf_byte_length_distinguishes_empty_root_full_interior_tail_and_out_of_bounds ... ok
-test merkle_commitment::test::expected_single_leaf_path_byte_length_tracks_left_balanced_bao_depth_and_refuses_oob ... ok
-test merkle_commitment::test::expected_outboard_byte_length_enforces_exact_preorder_width_and_payload_ceiling ... ok
-test merkle_commitment::test::expected_slice_proof_byte_length_computes_exact_1416_byte_piece_proof_and_refuses_invalid_ranges ... ok
-test merkle_commitment::test::merkle_codec_kind_and_object_role_project_and_admit_boundary_identifiers ... ok
-test merkle_commitment::test::total_leaf_count_handles_zero_boundary_and_u64_max_without_overflow ... ok
-test merkle_commitment::test::commitment_scheme_id_admits_known_and_refuses_unknown_names_and_wire_codes ... ok
-test merkle_commitment::test::plaintext_root_disclosure_mode_projects_admits_and_refuses_names_and_wire_codes ... ok
-test merkle_commitment::test::commitment_scheme_id_projects_distinct_names_wire_codes_and_geometry_widths ... ok
-test merkle_commitment::test_conformance::merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mismatches ... ok
-test merkle_commitment::test_form_descriptors::plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules ... ok
-test merkle_commitment::test_form_descriptors::merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind ... ok
-test merkle_commitment::test_root_and_secret::merkle_root_product_try_new_refuses_option_c1_and_form_view_mismatches ... ok
-test merkle_commitment::test_error::merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_static ... ok
-test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_try_new_refuses_mismatched_descriptor_and_zero_keys ... ok
-test merkle_commitment::test_form_descriptors::form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metadata ... ok
-test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers ... ok
-test merkle_commitment::test_root_and_secret::merkle_root_product_decode_receipt_refuses_domain_corrupted_frames ... ok
-test merkle_commitment::test_streaming_products::merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_length ... ok
-test merkle_commitment::test_streaming_products::merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_proof_mismatches ... ok
-test merkle_commitment::test_root_and_secret::merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors ... ok
-test merkle_commitment::test_conformance::merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching ... ok
-test merkle_commitment::test_streaming_products::merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_errors ... ok
-test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_round_trips_digests_renders_safely_and_compares_ct ... ok
-test merkle_commitment::test_streaming_products::merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof ... ok
-test merkle_commitment::test_conformance::proptest_valid_and_malformed_generators_satisfy_conformance_polarity ... ok
-test merkle_commitment::test_conformance::run_merkle_commitment_form_conformance_verifies_all_forms_and_halts_on_regression_violation ... ok
+running 16 tests
+test deployment_identity::test::closed_domain_and_policy_identifiers_refuse_unknown_names_and_wire_codes ... ok
+test deployment_identity::test::settlement_tier_enforces_minimum_finality_depth_and_priced_deployment_soft_floor ... ok
+test deployment_identity::test::closed_domain_and_policy_identifiers_admit_every_known_name_and_wire_code ... ok
+test deployment_identity::test::closed_domain_and_policy_identifiers_expose_distinct_spellings_and_nonzero_wire_codes ... ok
+test deployment_identity::test_interval::deployment_identity_error_display_is_secret_free_and_thread_safe_across_all_twenty_six_variants ... ok
+test deployment_identity::test_form_descriptors::closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_admissions_and_schemas ... ok
+test deployment_identity::test_identifiers::principal_id_enforces_form_agreement_nonzero_addresses_canonical_padding_and_round_trip ... ok
+test deployment_identity::test_identifiers::entitlement_id_enforces_form_agreement_nonzero_tokens_codec_refusals_and_round_trip ... ok
+test deployment_identity::test_interval::interval_index_enforces_genesis_and_post_genesis_bounds_canonical_uint64_padding_and_round_trip ... ok
+test deployment_identity::test_identifiers::bytes64_products_enforce_nonzero_invariants_propagate_codec_refusals_and_round_trip ... ok
+test deployment_identity::test_assets_and_terms::payment_asset_id_enforces_caip19_syntax_kind_agreement_nonzero_digest_and_round_trip ... ok
+test deployment_identity::test_content_terms::content_terms_product_enforces_li01_policy_license_digest_text_and_project_obligations ... ok
+test deployment_identity::test_conformance::product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_product_tags ... ok
+test deployment_identity::test_conformance::arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_eight_products ... ok
+test deployment_identity::test_conformance::arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_fifteen_forms ... ok
+test deployment_identity::test_conformance::run_deployment_identity_form_conformance_verifies_all_forms_and_detects_contract_violations ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
    Doc-tests protocol_products
 
-running 7 tests
-test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::CommitmentSchemeId (line 81) ... ok
-test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleRootProduct (line 117) ... ok
-test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::PlaintextRootDisclosureMode (line 145) ... ok
-test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::MerkleRoot (line 221) ... ok
-test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::PlaintextRootCommitment (line 281) ... ok
-test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleCustodyChallengeProduct (line 518) ... ok
-test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleVerificationSecretProduct (line 204) ... ok
+running 5 tests
+test packages\protocol-products\src\deployment_identity\products_assets_and_terms.rs - deployment_identity::products_assets_and_terms::PaymentAssetId::try_new (line 200) ... ok
+test packages\protocol-products\src\deployment_identity\products.rs - deployment_identity::products::DeploymentId::try_new (line 186) ... ok
+test packages\protocol-products\src\deployment_identity\mod.rs - deployment_identity::SettlementTierIdentifier::validate_for_deployment_pricing (line 483) ... ok
+test packages\protocol-products\src\deployment_identity\products_assets_and_terms.rs - deployment_identity::products_assets_and_terms::ContentTermsProduct::try_new (line 368) ... ok
+test packages\protocol-products\src\deployment_identity\products.rs - deployment_identity::products::CompatibilitySuiteId::try_new (line 264) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.40s; merged doctests compilation took 1.17s
+all doctests ran in 0.93s; merged doctests compilation took 0.80s

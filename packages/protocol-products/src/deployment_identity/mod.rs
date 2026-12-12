@@ -13,20 +13,20 @@
 //!
 //! Architectural surface and owned types:
 //! - Width, length, and domain-customization constants: `BYTES64_IDENTIFIER_BYTES` (`64`), `EVM_PRINCIPAL_ID_BYTES` (`20`), `EVM_UINT256_ENTITLEMENT_ID_BYTES` (`32`), `MIN_CAIP19_ASSET_TYPE_BYTES` (`11`), `MAX_CAIP19_ASSET_TYPE_BYTES` (`179`), `MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES` (`352`), `MIN_LICENSE_IDENTIFIER_BYTES` (`1`), `MAX_LICENSE_IDENTIFIER_BYTES` (`128`), `MIN_CONTENT_TERMS_TEXT_BYTES` (`1`), `MAX_CONTENT_TERMS_TEXT_BYTES` (`16_384`), `MAX_CONTENT_TERMS_ENCODED_BYTES` (`16_832`), `MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`), and `DEPLOYMENT_IDENTITY_KEYED_DIGEST_CUSTOMIZATION` (`b"chaintorrent.deployment-identity.digest.v1"`).
-//! - Closed domain and policy identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`):
-//!   - `DeploymentIdentityDomain` (`Domain`, `SettlementTier`, `PaymentAssetKind`, `ContentTermsPolicy`, `DeploymentIdForm`, `CompatibilitySuiteIdForm`, `ParameterSetDigestForm`, `PrincipalIdForm`, `EntitlementIdForm`, `IntervalIndexForm`, `PaymentAssetIdForm`, `ContentTermsForm`, wire codes `1_u8..=12_u8`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
-//!   - `SettlementTierIdentifier` (`Included`, `Soft`, `Hard`, `Settled`, also `PartialOrd`, `Ord`, spellings `"included"`, `"soft"`, `"hard"`, `"settled"`, wire codes `1_u8..=4_u8`) with `satisfies_minimum(self, minimum_tier: SettlementTierIdentifier) -> bool` for attempt-rule read gating and `Hard` credential-zeroization checks plus `validate_for_deployment_pricing(self, is_priced: bool) -> SettlementTierPricingCheckReturn` (`Result<SettlementTierIdentifier, DeploymentIdentityError>`) enforcing `Soft` or higher on priced deployments (`LC-04`).
-//!   - `PaymentAssetKindIdentifier` (`Native`, `ContractAsset`, spellings `"native"`, `"contract_asset"`, wire codes `1_u8`, `2_u8`) distinguishing native chain payment assets from contract-token payment assets (`LC-10`).
-//!   - `ContentTermsPolicyIdentifier` (`RightsHolderTerms`, `ProjectPackageTerms`, spellings `"rights_holder_terms"`, `"project_package_terms"`, wire codes `1_u8`, `2_u8`) distinguishing general asset rights-holder content terms from project-package terms (`LI-01`).
-//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), and `schema(self) -> FormDescriptorSchemaReturn` (`Result<FieldFrameSchema, DeploymentIdentityError>`) over [`canonical_codec::field_frame`]:
-//!   - `DeploymentIdFormDescriptor` (`CanonicalBytes64`, `"deployment_id_bytes64"`, wire code `1_u8`, schema `[FieldDescriptor::Bytes64]` with `max_encoded_bytes: 64`).
-//!   - `CompatibilitySuiteIdFormDescriptor` (`CanonicalBytes64`, `"compatibility_suite_id_bytes64"`, wire code `1_u8`, schema `[FieldDescriptor::Bytes64]` with `max_encoded_bytes: 64`).
-//!   - `ParameterSetDigestFormDescriptor` (`CanonicalBytes64`, `"parameter_set_digest_bytes64"`, wire code `1_u8`, schema `[FieldDescriptor::Bytes64]` with `max_encoded_bytes: 64`).
-//!   - `PrincipalIdFormDescriptor` (`EvmBytes20` with schema `[FieldDescriptor::Bytes20]` and `max_encoded_bytes: 32`; `ProtocolBytes64` with schema `[FieldDescriptor::Bytes64]` and `max_encoded_bytes: 64`, spellings `"principal_id_evm_bytes20"` and `"principal_id_protocol_bytes64"`, wire codes `1_u8` and `2_u8`).
-//!   - `EntitlementIdFormDescriptor` (`EvmUint256` with schema `[FieldDescriptor::Uint256]` and `max_encoded_bytes: 32`; `ProtocolBytes64` with schema `[FieldDescriptor::Bytes64]` and `max_encoded_bytes: 64`, spellings `"entitlement_id_evm_uint256"` and `"entitlement_id_protocol_bytes64"`, wire codes `1_u8` and `2_u8`).
-//!   - `IntervalIndexFormDescriptor` (`GenesisZero` requiring `interval == 0` for mint and holder-assisted grant intervals; `PostGenesisPositive` requiring `interval >= 1` for secondary transfer intervals; `UnconstrainedU64` admitting `0..=u64::MAX`, spellings `"interval_index_genesis_zero"`, `"interval_index_post_genesis_positive"`, `"interval_index_unconstrained_u64"`, wire codes `1_u8..=3_u8`, schema `[FieldDescriptor::Uint64]` with `max_encoded_bytes: 32`).
-//!   - `PaymentAssetIdFormDescriptor` (`DigestBytes64` with schema `[FieldDescriptor::Bytes64]` and `max_encoded_bytes: 64`; `Caip19NativeBytes64` and `Caip19ContractAssetBytes64` with schema `[FieldDescriptor::Uint8, FieldDescriptor::Bytes64, FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: MIN_CAIP19_ASSET_TYPE_BYTES, max_bytes: MAX_CAIP19_ASSET_TYPE_BYTES })]` and `max_encoded_bytes: MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES`, spellings `"payment_asset_digest_bytes64"`, `"payment_asset_caip19_native_bytes64"`, `"payment_asset_caip19_contract_asset_bytes64"`, wire codes `1_u8..=3_u8`, plus `const fn asset_kind(self) -> Option<PaymentAssetKindIdentifier>`).
-//!   - `ContentTermsFormDescriptor` (`RightsHolderTerms`, `ProjectPackageTerms`, spellings `"content_terms_rights_holder"` and `"content_terms_project_package"`, wire codes `1_u8` and `2_u8`, `const fn policy(self) -> ContentTermsPolicyIdentifier`, schema `[FieldDescriptor::Uint8, FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: MIN_LICENSE_IDENTIFIER_BYTES, max_bytes: MAX_LICENSE_IDENTIFIER_BYTES }), FieldDescriptor::Bytes64, FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: MIN_CONTENT_TERMS_TEXT_BYTES, max_bytes: MAX_CONTENT_TERMS_TEXT_BYTES }), FieldDescriptor::Bool, FieldDescriptor::Bool]` with `max_encoded_bytes: MAX_CONTENT_TERMS_ENCODED_BYTES`).
+//! - Closed domain and policy identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str) -> <Identifier>AdmissionReturn` (`Result<<Identifier>, DeploymentIdentityError>`, delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8) -> <Identifier>AdmissionReturn` (delegated by `TryFrom<u8>`):
+//!   - `DeploymentIdentityDomain` (`DeploymentIdentityDomainAdmissionReturn`; `Domain`, `SettlementTier`, `PaymentAssetKind`, `ContentTermsPolicy`, `DeploymentIdForm`, `CompatibilitySuiteIdForm`, `ParameterSetDigestForm`, `PrincipalIdForm`, `EntitlementIdForm`, `IntervalIndexForm`, `PaymentAssetIdForm`, `ContentTermsForm`, wire codes `1_u8..=12_u8`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
+//!   - `SettlementTierIdentifier` (`SettlementTierIdentifierAdmissionReturn`; `Included`, `Soft`, `Hard`, `Settled`, also `PartialOrd`, `Ord`, spellings `"included"`, `"soft"`, `"hard"`, `"settled"`, wire codes `1_u8..=4_u8`) with `satisfies_minimum(self, minimum_tier: SettlementTierIdentifier) -> bool` for attempt-rule read gating and `Hard` credential-zeroization checks plus `validate_for_deployment_pricing(self, is_priced: bool) -> SettlementTierPricingCheckReturn` (`Result<SettlementTierIdentifier, DeploymentIdentityError>`) enforcing `Soft` or higher on priced deployments (`LC-04`).
+//!   - `PaymentAssetKindIdentifier` (`PaymentAssetKindIdentifierAdmissionReturn`; `Native`, `ContractAsset`, spellings `"native"`, `"contract_asset"`, wire codes `1_u8`, `2_u8`) distinguishing native chain payment assets from contract-token payment assets (`LC-10`).
+//!   - `ContentTermsPolicyIdentifier` (`ContentTermsPolicyIdentifierAdmissionReturn`; `RightsHolderTerms`, `ProjectPackageTerms`, spellings `"rights_holder_terms"`, `"project_package_terms"`, wire codes `1_u8`, `2_u8`) distinguishing general asset rights-holder content terms from project-package terms (`LI-01`).
+//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str) -> <Descriptor>AdmissionReturn` (`Result<<Descriptor>, DeploymentIdentityError>`, `TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8) -> <Descriptor>AdmissionReturn` (`TryFrom<u8>`), and `schema(self) -> FormDescriptorSchemaReturn` (`Result<FieldFrameSchema, DeploymentIdentityError>`) over [`canonical_codec::field_frame`]:
+//!   - `DeploymentIdFormDescriptor` (`DeploymentIdFormDescriptorAdmissionReturn`; `CanonicalBytes64`, `"deployment_id_bytes64"`, wire code `1_u8`, schema `[FieldDescriptor::Bytes64]` with `max_encoded_bytes: 64`).
+//!   - `CompatibilitySuiteIdFormDescriptor` (`CompatibilitySuiteIdFormDescriptorAdmissionReturn`; `CanonicalBytes64`, `"compatibility_suite_id_bytes64"`, wire code `1_u8`, schema `[FieldDescriptor::Bytes64]` with `max_encoded_bytes: 64`).
+//!   - `ParameterSetDigestFormDescriptor` (`ParameterSetDigestFormDescriptorAdmissionReturn`; `CanonicalBytes64`, `"parameter_set_digest_bytes64"`, wire code `1_u8`, schema `[FieldDescriptor::Bytes64]` with `max_encoded_bytes: 64`).
+//!   - `PrincipalIdFormDescriptor` (`PrincipalIdFormDescriptorAdmissionReturn`; `EvmBytes20` with schema `[FieldDescriptor::Bytes20]` and `max_encoded_bytes: 32`; `ProtocolBytes64` with schema `[FieldDescriptor::Bytes64]` and `max_encoded_bytes: 64`, spellings `"principal_id_evm_bytes20"` and `"principal_id_protocol_bytes64"`, wire codes `1_u8` and `2_u8`).
+//!   - `EntitlementIdFormDescriptor` (`EntitlementIdFormDescriptorAdmissionReturn`; `EvmUint256` with schema `[FieldDescriptor::Uint256]` and `max_encoded_bytes: 32`; `ProtocolBytes64` with schema `[FieldDescriptor::Bytes64]` and `max_encoded_bytes: 64`, spellings `"entitlement_id_evm_uint256"` and `"entitlement_id_protocol_bytes64"`, wire codes `1_u8` and `2_u8`).
+//!   - `IntervalIndexFormDescriptor` (`IntervalIndexFormDescriptorAdmissionReturn`; `GenesisZero` requiring `interval == 0` for mint and holder-assisted grant intervals; `PostGenesisPositive` requiring `interval >= 1` for secondary transfer intervals; `UnconstrainedU64` admitting `0..=u64::MAX`, spellings `"interval_index_genesis_zero"`, `"interval_index_post_genesis_positive"`, `"interval_index_unconstrained_u64"`, wire codes `1_u8..=3_u8`, schema `[FieldDescriptor::Uint64]` with `max_encoded_bytes: 32`).
+//!   - `PaymentAssetIdFormDescriptor` (`PaymentAssetIdFormDescriptorAdmissionReturn`; `DigestBytes64` with schema `[FieldDescriptor::Bytes64]` and `max_encoded_bytes: 64`; `Caip19NativeBytes64` and `Caip19ContractAssetBytes64` with schema `[FieldDescriptor::Uint8, FieldDescriptor::Bytes64, FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: MIN_CAIP19_ASSET_TYPE_BYTES, max_bytes: MAX_CAIP19_ASSET_TYPE_BYTES })]` and `max_encoded_bytes: MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES`, spellings `"payment_asset_digest_bytes64"`, `"payment_asset_caip19_native_bytes64"`, `"payment_asset_caip19_contract_asset_bytes64"`, wire codes `1_u8..=3_u8`, plus `const fn asset_kind(self) -> Option<PaymentAssetKindIdentifier>`).
+//!   - `ContentTermsFormDescriptor` (`ContentTermsFormDescriptorAdmissionReturn`; `RightsHolderTerms`, `ProjectPackageTerms`, spellings `"content_terms_rights_holder"` and `"content_terms_project_package"`, wire codes `1_u8` and `2_u8`, `const fn policy(self) -> ContentTermsPolicyIdentifier`, schema `[FieldDescriptor::Uint8, FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: MIN_LICENSE_IDENTIFIER_BYTES, max_bytes: MAX_LICENSE_IDENTIFIER_BYTES }), FieldDescriptor::Bytes64, FieldDescriptor::Bytes(ByteLengthBounds { min_bytes: MIN_CONTENT_TERMS_TEXT_BYTES, max_bytes: MAX_CONTENT_TERMS_TEXT_BYTES }), FieldDescriptor::Bool, FieldDescriptor::Bool]` with `max_encoded_bytes: MAX_CONTENT_TERMS_ENCODED_BYTES`).
 //! - Typed views and owned boundary product wrappers (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`), each wrapper keeping `form_descriptor` and canonical `EvmAbiCodec` `encoding: Vec<u8>` in private fields, exposing form encoder `try_new`, pre-decode descriptor reader `form_descriptor`, receipt-decoder conformance check `decode_receipt`, and `KMAC256` fingerprinter `keyed_digest(&self, params: ProductKeyedDigestParams<'_>) -> ProductKeyedDigestReturn` (`Result<KeyedDigest, DeploymentIdentityError>` over `ProductKeyedDigestParams<'a> { pub secret: &'a SecretWrapper, pub digest_key: &'a [u8], pub context: &'a [u8] }`, prefixing a distinct per-product tag `1_u8..=8_u8` and `form_descriptor.wire_code()`):
 //!   - `DeploymentId` (`DeploymentIdView { pub bytes: [u8; BYTES64_IDENTIFIER_BYTES] }`, `DeploymentIdConstructorParams`, `DeploymentIdReceiptParams`, `DeploymentIdTryNewReturn`, `DeploymentIdDecodeReceiptReturn`), refusing `[0_u8; 64]`.
 //!   - `CompatibilitySuiteId` (`CompatibilitySuiteIdView { pub bytes: [u8; BYTES64_IDENTIFIER_BYTES] }`, `CompatibilitySuiteIdConstructorParams`, `CompatibilitySuiteIdReceiptParams`, `CompatibilitySuiteIdTryNewReturn`, `CompatibilitySuiteIdDecodeReceiptReturn`), refusing `[0_u8; 64]`.
@@ -44,7 +44,7 @@
 //!   - Owned-object `Overrides` and `build_*` builders for every view struct, `*ConstructorParams`, `*ReceiptParams`, `ProductKeyedDigestParams` (taking handed borrows `secret`, `digest_key`, and `context` ahead of `ProductKeyedDigestParamsOverrides`), and real product instances (`build_deployment_id`, `build_compatibility_suite_id`, `build_parameter_set_digest`, `build_principal_id`, `build_entitlement_id`, `build_interval_index`, `build_payment_asset_id`, `build_content_terms_product`).
 //!   - Multi-sample seeded `proptest` form builders covering every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme, and seeded interior range (`arb_deployment_id`, `arb_compatibility_suite_id`, `arb_parameter_set_digest`, `arb_principal_id_for_form`, `arb_principal_id`, `arb_entitlement_id_for_form`, `arb_entitlement_id`, `arb_interval_index_for_form`, `arb_interval_index`, `arb_payment_asset_id_for_form`, `arb_payment_asset_id`, `arb_content_terms_product_for_form`, `arb_content_terms_product`).
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_deployment_id`, `arb_malformed_compatibility_suite_id`, `arb_malformed_parameter_set_digest`, `arb_malformed_principal_id`, `arb_malformed_entitlement_id`, `arb_malformed_interval_index`, `arb_malformed_payment_asset_id`, `arb_malformed_content_terms_product`) composing `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`] with domain-invariant corruptions wrapped under valid form descriptors.
-//!   - Reusable four-slot form conformance runner `run_deployment_identity_form_conformance(deps: &DeploymentIdentityConformanceDeps, params: DeploymentIdentityConformanceParams, payload: DeploymentIdentityConformancePayload) -> DeploymentIdentityConformanceReturn` (`Result<DeploymentIdentityConformanceSuccessReturn, DeploymentIdentityConformanceError>`) with persisted regression replay (`DeploymentIdentityRegressionCase`, closed `DeploymentIdentityConformanceCheck` with `ALL` and `name`, and `Overrides` plus `build_*` builders for all conformance structs).
+//!   - Reusable four-slot form conformance runner `run_deployment_identity_form_conformance(deps: &DeploymentIdentityConformanceDeps, params: DeploymentIdentityConformanceParams, payload: DeploymentIdentityConformancePayload) -> DeploymentIdentityConformanceReturn` (`Result<DeploymentIdentityConformanceSuccessReturn, DeploymentIdentityConformanceError>`) with persisted regression replay (`DeploymentIdentityRegressionCase` carrying closed `DeploymentIdentityProductSample` enum, closed `DeploymentIdentityConformanceCheck` with `ALL` and `name`, and `Overrides` plus `build_*` builders for all conformance structs).
 //!
 //! Branches (`DeploymentIdentityDomain::name`, `SettlementTierIdentifier::name`, `PaymentAssetKindIdentifier::name`, `ContentTermsPolicyIdentifier::name`):
 //! - `BRANCH-DOMAIN-IDENTIFIER-SPELLING`: Condition: any closed variant of `DeploymentIdentityDomain`, `SettlementTierIdentifier`, `PaymentAssetKindIdentifier`, or `ContentTermsPolicyIdentifier` is queried via `name(self)`. Decision: exhaustive `match` maps each closed variant to its distinct canonical lowercase snake-case `&'static str` spelling. Dependency: none. Outcome: returns the variant's distinct static spelling.
@@ -168,3 +168,372 @@
 //! - `BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS`: Condition: caller requests a malformed-encoding `proptest` strategy under a valid `*FormDescriptor` for any of the eight product wrappers. Decision: composes shrinking `arb_malformed_evm_abi_bytes` wire corruptions from [`canonical_codec::evm_abi`] with domain-invariant corruptions (all-zero identifiers/digests, invalid `GenesisZero`/`PostGenesisPositive` intervals, unknown or mismatched `u8` wire codes, malformed `CAIP-19` strings, invalid UTF-8 or whitespace-only license/terms strings, and missing `ProjectPackageTerms` obligations) wrapped under the target valid `*FormDescriptor`. Dependency: `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`]. Outcome: returns `BoxedStrategy<<Product>>` emitting shrinking malformed instances refused by `decode_receipt`.
 //! - `BRANCH-FORM-CONFORMANCE-VIOLATION`: Condition: persisted regression replay or seeded `proptest` execution in `run_deployment_identity_form_conformance` encounters a valid-form sample rejected by `decode_receipt`, a non-deterministic re-encoding, or a malformed-encoding sample accepted by `decode_receipt`. Decision: shrinks and persists the minimal failing case inside the package ahead of returning a typed conformance error naming the violated `DeploymentIdentityConformanceCheck`. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Err(DeploymentIdentityConformanceError)`.
 //! - `BRANCH-FORM-CONFORMANCE-SUCCESS`: Condition: every replayed regression fixture, boundary fixture, and seeded `proptest` sample across every closed `*FormDescriptor` variant of all eight product wrappers passes `decode_receipt` round-trip conformance and every shrinking malformed-encoding sample fails `decode_receipt`. Decision: records total verified cases across all product forms. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Ok(DeploymentIdentityConformanceSuccessReturn { cases_verified })`.
+
+mod descriptors;
+mod descriptors_entitlement_and_terms;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_assets_and_terms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod products;
+mod products_assets_and_terms;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_assets_and_terms;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_content_terms;
+#[cfg(test)]
+mod test_form_descriptors;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_interval;
+
+pub use self::interface::{
+    BYTES64_IDENTIFIER_BYTES, Caip19PaymentAssetView, CompatibilitySuiteId,
+    CompatibilitySuiteIdConstructorParams, CompatibilitySuiteIdDecodeReceiptReturn,
+    CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdFormDescriptorAdmissionReturn,
+    CompatibilitySuiteIdReceiptParams, CompatibilitySuiteIdTryNewReturn, CompatibilitySuiteIdView,
+    ContentTermsFormDescriptor, ContentTermsFormDescriptorAdmissionReturn,
+    ContentTermsPolicyIdentifier, ContentTermsPolicyIdentifierAdmissionReturn, ContentTermsProduct,
+    ContentTermsProductConstructorParams, ContentTermsProductDecodeReceiptReturn,
+    ContentTermsProductReceiptParams, ContentTermsProductTryNewReturn, ContentTermsView,
+    DEPLOYMENT_IDENTITY_KEYED_DIGEST_CUSTOMIZATION, DeploymentId, DeploymentIdConstructorParams,
+    DeploymentIdDecodeReceiptReturn, DeploymentIdFormDescriptor,
+    DeploymentIdFormDescriptorAdmissionReturn, DeploymentIdReceiptParams, DeploymentIdTryNewReturn,
+    DeploymentIdView, DeploymentIdentityDomain, DeploymentIdentityDomainAdmissionReturn,
+    DeploymentIdentityError, DigestBytes64PaymentAssetView, EVM_PRINCIPAL_ID_BYTES,
+    EVM_UINT256_ENTITLEMENT_ID_BYTES, EntitlementId, EntitlementIdConstructorParams,
+    EntitlementIdDecodeReceiptReturn, EntitlementIdFormDescriptor,
+    EntitlementIdFormDescriptorAdmissionReturn, EntitlementIdReceiptParams,
+    EntitlementIdTryNewReturn, EntitlementIdView, EvmBytes20PrincipalView,
+    EvmUint256EntitlementView, FormDescriptorSchemaReturn, IntervalIndex,
+    IntervalIndexConstructorParams, IntervalIndexDecodeReceiptReturn, IntervalIndexFormDescriptor,
+    IntervalIndexFormDescriptorAdmissionReturn, IntervalIndexReceiptParams,
+    IntervalIndexTryNewReturn, IntervalIndexView, MAX_CAIP19_ASSET_TYPE_BYTES,
+    MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES, MAX_CONTENT_TERMS_ENCODED_BYTES,
+    MAX_CONTENT_TERMS_TEXT_BYTES, MAX_LICENSE_IDENTIFIER_BYTES, MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
+    MIN_CAIP19_ASSET_TYPE_BYTES, MIN_CONTENT_TERMS_TEXT_BYTES, MIN_LICENSE_IDENTIFIER_BYTES,
+    ParameterSetDigest, ParameterSetDigestConstructorParams, ParameterSetDigestDecodeReceiptReturn,
+    ParameterSetDigestFormDescriptor, ParameterSetDigestFormDescriptorAdmissionReturn,
+    ParameterSetDigestReceiptParams, ParameterSetDigestTryNewReturn, ParameterSetDigestView,
+    PaymentAssetId, PaymentAssetIdConstructorParams, PaymentAssetIdDecodeReceiptReturn,
+    PaymentAssetIdFormDescriptor, PaymentAssetIdFormDescriptorAdmissionReturn,
+    PaymentAssetIdReceiptParams, PaymentAssetIdTryNewReturn, PaymentAssetIdView,
+    PaymentAssetKindIdentifier, PaymentAssetKindIdentifierAdmissionReturn, PrincipalId,
+    PrincipalIdConstructorParams, PrincipalIdDecodeReceiptReturn, PrincipalIdFormDescriptor,
+    PrincipalIdFormDescriptorAdmissionReturn, PrincipalIdReceiptParams, PrincipalIdTryNewReturn,
+    PrincipalIdView, ProductKeyedDigestParams, ProductKeyedDigestReturn,
+    ProtocolBytes64EntitlementView, ProtocolBytes64PrincipalView, SettlementTierIdentifier,
+    SettlementTierIdentifierAdmissionReturn, SettlementTierPricingCheckReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompatibilitySuiteIdConstructorParamsOverrides, CompatibilitySuiteIdReceiptParamsOverrides,
+    CompatibilitySuiteIdViewOverrides, DeploymentIdConstructorParamsOverrides,
+    DeploymentIdReceiptParamsOverrides, DeploymentIdViewOverrides,
+    EntitlementIdConstructorParamsOverrides, EntitlementIdReceiptParamsOverrides,
+    EvmBytes20PrincipalViewOverrides, EvmUint256EntitlementViewOverrides,
+    IntervalIndexConstructorParamsOverrides, IntervalIndexReceiptParamsOverrides,
+    IntervalIndexViewOverrides, ParameterSetDigestConstructorParamsOverrides,
+    ParameterSetDigestReceiptParamsOverrides, ParameterSetDigestViewOverrides,
+    PrincipalIdConstructorParamsOverrides, PrincipalIdReceiptParamsOverrides,
+    ProtocolBytes64EntitlementViewOverrides, ProtocolBytes64PrincipalViewOverrides,
+    build_compatibility_suite_id, build_compatibility_suite_id_constructor_params,
+    build_compatibility_suite_id_receipt_params, build_compatibility_suite_id_view,
+    build_deployment_id, build_deployment_id_constructor_params,
+    build_deployment_id_receipt_params, build_deployment_id_view, build_entitlement_id,
+    build_entitlement_id_constructor_params, build_entitlement_id_receipt_params,
+    build_evm_bytes20_principal_view, build_evm_uint256_entitlement_view, build_interval_index,
+    build_interval_index_constructor_params, build_interval_index_receipt_params,
+    build_interval_index_view, build_parameter_set_digest,
+    build_parameter_set_digest_constructor_params, build_parameter_set_digest_receipt_params,
+    build_parameter_set_digest_view, build_principal_id, build_principal_id_constructor_params,
+    build_principal_id_receipt_params, build_protocol_bytes64_entitlement_view,
+    build_protocol_bytes64_principal_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_assets_and_terms::{
+    Caip19PaymentAssetViewOverrides, ContentTermsProductConstructorParamsOverrides,
+    ContentTermsProductReceiptParamsOverrides, ContentTermsViewOverrides,
+    DigestBytes64PaymentAssetViewOverrides, PaymentAssetIdConstructorParamsOverrides,
+    PaymentAssetIdReceiptParamsOverrides, ProductKeyedDigestParamsOverrides,
+    build_caip19_payment_asset_view, build_content_terms_product,
+    build_content_terms_product_constructor_params, build_content_terms_product_receipt_params,
+    build_content_terms_view, build_digest_bytes64_payment_asset_view, build_payment_asset_id,
+    build_payment_asset_id_constructor_params, build_payment_asset_id_receipt_params,
+    build_product_keyed_digest_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    DeploymentIdentityConformanceCheck, DeploymentIdentityConformanceDeps,
+    DeploymentIdentityConformanceError, DeploymentIdentityConformanceParams,
+    DeploymentIdentityConformancePayload, DeploymentIdentityConformanceReturn,
+    DeploymentIdentityConformanceSuccessReturn, DeploymentIdentityProductSample,
+    DeploymentIdentityRegressionCase, run_deployment_identity_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_fixtures::{
+    DeploymentIdentityConformanceDepsOverrides, DeploymentIdentityConformanceParamsOverrides,
+    DeploymentIdentityConformancePayloadOverrides,
+    DeploymentIdentityConformanceSuccessReturnOverrides, DeploymentIdentityRegressionCaseOverrides,
+    build_deployment_identity_conformance_deps, build_deployment_identity_conformance_params,
+    build_deployment_identity_conformance_payload,
+    build_deployment_identity_conformance_success_return,
+    build_deployment_identity_regression_case,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_compatibility_suite_id, arb_malformed_content_terms_product,
+    arb_malformed_deployment_id, arb_malformed_entitlement_id, arb_malformed_interval_index,
+    arb_malformed_parameter_set_digest, arb_malformed_payment_asset_id, arb_malformed_principal_id,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_compatibility_suite_id, arb_content_terms_product, arb_content_terms_product_for_form,
+    arb_deployment_id, arb_entitlement_id, arb_entitlement_id_for_form, arb_interval_index,
+    arb_interval_index_for_form, arb_parameter_set_digest, arb_payment_asset_id,
+    arb_payment_asset_id_for_form, arb_principal_id, arb_principal_id_for_form,
+};
+
+use self::interface::InternalAdmissionReturn;
+
+fn admit_by_name<T: Copy>(
+    all: &[T],
+    name_of: fn(T) -> &'static str,
+    domain: DeploymentIdentityDomain,
+    candidate: &str,
+) -> InternalAdmissionReturn<T> {
+    for variant in all {
+        if name_of(*variant) == candidate {
+            return Ok(*variant);
+        }
+    }
+    Err(DeploymentIdentityError::UnknownIdentifierName {
+        domain,
+        unrecognized_name: candidate.to_owned(),
+    })
+}
+
+fn admit_by_wire_code<T: Copy>(
+    all: &[T],
+    code_of: fn(T) -> u8,
+    domain: DeploymentIdentityDomain,
+    wire_code: u8,
+) -> InternalAdmissionReturn<T> {
+    for variant in all {
+        if code_of(*variant) == wire_code {
+            return Ok(*variant);
+        }
+    }
+    Err(DeploymentIdentityError::UnknownWireCode { domain, wire_code })
+}
+
+impl DeploymentIdentityDomain {
+    /// Complete ordered slice of all twelve closed [`DeploymentIdentityDomain`] variants.
+    pub const ALL: [Self; 12] = [
+        Self::Domain,
+        Self::SettlementTier,
+        Self::PaymentAssetKind,
+        Self::ContentTermsPolicy,
+        Self::DeploymentIdForm,
+        Self::CompatibilitySuiteIdForm,
+        Self::ParameterSetDigestForm,
+        Self::PrincipalIdForm,
+        Self::EntitlementIdForm,
+        Self::IntervalIndexForm,
+        Self::PaymentAssetIdForm,
+        Self::ContentTermsForm,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this closed domain identifier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Domain => "domain",
+            Self::SettlementTier => "settlement_tier",
+            Self::PaymentAssetKind => "payment_asset_kind",
+            Self::ContentTermsPolicy => "content_terms_policy",
+            Self::DeploymentIdForm => "deployment_id_form",
+            Self::CompatibilitySuiteIdForm => "compatibility_suite_id_form",
+            Self::ParameterSetDigestForm => "parameter_set_digest_form",
+            Self::PrincipalIdForm => "principal_id_form",
+            Self::EntitlementIdForm => "entitlement_id_form",
+            Self::IntervalIndexForm => "interval_index_form",
+            Self::PaymentAssetIdForm => "payment_asset_id_form",
+            Self::ContentTermsForm => "content_terms_form",
+        }
+    }
+
+    /// Admits boundary text into its owning [`DeploymentIdentityDomain`] variant.
+    pub fn try_from_name(name: &str) -> DeploymentIdentityDomainAdmissionReturn {
+        admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8..=12_u8`) for this domain identifier.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Domain => 1,
+            Self::SettlementTier => 2,
+            Self::PaymentAssetKind => 3,
+            Self::ContentTermsPolicy => 4,
+            Self::DeploymentIdForm => 5,
+            Self::CompatibilitySuiteIdForm => 6,
+            Self::ParameterSetDigestForm => 7,
+            Self::PrincipalIdForm => 8,
+            Self::EntitlementIdForm => 9,
+            Self::IntervalIndexForm => 10,
+            Self::PaymentAssetIdForm => 11,
+            Self::ContentTermsForm => 12,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning [`DeploymentIdentityDomain`] variant.
+    pub fn try_from_wire_code(wire_code: u8) -> DeploymentIdentityDomainAdmissionReturn {
+        admit_by_wire_code(&Self::ALL, Self::wire_code, Self::Domain, wire_code)
+    }
+}
+
+impl TryFrom<&str> for DeploymentIdentityDomain {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: &str) -> DeploymentIdentityDomainAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for DeploymentIdentityDomain {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: u8) -> DeploymentIdentityDomainAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl SettlementTierIdentifier {
+    /// Complete ordered slice of all four closed [`SettlementTierIdentifier`] variants.
+    pub const ALL: [Self; 4] = [Self::Included, Self::Soft, Self::Hard, Self::Settled];
+
+    /// Total canonical lowercase snake-case spelling for this settlement finality tier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Included => "included",
+            Self::Soft => "soft",
+            Self::Hard => "hard",
+            Self::Settled => "settled",
+        }
+    }
+
+    /// Admits boundary text into its owning [`SettlementTierIdentifier`] variant.
+    pub fn try_from_name(name: &str) -> SettlementTierIdentifierAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            DeploymentIdentityDomain::SettlementTier,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8..=4_u8`) matching `Included < Soft < Hard < Settled`.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Included => 1,
+            Self::Soft => 2,
+            Self::Hard => 3,
+            Self::Settled => 4,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning [`SettlementTierIdentifier`] variant.
+    pub fn try_from_wire_code(wire_code: u8) -> SettlementTierIdentifierAdmissionReturn {
+        admit_by_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            DeploymentIdentityDomain::SettlementTier,
+            wire_code,
+        )
+    }
+
+    /// Checks whether `self` meets or exceeds `minimum_tier` under `Included < Soft < Hard < Settled`.
+    #[must_use]
+    pub const fn satisfies_minimum(self, minimum_tier: Self) -> bool {
+        self.wire_code() >= minimum_tier.wire_code()
+    }
+
+    /// Enforces the `LC-04` rule that priced deployments declare at least [`SettlementTierIdentifier::Soft`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: LC-04, BRANCH-SETTLEMENT-TIER-PRICED-INCLUDED-REFUSAL, BRANCH-SETTLEMENT-TIER-PRICING-ADMITTED
+    /// // Contract: priced deployments refuse SettlementTierIdentifier::Included and admit Soft or higher tiers.
+    /// // Arrange: SettlementTierIdentifier::Included and SettlementTierIdentifier::Soft under is_priced = true.
+    /// // Act: validate both tiers with validate_for_deployment_pricing(true).
+    /// // Assert: Included fails with PricedDeploymentRequiresSoftOrHigherTier and Soft succeeds with Ok(Soft).
+    /// use protocol_products::deployment_identity::{
+    ///     DeploymentIdentityError, SettlementTierIdentifier,
+    /// };
+    ///
+    /// // Arrange
+    /// let included = SettlementTierIdentifier::Included;
+    /// let soft = SettlementTierIdentifier::Soft;
+    ///
+    /// // Act
+    /// let refused = included.validate_for_deployment_pricing(true);
+    /// let admitted = soft.validate_for_deployment_pricing(true);
+    ///
+    /// // Assert
+    /// assert_eq!(
+    ///     refused,
+    ///     Err(DeploymentIdentityError::PricedDeploymentRequiresSoftOrHigherTier {
+    ///         attempted_tier: SettlementTierIdentifier::Included,
+    ///     })
+    /// );
+    /// assert_eq!(admitted, Ok(SettlementTierIdentifier::Soft));
+    /// ```
+    pub fn validate_for_deployment_pricing(
+        self,
+        is_priced: bool,
+    ) -> SettlementTierPricingCheckReturn {
+        if is_priced && !self.satisfies_minimum(Self::Soft) {
+            return Err(
+                DeploymentIdentityError::PricedDeploymentRequiresSoftOrHigherTier {
+                    attempted_tier: self,
+                },
+            );
+        }
+        Ok(self)
+    }
+}
+
+impl TryFrom<&str> for SettlementTierIdentifier {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: &str) -> SettlementTierIdentifierAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for SettlementTierIdentifier {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: u8) -> SettlementTierIdentifierAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
