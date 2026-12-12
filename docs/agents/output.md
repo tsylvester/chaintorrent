@@ -14,6 +14,16 @@ Applies to every turn, both views. This is a Process topic — it governs all ot
 - Never write to any file you were not explicitly directed to write to.
 - Never create documentation files unless explicitly directed to.
 
+<a id="write-in-units"></a>
+## Write in units
+
+A file is written unit by unit within one turn, never composed whole and written at once. A unit is the smallest whole piece the file's structure names: a section, a documentation block, a list or contract entry, a type, a function, or a test.
+
+- Reason about one unit, write it, then reason about the next. Never compose more than the unit in hand before writing it.
+- The first write creates the file with its first unit; each later unit is a bounded edit that places it where it belongs.
+- A unit too large to reason about whole is split into its parts and written part by part.
+- The file is complete when its last unit is written, in the same turn, before its lint (see [loop](loop.md)). The units written before it are the turn's working state, never a stopping point.
+
 ## Editing safely
 
 - Use exact, explicit boundaries for every edit. The larger the file, the easier it is to destroy content with a loose edit boundary.

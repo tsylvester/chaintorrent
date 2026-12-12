@@ -6,11 +6,11 @@ Applies to every orchestrated run, both views, across Rust and TypeScript packag
 
 ## What the declaration owns
 
-Each role prompt cites its role here and states only its procedure. The mode, selection, sources, product, report, and routes of a role are stated here and nowhere else.
+Each role prompt cites its role here and states only its procedure. The mode, selection, sources, product, report, and routes of a role are stated here and nowhere else. A dispatched run reads its own declaration and what [orchestration](orchestration.md#what-a-run-reads) names, and reports as [orchestration](orchestration.md#reports-are-the-output) states.
 
 Every role acts on the statement of work where it lives: the planning documents, and the plan-only packages, plan-only folders, and module documentation inside the application. **No role selects or produces a separate markdown workplan file or node.**
 
-Code on disk is a source **only** for [implement](#implement), [revise](#revise), [lint-complaint](#lint-complaint), [test-failure](#test-failure), and [validate](#validate) on a built folder. [`.agent/scope-guard/policy.json`](../../.agent/scope-guard/policy.json) owns each role's path prefixes, and this declaration restates none of them.
+Implementation and test files on disk are a source **only** for [implement](#implement), [revise](#revise), [lint-complaint](#lint-complaint), [test-failure](#test-failure), and [validate](#validate) on a built folder. [`.agent/scope-guard/policy.json`](../../.agent/scope-guard/policy.json) owns each role's path prefixes, and this declaration restates none of them.
 
 A route to the owner queue holds a report for the owner; the [orchestrate](#orchestrate) or [orchestrate-planning](#orchestrate-planning) role continues every run that does not depend on it.
 
@@ -27,7 +27,7 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
   - each run report;
   - the output of each build, documentation, lint, test, and live verification check it runs;
   - `.agent/orchestrate/settings.json`.
-- **Product:** dispatches, check, test, and microbenchmark runs, and live port-verification runs at the cadence each adapter's configuration states; and the planning, node, and coupled revision commits of clean sets, each staging only the files its runs touched and the lockfiles the toolchain rewrote for them; **no other content**.
+- **Product:** dispatches, check, test, and microbenchmark runs, and live port-verification runs at the cadence each adapter's configuration states; and the planning, node, and coupled revision commits of clean sets, each staging only the files its runs touched, the lockfiles the toolchain rewrote for them, and the global receipts of the pass that proved them; **no other content**.
 - **Report:** each run dispatched, with its role, selection, check result, and route; each commit made, with its files and checks; and the owner queue, each item with the run that produced it and its report. Conclude with a brief handoff (no more than 1000 chars) that the user can optionally paste to the next orchestration agent that affirms your understanding of what was completed on your turn, and what believe is ready to be completed on the next turn. 
 - **Routes:**
   - each report goes to the role its producing role's routes name;
@@ -49,13 +49,13 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a milestone every folder of whose Entry milestones the walk reports done.
-- **Sources:** `docs/research`; `docs/planning`; the module documentation of the Entry milestones' folders; and, for downstream milestones consuming prior measurements (such as production plan selection), the measured runtime evidence the dependency map's Runtime sequence produces — every application family, concrete, and plan that a measurement harness drives precedes that harness in milestone dependency order.
+- **Sources:** [families](families.md); [boundaries](boundaries.md); [workplan-structure](workplan-structure.md); `docs/planning/dependency-map/README.md`; the milestone's section in `docs/planning/milestones.md`, the subgroup files that map its clusters, and every document those cite for the milestone's scope; the module documentation of the Entry milestones' folders; and, for downstream milestones consuming prior measurements (such as production plan selection), the measured runtime evidence the dependency map's Runtime sequence produces — every application family, concrete, and plan that a measurement harness drives precedes that harness in milestone dependency order.
 - **Product:**
   - the `docs/planning/technical-requirements.md` file tree, with an identifier for each requirement;
   - the subgroup files that map the milestone's clusters: source-unit rows, each naming its folder's module path, `Import:` and `Export:` ports, peers' matching ports, Mermaid graphs, and splits by `docs/planning/dependency-map/README.md`;
   - in `docs/planning/dependency-map.md`, the Components rows, the condensation graph, and the Sequencing text;
   - the milestone's Scope in `docs/planning/milestones.md`.
-- **Report:** each document changed, the source-unit rows written per cluster with the source of each, and each split.
+- **Report:** done, or the discovery report.
 - **Routes:**
   - done → [frame](#frame), for the milestone;
   - a source unit needing a value or requirement that a built folder's declaration or contract lacks → [correction](#correction), naming that folder and the change;
@@ -66,9 +66,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a milestone whose Scope names its source units by folder module path.
-- **Sources:** [workplan-structure](workplan-structure.md#node-folder-anatomy) ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders"); the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript); the milestone's section in `docs/planning/milestones.md`; and the subgroup files that map its scope.
+- **Sources:** [workplan-structure](workplan-structure.md#node-folder-anatomy) ("Package and node-folder anatomy" and "Plan-only packages and plan-only folders"); [boundaries](boundaries.md); the root workspace build manifest (`Cargo.toml` in Rust; workspace `package.json` / `deno.json` / `pnpm-workspace.yaml` in TypeScript); the milestone's section in `docs/planning/milestones.md`; and the subgroup files under `docs/planning/dependency-map/` that map its scope.
 - **Product:** each plan-only package the milestone's source units need that does not exist, registered in the root workspace build manifest, written as its package build manifest declaring every sibling and third-party dependency its folders will use (placing microbenchmark harness libraries strictly in `dev-dependencies`, without `[[bench]]` target entries until [plan](#plan) creates the folder) plus its package module root (`src/lib.rs` in Rust; package root module in TypeScript) holding only its package documentation; and, for a package that already exists, the dependencies its planned folders will use, added to its build manifest. An existing package is not otherwise rewritten.
-- **Report:** each package written or extended, with each dependency its manifest declares and the subgroup row that requires it.
+- **Report:** done, or the discovery report.
 - **Routes:**
   - done → [plan](#plan), for each package holding a source unit of the milestone;
   - a dependency named in no milestone's Scope, or a unit with no name in its subgroup file → the owner queue.
@@ -77,10 +77,10 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 ## plan
 
 - **Mode:** [Builder](modes.md#builder).
-- **Selection:** one package holding source units the milestone's Scope names.
-- **Sources:** the package's build manifest and package module root; the milestone section and the subgroup rows that name the package's source units; and the module documentation of the folders those rows depend on.
+- **Selection:** one package holding source units a milestone's Scope names, with that milestone.
+- **Sources:** [workplan-structure](workplan-structure.md); [tdd-ordering](tdd-ordering.md); [boundaries](boundaries.md); the package's build manifest and package module root; the milestone's section in `docs/planning/milestones.md` and the subgroup rows, in the subgroup files under `docs/planning/dependency-map/`, that name the package's source units; and the module documentation of the folders those rows depend on.
 - **Product:** in the package root (and package `exports` where applicable in TypeScript), the declaration of each source unit's folder that does not exist — public where the folder is an exported entry and package-visible otherwise, with root re-exports forbidden — as a plan-only folder module root holding its cross-references to the module path of each folder it depends on (plus, where the source unit's row declares a microbenchmark, its `[[bench]]` entry in the package build manifest and an empty plan-only `src/<folder>/bench.rs` in Rust, or an empty plan-only `src/<folder>/<folder>.bench.ts` omitted from `exports` in TypeScript); and, for a source unit that changes a built folder, that folder's updated cross-references (adding the microbenchmark target and plan-only benchmark file if newly declared). Existing declarations are kept.
-- **Report:** each folder declared or updated, with the row that requires it, and each cross-reference with the dependency that requires it.
+- **Report:** done, or the discovery report.
 - **Routes:**
   - done → [generate](#generate), for each folder declared or updated;
   - the unit is named only as a cluster with no source units → [refine](#refine), for its milestone;
@@ -91,9 +91,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one declared or updated folder whose cross-referenced folders' module documentation is validated.
-- **Sources:** the planning documents; the Process topics; [workplan-structure](workplan-structure.md) and every Standards topic governing module documentation; and the module documentation of the folders it cross-references.
+- **Sources:** the folder's module root; its source-unit row, in the subgroup file under `docs/planning/dependency-map/` whose row names the folder's module path; its milestone's section, the section of `docs/planning/milestones.md` whose Scope names that module path; the technical and research requirements the row and section cite; [workplan-structure](workplan-structure.md) ("Tautological, stateless, and unnumbered", [edges](workplan-structure.md#edges), and [executable spec](workplan-structure.md#executable-spec)); [errors-and-returns](errors-and-returns.md#a-familys-errors) ("A family's errors" and "Orchestrator error, single-use recovery, and pre-run refusals"); [families](families.md); and the module documentation of the folders it cross-references.
 - **Product:** the folder's module documentation: its non-empty `Requirements:` tags from the requirements its source-unit row cites (assigning application requirements only to owning application folders, never a harness) and, for each function the folder holds, its branch contract; for a built folder, versioned requirement tags (`REQ-ID@vN`) and added, removed, or versioned branch tags (`BRANCH-ID@vN`) for every amended obligation (leaving superseded test cleanup to [revise](#revise)).
-- **Report:** each requirement tag assigned or versioned, with its source; each branch, with the requirement it serves; and the cross-referenced folders used.
+- **Report:** done, or the discovery report.
 - **Routes:**
   - done → [validate](#validate);
   - a requirement absent from every source, or two sources in conflict → the owner queue.
@@ -103,13 +103,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Reviewer](modes.md#reviewer).
 - **Selection:** one planned or amended folder before its planning commit, or one built folder before its node commit.
-- **Sources:** the Process and Standards topics; the package's build manifest and package module root; the folder's module documentation, its dependency-map row, its milestone, the specification rows they cite, and the module documentation of the folders it cross-references; for a built folder, also its files and the output of its checks and tests.
+- **Sources:** the topics its role prompt's checks name; for a built folder, also the topics governing each of its files and its package's role from [index](index.md#implementation-routing); the package's build manifest and package module root; the folder's module documentation; its source-unit row, in the subgroup file under `docs/planning/dependency-map/` whose row names the folder's module path; its milestone's section, the section of `docs/planning/milestones.md` whose Scope names that module path; the technical and research requirements the row and section cite; the module documentation of the folders it cross-references; and, for a built folder, its files and the output of its checks and tests.
 - **Product:** none.
-- **Report:**
-  - the enumeration and findings of each check its role prompt names;
-  - for a built folder, whether its unit tests, executable documentation examples, and contract/plan tests prove every requirement and branch its module documentation declares;
-  - each finding with its route;
-  - the handoff: one item per routed folder, each edit stated as `"replace X with Y"` with `X` quoted verbatim from the folder.
+- **Report:** that the folder is complete, correct, and compliant; or each finding with its route, and the handoff: one item per routed folder, each edit stated as `"replace X with Y"` with `X` quoted verbatim from the folder.
 - **Routes:**
   - complete, correct, and compliant on a planned or amended folder → [orchestrate](#orchestrate), toward the planning batch's planning commit;
   - complete, correct, and compliant on a built folder → [orchestrate](#orchestrate), toward its node or coupled revision commit;
@@ -123,9 +119,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a folder's module documentation with the items a validate or test-failure report routed to it, or with the additions an implement or lint-complaint report stated for it.
-- **Sources:** [workplan-structure](workplan-structure.md) and the routed items or additions.
+- **Sources:** [workplan-structure](workplan-structure.md); [boundaries](boundaries.md); the routed items or additions; and the folder's module documentation, with its package root and build manifest where an item names them.
 - **Product:** that folder's module documentation, and its package root declaration and build manifest where an item names them.
-- **Report:** each item applied.
+- **Report:** done, or the discovery report naming each item not applied.
 - **Routes:**
   - from a validate or test-failure handoff → [validate](#validate), for the folder, and for every planned or amended folder whose module documentation cross-references it;
   - from an implement or lint-complaint addition → none;
@@ -136,9 +132,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one plan-only folder the walk reports, whose module documentation is validated and committed.
-- **Sources:** the folder's module documentation; the topics governing each file it writes from [index](index.md#implementation-routing); [linting-proof](linting-proof.md#recurring-lints-resolve-by-their-owning-rule) ("Recurring lints resolve by their owning rule"); the folders it cross-references; and another file only where the module documentation names it and the edit needs its exact text.
+- **Sources:** the folder's module documentation; [tdd-ordering](tdd-ordering.md); [workplan-structure](workplan-structure.md#element-files-by-language) ("Element files by language"); the topics governing each file it writes and its package's role from [index](index.md#implementation-routing); [linting-proof](linting-proof.md#recurring-lints-resolve-by-their-owning-rule) ("Recurring lints resolve by their owning rule"); the folders it cross-references; and another file only where the module documentation names it and the edit needs its exact text.
 - **Product:** the folder's files, written in the dependency order [tdd-ordering](tdd-ordering.md) states; **no other folder**.
-- **Report:** the RED proofs (where the folder holds a conformance check/guard or implementation); any additions the module documentation did not state; the lint and documentation-check evidence; each error in another folder, with that folder; and the tests as not run.
+- **Report:** the RED proof's error lines (where the folder holds a conformance check/guard or implementation); each addition the module documentation did not state; each error in another folder, with that folder; or the discovery report.
 - **Routes:**
   - done → [orchestrate](#orchestrate), for checks and tests;
   - additions stated → [fix](#fix), with those additions;
@@ -154,9 +150,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
   - a built folder (or coupled correction set of built folders whose signatures change together) the walk reports with unmet requirement or branch tags;
   - a folder whose implement or revise run failed a check other than lint or tests, with the check output;
   - a folder with a defect a test-failure or validate report routed to its files, with that diagnosis or those items.
-- **Sources:** each selected folder's module documentation, the selection's check output, diagnosis, or items, the governing topics from [index](index.md#implementation-routing), and each selected folder's files.
+- **Sources:** each selected folder's module documentation, the selection's check output, diagnosis, or items, [tdd-ordering](tdd-ordering.md), [workplan-structure](workplan-structure.md#element-files-by-language) ("Element files by language"), the topics governing each file and its package's role from [index](index.md#implementation-routing), and each selected folder's files.
 - **Product:** each selected folder's files (updating implementation, unit tests, and executable documentation examples to match `@vN` versioned tags and removing tests for retired branches); **no other folder**.
-- **Report:** the selection complete, the lint and documentation-check evidence, each error in an unselected folder, with that folder, and the tests as not run.
+- **Report:** done, with each error in an unselected folder, with that folder; or the discovery report.
 - **Routes:**
   - done → [orchestrate](#orchestrate), for checks and tests;
   - an error in an unselected folder → as [implement](#implement) routes it;
@@ -167,9 +163,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one folder whose implement or revise run failed its lint check, with the verbatim lint output.
-- **Sources:** the folder's module documentation; the lint output; [linting-proof](linting-proof.md); the topics governing each file from [index](index.md#implementation-routing); and the folder's files.
+- **Sources:** the folder's module documentation; the lint output; [linting-proof](linting-proof.md); [workplan-structure](workplan-structure.md#element-files-by-language) ("Element files by language"); the topics governing each file from [index](index.md#implementation-routing); and the folder's files.
 - **Product:** the folder's files.
-- **Report:** each error, verbatim with its file, classified as expected RED, an in-folder defect resolved with the owning rule applied, an addition the module documentation does not state, or an error in another folder; then the lint and documentation-check evidence, and the tests as not run.
+- **Report:** done, with each addition the module documentation does not state and each error in another folder, with that folder; or the discovery report.
 - **Routes:**
   - every in-folder error resolved → [orchestrate](#orchestrate), for checks and tests;
   - additions stated → [fix](#fix), with those additions;
@@ -202,11 +198,11 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a discovery report naming one or more built folders and the change they need, or a correction the owner has released.
-- **Sources:** `docs/research`, `docs/planning`, and the module documentation, package roots, and build manifests of the folders named.
+- **Sources:** [workplan-structure](workplan-structure.md) ([edges](workplan-structure.md#edges) and [executable spec](workplan-structure.md#executable-spec)); [boundaries](boundaries.md); [families](families.md); the discovery report or released correction; the `docs/research` and `docs/planning` documents it names; and the module documentation, package roots, and build manifests of the folders named.
 - **Product:**
   - for a discovery report: the planning update the named folders need, stated in the report and **written nowhere**;
   - for a released correction: that planning update applied to the named folders' module documentation (`REQ-ID@vN`, `BRANCH-ID@vN`, cross-references), package roots, and build manifests as [workplan-structure](workplan-structure.md#edges) ("Planning updates") states, or the named planning document edited as the correction states (updating `docs/research` before `docs/planning`, and each document after every document it cites).
-- **Report:** the proposed planning update; or the update applied, with each requirement and branch tag added or versioned and whether the folders form a coupled revision set.
+- **Report:** the proposed planning update; or, for the update applied, whether the folders form a coupled revision set; or the discovery report.
 - **Routes:**
   - a proposed update → the owner queue, for review;
   - an update applied to one or more folders → [validate](#validate), for each updated folder toward the batch's planning commit;
@@ -218,9 +214,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** a routed [validate](#validate) or [validate-document](#validate-document) finding against a planning document, or a reported instance with the original finding it repeats.
-- **Sources:** `docs/research` and `docs/planning`.
+- **Sources:** [workplan-structure](workplan-structure.md); [families](families.md); [planning-documents](planning-documents.md); the finding; the planning document it names and every document that document cites for the finding's subject; and the other planning documents, searched for instances of the same defect.
 - **Product:** the named planning document (edited after every document it cites).
-- **Report:** each change, with the finding it answers; and each instance of the same defect found in another planning document, with its location and the original finding it repeats.
+- **Report:** each instance of the same defect found in another planning document, with its location and the original finding it repeats; each folder whose source-unit row or milestone section the change altered; whether the named document is a chain document or a research conclusion; or the discovery report.
 - **Routes:**
   - done on a validate finding → [validate](#validate), for the folder the finding came from, and for every folder whose source-unit row or milestone section the change altered;
   - done on a chain document or a research conclusion → [orchestrate-planning](#orchestrate-planning), as an upstream change;
@@ -271,9 +267,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one chain document the document walk reports ready, with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change that drives it.
-- **Sources:** the document's template; the sources [planning-documents](planning-documents.md#authoring) names for it; and [planning-documents](planning-documents.md).
+- **Sources:** [planning-documents](planning-documents.md); the document's template; the owner records; every earlier chain document the document reads (for a review-stage document, the proposal set it reviews); the conclusion and deferred requirements of every concluded research area ([research](research.md#a-research-area)); and, in amend mode, the document as it stands and the upstream change.
 - **Product:** the document at its output; **no other file**.
-- **Report:** each section written, with its sources; each open question, as a question for the owner or an outcome that needs research; in amend mode, each change with the upstream change that drives it.
+- **Report:** done, with each open question, as a question for the owner or an outcome that needs research.
 - **Routes:**
   - done → [validate-document](#validate-document), for the document;
   - an open question → the owner queue.
@@ -283,14 +279,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Reviewer](modes.md#reviewer).
 - **Selection:** one written chain document.
-- **Sources:** the Process topics; [planning-documents](planning-documents.md); the document; its template; and the sources [planning-documents](planning-documents.md#authoring) names for it.
+- **Sources:** [planning-documents](planning-documents.md); the document; its template; the owner records; every earlier chain document it reads (for a review-stage document, the proposal set it reviews); and the conclusion and deferred requirements of every concluded research area ([research](research.md#a-research-area)).
 - **Product:** none.
-- **Report:**
-  - each template section, filled or missing;
-  - each element, with the source that supports it or the finding that none does;
-  - each conflict with an owner record, an earlier chain document, or a research conclusion;
-  - each finding with its route;
-  - the handoff: one item per routed document, each edit stated as `"replace X with Y"` with `X` quoted verbatim from the document.
+- **Report:** that the document is complete, correct, and compliant; or each finding with its route — a section missing, an element no source supports, a conflict with an owner record, an earlier chain document, or a research conclusion, or a requirement omitted — and the handoff: one item per routed document, each edit stated as `"replace X with Y"` with `X` quoted verbatim from the document.
 - **Routes:**
   - complete, correct, and compliant → [orchestrate-planning](#orchestrate-planning), toward the document commit;
   - a finding routed to this or another planning document → [planning-correction](#planning-correction), for that document;
@@ -301,9 +292,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one research area whose requirements file exists and whose notebook does not.
-- **Sources:** the area's requirements file; the owner records; the conclusions of the concluded research areas; [research](research.md); and the research templates.
+- **Sources:** the area's requirements file; the owner records ([planning-documents](planning-documents.md#owner-records)); the conclusions of the concluded research areas; [research](research.md); and the notebook and critical-path templates.
 - **Product:** the area's notebook, holding its purpose and authority, its backward chain, and its research queue; and its critical path, holding the chain walk with each step's status.
-- **Report:** the target; each step of the backward chain, with its bridge or its queue question.
+- **Report:** done, or the discovery report.
 - **Routes:**
   - done → [orchestrate-planning](#orchestrate-planning);
   - a requirement absent from the requirements file, or two requirements in conflict → the owner queue.
@@ -315,7 +306,7 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 - **Selection:** one research queue question of one area.
 - **Sources:** the area's requirements file, notebook, and critical path; [research](research.md); and the primary sources it fetches.
 - **Product:** the question's scratchpad, and a captured text in `docs/research/papers/` for each primary source it captures.
-- **Report:** the answer, or the exact missing evidence; each candidate, settled, excluded, and evidence entry the scratchpad proposes; and the scratchpad's path.
+- **Report:** the scratchpad's path; or the discovery report.
 - **Routes:**
   - done → [research-integrate](#research-integrate), for the scratchpad;
   - a question only the owner can answer → the owner queue.
@@ -325,9 +316,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one returned research-question run's scratchpad.
-- **Sources:** the scratchpad; the area's requirements file and notebook; and [research](research.md).
+- **Sources:** the scratchpad; the area's requirements file, notebook, and notebook template; and [research](research.md).
 - **Product:** the area's notebook: the question's answer section and its entries, with the question removed from the research queue.
-- **Report:** each entry written, with its identifier.
+- **Report:** done, with each proposed entry that conflicts with a settled or excluded entry, both quoted.
 - **Routes:**
   - done → [orchestrate-planning](#orchestrate-planning);
   - an entry that conflicts with a settled or excluded entry → [research-walk](#research-walk), for the area.
@@ -337,9 +328,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one research area with no research queue question and no run of a research role in flight for it, whose conclusion does not exist; or a concluded area whose requirements file the owner amended.
-- **Sources:** the area's requirements file, notebook, critical path, re-derivation where one exists, and captured texts; and [research](research.md).
+- **Sources:** the area's requirements file, notebook, critical path, re-derivation where one exists, captured texts, and notebook and critical-path templates; and [research](research.md).
 - **Product:** the area's critical path; and, in its notebook, each new queue question, settled entry, excluded entry, and candidate entry, and the evidence entry of a current re-derivation it reconciles.
-- **Report:** each step with its status and citation; whether the walk changed anything; each question added; each step met only under a limit the requirements file does not concede; and, for a current re-derivation, each of its claims with the step it agrees with or the entry or question it became, or for an out-of-date one, that it is out of date.
+- **Report:** whether the walk changed anything; whether every step is closed or an accepted residual; each question added; each step met only under a limit the requirements file does not concede, and each open step no question can bridge; and, where a re-derivation exists, whether the walk reconciled it or found it out of date.
 - **Routes:**
   - questions added → [orchestrate-planning](#orchestrate-planning);
   - a step met only under a limit the requirements file does not concede, or an open step no question can bridge → the owner queue;
@@ -351,9 +342,9 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 
 - **Mode:** [Builder](modes.md#builder).
 - **Selection:** one research area whose walk is stable with every step closed or an accepted residual and which has no current re-derivation, with its requirements file and the conclusions of every other concluded research area handed whole.
-- **Sources:** the handed requirements file and conclusions; the owner records; [research](research.md); the research templates; the captured texts in `docs/research/papers/`; and the primary sources it fetches. Never the area's notebook, critical path, scratchpads, or conclusion, nor any other planning document.
+- **Sources:** the handed requirements file and conclusions; the owner records ([planning-documents](planning-documents.md#owner-records)); [research](research.md); the re-derivation template; the captured texts in `docs/research/papers/` it relies on; and the primary sources it fetches. Never the area's notebook, critical path, scratchpads, or conclusion, nor any other planning document.
 - **Product:** the area's re-derivation, and a captured text in `docs/research/papers/` for each primary source it captures.
-- **Report:** the target; the construction; each requirement's disposition; each open step; each method or assumption excluded; and the re-derivation's path.
+- **Report:** the re-derivation's path; or the discovery report.
 - **Routes:**
   - done → [research-walk](#research-walk), for the area;
   - a requirement that cannot be read without the owner, or two requirements in conflict → the owner queue.
@@ -365,6 +356,6 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 - **Selection:** one research area whose walk is stable with every step closed or an accepted residual, and reconciled the area's current re-derivation.
 - **Sources:** the area's requirements file, notebook, critical path, and re-derivation; and [research](research.md).
 - **Product:** the area's conclusion and deferred requirements.
-- **Report:** each requirement's disposition; each accepted residual; each deferred requirement with its protected seam; and the gated document.
+- **Report:** the gated document; or the discovery report.
 - **Routes:**
   - done → [orchestrate-planning](#orchestrate-planning), the conclusion as an upstream change where its gated document is done.

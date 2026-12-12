@@ -23,7 +23,7 @@ The chain is the order of the descriptors in `docs/templates/Document descriptor
 - The comparison vector and the pairwise syntheses follow the review-stage documents; the document syntheses precede `product_requirements`.
 - `dependency_map` is authored at its descriptor position as the presumptive shape, and authored again after `milestone_schema` as the map [refine](roles.md#refine) expands.
 
-Each chain document has one template and one output:
+Each chain document has one template, under `docs/templates/`, and one output:
 
 | Document | Template | Output |
 | --- | --- | --- |

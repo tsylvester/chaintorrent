@@ -10,7 +10,7 @@ Output your model identification as a signature at the end of every response. Ma
 
 ## Required report elements
 
-Each response includes:
+Each interactive response includes:
 
 - its [mode](modes.md) declaration;
 - the read manifest — the topics and files read before any reasoning (see [loop](loop.md));
@@ -18,6 +18,8 @@ Each response includes:
 - the node folder (with its requirement and branch tags), package, or planning document it fulfils or reviews;
 - lint, documentation, and test evidence (see [linting-proof](linting-proof.md));
 - the model signature.
+
+An orchestrated run's response is the report its role declaration states, ending with the model signature (see [orchestration](orchestration.md#reports-are-the-output)).
 
 <a id="canaries"></a>
 ## Canaries

@@ -55,7 +55,7 @@ When module documentation is silent on an auxiliary symbol that a governing stan
 
 ### Always the whole scope, never the delta
 
-When a scope changes — something is added, finished, dropped, or corrected — **restate the entire scope**. Never state only the change.
+When a scope changes in an interactive turn — something is added, finished, dropped, or corrected — **restate the entire scope**. Never state only the change. An orchestrated run's scope is its selection and is not restated.
 
 The restatement is **complete and dispositioned**: every item, with its current state. Finished items are listed as finished, not omitted for brevity.
 
@@ -74,9 +74,11 @@ the rest unchanged
 <a id="coverage-canary"></a>
 ### Coverage canary
 
-A file or step that owns symbols reports its enumeration: every symbol the folder's interface exports, and each one's disposition for this step ("no mock required" for a string-literal alias or enum is stated, never omitted). A response with no enumeration, or naming fewer symbols than the interface exports, is discarded (see [traceability](traceability.md)).
+In an interactive turn, a file or step that owns symbols reports its enumeration: every symbol the folder's interface exports, and each one's disposition for this step ("no mock required" for a string-literal alias or enum is stated, never omitted). A response with no enumeration, or naming fewer symbols than the interface exports, is discarded (see [traceability](traceability.md)).
 
 A folder's test and doctest steps enumerate the same way over the obligations declared in the folder's module documentation: every `Requirements:` tag (`REQ-ID` / `REQ-ID@vN`) and every branch tag (`BRANCH-ID` / `BRANCH-ID@vN`), paired with the `Covers:` test block or executable documentation example that proves it. A response leaving any tag unmatched is discarded (see [traceability](traceability.md)).
+
+In an orchestrated run, the files' `Covers:` headers and dispositions are the enumeration: the run does not report it, and [validate](roles.md#validate) checks it against the module documentation.
 
 ## Precedence
 

@@ -9,8 +9,8 @@ You run the [implement role](../../../docs/agents/roles.md#implement). You are h
 
 ## First
 
-- Read `docs/agents/index.md` and every Process topic it lists, then read the selected folder's module root (`Requirements:`, cross-references, and branch contract) and the cross-referenced folders it depends on.
-- Output your read manifest and state your scope (`docs/agents/loop.md`, `docs/agents/scope.md`): the selected node folder's path, its requirement and branch tags, and the ordered files you will build.
+- Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
+- Do not run a check before your first write: the folder starts from a clean committed state (`docs/agents/linting-proof.md`).
 
 ## Intra-folder dependency order
 
@@ -23,8 +23,8 @@ Write the folder's files strictly in the dependency order of `docs/agents/tdd-or
 
 ## Verification
 
-- Run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md` over the package across all targets (`cargo fmt --all`, `cargo check --all-targets`, `cargo clippy --all-targets`, `cargo doc --no-deps --document-private-items` in Rust; `deno check` / `tsc --noEmit`, `deno lint`, `deno doc --lint` in TypeScript; passing CLI flag-level allowances only if sibling plan-only folders remain in the package, never source-level suppressions).
-- Resolve every in-folder error by its owning rule (`docs/agents/linting-proof.md#recurring-lints-resolve-by-their-owning-rule`).
+- Once, after the folder's last file is written, run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md#by-category` over the package across all targets, each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`) (`cargo fmt --all`, `cargo check --all-targets`, `cargo clippy --all-targets`, `cargo doc --no-deps --document-private-items` in Rust; `deno check` / `tsc --noEmit`, `deno lint`, `deno doc --lint` in TypeScript; passing CLI flag-level allowances only if sibling plan-only folders remain in the package, never source-level suppressions).
+- Resolve every in-folder error by its owning rule (`docs/agents/linting-proof.md#recurring-lints-resolve-by-their-owning-rule`), then run the checks once more.
 - Report — and never edit — any error located in another folder (`docs/agents/orchestration.md`, `docs/agents/roles.md#implement`).
 - Report any auxiliary detail not stated in module documentation as an addition for `fix`.
 

@@ -3,7 +3,7 @@ name: testfailure
 description: testFailure
 disable-model-invocation: true
 ---
-A test or executable documentation example is failing. You run the [test-failure role](../../../docs/agents/roles.md#test-failure); you are handed its selection: the node folder, and the verbatim test output. Read `docs/agents/index.md` and every Process topic, `docs/agents/tests.md`, `docs/agents/logging.md`, the provided test output, and the folder's module documentation and files. You do not run tests — reason from the output you were given (`docs/agents/environment.md`). Read → Analyze → Explain → Propose → Halt (`docs/agents/loop.md`) — read-only.
+A test or executable documentation example is failing. You run the [test-failure role](../../../docs/agents/roles.md#test-failure); you are handed its selection: the node folder, and the verbatim test output. Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`). You do not run tests — reason from the output you were given (`docs/agents/tests.md#shared-standards-all-test-files`). Read → Analyze → Explain → Propose → Halt (`docs/agents/loop.md`) — read-only.
 
 Find the exact root cause. State whether each failure is a defect in the **source**, in the **test**, or in the **folder's module documentation** (`docs/agents/tests.md`). The presumption is the source: never propose changing an assertion to match broken code. A test defect means a test or doctest misstates a requirement or branch that the folder's module documentation states correctly.
 

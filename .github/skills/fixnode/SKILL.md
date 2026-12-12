@@ -7,7 +7,7 @@ Apply a routed handoff or stated addition to one node folder's module documentat
 
 You are handed the folder and its handoff: either the items a `validate` or `test-failure` report routed to this folder's module documentation, or the additions an `implement` or `lint-complaint` report stated for it. That folder's module documentation (plus its package root declaration and package build manifest only where an item explicitly names them) is your entire scope.
 
-Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/workplan-structure.md`, and `docs/agents/boundaries.md`, then read the target file(s) from disk.
+Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
 Apply each handoff item one by one, substituting verbatim where an item states `"replace X with Y"`. For an `implement` or `lint-complaint` addition, record the stated auxiliary detail cleanly in the folder's module documentation without altering requirement or branch tags unless an explicit `test-failure` or `validate` item directs it. Keep all prose tautological, stateless, unnumbered, and under 1000 characters per line (`docs/agents/line-length.md`). Edit no implementation or test code.
 

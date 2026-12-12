@@ -2,12 +2,12 @@ Validate one planned, amended, or built node folder. You run the [validate role]
 
 Identify from your selection whether you are validating:
 
-- **a planned or amended folder before its planning commit** (read rules, package build manifest, package module root, the folder's module documentation, its dependency-map row, its milestone, cited specification rows, and cross-referenced folders' module documentation — do **not** read implementation source files); or
-- **a built folder before its node or coupled revision commit** (read all of the above **plus** every file in the built folder and the check and test outputs provided by the orchestrator).
+- **a planned or amended folder before its planning commit** (do **not** read implementation source files); or
+- **a built folder before its node or coupled revision commit** (also every file in the built folder and the check and test outputs provided by the orchestrator).
 
-A check passes only on a complete enumeration proving it. A finding exists only when it cites both the folder line/file it concerns and the quoted planning source or rules topic text it fails, with exact locations. `"No EO&D detected"` is a valid conclusion.
+Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`). A check passes only on a complete enumeration proving it; the enumeration is your method, not your report. A finding exists only when it cites both the folder line/file it concerns and the quoted planning source or rules topic text it fails, with exact locations. `"No EO&D detected"` is a valid conclusion.
 
-Run every check below, giving its enumeration and then its findings:
+Run every check below, and report only its findings:
 
 **Grounding.** Every requirement tag, cross-reference, and branch in the folder's module documentation traced to its planning/specification source, and every cited source obligation accounted for (confirming application requirements are never assigned to a harness).
 
@@ -19,7 +19,7 @@ Run every check below, giving its enumeration and then its findings:
 
 **Families, ports, and side effects.** Family vs algebraic-capability separation; `dyn`-compatible port interface; concrete vs adapter process-boundary separation (including OS entropy/clock/fs ports); form computability from plan and declarations alone; durable store custody, fencing-token leases, reconciliation, and finality modes where irreversible (`docs/agents/families.md`).
 
-**Built-folder verification (built folders only).** Complete `Covers:` tag matching (including `@vN`) across unit tests (private obligations) and executable documentation examples (public surface), plus TypeScript interface and 6-case guard tests where applicable; no tests left behind for retired branches; non-incidental, non-tautological assertions with whole-error equality, opaque-source downcasting, and single-use extraction (`docs/agents/tests.md`); multi-sample form builders/malformed-encoding generators, reusable producer/consumer/port contract runners, or named plan tests where required (`docs/agents/mocks.md`, `docs/agents/integrationTest.md`); direct instrumentation facade; clean check, documentation, lint, and test outputs.
+**Built-folder verification (built folders only).** Complete `Covers:` tag matching (including `@vN`) across unit tests (private obligations) and executable documentation examples (public surface), plus TypeScript interface and 6-case guard tests where applicable; no tests left behind for retired branches; non-incidental, non-tautological assertions with whole-error equality, opaque-source downcasting, and single-use extraction (`docs/agents/tests.md`); multi-sample form builders/malformed-encoding generators, reusable producer/consumer/port contract runners, or named plan tests where required (`docs/agents/mocks.md`, `docs/agents/integrationTest.md`); direct instrumentation facade (`docs/agents/logging.md`); each file against the topics `docs/agents/index.md#implementation-routing` names for its kind and its package's role; clean check, documentation, lint, and test outputs.
 
 Route every finding by `docs/agents/roles.md#validate`, stating each handoff edit as `"replace X with Y"` with `X` quoted verbatim from the routed folder or document. Write no file.
 

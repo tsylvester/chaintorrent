@@ -10,8 +10,8 @@ The selected folder (or coupled folder set) is your entire scope (`docs/agents/s
 
 ## First
 
-- Read `docs/agents/index.md` and every Process topic it lists, the governing Standards topics from `docs/agents/index.md#implementation-routing`, each selected folder's module documentation (`Requirements:`, cross-references, and branch contract), the selection's check output, diagnosis, or handoff items, and every file in each selected folder.
-- Output your read manifest and state your scope (`docs/agents/loop.md`, `docs/agents/scope.md`): each selected folder and the unmet tags, check errors, or routed items you will resolve.
+- Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
+- Do not run a check before your first edit: the selection's check output, diagnosis, or items already state the folder's condition (`docs/agents/linting-proof.md`).
 
 ## Procedure
 
@@ -23,8 +23,8 @@ Work through each selected folder in dependency order (`docs/agents/tdd-ordering
 
 ## Verification
 
-- Run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md` over each affected package (passing plan-only CLI flag allowances only while sibling plan-only folders remain in that package, never source-level suppressions; `docs/agents/linting-proof.md`).
-- Resolve every error inside the selected folder(s). Report — and do not edit — any error located in an unselected folder (`docs/agents/orchestration.md`).
+- Once, after the last edit, run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md#by-category` over each affected package, each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`) (passing plan-only CLI flag allowances only while sibling plan-only folders remain in that package, never source-level suppressions; `docs/agents/linting-proof.md`).
+- Resolve every error inside the selected folder(s), then run the checks once more. Report — and do not edit — any error located in an unselected folder (`docs/agents/orchestration.md`).
 
 ## Halt triggers
 

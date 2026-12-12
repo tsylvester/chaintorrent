@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Refine one milestone of the planning documents to source-unit folder resolution. You run the [refine role](../../../docs/agents/roles.md#refine). The milestone you are handed is the scope. Every folder of its Entry milestones is reported done by the walk.
 
-Read `docs/agents/index.md` and every Process topic it lists, then `docs/agents/families.md`, `docs/agents/boundaries.md`, `docs/agents/workplan-structure.md`, and `docs/planning/dependency-map/README.md`. Then read the milestone's section in `docs/planning/milestones.md`, the subgroup files that map its clusters, every document those cite for the milestone's scope, the module documentation of the Entry milestones' folders, and — for downstream milestones consuming prior measurements (such as production plan selection) — the measured runtime evidence produced by the dependency map's Runtime sequence.
+Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
 Ensure milestone dependency order places every application family, concrete, and plan ahead of any measurement or compatibility harness that drives it, and assign application requirements exclusively to their owning application folders, never to a harness.
 

@@ -19,6 +19,18 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](roles.md#orchestrate) runs: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, inspect working-tree diff state, and stage and commit, by path, the files of a set the orchestrator commits ([workplan-structure](workplan-structure.md#commits)). Prefix matching cannot exclude an all-files flag or an extra path, so the orchestrator names each file of the set and nothing else.
 
+<a id="receipt-suffix"></a>
+## Receipts
+
+`receipts` in `.agent/terminal-guard/allowlist.json` maps each command prefix that takes a receipt to its receipt file. Read it before running a check. Every command that begins with one of those prefixes ends with the receipt suffix for your shell, naming the file mapped to that prefix:
+
+- PowerShell: `<command> 2>&1 | Tee-Object <receipt>`
+- POSIX shell: `<command> 2>&1 | tee <receipt>`
+
+Where `receipts` maps `cargo clippy` to its file, a clippy check runs as `cargo clippy <arguments> 2>&1 | Tee-Object <that file>`. The suffix writes the command's whole output to its receipt file at the repository root, overwriting it (see [linting-proof](linting-proof.md#work-receipts)). A command with no prefix in `receipts` takes no suffix.
+
+The suffix is admitted only with the receipt mapped to the command's prefix, and the command before it is judged as any other. Writing the receipt is the exception to gate 2 for that file alone.
+
 ## By category
 
 **Allowed** (the static proof surface every build and lint role depends on across TypeScript, Rust, and private external-runtime counterparts):
@@ -53,7 +65,7 @@ The engine reads the role by the mechanism recorded in `.agent/scope-guard/READM
 The composition-metacharacter and prefix rules below apply to every session and role. A command is allowed if and only if:
 
 - it is non-empty, **and**
-- it contains no shell-composition metacharacter — `;` `&` `|` `<` `>` `` ` `` `$` `(` `)` or newline. An allowlisted verb chained to anything (`deno check && rm -rf x`) must not pass, **and**
+- outside an admitted [receipt suffix](#receipt-suffix), it contains no shell-composition metacharacter — `;` `&` `|` `<` `>` `` ` `` `$` `(` `)` or newline. An allowlisted verb chained to anything else (`deno check && rm -rf x`) must not pass, **and**
 - it equals an entry admitted for its role, or begins with such an entry followed by a space.
 
 Entries are **literal command prefixes**, not regex — no user-authored pattern footguns. Deny-by-default: an empty allowlist blocks everything. Unreadable input or allowlist → deny (fail closed).

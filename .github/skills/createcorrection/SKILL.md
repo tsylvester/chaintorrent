@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Propose the planning update required for a discovery report naming one or more built folders. You run the [correction role](../../../docs/agents/roles.md#correction) on a discovery report.
 
-Read `docs/agents/index.md` and every Process topic, `docs/agents/workplan-structure.md` ("Edges" and "Executable spec in module documentation"), `docs/agents/families.md`, `docs/agents/boundaries.md`, the cited documents in `docs/research` and `docs/planning`, and **only** the module documentation, package roots, and build manifests of the named built folders (never their implementation or test files).
+Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`), never the named folders' implementation or test files.
 
 Formulate the complete proposed planning update **in your report only — write no file to disk**:
 

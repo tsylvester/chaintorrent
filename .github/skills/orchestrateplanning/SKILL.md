@@ -9,6 +9,10 @@ Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/plann
 
 The session is one continuous turn that never waits on a single run. Walk, and dispatch every ready run at once. As each run returns, check it, route its report, walk again, and dispatch whatever has become ready, while the other runs stay in flight. A returned run, a validated document, a failure loop, or an item queued for the owner never stops the session; it ends only as "End" states.
 
+## Function calls under a Gemini model
+
+Under a Gemini model, each function call you make carries a thought signature, and the model's API rejects a request whose history holds a function call without one: the request fails with `400 INVALID_ARGUMENT`, "Function call is missing a thought_signature in functionCall parts", naming the call, such as `read_agent`, and its position, and the session ends once the harness's retries fail. Make every function call, `read_agent` included, so that it carries its thought signature.
+
 ## The document walk
 
 Perform the [document walk](../../../docs/agents/planning-documents.md#the-document-walk) directly — no script, command, stored state, marker, or checkbox performs it:

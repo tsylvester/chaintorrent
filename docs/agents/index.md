@@ -4,7 +4,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 
 ## How to use this index
 
-- **Process topics** govern every turn regardless of which file or folder you touch. Read them first, every turn.
+- **Process topics** govern every turn regardless of which file or folder you touch. Read them first, every turn. A dispatched run reads only what [orchestration](orchestration.md#what-a-run-reads) names.
 - **Standards topics** govern the content of packages, node folders, module documentation, and source/test files. Planning roles and implementation roles cite the **same** standards topic(s) — the two views never diverge.
 
 ## Process topics — govern every turn
@@ -15,16 +15,16 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [discovery-halt](discovery-halt.md) — cross-folder / wrong-owner / cycle / underspecified → report, propose planning update, halt
 - [modes](modes.md) — Builder, Reviewer (EO&D), and Orchestrator
 - [traceability](traceability.md) — model signature, required report elements, canary mechanism
-- [output](output.md) — no code in chat, no unbidden writes, safe edit boundaries
+- [output](output.md) — no code in chat, no unbidden writes, files written unit by unit, safe edit boundaries
 - [fidelity](fidelity.md) — no whole-file rewrites on built files, preserve behavior on refactor, no unrequested renames
 - [environment](environment.md) — tools / MCPs, language-server, worktrees, tests/live-verification run only in `orchestrate`, commits only by `orchestrate`
 - [terminal-policy](terminal-policy.md) — terminal denied by default; two-gate allowlist including documentation verification; per-env enforcement
-- [linting-proof](linting-proof.md) — type-check, lint, and private+public doc-check; plan-only CLI flag allowances vs zero-exemption completed packages; RED proof
+- [linting-proof](linting-proof.md) — type-check, lint, and private+public doc-check, once after the edits; plan-only CLI flag allowances vs zero-exemption completed packages; RED proof
 - [logging](logging.md) — direct instrumentation facade, secret-wrapper rendering safety, debug by logging, believe failures literally
 - [insanity-loop](insanity-loop.md) — break repetitive failure and recover from evidence
 - [line-length](line-length.md) — do not hard-wrap at arbitrary width, never write lines over 1000 chars
 - [file-length](file-length.md) — a long file is a symptom of repetition, mixed responsibility, or nesting; remedies; length never cut by removing logic
-- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, parallel dispatch, the orchestrator's planning and node commits, the line between planning and building that only the owner crosses, live port verification
+- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, parallel dispatch, what a run reads and reports, checks once per dispatch, the orchestrator's planning and node commits, the line between planning and building that only the owner crosses, live port verification
 - [roles](roles.md) — each role's mode, selection, sources, product, report, and routes over owner records, research areas, planning docs, plan-only folders, and module documentation
 
 ## Standards topics — govern packages, node folders, and file content
@@ -52,7 +52,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 <a id="implementation-routing"></a>
 ## Implementation routing
 
-A map from the artifact you are authoring or building to the topics that govern it, the pattern to follow, and its primary halt trigger. Every artifact is also governed by all Process topics. [workplan-structure](workplan-structure.md#element-files-by-language) maps node-folder files for TypeScript and Rust.
+A map from the artifact you are authoring or building to the topics that govern it, the pattern to follow, and its primary halt trigger. Every artifact is also governed by the Process topics; a dispatched run reads the ones [orchestration](orchestration.md#what-a-run-reads) names. [workplan-structure](workplan-structure.md#element-files-by-language) maps node-folder files for TypeScript and Rust.
 
 | Building | Conforms to | Copy from | Halt if |
 |---|---|---|---|

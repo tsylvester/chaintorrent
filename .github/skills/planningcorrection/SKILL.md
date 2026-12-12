@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Correct one planning document. You run the [planning-correction role](../../../docs/agents/roles.md#planning-correction); you are handed its selection: a routed `validate` or `validate-document` finding against a planning document, or a reported instance with the original finding it repeats. The named planning document is the scope.
 
-Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/workplan-structure.md`, and `docs/agents/families.md`. Then read the finding, the planning document it names, and every document that document cites for the finding's subject.
+Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
 Apply the finding to the named planning document, respecting citation order (`docs/research` precedes `docs/planning`, and within each layer a document is updated after every document it cites). Every value, name, and set comes from a source; name each value's source before writing it. Edit nothing but the named planning document.
 

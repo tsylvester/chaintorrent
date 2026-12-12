@@ -26,6 +26,11 @@
     "git add --",
     "git commit -m"
   ],
+  "receipts": {
+    "cargo clippy": "clippy.log",
+    "cargo check": "check.log",
+    "cargo test": "test.log"
+  },
   "examples": [
     "deno check",
     "deno lint",

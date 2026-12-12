@@ -1,14 +1,15 @@
 # Linting & Proof
 
-After every edit, the touched file is linted clean, and completion is proven — never assumed.
+Once the edits are written, the touched files are linted clean, and completion is proven — never assumed.
 
 Applies whenever a file is edited. This is a Process topic — it governs all other work.
 
 Linting does not apply to documents, such as markdown or text.
 
-## Lint and documentation-check every edit
+## Lint and documentation-check once, after the edits
 
-- After each edit, run the package's type-check, lint, and documentation tool over private and public items alike with unresolved references denied, and resolve every warning and error in your scope.
+- After the last edit, run the package's type-check, lint, and documentation tool once over private and public items alike with unresolved references denied, and resolve every warning and error in your scope; after resolving, run them again.
+- Never run them before the first edit or between edits. The work starts from a clean committed state and proves only its own increment. The one check between edits is a RED proof (see below).
 - Use your own linter tool where available; otherwise run the read-only type-check, lint, and documentation commands from the [terminal-policy](terminal-policy.md) allowlist (`cargo check`, `cargo clippy`, `cargo doc --no-deps --document-private-items`, `cargo fmt --check` in Rust; `deno check` / `tsc --noEmit`, `deno lint` / `eslint` / `biome check`, `deno doc --lint` / `typedoc` in TypeScript).
 - Do not claim an in-scope lint or documentation error is pre-existing and ignore it.
 - Evaluate whether each error lies inside your assigned folder or in another folder. Resolve in-folder errors; report errors in another folder and halt or route per [discovery-halt](discovery-halt.md) and [roles](roles.md).
@@ -32,6 +33,11 @@ The workspace lint table denies constructs in production code that test-support 
 
 Lint-clean and documentation-clean are judged on the package checks over all targets, under default features and under all features, and private-plus-public documentation items.
 
+<a id="work-receipts"></a>
+## Work receipts
+
+Every run of a command that takes a receipt carries the [receipt suffix](terminal-policy.md#receipt-suffix), so its whole output persists in its receipt file at the repository root. Each run overwrites the receipt. A dispatched run's final checks leave its local receipts; the orchestrator's pass over the runs dispatched together overwrites them with the global receipts, and the global receipts are committed with each set that pass proves (see [workplan-structure](workplan-structure.md#commits)).
+
 <a id="recurring-lints-resolve-by-their-owning-rule"></a>
 ## Recurring lints resolve by their owning rule
 
@@ -47,6 +53,6 @@ On any of these lints, apply the owning section's resolution; never add an `allo
 
 ## Completion proof
 
-Completion of a node folder requires a lint-clean and documentation-clean package **plus** GREEN test evidence and complete `Covers:` tag matching against every current requirement and branch tag in the folder's module documentation. Record the evidence in your response (e.g. `"Lint & Docs: clean; Tests: not run per policy"`). Only the [orchestrate role](roles.md#orchestrate) runs tests; every other role's test evidence comes from the output the orchestrator or user provides (see [environment](environment.md)). Never assume success without proof.
+Completion of a node folder requires a lint-clean and documentation-clean package **plus** GREEN test evidence and complete `Covers:` tag matching against every current requirement and branch tag in the folder's module documentation. Record the evidence in an interactive response (e.g. `"Lint & Docs: clean; Tests: not run per policy"`); an orchestrated run reports none, because the orchestrator runs the checks itself (see [orchestration](orchestration.md#reports-are-the-output)). Only the [orchestrate role](roles.md#orchestrate) runs tests; every other role's test evidence comes from the output the orchestrator or user provides (see [environment](environment.md)). Never assume success without proof.
 
 

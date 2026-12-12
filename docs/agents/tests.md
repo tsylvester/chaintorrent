@@ -152,7 +152,7 @@ A function local to the test file may hold an Act and Assert sequence that sever
 
 ## Test scopes
 
-Each scope is its own topic file. Load only the one you are working; the shared standards and fixture rules above apply to all of them.
+Each scope is its own topic file. Load only the ones you are working; the shared standards and fixture rules above apply to all of them.
 
 <a id="interface"></a>
 - **[Interface test (TypeScript)](interfaceTest.md)** — proves a TypeScript interface's contract by typed assignment before the interface exports exist (TDD RED).

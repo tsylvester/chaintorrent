@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Author or version the executable module documentation of one declared node folder. You run the [generate role](../../../docs/agents/roles.md#generate). Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
 
-Read `docs/agents/index.md`, every Process topic, `docs/agents/workplan-structure.md`, and every Standards topic governing the folder's role (`docs/agents/families.md`, `docs/agents/types.md`, `docs/agents/composition.md`, `docs/agents/errors-and-returns.md`, `docs/agents/boundaries.md`, `docs/agents/guards.md`, `docs/agents/tests.md`). Then read the selected folder's module root, its dependency-map subgroup row, its milestone section, the technical/research requirements those cite, and **only** the module documentation of the folders its cross-references name.
+Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
 Do **not** read source implementation files on disk, and do **not** read unrelated folders "for examples" or "for patterns". If a requirement the folder must satisfy is absent from every planning source, or two sources conflict, write nothing and halt with a discovery report (`docs/agents/discovery-halt.md`).
 

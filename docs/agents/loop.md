@@ -9,23 +9,25 @@ Applies to every turn, every file, both views. This is a Process topic — it go
 - **Read** — re-read the Instructions topics relevant to the work, then read the target folder's module documentation and every cross-referenced or implied file (types, interfaces, helpers) from disk immediately before acting. Do not work from memory of a file's contents.
 - **Analyze** — determine the gap between the current state and the target, and the dependencies involved.
 - **Explain** — state the delta in bullets.
-- **Propose** — restate the exact edit you will make and commit to it: "I will implement exactly this plan now," naming the node folder and requirement/branch tags it fulfils.
-- **(Edit → Lint)** — parenthetical because you may edit **only** if explicitly told to edit (or dispatched in an editing role). In interactive work, edit one file unless the user explicitly instructs otherwise, then lint it (see [linting-proof](linting-proof.md)); in an orchestrated run, edit only the files your role permits for the selected folder or package (see [orchestration](orchestration.md)).
+- **Propose** — name each file you will write and the units it holds, in write order, and commit to it: "I will implement exactly this plan now," naming the node folder and requirement/branch tags it fulfils. Name the units; do not compose their content.
+- **(Edit → Lint)** — parenthetical because you may edit **only** if explicitly told to edit (or dispatched in an editing role). Write each file unit by unit (see [output](output.md#write-in-units)). In interactive work, edit one file unless the user explicitly instructs otherwise, then lint it (see [linting-proof](linting-proof.md)); in an orchestrated run, edit only the files your role permits for the selected folder or package (see [orchestration](orchestration.md)).
 - **Halt** — stop and wait (or end the run with your report; an orchestrator halts only at its session's end, as [orchestration](orchestration.md#the-orchestrator) states).
 
 If you were **not** told to edit, the cycle is Read → Analyze → Explain → Propose → Halt. Do not edit.
+
+In an orchestrated run, Analyze, Explain, and Propose are reasoning, not output, and Lint runs once, after the last edit (see [linting-proof](linting-proof.md)); the run's output is its report (see [orchestration](orchestration.md#reports-are-the-output)).
 
 ## Read before you reason
 
 Read is a gate, not a gesture. Before you reason toward **any** solution, you must have read:
 
-- every Instructions topic your file's row in the [routing matrix](index.md) names — "read the rules" means all of them, not just the first file you opened;
+- every Instructions topic each file's row in the [routing matrix](index.md#implementation-routing) names — "read the rules" means all of them, not just the first file you opened; in an orchestrated run, the sources your role's declaration in [roles](roles.md) names, in place of the routing matrix;
 - the folder's module documentation (`Requirements:`, cross-references, and branch contract), in full;
 - every existing file or cross-referenced folder module documentation the work depends on, from disk.
 
-Produce a **read manifest** first — a short list of exactly what you read — and only then analyze. Reasoning toward a solution before the manifest is a skipped Read: the reasoning is spent against rules you have not seen and files you have not opened, and is discarded along with the effort that produced it.
+In an interactive turn, produce a **read manifest** first — a short list of exactly what you read — and only then analyze. In an orchestrated run, the gate holds and the manifest is not output. Reasoning toward a solution before the manifest is a skipped Read: the reasoning is spent against rules you have not seen and files you have not opened, and is discarded along with the effort that produced it.
 
-**Read canary.** If your first substantive output reasons toward or proposes a solution instead of listing what you read, you skipped the Read — the output is invalid (see [traceability](traceability.md)).
+**Read canary.** If your first substantive output in an interactive turn reasons toward or proposes a solution instead of listing what you read, you skipped the Read — the output is invalid (see [traceability](traceability.md)).
 
 ## Execute in dependency order
 
