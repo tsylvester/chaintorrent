@@ -1,9 +1,12 @@
-    Blocking waiting for file lock on package cache
 warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
 help: Check that the patched package version and available features are compatible
       with the dependency requirements. If the patch has a different version from
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
-    Blocking waiting for file lock on build directory
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\packages\protocol-products)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.63s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-delivery_statements\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-delivery_statements\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-delivery_statements\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.91s
