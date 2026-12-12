@@ -6,3 +6,4 @@ contracts/evm/deployments/
 contracts/evm/broadcast/
 **/contracts/evm/generated/
 *.local.toml
+/.agent/worktrees/
