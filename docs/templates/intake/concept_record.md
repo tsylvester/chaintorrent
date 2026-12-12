@@ -11,6 +11,18 @@
 {users_and_problem}
 {{/section:users_and_problem}}
 
+{{#section:use_cases}}
+## Use Cases
+{use_cases}
+{{/section:use_cases}}
+
+{{#section:user_stories}}
+## User Stories
+| ID | User story | Use case |
+| --- | --- | --- |
+{user_stories}
+{{/section:user_stories}}
+
 {{#section:outcomes_sought}}
 ## Outcomes Sought
 {outcomes_sought}

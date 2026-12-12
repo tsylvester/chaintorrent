@@ -17,6 +17,7 @@ An area is named by a kebab-case `<area>` and holds these files, each written fr
 | `docs/research/<area>-critical-path.md` | `research_critical_path.md` | the current best statement of the chain walk and the construction |
 | `docs/research/<area>-conclusion.md` | `research_conclusion.md` | the construction the gated document adopts, with every requirement's disposition |
 | `docs/research/<area>-deferred-requirements.md` | `research_deferred_requirements.md` | the requirements the conclusion defers, each with the seam that protects it |
+| `docs/research/rederivation/<area>.md` | `research_rederivation.md` | the area derived again from its requirements alone, blind to its working record |
 | `docs/research/scratch/<area>/<question>/` | none | one question's full working record |
 | `docs/research/papers/` | none | captured primary-source texts, shared by every area |
 
@@ -38,7 +39,15 @@ The walk runs the chain forward from the existing position to the target and che
 - **accepted residual** — the step is met only under a limit the requirements file concedes, cited;
 - **open** — an obligation remains, keyed to its queue question or to the owner decision it needs.
 
-A walk is stable when it changes no step's status, adds no question, and adds no settled or excluded entry. An area concludes only from a stable walk in which every step is closed or an accepted residual.
+A walk is stable when it changes no step's status, adds no question, and adds no settled, excluded, candidate, or evidence entry. An area concludes only from a stable walk in which every step is closed or an accepted residual, and that reconciled the area's current re-derivation.
+
+## Blind re-derivation
+
+Once a walk is stable with every step closed or an accepted residual, the area is derived again by a [research-rederive](roles.md#research-rederive) run that never sees its working record. The run is handed the area's requirements file and the conclusions of every other concluded area, reads the owner records, and reads none of the area's notebook, critical path, scratchpads, or conclusion. From those alone it states its own target, backward chain, construction, requirement dispositions, open steps, and exclusions, each claim cited from primary sources it fetches, under the evidence rules below. Its re-derivation begins with each entry of the requirements file as it read them, quoted whole.
+
+A re-derivation is current when its requirements as read match the requirements file entry for entry; otherwise it is out of date, and the area is derived again.
+
+The walk reconciles a current re-derivation. It records the re-derivation as an evidence entry, and each of the re-derivation's claims either agrees with a step of the walk, or is carried into the notebook as a settled, excluded, or candidate entry citing that evidence entry where its sources support it, or becomes a queue question keyed to the step it bears on.
 
 ## Evidence
 

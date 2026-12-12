@@ -33,13 +33,15 @@ flowchart TD
     RT[("Research templates<br/>extracted from the cryptography area")]:::doc
     RQ[("Requirements file<br/>objective · requirements · concessions · gated document")]:::doc
     RF["research-frame"]:::newRole
-    NB[("Notebook<br/>backward chain · queue · registers · log")]:::doc
+    NB[("Notebook<br/>backward chain · queue · registers")]:::doc
     CP[("Critical path")]:::doc
     QN["research-question<br/>one run per queue item, concurrent"]:::newRole
     SP[("Scratchpad subfolder")]:::doc
     SRC[("Source captures")]:::doc
     RI["research-integrate<br/>one push at a time"]:::newRole
-    RW["research-walk"]:::newRole
+    RW["research-walk<br/>walks the chain · reconciles the re-derivation"]:::newRole
+    RD["research-rederive<br/>blind: requirements and other conclusions only"]:::newRole
+    RDV[("Re-derivation")]:::doc
     RC["research-conclude"]:::newRole
     CON[("Conclusion")]:::doc
     DEF[("Deferred requirements")]:::doc
@@ -57,7 +59,12 @@ flowchart TD
   RW -->|step status| CP
   RW -->|new questions| NB
   RW -->|residual needs a decision| OQ
-  RW -->|walk changes nothing| RC
+  RW -->|stable, no current re-derivation| RD
+  RQ -->|handed whole| RD
+  CON -.->|other areas' conclusions, handed whole| RD
+  RD --> RDV & SRC
+  RDV --> RW
+  RW -->|stable, re-derivation reconciled| RC
   RC --> CON & DEF
 
   subgraph DOC["Planning document chain"]

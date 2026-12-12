@@ -73,6 +73,10 @@
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
       "write": ["docs/research/"]
     },
+    "research-rederive": {
+      "read": ["docs/agents/", "docs/templates/research/", "docs/planning/concept.md", "docs/planning/features/", "docs/research/papers/", "docs/research/rederivation/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "write": ["docs/research/rederivation/", "docs/research/papers/"]
+    },
     "research-conclude": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
       "write": ["docs/research/"]

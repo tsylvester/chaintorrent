@@ -44,7 +44,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 
 ## Views
 
-- **Document view** (`orchestrate-planning`, `interview`, `author-document`, `validate-document`, `research-frame`, `research-question`, `research-integrate`, `research-walk`, `research-conclude`): turns the owner's concept into the owner records, research areas, and chain of planning documents per [planning-documents](planning-documents.md) and [research](research.md).
+- **Document view** (`orchestrate-planning`, `interview`, `author-document`, `validate-document`, `research-frame`, `research-question`, `research-integrate`, `research-walk`, `research-rederive`, `research-conclude`): turns the owner's concept into the owner records, research areas, and chain of planning documents per [planning-documents](planning-documents.md) and [research](research.md).
 - **Planning view** (`refine`, `frame`, `plan`, `generate`, `validate`, `fix`, `correction`, `planning-correction`): structures the work inside the application as plan-only packages, plan-only node folders, module-documentation edges, `Requirements:` tags, and branch contracts per [workplan-structure](workplan-structure.md).
 - **Implementation view** (`implement`, `revise`, `lint-complaint`, `test-failure`, and interactive file steps): builds or updates a node folder's files against the same Standards topics and all Process topics.
 

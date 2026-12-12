@@ -1,6 +1,18 @@
 <!-- Template: feature_record.md -->
 # {feature_title}
 
+{{#section:use_cases}}
+## Use Cases
+{use_cases}
+{{/section:use_cases}}
+
+{{#section:user_stories}}
+## User Stories
+| ID | User story | Capability | Use case |
+| --- | --- | --- | --- |
+{user_stories}
+{{/section:user_stories}}
+
 {{#section:capabilities}}
 {capabilities}
 {{/section:capabilities}}

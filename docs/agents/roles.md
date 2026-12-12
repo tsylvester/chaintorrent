@@ -28,7 +28,7 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
   - the output of each build, documentation, lint, test, and live verification check it runs;
   - `.agent/orchestrate/settings.json`.
 - **Product:** dispatches, check, test, and microbenchmark runs, and live port-verification runs at the cadence each adapter's configuration states; **no other content** and no commit.
-- **Report:** each run dispatched, with its role, selection, check result, and route; each planning batch and each built folder (or coupled set) ready for the owner's commit, with its folders; and the owner queue, each item with the run that produced it and its report.
+- **Report:** each run dispatched, with its role, selection, check result, and route; each planning batch and each built folder (or coupled set) ready for the owner's commit, with its folders; and the owner queue, each item with the run that produced it and its report. Conclude with a brief handoff (no more than 1000 chars) that the user can optionally paste to the next orchestration agent that affirms your understanding of what was completed on your turn, and what believe is ready to be completed on the next turn. 
 - **Routes:**
   - each report goes to the role its producing role's routes name;
   - a discovery report goes to the owner queue, while work that does not depend on it continues;
@@ -336,21 +336,34 @@ The planning documents are the documents of `docs/research` and `docs/planning`.
 ## research-walk
 
 - **Mode:** [Builder](modes.md#builder).
-- **Selection:** one research area with no research queue question and no research-question or research-integrate run in flight, whose conclusion does not exist; or a concluded area whose requirements file the owner amended.
-- **Sources:** the area's requirements file, notebook, critical path, and captured texts; and [research](research.md).
-- **Product:** the area's critical path; and, in its notebook, each new queue question, settled entry, and excluded entry.
-- **Report:** each step with its status and citation; whether the walk changed anything; each question added; and each step met only under a limit the requirements file does not concede.
+- **Selection:** one research area with no research queue question and no run of a research role in flight for it, whose conclusion does not exist; or a concluded area whose requirements file the owner amended.
+- **Sources:** the area's requirements file, notebook, critical path, re-derivation where one exists, and captured texts; and [research](research.md).
+- **Product:** the area's critical path; and, in its notebook, each new queue question, settled entry, excluded entry, and candidate entry, and the evidence entry of a current re-derivation it reconciles.
+- **Report:** each step with its status and citation; whether the walk changed anything; each question added; each step met only under a limit the requirements file does not concede; and, for a current re-derivation, each of its claims with the step it agrees with or the entry or question it became, or for an out-of-date one, that it is out of date.
 - **Routes:**
   - questions added → [orchestrate-planning](#orchestrate-planning);
   - a step met only under a limit the requirements file does not concede, or an open step no question can bridge → the owner queue;
-  - a stable walk with every step closed or an accepted residual → [research-conclude](#research-conclude), for the area.
+  - a stable walk with every step closed or an accepted residual, and no current re-derivation → [research-rederive](#research-rederive), for the area;
+  - a stable walk with every step closed or an accepted residual that reconciled the area's current re-derivation → [research-conclude](#research-conclude), for the area.
+
+<a id="research-rederive"></a>
+## research-rederive
+
+- **Mode:** [Builder](modes.md#builder).
+- **Selection:** one research area whose walk is stable with every step closed or an accepted residual and which has no current re-derivation, with its requirements file and the conclusions of every other concluded research area handed whole.
+- **Sources:** the handed requirements file and conclusions; the owner records; [research](research.md); the research templates; the captured texts in `docs/research/papers/`; and the primary sources it fetches. Never the area's notebook, critical path, scratchpads, or conclusion, nor any other planning document.
+- **Product:** the area's re-derivation, and a captured text in `docs/research/papers/` for each primary source it captures.
+- **Report:** the target; the construction; each requirement's disposition; each open step; each method or assumption excluded; and the re-derivation's path.
+- **Routes:**
+  - done → [research-walk](#research-walk), for the area;
+  - a requirement that cannot be read without the owner, or two requirements in conflict → the owner queue.
 
 <a id="research-conclude"></a>
 ## research-conclude
 
 - **Mode:** [Builder](modes.md#builder).
-- **Selection:** one research area whose walk is stable with every step closed or an accepted residual.
-- **Sources:** the area's requirements file, notebook, and critical path; and [research](research.md).
+- **Selection:** one research area whose walk is stable with every step closed or an accepted residual, and reconciled the area's current re-derivation.
+- **Sources:** the area's requirements file, notebook, critical path, and re-derivation; and [research](research.md).
 - **Product:** the area's conclusion and deferred requirements.
 - **Report:** each requirement's disposition; each accepted residual; each deferred requirement with its protected seam; and the gated document.
 - **Routes:**

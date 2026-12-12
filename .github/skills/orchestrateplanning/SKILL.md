@@ -13,13 +13,13 @@ Each cycle runs as follows.
 
 Perform the [document walk](../../../docs/agents/planning-documents.md#the-document-walk) directly — no script, command, stored state, marker, or checkbox performs it:
 
-- Read `docs/templates/Document descriptors.md`, `.agent/orchestrate/settings.json`, the owner records, every chain document that exists for each author and pair, and each research area's requirements file, notebook, critical path, and conclusion.
+- Read `docs/templates/Document descriptors.md`, `.agent/orchestrate/settings.json`, the owner records, every chain document that exists for each author and pair, and each research area's requirements file, notebook, critical path, re-derivation, and conclusion.
 - Report each chain document that is not done while every earlier chain document it reads is done and every research area gating it is concluded: ready for `author-document`, for each author or pair its stage runs for.
 - Hold each upstream change until every later chain document has been amended and validated in chain order.
 
 ## Research areas
 
-For each research area, report the research role its state makes ready by `docs/agents/roles.md`: `research-frame` for an area with a requirements file and no notebook, `research-question` for each queue question with no scratchpad, `research-integrate` for each returned `research-question` run, `research-walk` for an area its selection describes, and `research-conclude` for an area whose walk is stable with every step closed or an accepted residual.
+For each research area, report the research role its state makes ready by `docs/agents/roles.md`: `research-frame` for an area with a requirements file and no notebook, `research-question` for each queue question with no scratchpad, `research-integrate` for each returned `research-question` run, `research-walk` for an area its selection describes, `research-rederive` for an area whose walk is stable with every step closed or an accepted residual and which has no current re-derivation, and `research-conclude` for an area whose stable walk with every step closed or an accepted residual reconciled its current re-derivation.
 
 ## Interviews
 
@@ -27,9 +27,9 @@ With no concept record, open the session with an `interview` turn on the concept
 
 ## Dispatch and non-overlapping writes
 
-Record each run's baseline and dispatch it as `.cursor/commands/orchestrate.prompt.md` states under "Dispatch and non-overlapping writes", with its role prompt, its selection, and its role carried by the mechanism in `.agent/scope-guard/README.md`, "Environment contract". Dispatch each author's runs on the model its `authors` entry selects.
+Record each run's baseline and dispatch it as `.cursor/commands/orchestrate.prompt.md` states under "Dispatch and non-overlapping writes", with its role prompt, its selection, and its role carried by the mechanism in `.agent/scope-guard/README.md`, "Environment contract". Dispatch each author's runs on the model its `authors` entry selects. Hand a `research-rederive` run its area's requirements file and the conclusion of every other concluded research area, each quoted whole, and nothing else of the area.
 
-Runs whose write sets overlap never run concurrently: `author-document` writes its one document's output; `research-frame` writes its area's notebook and critical path; `research-question` writes its question's scratchpad and new captured texts in `docs/research/papers/`; `research-integrate` writes its area's notebook; `research-walk` writes its area's critical path and notebook; `research-conclude` writes its area's conclusion and deferred requirements; `planning-correction` writes `docs/research/` and `docs/planning/`; an `interview` turn writes the owner records and research requirements files. `validate-document` writes nothing. `research-question` runs of one area run concurrently; `research-integrate` runs of one area run one at a time.
+Runs whose write sets overlap never run concurrently: `author-document` writes its one document's output; `research-frame` writes its area's notebook and critical path; `research-question` writes its question's scratchpad and new captured texts in `docs/research/papers/`; `research-integrate` writes its area's notebook; `research-walk` writes its area's critical path and notebook; `research-rederive` writes its area's re-derivation and new captured texts in `docs/research/papers/`; `research-conclude` writes its area's conclusion and deferred requirements; `planning-correction` writes `docs/research/` and `docs/planning/`; an `interview` turn writes the owner records and research requirements files. `validate-document` writes nothing. `research-question` runs of one area run concurrently; `research-integrate` runs of one area run one at a time.
 
 ## Check each returned run
 
