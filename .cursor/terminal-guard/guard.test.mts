@@ -8,8 +8,10 @@ import { commandOf, evaluate, responseBody } from "./guard.mts";
 
 const ALLOWLIST_TEXT = JSON.stringify({
   allow: ["cargo check"],
-  root: ["cargo test"],
+  root: ["cargo test", "git add --"],
 });
+
+const SETTINGS_TEXT = JSON.stringify({ worktreeRoot: "wt" });
 
 const DENIED = { continue: true, permission: "deny", agentMessage: DENIAL };
 const PERMITTED = { permission: "allow" };
@@ -65,7 +67,7 @@ test("evaluate denies input it cannot read", () => {
   // Arrange
   const raws = ["not json", "", "[]"];
   // Act
-  const results = raws.map((raw) => evaluate(raw, ALLOWLIST_TEXT));
+  const results = raws.map((raw) => evaluate(raw, ALLOWLIST_TEXT, SETTINGS_TEXT));
   // Assert
   assert.deepEqual(results, [DENIED, DENIED, DENIED]);
 }); // evaluate denies input it cannot read
@@ -80,7 +82,7 @@ test("evaluate denies every command when the allowlist cannot be read", () => {
   // Arrange
   const raw = JSON.stringify({ command: "cargo check" });
   // Act
-  const result = evaluate(raw, null);
+  const result = evaluate(raw, null, SETTINGS_TEXT);
   // Assert
   assert.deepEqual(result, DENIED);
 }); // evaluate denies every command when the allowlist cannot be read
@@ -99,7 +101,26 @@ test("evaluate admits the allow and root entries to every command", () => {
     JSON.stringify({ command: "git push" }),
   ];
   // Act
-  const results = raws.map((raw) => evaluate(raw, ALLOWLIST_TEXT));
+  const results = raws.map((raw) => evaluate(raw, ALLOWLIST_TEXT, SETTINGS_TEXT));
   // Assert
   assert.deepEqual(results, [PERMITTED, PERMITTED, DENIED]);
 }); // evaluate admits the allow and root entries to every command
+
+/**
+ * Contract: the settings text's worktree root decides whether a git command's worktree location is removed; unreadable settings remove none.
+ * Arrange: a root git command located in a worktree beneath the root.
+ * Act:     evaluate it with the settings text, with a null settings text, and with settings holding no worktree root.
+ * Assert:  permitted, denied, denied.
+ */
+test("evaluate judges a git command in a worktree by the settings' worktree root", () => {
+  // Arrange
+  const raw = JSON.stringify({ command: "git -C wt/unit add -- src/lib.rs" });
+  // Act
+  const results = [
+    evaluate(raw, ALLOWLIST_TEXT, SETTINGS_TEXT),
+    evaluate(raw, ALLOWLIST_TEXT, null),
+    evaluate(raw, ALLOWLIST_TEXT, "{\"loopBound\":3}"),
+  ];
+  // Assert
+  assert.deepEqual(results, [PERMITTED, DENIED, DENIED]);
+}); // evaluate judges a git command in a worktree by the settings' worktree root

@@ -16,6 +16,7 @@ import {
   normalize,
   parsePolicy,
   parseRecord,
+  parseWorktreeRoot,
   roleOf,
 } from "./engine.mts";
 import type { Call, Policy } from "./engine.mts";
@@ -29,6 +30,9 @@ const POLICY: Policy = {
   },
 };
 const POLICY_TEXT = JSON.stringify(POLICY);
+const WORKTREE_ROOT = ".agent/worktrees";
+const SETTINGS_TEXT = JSON.stringify({ loopBound: 3, worktreeRoot: WORKTREE_ROOT });
+const READ_SETTINGS = (_projectDir: string): string | null => SETTINGS_TEXT;
 
 function inProject(...segments: string[]): string {
   return path.join(PROJECT, ...segments);
@@ -146,7 +150,7 @@ test("normalize returns the empty path for the project root", () => {
   // Arrange
   const targets = [PROJECT, "."];
   // Act
-  const results = targets.map((target) => normalize(PROJECT, target, "linux"));
+  const results = targets.map((target) => normalize(PROJECT, target, "linux", WORKTREE_ROOT));
   // Assert
   assert.deepEqual(results, ["", ""]);
 }); // normalize returns the empty path for the project root
@@ -161,7 +165,7 @@ test("normalize returns null for a target outside the project", () => {
   // Arrange
   const targets = ["../other/file.md", path.resolve(PROJECT, "..", "other", "file.md")];
   // Act
-  const results = targets.map((target) => normalize(PROJECT, target, "linux"));
+  const results = targets.map((target) => normalize(PROJECT, target, "linux", WORKTREE_ROOT));
   // Assert
   assert.deepEqual(results, [null, null]);
 }); // normalize returns null for a target outside the project
@@ -176,7 +180,7 @@ test("normalize keeps a directory named with a leading .. inside the project", (
   // Arrange
   const target = inProject("..cache", "file.md");
   // Act
-  const result = normalize(PROJECT, target, "linux");
+  const result = normalize(PROJECT, target, "linux", WORKTREE_ROOT);
   // Assert
   assert.equal(result, "..cache/file.md");
 }); // normalize keeps a directory named with a leading .. inside the project
@@ -191,7 +195,7 @@ test("normalize lower-cases the relative path on win32", () => {
   // Arrange
   const target = inProject("Docs", "Agents", "Index.md");
   // Act
-  const result = normalize(PROJECT, target, "win32");
+  const result = normalize(PROJECT, target, "win32", WORKTREE_ROOT);
   // Assert
   assert.equal(result, "docs/agents/index.md");
 }); // normalize lower-cases the relative path on win32
@@ -206,10 +210,84 @@ test("normalize keeps case on other platforms", () => {
   // Arrange
   const target = inProject("Docs", "Agents", "Index.md");
   // Act
-  const result = normalize(PROJECT, target, "linux");
+  const result = normalize(PROJECT, target, "linux", WORKTREE_ROOT);
   // Assert
   assert.equal(result, "Docs/Agents/Index.md");
 }); // normalize keeps case on other platforms
+
+/**
+ * Contract: a path beneath one worktree of the root is made relative to that worktree; the worktree itself is the empty path.
+ * Arrange: a file beneath a worktree, and the worktree itself.
+ * Act:     normalize on each for linux.
+ * Assert:  the path within the worktree, then "".
+ */
+test("normalize makes a path beneath a worktree relative to it", () => {
+  // Arrange
+  const targets = [inProject(".agent", "worktrees", "unit", "Docs", "a.md"), inProject(".agent", "worktrees", "unit")];
+  // Act
+  const results = targets.map((target) => normalize(PROJECT, target, "linux", WORKTREE_ROOT));
+  // Assert
+  assert.deepEqual(results, ["Docs/a.md", ""]);
+}); // normalize makes a path beneath a worktree relative to it
+
+/**
+ * Contract: on win32 the worktree root is compared without case, and the path within the worktree is lower-cased.
+ * Arrange: a mixed-case path beneath a worktree.
+ * Act:     normalize on it for win32.
+ * Assert:  the lower-cased path within the worktree.
+ */
+test("normalize compares the worktree root without case on win32", () => {
+  // Arrange
+  const target = inProject(".Agent", "Worktrees", "Unit", "Docs", "A.md");
+  // Act
+  const result = normalize(PROJECT, target, "win32", WORKTREE_ROOT);
+  // Assert
+  assert.equal(result, "docs/a.md");
+}); // normalize compares the worktree root without case on win32
+
+/**
+ * Contract: the worktree root itself, a path outside it, or any path with no root given, stays relative to the project.
+ * Arrange: the worktree root itself and a file beside it, with the root; a file beneath a worktree, with no root.
+ * Act:     normalize on each for linux.
+ * Assert:  each path relative to the project.
+ */
+test("normalize keeps a path outside every worktree relative to the project", () => {
+  // Arrange
+  const root = inProject(".agent", "worktrees");
+  const beside = inProject(".agent", "settings.json");
+  const beneath = inProject(".agent", "worktrees", "unit", "a.md");
+  // Act
+  const results = [
+    normalize(PROJECT, root, "linux", WORKTREE_ROOT),
+    normalize(PROJECT, beside, "linux", WORKTREE_ROOT),
+    normalize(PROJECT, beneath, "linux", null),
+  ];
+  // Assert
+  assert.deepEqual(results, [".agent/worktrees", ".agent/settings.json", ".agent/worktrees/unit/a.md"]);
+}); // normalize keeps a path outside every worktree relative to the project
+
+// --- parseWorktreeRoot ---------------------------------------------------------
+
+/**
+ * Contract: a JSON object whose own worktreeRoot is a non-blank string yields it trimmed, slashed, and without one trailing slash; anything else is null.
+ * Arrange: a padded root with backslashes and a trailing separator; text that is not JSON, an object with no worktreeRoot, a numeric one, and a blank one.
+ * Act:     parseWorktreeRoot on each.
+ * Assert:  the normalized root, then null four times.
+ */
+test("parseWorktreeRoot returns the normalized worktree root or null", () => {
+  // Arrange
+  const texts = [
+    "{\"worktreeRoot\":\" .agent\\\\worktrees\\\\ \"}",
+    "{\"worktreeRoot\":",
+    "{\"loopBound\":3}",
+    "{\"worktreeRoot\":7}",
+    "{\"worktreeRoot\":\"  \"}",
+  ];
+  // Act
+  const results = texts.map((text) => parseWorktreeRoot(text));
+  // Assert
+  assert.deepEqual(results, [WORKTREE_ROOT, null, null, null, null]);
+}); // parseWorktreeRoot returns the normalized worktree root or null
 
 // --- admits --------------------------------------------------------------------
 
@@ -320,7 +398,7 @@ test("decide denies when the policy is unreadable", () => {
   // Arrange
   const call = READ_DOCS;
   // Act
-  const result = decide(null, "refine", PROJECT, call, "linux");
+  const result = decide(null, "refine", PROJECT, call, "linux", WORKTREE_ROOT);
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the scope policy is unreadable" });
 }); // decide denies when the policy is unreadable
@@ -336,7 +414,7 @@ test("decide allows an agent whose role the policy does not hold", () => {
   const call: Call = { kind: "write", label: "Write", target: inProject("adapters", "x", "mod.rs") };
   const roles = ["Explore", "constructor"];
   // Act
-  const results = roles.map((role) => decide(POLICY, role, PROJECT, call, "linux"));
+  const results = roles.map((role) => decide(POLICY, role, PROJECT, call, "linux", WORKTREE_ROOT));
   // Assert
   assert.deepEqual(results, [{ allowed: true, reason: "" }, { allowed: true, reason: "" }]);
 }); // decide allows an agent whose role the policy does not hold
@@ -351,7 +429,7 @@ test("decide allows a call of another kind", () => {
   // Arrange
   const call: Call = { kind: "other", label: "Shell", target: null };
   // Act
-  const result = decide(POLICY, "validate", PROJECT, call, "linux");
+  const result = decide(POLICY, "validate", PROJECT, call, "linux", WORKTREE_ROOT);
   // Assert
   assert.deepEqual(result, { allowed: true, reason: "" });
 }); // decide allows a call of another kind
@@ -366,7 +444,7 @@ test("decide denies a write that names no path", () => {
   // Arrange
   const call: Call = { kind: "write", label: "Write", target: null };
   // Act
-  const result = decide(POLICY, "implement", PROJECT, call, "linux");
+  const result = decide(POLICY, "implement", PROJECT, call, "linux", WORKTREE_ROOT);
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "Write named no path" });
 }); // decide denies a write that names no path
@@ -382,7 +460,7 @@ test("decide denies a target outside the project", () => {
   const target = path.resolve(PROJECT, "..", "other", "secret.md");
   const call: Call = { kind: "read", label: "Read", target };
   // Act
-  const result = decide(POLICY, "implement", PROJECT, call, "linux");
+  const result = decide(POLICY, "implement", PROJECT, call, "linux", WORKTREE_ROOT);
   // Assert
   assert.deepEqual(result, { allowed: false, reason: `${target} is outside the project` });
 }); // decide denies a target outside the project
@@ -397,8 +475,8 @@ test("decide applies the role's read list to a read", () => {
   // Arrange
   const outside: Call = { kind: "read", label: "Read", target: inProject("adapters", "x", "mod.rs") };
   // Act
-  const admitted = decide(POLICY, "refine", PROJECT, READ_DOCS, "linux");
-  const refused = decide(POLICY, "refine", PROJECT, outside, "linux");
+  const admitted = decide(POLICY, "refine", PROJECT, READ_DOCS, "linux", WORKTREE_ROOT);
+  const refused = decide(POLICY, "refine", PROJECT, outside, "linux", WORKTREE_ROOT);
   // Assert
   assert.deepEqual(admitted, { allowed: true, reason: "" });
   assert.deepEqual(refused, { allowed: false, reason: "the refine role may not read adapters/x/mod.rs" });
@@ -415,12 +493,34 @@ test("decide applies the role's write list to a write", () => {
   const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "planning", "milestones.md") };
   const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
-  const admitted = decide(POLICY, "refine", PROJECT, planning, "linux");
-  const refused = decide(POLICY, "refine", PROJECT, research, "linux");
+  const admitted = decide(POLICY, "refine", PROJECT, planning, "linux", WORKTREE_ROOT);
+  const refused = decide(POLICY, "refine", PROJECT, research, "linux", WORKTREE_ROOT);
   // Assert
   assert.deepEqual(admitted, { allowed: true, reason: "" });
   assert.deepEqual(refused, { allowed: false, reason: "the refine role may not write docs/research/a.md" });
 }); // decide applies the role's write list to a write
+
+/**
+ * Contract: a path beneath a worktree is judged by the role's lists relative to that worktree.
+ * Arrange: the refine role writing a planning file and a research file beneath a worktree.
+ * Act:     decide for each.
+ * Assert:  the planning file allowed; the research file denied naming its path within the worktree.
+ */
+test("decide applies the role's lists within a worktree", () => {
+  // Arrange
+  const planning: Call = {
+    kind: "write",
+    label: "Write",
+    target: inProject(".agent", "worktrees", "unit", "docs", "planning", "milestones.md"),
+  };
+  const research: Call = { kind: "write", label: "Write", target: inProject(".agent", "worktrees", "unit", "docs", "research", "a.md") };
+  // Act
+  const admitted = decide(POLICY, "refine", PROJECT, planning, "linux", WORKTREE_ROOT);
+  const refused = decide(POLICY, "refine", PROJECT, research, "linux", WORKTREE_ROOT);
+  // Assert
+  assert.deepEqual(admitted, { allowed: true, reason: "" });
+  assert.deepEqual(refused, { allowed: false, reason: "the refine role may not write docs/research/a.md" });
+}); // decide applies the role's lists within a worktree
 
 /**
  * Contract: a read with no target reads the project root, which a restricted role may not read.
@@ -432,7 +532,7 @@ test("decide denies a restricted read of the project root", () => {
   // Arrange
   const call: Call = { kind: "read", label: "Grep", target: null };
   // Act
-  const result = decide(POLICY, "refine", PROJECT, call, "linux");
+  const result = decide(POLICY, "refine", PROJECT, call, "linux", WORKTREE_ROOT);
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the refine role may not read the project root" });
 }); // decide denies a restricted read of the project root
@@ -472,8 +572,8 @@ test("decideCall decides from the policy the reader returns", () => {
   const planning: Call = { kind: "write", label: "Write", target: inProject("docs", "planning", "milestones.md") };
   const research: Call = { kind: "write", label: "Write", target: inProject("docs", "research", "a.md") };
   // Act
-  const admitted = decideCall("refine", PROJECT, planning, reader, "linux");
-  const refused = decideCall("refine", PROJECT, research, reader, "linux");
+  const admitted = decideCall("refine", PROJECT, planning, reader, READ_SETTINGS, "linux");
+  const refused = decideCall("refine", PROJECT, research, reader, READ_SETTINGS, "linux");
   // Assert
   assert.deepEqual(asked, [PROJECT, PROJECT]);
   assert.deepEqual(admitted, { allowed: true, reason: "" });
@@ -490,10 +590,39 @@ test("decideCall denies an unreadable policy", () => {
   // Arrange
   const noPolicy = (_projectDir: string): string | null => null;
   // Act
-  const result = decideCall("refine", PROJECT, READ_DOCS, noPolicy, "linux");
+  const result = decideCall("refine", PROJECT, READ_DOCS, noPolicy, READ_SETTINGS, "linux");
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the scope policy is unreadable" });
 }); // decideCall denies an unreadable policy
+
+/**
+ * Contract: the worktree root is the one the settings reader returns for the project; a null settings text is no root.
+ * Arrange: a settings reader that records the directory it is asked for, and a null settings reader; a planning write beneath a worktree.
+ * Act:     decideCall with each.
+ * Assert:  the reader asked for the project; allowed with the settings; denied, naming the full path, with none.
+ */
+test("decideCall takes the worktree root from the settings reader", () => {
+  // Arrange
+  const asked: string[] = [];
+  const settings = (projectDir: string): string | null => {
+    asked.push(projectDir);
+    return SETTINGS_TEXT;
+  };
+  const noSettings = (_projectDir: string): string | null => null;
+  const policy = (_projectDir: string): string | null => POLICY_TEXT;
+  const target = inProject(".agent", "worktrees", "unit", "docs", "planning", "milestones.md");
+  const call: Call = { kind: "write", label: "Write", target };
+  // Act
+  const admitted = decideCall("refine", PROJECT, call, policy, settings, "linux");
+  const refused = decideCall("refine", PROJECT, call, policy, noSettings, "linux");
+  // Assert
+  assert.deepEqual(asked, [PROJECT]);
+  assert.deepEqual(admitted, { allowed: true, reason: "" });
+  assert.deepEqual(refused, {
+    allowed: false,
+    reason: "the refine role may not write .agent/worktrees/unit/docs/planning/milestones.md",
+  });
+}); // decideCall takes the worktree root from the settings reader
 
 // --- isEntry -------------------------------------------------------------------
 

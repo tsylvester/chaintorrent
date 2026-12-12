@@ -22,7 +22,10 @@
     
     "git diff": true,
     "git status --porcelain --untracked-files=all": true,
-    "/^\\s*git\\s+(add|commit)\\b/": true,
+    "/^\\s*git\\s+(-C\\s+\\S+\\s+)?(add|commit|status|diff)\\b/": true,
+    "git worktree add --detach": true,
+    "git worktree remove": true,
+    "git restore --staged --worktree --source": true,
 
     "/^\\s*(rm|del|rmdir|erase)\\b/": false,
     "/^\\s*git\\s+(push|reset|checkout|clean)\\b/": false,

@@ -17,7 +17,10 @@ export interface Allowlist {
 const METACHAR = /[;&|<>`$()\n\r]/;
 // The receipt suffix, PowerShell or POSIX, ending a command: the text before it, then the receipt file it names.
 const RECEIPT_SUFFIX = /^(.+) 2>&1 \| (?:Tee-Object|tee) (\S+)$/;
+// A git command naming its location: the location, then the text after the space that follows it.
+const GIT_LOCATION = /^git -C (\S+) (.+)$/;
 const ALLOWLIST_URL = new URL("./allowlist.json", import.meta.url);
+const SETTINGS_URL = new URL("../orchestrate/settings.json", import.meta.url);
 
 export const DENIAL =
   "Terminal commands are blocked by the repo's terminal guard. Allowed: only the " +
@@ -57,6 +60,40 @@ export function parseAllowlist(text: string): Allowlist | null {
   return { allow: data.allow, root, receipts };
 }
 
+function slashed(value: string): string {
+  return value.split("\\").join("/");
+}
+
+function withoutTrailingSlash(value: string): string {
+  return value.endsWith("/") ? value.slice(0, -1) : value;
+}
+
+// The worktree root .agent/orchestrate/settings.json names, beneath which each unit's worktree lies.
+export function parseWorktreeRoot(text: string): string | null {
+  const data = parseRecord(text);
+  if (data === null || !Object.hasOwn(data, "worktreeRoot")) return null;
+  const value = data.worktreeRoot;
+  if (typeof value !== "string" || value.trim() === "") return null;
+  return withoutTrailingSlash(slashed(value.trim()));
+}
+
+// Whether `location`, slashed, is `<worktreeRoot>/<name>` for one non-empty segment other than "..".
+function isWorktree(location: string, worktreeRoot: string): boolean {
+  const prefix = worktreeRoot + "/";
+  if (!location.startsWith(prefix)) return false;
+  const name = location.slice(prefix.length);
+  return name !== "" && name !== ".." && !name.includes("/");
+}
+
+// Whether `file` is the receipt file `receipt`, or that file beneath a worktree of `worktreeRoot`.
+function isReceiptFile(file: string, receipt: string, worktreeRoot: string | null): boolean {
+  if (file === receipt) return true;
+  if (worktreeRoot === null || receipt === "") return false;
+  const named = slashed(file);
+  const tail = "/" + receipt;
+  return named.endsWith(tail) && isWorktree(named.slice(0, -tail.length), worktreeRoot);
+}
+
 // The role value each adapter reads by its tool's mechanism (.agent/scope-guard/README.md, "Environment contract").
 export function roleOf(value: unknown): string | null {
   if (typeof value !== "string" || value.trim() === "") return null;
@@ -69,8 +106,9 @@ export function entriesFor(allowlist: Allowlist, role: string | null): string[] 
   return [...allowlist.allow, ...allowlist.root];
 }
 
-// A receipt suffix is admitted only on a command a `receipts` prefix admits, naming the receipt of the longest such prefix.
-export function withoutReceipt(command: string, receipts: Record<string, string>): string {
+// A receipt suffix is admitted only on a command a `receipts` prefix admits, naming the receipt of the longest such
+// prefix, at the repository root or beneath a worktree.
+export function withoutReceipt(command: string, receipts: Record<string, string>, worktreeRoot: string | null): string {
   const trimmed = command.trim();
   const suffixed = RECEIPT_SUFFIX.exec(trimmed);
   if (suffixed === null) return trimmed;
@@ -86,7 +124,18 @@ export function withoutReceipt(command: string, receipts: Record<string, string>
       receipt = mapped.trim();
     }
   }
-  return prefix !== "" && file === receipt ? head : trimmed;
+  return prefix !== "" && isReceiptFile(file, receipt, worktreeRoot) ? head : trimmed;
+}
+
+// A git command run in a worktree is judged as the command without its location.
+export function withoutLocation(command: string, worktreeRoot: string | null): string {
+  const trimmed = command.trim();
+  if (worktreeRoot === null) return trimmed;
+  const located = GIT_LOCATION.exec(trimmed);
+  if (located === null) return trimmed;
+  const [, location, rest] = located;
+  if (location === undefined || rest === undefined) return trimmed;
+  return isWorktree(withoutTrailingSlash(slashed(location)), worktreeRoot) ? `git ${rest}` : trimmed;
 }
 
 export function matches(command: string, entries: string[]): boolean {
@@ -99,14 +148,28 @@ export function matches(command: string, entries: string[]): boolean {
   });
 }
 
-export function decide(allowlist: Allowlist | null, role: string | null, command: string): boolean {
+export function decide(
+  allowlist: Allowlist | null,
+  worktreeRoot: string | null,
+  role: string | null,
+  command: string,
+): boolean {
   if (allowlist === null) return false; // unreadable allowlist: deny everything (fail closed)
-  return matches(withoutReceipt(command, allowlist.receipts), entriesFor(allowlist, role));
+  const unreceipted = withoutReceipt(command, allowlist.receipts, worktreeRoot);
+  return matches(withoutLocation(unreceipted, worktreeRoot), entriesFor(allowlist, role));
 }
 
 export function readAllowlistFile(): string | null {
   try {
     return readFileSync(ALLOWLIST_URL, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+export function readSettingsFile(): string | null {
+  try {
+    return readFileSync(SETTINGS_URL, "utf8");
   } catch {
     return null;
   }

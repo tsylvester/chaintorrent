@@ -35,9 +35,12 @@ export type Env = Record<string, string | undefined>;
 
 export type PolicyReader = (projectDir: string) => string | null;
 
+export type SettingsReader = (projectDir: string) => string | null;
+
 export const ALLOW: Decision = { allowed: true, reason: "" };
 
 const POLICY_FILE = ".agent/scope-guard/policy.json";
+const SETTINGS_FILE = ".agent/orchestrate/settings.json";
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -77,14 +80,43 @@ export function parsePolicy(text: string): Policy | null {
   return { roles: result };
 }
 
-export function normalize(projectDir: string, target: string, platform: string): string | null {
+// The worktree root .agent/orchestrate/settings.json names, beneath which each unit's worktree lies.
+export function parseWorktreeRoot(text: string): string | null {
+  const data = parseRecord(text);
+  if (data === null || !Object.hasOwn(data, "worktreeRoot")) return null;
+  const value = data.worktreeRoot;
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const slashed = value.trim().split("\\").join("/");
+  return slashed.endsWith("/") ? slashed.slice(0, -1) : slashed;
+}
+
+// The part of `relative` beneath `<worktreeRoot>/<name>` ("" for the worktree itself), or null when it lies in none.
+function withinWorktree(relative: string, worktreeRoot: string, platform: string): string | null {
+  const cased = (value: string): string => (platform === "win32" ? value.toLowerCase() : value);
+  const prefix = cased(worktreeRoot) + "/";
+  if (!cased(relative).startsWith(prefix)) return null;
+  const rest = relative.slice(prefix.length);
+  const slash = rest.indexOf("/");
+  const name = slash === -1 ? rest : rest.slice(0, slash);
+  if (name === "") return null;
+  return slash === -1 ? "" : rest.slice(slash + 1);
+}
+
+export function normalize(
+  projectDir: string,
+  target: string,
+  platform: string,
+  worktreeRoot: string | null,
+): string | null {
   const absolute = path.resolve(projectDir, target);
   const relativeNative = path.relative(projectDir, absolute);
   if (relativeNative === "") return "";
   if (path.isAbsolute(relativeNative)) return null;
   const relative = relativeNative.split(path.sep).join("/");
   if (relative === ".." || relative.startsWith("../")) return null;
-  return platform === "win32" ? relative.toLowerCase() : relative;
+  const within = worktreeRoot === null ? null : withinWorktree(relative, worktreeRoot, platform);
+  const result = within ?? relative;
+  return platform === "win32" ? result.toLowerCase() : result;
 }
 
 export function admits(list: PathList, relative: string, platform: string): boolean {
@@ -104,12 +136,13 @@ export function decide(
   projectDir: string,
   call: Call,
   platform: string,
+  worktreeRoot: string | null,
 ): Decision {
   if (policy === null) return { allowed: false, reason: "the scope policy is unreadable" };
   if (!Object.hasOwn(policy.roles, role)) return ALLOW; // an agent the policy does not govern
   if (call.kind === "other") return ALLOW;
   if (call.kind === "write" && call.target === null) return { allowed: false, reason: `${call.label} named no path` };
-  const relative = normalize(projectDir, call.target ?? ".", platform);
+  const relative = normalize(projectDir, call.target ?? ".", platform, worktreeRoot);
   if (relative === null) return { allowed: false, reason: `${call.target} is outside the project` };
   const rolePolicy = policy.roles[role];
   const list = call.kind === "write" ? rolePolicy.write : rolePolicy.read;
@@ -129,11 +162,14 @@ export function decideCall(
   projectDir: string,
   call: Call,
   readPolicyText: PolicyReader,
+  readSettingsText: SettingsReader,
   platform: string,
 ): Decision {
   const text = readPolicyText(projectDir);
   const policy = text === null ? null : parsePolicy(text);
-  return decide(policy, role, projectDir, call, platform);
+  const settings = readSettingsText(projectDir);
+  const worktreeRoot = settings === null ? null : parseWorktreeRoot(settings);
+  return decide(policy, role, projectDir, call, platform, worktreeRoot);
 }
 
 export function denialMessage(reason: string): string {
@@ -144,6 +180,14 @@ export function denialMessage(reason: string): string {
 export function readPolicyFile(projectDir: string): string | null {
   try {
     return readFileSync(path.join(projectDir, ...POLICY_FILE.split("/")), "utf8");
+  } catch {
+    return null;
+  }
+}
+
+export function readSettingsFile(projectDir: string): string | null {
+  try {
+    return readFileSync(path.join(projectDir, ...SETTINGS_FILE.split("/")), "utf8");
   } catch {
     return null;
   }

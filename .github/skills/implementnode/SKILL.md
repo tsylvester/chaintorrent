@@ -5,12 +5,12 @@ disable-model-invocation: true
 ---
 # Implement a plan-only node folder
 
-You run the [implement role](../../../docs/agents/roles.md#implement). You are handed one validated, committed plan-only node folder reported by the walk. Your job is to write its files in dependency order so the folder meets every requirement tag and branch tag in its module documentation — touching **no other folder**.
+You run the [implement role](../../../docs/agents/roles.md#implement). You are handed one plan-only node folder the walk reports, with its module documentation committed, in the worktree your selection names. Your job is to write its files in dependency order so the folder meets every requirement tag and branch tag in its module documentation — touching **no other folder**.
 
 ## First
 
 - Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
-- Do not run a check before your first write: the folder starts from a clean committed state (`docs/agents/linting-proof.md`).
+- Do not run a check before your first write: the folder starts from your worktree's clean committed state (`docs/agents/linting-proof.md`).
 
 ## Intra-folder dependency order
 
@@ -23,7 +23,7 @@ Write the folder's files strictly in the dependency order of `docs/agents/tdd-or
 
 ## Verification
 
-- Once, after the folder's last file is written, run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md#by-category` over the package across all targets, each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`) (`cargo fmt --all`, `cargo check --all-targets`, `cargo clippy --all-targets`, `cargo doc --no-deps --document-private-items` in Rust; `deno check` / `tsc --noEmit`, `deno lint`, `deno doc --lint` in TypeScript; passing CLI flag-level allowances only if sibling plan-only folders remain in the package, never source-level suppressions).
+- Once, after the folder's last file is written, run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md#by-category` over the package in your worktree across all targets, each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`) (`cargo fmt --all`, `cargo check --all-targets`, `cargo clippy --all-targets`, `cargo doc --no-deps --document-private-items` in Rust; `deno check` / `tsc --noEmit`, `deno lint`, `deno doc --lint` in TypeScript; passing CLI flag-level allowances only if sibling plan-only folders remain in the package, never source-level suppressions).
 - Resolve every in-folder error by its owning rule (`docs/agents/linting-proof.md#recurring-lints-resolve-by-their-owning-rule`), then run the checks once more.
 - Report — and never edit — any error located in another folder (`docs/agents/orchestration.md`, `docs/agents/roles.md#implement`).
 - Report any auxiliary detail not stated in module documentation as an addition for `fix`.

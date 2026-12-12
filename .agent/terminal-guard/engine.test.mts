@@ -14,7 +14,9 @@ import {
   matches,
   parseAllowlist,
   parseRecord,
+  parseWorktreeRoot,
   roleOf,
+  withoutLocation,
   withoutReceipt,
 } from "./engine.mts";
 import type { Allowlist } from "./engine.mts";
@@ -24,6 +26,8 @@ const ALLOWLIST: Allowlist = {
   root: ["cargo test", "git diff"],
   receipts: { "cargo check": "check.log", "cargo test": "test.log" },
 };
+
+const WORKTREE_ROOT = ".agent/worktrees";
 
 // --- isPlainObject -------------------------------------------------------------
 
@@ -144,6 +148,38 @@ test("parseAllowlist returns a well-formed allowlist", () => {
   assert.deepEqual(result, ALLOWLIST);
 }); // parseAllowlist returns a well-formed allowlist
 
+// --- parseWorktreeRoot ---------------------------------------------------------
+
+/**
+ * Contract: a JSON object whose own worktreeRoot is a non-blank string yields it trimmed, slashed, and without one trailing slash.
+ * Arrange: a padded root with backslashes and a trailing separator, and a plain root.
+ * Act:     parseWorktreeRoot on each.
+ * Assert:  the normalized roots.
+ */
+test("parseWorktreeRoot returns the normalized worktree root", () => {
+  // Arrange
+  const texts = ["{\"worktreeRoot\":\"  .agent\\\\worktrees\\\\ \"}", "{\"worktreeRoot\":\".agent/worktrees\"}"];
+  // Act
+  const results = texts.map((text) => parseWorktreeRoot(text));
+  // Assert
+  assert.deepEqual(results, [WORKTREE_ROOT, WORKTREE_ROOT]);
+}); // parseWorktreeRoot returns the normalized worktree root
+
+/**
+ * Contract: text that is not a JSON object, or whose worktreeRoot is absent, not a string, or blank, yields no root.
+ * Arrange: text that is not JSON, a JSON array, an object with no worktreeRoot, a numeric one, and a blank one.
+ * Act:     parseWorktreeRoot on each.
+ * Assert:  each result is null.
+ */
+test("parseWorktreeRoot returns null for anything else", () => {
+  // Arrange
+  const texts = ["{\"worktreeRoot\":", "[]", "{\"loopBound\":3}", "{\"worktreeRoot\":7}", "{\"worktreeRoot\":\"  \"}"];
+  // Act
+  const results = texts.map((text) => parseWorktreeRoot(text));
+  // Assert
+  assert.deepEqual(results, [null, null, null, null, null]);
+}); // parseWorktreeRoot returns null for anything else
+
 // --- roleOf --------------------------------------------------------------------
 
 /**
@@ -205,7 +241,7 @@ test("withoutReceipt removes a receipt suffix naming the mapped receipt", () => 
   // Arrange
   const commands = ["  cargo check -p domain 2>&1 | Tee-Object check.log  ", "cargo check 2>&1 | tee check.log"];
   // Act
-  const results = commands.map((command) => withoutReceipt(command, ALLOWLIST.receipts));
+  const results = commands.map((command) => withoutReceipt(command, ALLOWLIST.receipts, null));
   // Assert
   assert.deepEqual(results, ["cargo check -p domain", "cargo check"]);
 }); // withoutReceipt removes a receipt suffix naming the mapped receipt
@@ -226,7 +262,7 @@ test("withoutReceipt leaves a command whose suffix is not admitted", () => {
     "  cargo check  ",
   ];
   // Act
-  const results = commands.map((command) => withoutReceipt(command, ALLOWLIST.receipts));
+  const results = commands.map((command) => withoutReceipt(command, ALLOWLIST.receipts, WORKTREE_ROOT));
   // Assert
   assert.deepEqual(results, [
     "cargo check 2>&1 | tee test.log",
@@ -248,10 +284,98 @@ test("withoutReceipt takes the receipt of the longest admitting prefix", () => {
   const receipts = { cargo: "all.log", "cargo check": "check.log" };
   const commands = ["cargo check 2>&1 | tee check.log", "cargo check 2>&1 | tee all.log"];
   // Act
-  const results = commands.map((command) => withoutReceipt(command, receipts));
+  const results = commands.map((command) => withoutReceipt(command, receipts, null));
   // Assert
   assert.deepEqual(results, ["cargo check", "cargo check 2>&1 | tee all.log"]);
 }); // withoutReceipt takes the receipt of the longest admitting prefix
+
+/**
+ * Contract: with a worktree root, a suffix may name the mapped receipt beneath one worktree of that root, slashed either way.
+ * Arrange: a check command naming check.log beneath a worktree, and one naming it with backslashes.
+ * Act:     withoutReceipt on each over the allowlist's receipts and the worktree root.
+ * Assert:  the text before each suffix.
+ */
+test("withoutReceipt removes a suffix naming the mapped receipt beneath a worktree", () => {
+  // Arrange
+  const commands = [
+    "cargo check --manifest-path .agent/worktrees/unit/Cargo.toml 2>&1 | Tee-Object .agent/worktrees/unit/check.log",
+    "cargo check 2>&1 | Tee-Object .agent\\worktrees\\unit\\check.log",
+  ];
+  // Act
+  const results = commands.map((command) => withoutReceipt(command, ALLOWLIST.receipts, WORKTREE_ROOT));
+  // Assert
+  assert.deepEqual(results, ["cargo check --manifest-path .agent/worktrees/unit/Cargo.toml", "cargo check"]);
+}); // withoutReceipt removes a suffix naming the mapped receipt beneath a worktree
+
+/**
+ * Contract: a receipt beneath anything but one worktree of the root, or beneath a worktree with no root given, is not admitted.
+ * Arrange: check.log beneath the root itself, beneath a nested folder of a worktree, beneath "..", and beneath another folder; and check.log beneath a worktree with no root.
+ * Act:     withoutReceipt on each.
+ * Assert:  each command whole.
+ */
+test("withoutReceipt leaves a suffix naming a receipt outside one worktree", () => {
+  // Arrange
+  const under = [
+    "cargo check 2>&1 | tee .agent/worktrees/check.log",
+    "cargo check 2>&1 | tee .agent/worktrees/unit/sub/check.log",
+    "cargo check 2>&1 | tee .agent/worktrees/../check.log",
+    "cargo check 2>&1 | tee other/unit/check.log",
+  ];
+  const rootless = "cargo check 2>&1 | tee .agent/worktrees/unit/check.log";
+  // Act
+  const results = under.map((command) => withoutReceipt(command, ALLOWLIST.receipts, WORKTREE_ROOT));
+  const withoutRoot = withoutReceipt(rootless, ALLOWLIST.receipts, null);
+  // Assert
+  assert.deepEqual([...results, withoutRoot], [...under, rootless]);
+}); // withoutReceipt leaves a suffix naming a receipt outside one worktree
+
+// --- withoutLocation -----------------------------------------------------------
+
+/**
+ * Contract: a git command located in one worktree of the root is the git command without that location, slashed either way, a trailing slash allowed.
+ * Arrange: a padded located add, a commit located with backslashes, and a status located with a trailing slash.
+ * Act:     withoutLocation on each with the worktree root.
+ * Assert:  each git command without its location.
+ */
+test("withoutLocation removes the location of a git command in a worktree", () => {
+  // Arrange
+  const commands = [
+    "  git -C .agent/worktrees/unit add -- src/lib.rs  ",
+    "git -C .agent\\worktrees\\unit commit -m \"node commit\" -- src/lib.rs",
+    "git -C .agent/worktrees/unit/ status --porcelain --untracked-files=all",
+  ];
+  // Act
+  const results = commands.map((command) => withoutLocation(command, WORKTREE_ROOT));
+  // Assert
+  assert.deepEqual(results, [
+    "git add -- src/lib.rs",
+    "git commit -m \"node commit\" -- src/lib.rs",
+    "git status --porcelain --untracked-files=all",
+  ]);
+}); // withoutLocation removes the location of a git command in a worktree
+
+/**
+ * Contract: a location that is not one worktree of the root, any other command, or no root, leaves the trimmed command whole.
+ * Arrange: git located at the root itself, beneath a nested folder, at "..", and elsewhere; a located command with nothing after; and a located add with no root.
+ * Act:     withoutLocation on each.
+ * Assert:  each command, trimmed.
+ */
+test("withoutLocation leaves a command not located in a worktree", () => {
+  // Arrange
+  const located = [
+    "git -C .agent/worktrees add -- x",
+    "git -C .agent/worktrees/unit/sub add -- x",
+    "git -C .agent/worktrees/.. add -- x",
+    "git -C elsewhere/unit add -- x",
+    "git -C .agent/worktrees/unit",
+  ];
+  const rootless = " git -C .agent/worktrees/unit add -- x ";
+  // Act
+  const results = located.map((command) => withoutLocation(command, WORKTREE_ROOT));
+  const withoutRoot = withoutLocation(rootless, null);
+  // Assert
+  assert.deepEqual([...results, withoutRoot], [...located, rootless.trim()]);
+}); // withoutLocation leaves a command not located in a worktree
 
 // --- matches -------------------------------------------------------------------
 
@@ -329,7 +453,7 @@ test("decide refuses every command when the allowlist is unreadable", () => {
   // Arrange
   const command = "cargo check";
   // Act
-  const result = decide(null, null, command);
+  const result = decide(null, WORKTREE_ROOT, null, command);
   // Assert
   assert.equal(result, false);
 }); // decide refuses every command when the allowlist is unreadable
@@ -349,7 +473,7 @@ test("decide admits the root entries to the root session alone", () => {
     ["implement", "cargo check"],
   ];
   // Act
-  const results = cases.map(([role, command]) => decide(ALLOWLIST, role, command));
+  const results = cases.map(([role, command]) => decide(ALLOWLIST, WORKTREE_ROOT, role, command));
   // Assert
   assert.deepEqual(results, [true, false, false, true]);
 }); // decide admits the root entries to the root session alone
@@ -364,7 +488,7 @@ test("decide applies the composition rule to the root session", () => {
   // Arrange
   const command = "git diff && git push";
   // Act
-  const result = decide(ALLOWLIST, null, command);
+  const result = decide(ALLOWLIST, WORKTREE_ROOT, null, command);
   // Assert
   assert.equal(result, false);
 }); // decide applies the composition rule to the root session
@@ -385,10 +509,31 @@ test("decide admits a command carrying its admitted receipt suffix", () => {
     ["implement", "cargo check; rm x 2>&1 | tee check.log"],
   ];
   // Act
-  const results = cases.map(([role, command]) => decide(ALLOWLIST, role, command));
+  const results = cases.map(([role, command]) => decide(ALLOWLIST, WORKTREE_ROOT, role, command));
   // Assert
   assert.deepEqual(results, [true, false, true, false, false]);
 }); // decide admits a command carrying its admitted receipt suffix
+
+/**
+ * Contract: a git command's worktree location and a receipt beneath a worktree are removed before matching; with no root, neither is.
+ * Arrange: a located root git command for the root session and for the implement role; a located git push; a check command with its receipt beneath a worktree; the located root command with no root.
+ * Act:     decide for each.
+ * Assert:  true, false, false, true, false.
+ */
+test("decide judges a command run in a worktree without its location", () => {
+  // Arrange
+  const cases: Array<[string | null, string | null, string]> = [
+    [WORKTREE_ROOT, null, "git -C .agent/worktrees/unit diff --stat"],
+    [WORKTREE_ROOT, "implement", "git -C .agent/worktrees/unit diff --stat"],
+    [WORKTREE_ROOT, null, "git -C .agent/worktrees/unit push"],
+    [WORKTREE_ROOT, "implement", "cargo check -p domain 2>&1 | Tee-Object .agent/worktrees/unit/check.log"],
+    [null, null, "git -C .agent/worktrees/unit diff --stat"],
+  ];
+  // Act
+  const results = cases.map(([root, role, command]) => decide(ALLOWLIST, root, role, command));
+  // Assert
+  assert.deepEqual(results, [true, false, false, true, false]);
+}); // decide judges a command run in a worktree without its location
 
 // --- isEntry -------------------------------------------------------------------
 

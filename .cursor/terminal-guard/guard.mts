@@ -11,7 +11,9 @@ import {
   isPlainObject,
   parseAllowlist,
   parseRecord,
+  parseWorktreeRoot,
   readAllowlistFile,
+  readSettingsFile,
   readStdin,
 } from "../../.agent/terminal-guard/engine.mts";
 
@@ -34,15 +36,16 @@ export function responseBody(allowed: boolean): ResponseBody {
 
 // Cursor carries no role into its hooks (.agent/scope-guard/README.md, "Environment contract"),
 // so every command is decided with no role, as the root session's: the `allow` and `root` entries.
-export function evaluate(raw: string, allowlistText: string | null): ResponseBody {
+export function evaluate(raw: string, allowlistText: string | null, settingsText: string | null): ResponseBody {
   const record = parseRecord(raw);
   const command = record === null ? "" : commandOf(record);
   const allowlist = allowlistText === null ? null : parseAllowlist(allowlistText);
-  return responseBody(decide(allowlist, null, command));
+  const worktreeRoot = settingsText === null ? null : parseWorktreeRoot(settingsText);
+  return responseBody(decide(allowlist, worktreeRoot, null, command));
 }
 
 async function main(): Promise<void> {
-  process.stdout.write(JSON.stringify(evaluate(await readStdin(), readAllowlistFile())));
+  process.stdout.write(JSON.stringify(evaluate(await readStdin(), readAllowlistFile(), readSettingsFile())));
   process.exit(0);
 }
 

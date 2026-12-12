@@ -11,7 +11,9 @@ import {
   isPlainObject,
   parseAllowlist,
   parseRecord,
+  parseWorktreeRoot,
   readAllowlistFile,
+  readSettingsFile,
   readStdin,
   roleOf,
 } from "../../.agent/terminal-guard/engine.mts";
@@ -44,16 +46,17 @@ export function outcomeOf(allowed: boolean): Outcome {
 }
 
 // The role is the hook input's `agent_type` (.agent/scope-guard/README.md, "Environment contract").
-export function evaluate(raw: string, allowlistText: string | null): Outcome {
+export function evaluate(raw: string, allowlistText: string | null, settingsText: string | null): Outcome {
   const record = parseRecord(raw);
   const command = record === null ? "" : commandOf(record);
   const role = record === null ? null : roleOf(record.agent_type);
   const allowlist = allowlistText === null ? null : parseAllowlist(allowlistText);
-  return outcomeOf(decide(allowlist, role, command));
+  const worktreeRoot = settingsText === null ? null : parseWorktreeRoot(settingsText);
+  return outcomeOf(decide(allowlist, worktreeRoot, role, command));
 }
 
 async function main(): Promise<void> {
-  const outcome = evaluate(await readStdin(), readAllowlistFile());
+  const outcome = evaluate(await readStdin(), readAllowlistFile(), readSettingsFile());
   if (outcome.stderr !== "") process.stderr.write(outcome.stderr);
   if (outcome.stdout !== "") process.stdout.write(outcome.stdout);
   process.exit(outcome.exitCode);

@@ -11,6 +11,7 @@ const POLICY_TEXT = JSON.stringify({
   roles: { refine: { read: ["docs/", ".cursor/commands/"], write: ["docs/planning/"] } },
 });
 const READ_POLICY = (_projectDir: string): string | null => POLICY_TEXT;
+const READ_SETTINGS = (_projectDir: string): string | null => JSON.stringify({ worktreeRoot: ".agent/worktrees" });
 
 function inProject(...segments: string[]): string {
   return path.join(PROJECT, ...segments);
@@ -203,7 +204,7 @@ test("evaluate makes no decision for the root session", () => {
   const unroled = JSON.stringify({ tool_name: "Write", tool_input: { file_path: inProject("adapters", "x.rs") } });
   const raws = ["not json", "", "[]", unroled];
   // Act
-  const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, "linux"));
+  const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, READ_SETTINGS, "linux"));
   // Assert
   assert.deepEqual(results, [null, null, null, null]);
 }); // evaluate makes no decision for the root session
@@ -219,7 +220,7 @@ test("evaluate denies when the project directory is unknown", () => {
   const env = {};
   const raw = JSON.stringify({ agent_type: "refine", tool_name: "Read", tool_input: { file_path: "docs/a.md" } });
   // Act
-  const result = evaluate(raw, env, READ_POLICY, "linux");
+  const result = evaluate(raw, env, READ_POLICY, READ_SETTINGS, "linux");
   // Assert
   assert.deepEqual(result, denyBody("the project directory is unknown"));
 }); // evaluate denies when the project directory is unknown
@@ -236,8 +237,8 @@ test("evaluate decides an orchestrated call through the engine", () => {
   const edit = (target: string): string =>
     JSON.stringify({ agent_type: " refine ", tool_name: "Edit", tool_input: { file_path: target } });
   // Act
-  const admitted = evaluate(edit(inProject("docs", "planning", "milestones.md")), env, READ_POLICY, "linux");
-  const refused = evaluate(edit(inProject("docs", "research", "a.md")), env, READ_POLICY, "linux");
+  const admitted = evaluate(edit(inProject("docs", "planning", "milestones.md")), env, READ_POLICY, READ_SETTINGS, "linux");
+  const refused = evaluate(edit(inProject("docs", "research", "a.md")), env, READ_POLICY, READ_SETTINGS, "linux");
   // Assert
   assert.equal(admitted, null);
   assert.deepEqual(refused, denyBody("the refine role may not write docs/research/a.md"));
@@ -255,9 +256,32 @@ test("evaluate decides a write that names its target in path through the engine"
   const edit = (target: string): string =>
     JSON.stringify({ agent_type: "refine", tool_name: "Edit", tool_input: { old_str: "a", new_str: "b", path: target } });
   // Act
-  const admitted = evaluate(edit(inProject("docs", "planning", "milestones.md")), env, READ_POLICY, "linux");
-  const refused = evaluate(edit(inProject("docs", "research", "a.md")), env, READ_POLICY, "linux");
+  const admitted = evaluate(edit(inProject("docs", "planning", "milestones.md")), env, READ_POLICY, READ_SETTINGS, "linux");
+  const refused = evaluate(edit(inProject("docs", "research", "a.md")), env, READ_POLICY, READ_SETTINGS, "linux");
   // Assert
   assert.equal(admitted, null);
   assert.deepEqual(refused, denyBody("the refine role may not write docs/research/a.md"));
 }); // evaluate decides a write that names its target in path through the engine
+
+/**
+ * Contract: the settings reader's worktree root is handed to the engine, so a write beneath a worktree is judged within it.
+ * Arrange: agent_type refine; an Edit of a planning file beneath a worktree; the settings reader, and one returning null.
+ * Act:     evaluate with each.
+ * Assert:  null with the settings; the deny naming the full path with none.
+ */
+test("evaluate judges a write beneath a worktree by the settings reader's root", () => {
+  // Arrange
+  const env = { CLAUDE_PROJECT_DIR: PROJECT };
+  const target = inProject(".agent", "worktrees", "unit", "docs", "planning", "milestones.md");
+  const raw = JSON.stringify({ agent_type: "refine", tool_name: "Edit", tool_input: { file_path: target } });
+  const noSettings = (_projectDir: string): string | null => null;
+  // Act
+  const admitted = evaluate(raw, env, READ_POLICY, READ_SETTINGS, "linux");
+  const refused = evaluate(raw, env, READ_POLICY, noSettings, "linux");
+  // Assert
+  assert.equal(admitted, null);
+  assert.deepEqual(
+    refused,
+    denyBody("the refine role may not write .agent/worktrees/unit/docs/planning/milestones.md"),
+  );
+}); // evaluate judges a write beneath a worktree by the settings reader's root

@@ -7,7 +7,7 @@ Apply an owner-released correction to the named folders' module documentation, p
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
-**Do not read or edit implementation or test files.** Planning roles declare amended obligations strictly through module documentation (`REQ-ID@vN` and `BRANCH-ID@vN`), package roots, and build manifests so the walk routes the built folders to `revise` after the planning commit.
+**Do not read or edit implementation or test files.** Planning roles declare amended obligations strictly through module documentation (`REQ-ID@vN` and `BRANCH-ID@vN`), package roots, and build manifests so the walk routes the built folders to `revise` after the documentation commit.
 
 Apply the released correction in dependency and citation order:
 

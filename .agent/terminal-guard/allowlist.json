@@ -10,6 +10,7 @@
     "'root' entries are admitted, in addition to 'allow', to a session that carries no role: the root session, where the orchestrator runs.",
     "A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' alone.",
     "'receipts' maps each command prefix that takes a receipt to its receipt file.",
+    "A command beginning 'git -C <worktree>', where <worktree> lies beneath the 'worktreeRoot' of .agent/orchestrate/settings.json, is judged without that location, and a receipt suffix may name the mapped receipt file beneath such a worktree.",
     "A command under such a prefix may end with the receipt suffix ' 2>&1 | Tee-Object <file>' or ' 2>&1 | tee <file>' naming the file mapped to that prefix; the guard removes an admitted suffix before its metacharacter and prefix checks."
   ],
   "allow": [
@@ -36,7 +37,10 @@
     "git diff",
     "git status --porcelain --untracked-files=all",
     "git add --",
-    "git commit -m"
+    "git commit -m",
+    "git worktree add --detach",
+    "git worktree remove",
+    "git restore --staged --worktree --source"
   ],
   "receipts": {
     "cargo clippy": "clippy.log",

@@ -3,11 +3,11 @@ name: frame
 description: frame
 disable-model-invocation: true
 ---
-Frame the plan-only packages and build-manifest dependencies of one milestone. You run the [frame role](../../../docs/agents/roles.md#frame). The milestone you are handed is the scope, and its Scope names its source units by folder module path.
+Frame one plan-only package and its build-manifest dependencies for one milestone. You run the [frame role](../../../docs/agents/roles.md#frame). The package you are handed, for the milestone you are handed, is the scope; the milestone's Scope names its source units by folder module path.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
-For each package required by the milestone's source units:
+For the package you are handed:
 
 - **If the package does not exist yet:** create its module-root directory (`src` in Rust; the root module's directory in TypeScript) with `mkdir <path>` (`mkdir -p <path>` in a POSIX shell), which creates the package directory with it, then register it in the root workspace build manifest, write its package build manifest (`Cargo.toml` in Rust, inheriting the workspace package fields and lint table with `[lints] workspace = true` and including `test-support` feature wiring where applicable; `package.json` or `deno.json` in TypeScript) declaring every sibling and third-party dependency its planned folders will use (placing microbenchmark harness libraries strictly in `[dev-dependencies]` / `devDependencies`, with zero `[[bench]]` target entries until `plan` creates the folder), and write its package module root (`src/lib.rs` in Rust, with a thin `src/main.rs` wrapper for executable packages; package root module in TypeScript) holding **only** its package documentation so it builds as an empty package.
 - **If the package already exists:** add any new sibling or third-party dependencies its planned folders will use to its package build manifest (keeping microbenchmark harness libraries in `[dev-dependencies]` / `devDependencies` without `[[bench]]` target entries). Do not otherwise rewrite an existing package.

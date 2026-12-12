@@ -3,7 +3,7 @@ name: refine
 description: refine
 disable-model-invocation: true
 ---
-Refine one milestone of the planning documents to source-unit folder resolution. You run the [refine role](../../../docs/agents/roles.md#refine). The milestone you are handed is the scope. Every folder of its Entry milestones is reported done by the walk.
+Refine one milestone of the planning documents to source-unit folder resolution. You run the [refine role](../../../docs/agents/roles.md#refine). The milestone you are handed is the scope. Every folder of its Entry milestones has committed module documentation, and every folder producing measured runtime evidence it consumes is done.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 

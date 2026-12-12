@@ -10,10 +10,11 @@ import {
   isPlainObject,
   parseRecord,
   readPolicyFile,
+  readSettingsFile,
   readStdin,
   roleOf,
 } from "../../.agent/scope-guard/engine.mts";
-import type { Call, Decision, Env, PolicyReader } from "../../.agent/scope-guard/engine.mts";
+import type { Call, Decision, Env, PolicyReader, SettingsReader } from "../../.agent/scope-guard/engine.mts";
 
 export interface HookResponse {
   hookSpecificOutput: {
@@ -68,18 +69,24 @@ export function responseBody(decision: Decision): HookResponse | null {
 }
 
 // The role is the hook input's `agent_type` (.agent/scope-guard/README.md, "Environment contract").
-export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, platform: string): HookResponse | null {
+export function evaluate(
+  raw: string,
+  env: Env,
+  readPolicyText: PolicyReader,
+  readSettingsText: SettingsReader,
+  platform: string,
+): HookResponse | null {
   const record = parseRecord(raw);
   if (record === null) return null; // unreadable input carries no role: no decision
   const role = roleOf(record.agent_type);
   if (role === null) return null; // the root session, where the orchestrator runs: no decision
   const projectDir = projectDirOf(record, env);
   if (projectDir === "") return responseBody({ allowed: false, reason: "the project directory is unknown" });
-  return responseBody(decideCall(role, projectDir, classify(record), readPolicyText, platform));
+  return responseBody(decideCall(role, projectDir, classify(record), readPolicyText, readSettingsText, platform));
 }
 
 async function main(): Promise<void> {
-  const body = evaluate(await readStdin(), process.env, readPolicyFile, process.platform);
+  const body = evaluate(await readStdin(), process.env, readPolicyFile, readSettingsFile, process.platform);
   if (body !== null) process.stdout.write(JSON.stringify(body));
   process.exit(0);
 }

@@ -1,6 +1,6 @@
 # Cursor scope guard — interaction spec
 
-The branch contract of [`guard.mts`](./guard.mts), the Cursor adapter of the scope guard. It translates Cursor hook input into a call and a decision into a Cursor response; every decision is made by the engine, [`engine.mts`](../../.agent/scope-guard/engine.mts), whose branches are in [its spec](../../.agent/scope-guard/interaction.spec.md). Every function except `main` is exported and pure: the environment, the platform, and the policy reader are handed in.
+The branch contract of [`guard.mts`](./guard.mts), the Cursor adapter of the scope guard. It translates Cursor hook input into a call and a decision into a Cursor response; every decision is made by the engine, [`engine.mts`](../../.agent/scope-guard/engine.mts), whose branches are in [its spec](../../.agent/scope-guard/interaction.spec.md). Every function except `main` is exported and pure: the environment, the platform, and the policy and settings readers are handed in.
 
 ## `toolInputOf(record)`
 
@@ -36,7 +36,7 @@ The first that holds decides:
 - **The decision denies and `event` is `beforeReadFile`.** Dependency call: `denialMessage`. Outcome: `{ permission: "deny", user_message }`.
 - **The decision denies on any other event.** Dependency call: `denialMessage`. Outcome: the same, with `agent_message` equal to `user_message`.
 
-## `evaluate(raw, env, readPolicyText, platform)`
+## `evaluate(raw, env, readPolicyText, readSettingsText, platform)`
 
 Branches are taken in this order; the first whose condition holds decides.
 
@@ -45,8 +45,8 @@ Cursor carries no role into its tool hooks; the role is the session's `env.AGENT
 - **`roleOf(env.AGENT_ROLE)` is `null`.** Dependency call: `roleOf`. Outcome: `responseBody` of an allow. The session is the root session, where the orchestrator runs.
 - **`parseRecord(raw)` is `null`, or its `hook_event_name` is not a string.** Dependency call: `parseRecord`. Outcome: `responseBody` of a deny, "the hook input could not be read".
 - **`projectDirOf` is `""`.** Dependency call: `projectDirOf`. Outcome: `responseBody` of a deny, "the project directory is unknown".
-- **Otherwise.** Dependency calls: `classify`, then `decideCall` with the role. Outcome: `responseBody` of that decision.
+- **Otherwise.** Dependency calls: `classify`, then `decideCall` with the role and both readers. Outcome: `responseBody` of that decision.
 
 ## `main()`
 
-Calls `evaluate` with `readStdin()`, the process environment, `readPolicyFile`, and the process platform; writes the response as JSON and exits `0`. It runs only when `isEntry(import.meta)` holds.
+Calls `evaluate` with `readStdin()`, the process environment, `readPolicyFile`, `readSettingsFile`, and the process platform; writes the response as JSON and exits `0`. It runs only when `isEntry(import.meta)` holds.

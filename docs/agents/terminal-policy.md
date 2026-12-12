@@ -17,7 +17,9 @@ Both gates. Read-only but has an internal equivalent still fails (gate 1). No eq
 
 `mkdir` is admitted as an exception to gate 2: it creates only empty directories, which the file tools cannot.
 
-The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](roles.md#orchestrate) runs: they run package tests, doctests, and microbenchmarks, run scheduled live adapter port-verification checks, inspect working-tree diff state, and stage and commit, by path, the files of a set the orchestrator commits ([workplan-structure](workplan-structure.md#commits)). Prefix matching cannot exclude an all-files flag or an extra path, so the orchestrator names each file of the set and nothing else.
+The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](roles.md#orchestrate) runs: they run package tests, doctests, and microbenchmarks; run scheduled live adapter port-verification checks; create and remove each unit's worktree; inspect working-tree diff state; stage and commit, by path, the files of a unit in its worktree; and bring those files into the main checkout and commit them there ([workplan-structure](workplan-structure.md#commits)). Prefix matching cannot exclude an all-files flag or an extra path, so the orchestrator names each file of the unit and nothing else.
+
+A command run in a worktree names its location: git takes `git -C <worktree>`, and every other tool takes the worktree through its own manifest or path arguments. The engine judges a `git -C <worktree>` command as the command without that location, where `<worktree>` lies beneath the `worktreeRoot` of `.agent/orchestrate/settings.json`.
 
 <a id="receipt-suffix"></a>
 ## Receipts
@@ -27,7 +29,7 @@ The root session's commands, listed under `root` in `.agent/terminal-guard/allow
 - PowerShell: `<command> 2>&1 | Tee-Object <receipt>`
 - POSIX shell: `<command> 2>&1 | tee <receipt>`
 
-Where `receipts` maps `cargo clippy` to its file, a clippy check runs as `cargo clippy <arguments> 2>&1 | Tee-Object <that file>`. The suffix writes the command's whole output to its receipt file at the repository root, overwriting it (see [linting-proof](linting-proof.md#work-receipts)). A command with no prefix in `receipts` takes no suffix.
+Where `receipts` maps `cargo clippy` to its file, a clippy check runs as `cargo clippy <arguments> 2>&1 | Tee-Object <that file>`. The suffix writes the command's whole output to its receipt file at the root of the checkout the command runs in — the repository root, or a worktree, where the suffix names the receipt file beneath that worktree — overwriting it (see [linting-proof](linting-proof.md#work-receipts)). A command with no prefix in `receipts` takes no suffix.
 
 The suffix is admitted only with the receipt mapped to the command's prefix, and the command before it is judged as any other. Writing the receipt is the exception to gate 2 for that file alone.
 
@@ -62,7 +64,7 @@ The engine reads the role by the mechanism recorded in `.agent/scope-guard/READM
 - for a session with no role — the root session, where the orchestrator runs — it admits the `allow` entries and the `root` entries;
 - for a dispatched run carrying any role, it admits the `allow` entries alone.
 
-The composition-metacharacter and prefix rules below apply to every session and role. A command is allowed if and only if:
+The engine first removes a leading `git -C <worktree>` location whose `<worktree>` lies beneath the `worktreeRoot` of `.agent/orchestrate/settings.json`. The composition-metacharacter and prefix rules below apply to every session and role. A command is allowed if and only if:
 
 - it is non-empty, **and**
 - outside an admitted [receipt suffix](#receipt-suffix), it contains no shell-composition metacharacter — `;` `&` `|` `<` `>` `` ` `` `$` `(` `)` or newline. An allowlisted verb chained to anything else (`deno check && rm -rf x`) must not pass, **and**

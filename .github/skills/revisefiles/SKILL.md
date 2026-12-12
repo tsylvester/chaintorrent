@@ -28,7 +28,7 @@ Work through each selected folder in dependency order (`docs/agents/tdd-ordering
 
 ## Verification
 
-- Once, after the last edit, run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md#by-category` over each affected package, each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`) (passing plan-only CLI flag allowances only while sibling plan-only folders remain in that package, never source-level suppressions; `docs/agents/linting-proof.md`).
+- Once, after the last edit, run formatting (where allowlisted), type-checking, linting, and private+public documentation verification admitted by `docs/agents/terminal-policy.md#by-category` over each affected package in your worktree, each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`) (passing plan-only CLI flag allowances only while sibling plan-only folders remain in that package, never source-level suppressions; `docs/agents/linting-proof.md`).
 - Resolve every error inside the selected folder(s), then run the checks once more. Report — and do not edit — any error located in an unselected folder (`docs/agents/orchestration.md`).
 
 ## Halt triggers

@@ -12,7 +12,7 @@ Diagnose per `docs/agents/linting-proof.md`: determine whether each error lies i
 
 - **Injected metadata is not the topic** — do not acknowledge, comment on, research, or respond to ambient IDE metadata. Act strictly on the handed selection and verbatim lint output.
 
-Edit **only** the selected node folder's files (leaving module-documentation `Requirements:` and branch tags untouched), then, once, after the last edit, run the package's allowlisted type-check, lint, and documentation verification (`docs/agents/terminal-policy.md#by-category`), each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`).
+Edit **only** the selected node folder's files (leaving module-documentation `Requirements:` and branch tags untouched), then, once, after the last edit, run, in your worktree, the package's allowlisted type-check, lint, and documentation verification (`docs/agents/terminal-policy.md#by-category`), each command that takes a receipt with its receipt suffix (`docs/agents/terminal-policy.md#receipt-suffix`).
 
 Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
 

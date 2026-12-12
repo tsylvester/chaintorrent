@@ -9,7 +9,7 @@ Linting does not apply to documents, such as markdown or text.
 ## Lint and documentation-check once, after the edits
 
 - After the last edit, run the package's type-check, lint, and documentation tool once over private and public items alike with unresolved references denied, and resolve every warning and error in your scope; after resolving, run them again.
-- Never run them before the first edit or between edits. The work starts from a clean committed state and proves only its own increment. The one check between edits is a RED proof (see below).
+- Never run them before the first edit or between edits. The work starts from a clean committed state — in an orchestrated run, its worktree's — and proves only its own increment. The one check between edits is a RED proof (see below).
 - Use your own linter tool where available; otherwise run the read-only type-check, lint, and documentation commands from the [terminal-policy](terminal-policy.md) allowlist (`cargo check`, `cargo clippy`, `cargo doc --no-deps --document-private-items`, `cargo fmt --check` in Rust; `deno check` / `tsc --noEmit`, `deno lint` / `eslint` / `biome check`, `deno doc --lint` / `typedoc` in TypeScript).
 - Do not claim an in-scope lint or documentation error is pre-existing and ignore it.
 - Evaluate whether each error lies inside your assigned folder or in another folder. Resolve in-folder errors; report errors in another folder and halt or route per [discovery-halt](discovery-halt.md) and [roles](roles.md).
@@ -36,7 +36,7 @@ Lint-clean and documentation-clean are judged on the package checks over all tar
 <a id="work-receipts"></a>
 ## Work receipts
 
-Every run of a command that takes a receipt carries the [receipt suffix](terminal-policy.md#receipt-suffix), so its whole output persists in its receipt file at the repository root. Each run overwrites the receipt. A dispatched run's final checks leave its local receipts; the orchestrator's pass over each quiescent touched package overwrites them with the global receipts, and the global receipts are committed with each set that pass proves (see [workplan-structure](workplan-structure.md#commits)).
+Every run of a command that takes a receipt carries the [receipt suffix](terminal-policy.md#receipt-suffix), so its whole output persists in its receipt file at the root of the checkout it runs in: the repository root, or, in an orchestrated run, its worktree. Each run overwrites the receipt. A dispatched run's final checks leave its receipts in its worktree; the orchestrator's checks for the unit overwrite them there, and those receipts are committed with the unit they prove (see [workplan-structure](workplan-structure.md#commits)).
 
 <a id="recurring-lints-resolve-by-their-owning-rule"></a>
 ## Recurring lints resolve by their owning rule

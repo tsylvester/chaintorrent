@@ -2,7 +2,7 @@ Validate one planned, amended, or built node folder. You run the [validate role]
 
 Identify from your selection whether you are validating:
 
-- **a planned or amended folder before its planning commit** (do **not** read implementation source files); or
+- **a planned or amended folder before its documentation commit** (do **not** read implementation source files); or
 - **a built folder before its node or coupled revision commit** (also every file in the built folder and the check and test outputs provided by the orchestrator).
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`). A check passes only on a complete enumeration proving it; the enumeration is your method, not your report. A finding exists only when it cites both the folder line/file it concerns and the quoted planning source or rules topic text it fails, with exact locations. `"No EO&D detected"` is a valid conclusion.

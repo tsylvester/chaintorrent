@@ -11,10 +11,11 @@ import {
   isPlainObject,
   parseRecord,
   readPolicyFile,
+  readSettingsFile,
   readStdin,
   roleOf,
 } from "../../.agent/scope-guard/engine.mts";
-import type { Call, Decision, Env, PolicyReader } from "../../.agent/scope-guard/engine.mts";
+import type { Call, Decision, Env, PolicyReader, SettingsReader } from "../../.agent/scope-guard/engine.mts";
 
 export interface ResponseBody {
   permission: "allow" | "deny";
@@ -70,7 +71,13 @@ export function responseBody(event: string, decision: Decision): ResponseBody {
 
 // Cursor carries no role into its tool hooks; the role is the session's AGENT_ROLE
 // (.agent/scope-guard/README.md, "Environment contract").
-export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, platform: string): ResponseBody {
+export function evaluate(
+  raw: string,
+  env: Env,
+  readPolicyText: PolicyReader,
+  readSettingsText: SettingsReader,
+  platform: string,
+): ResponseBody {
   const role = roleOf(env.AGENT_ROLE);
   if (role === null) return responseBody("", ALLOW); // the root session, where the orchestrator runs
   const record = parseRecord(raw);
@@ -80,11 +87,12 @@ export function evaluate(raw: string, env: Env, readPolicyText: PolicyReader, pl
   const event = record.hook_event_name;
   const projectDir = projectDirOf(record, env);
   if (projectDir === "") return responseBody(event, { allowed: false, reason: "the project directory is unknown" });
-  return responseBody(event, decideCall(role, projectDir, classify(record), readPolicyText, platform));
+  const call = classify(record);
+  return responseBody(event, decideCall(role, projectDir, call, readPolicyText, readSettingsText, platform));
 }
 
 async function main(): Promise<void> {
-  const body = evaluate(await readStdin(), process.env, readPolicyFile, process.platform);
+  const body = evaluate(await readStdin(), process.env, readPolicyFile, readSettingsFile, process.platform);
   process.stdout.write(JSON.stringify(body));
   process.exit(0);
 }

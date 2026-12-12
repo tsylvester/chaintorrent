@@ -24,7 +24,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [insanity-loop](insanity-loop.md) — break repetitive failure and recover from evidence
 - [line-length](line-length.md) — do not hard-wrap at arbitrary width, never write lines over 1000 chars
 - [file-length](file-length.md) — a long file is a symptom of repetition, mixed responsibility, or nesting; remedies; length never cut by removing logic
-- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, parallel dispatch, what a run reads and reports, checks per quiescent touched package, the orchestrator's planning and node commits, the line between planning and building that only the owner crosses, live port verification
+- [orchestration](orchestration.md) — orchestrated runs: the [orchestrate role](roles.md#orchestrate), the walk, parallel dispatch, what a run reads and reports, units in their own worktrees, checks per unit, the orchestrator's commits, the line between planning and building that only the owner crosses, live port verification
 - [roles](roles.md) — each role's mode, selection, sources, product, report, and routes over owner records, research areas, planning docs, plan-only folders, and module documentation
 
 ## Standards topics — govern packages, node folders, and file content
