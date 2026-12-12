@@ -1,4 +1,3 @@
-    Blocking waiting for file lock on package cache
 warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
 help: Check that the patched package version and available features are compatible
       with the dependency requirements. If the patch has a different version from
@@ -11,8 +10,8 @@ help: Check that the patched package version and available features are compatib
    Compiling typenum v1.20.1
    Compiling cpufeatures v0.2.17
    Compiling foldhash v0.2.0
-   Compiling bytes v1.12.1
    Compiling itoa v1.0.18
+   Compiling bytes v1.12.1
    Compiling bitflags v2.13.2
    Compiling regex-syntax v0.8.11
    Compiling unarray v0.1.4
@@ -26,16 +25,16 @@ help: Check that the patched package version and available features are compatib
    Compiling getrandom v0.3.4
    Compiling keccak v0.2.2
    Compiling const-hex v1.19.3
-   Compiling hashbrown v0.17.1
    Compiling tiny-keccak v2.0.2
+   Compiling hashbrown v0.17.1
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-piece_geometry\packages\boundary-wrappers)
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-compatibility_suite\packages\boundary-wrappers)
+   Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
    Compiling alloy-sol-macro-input v1.7.3
-   Compiling rand v0.9.5
    Compiling hybrid-array v0.4.15
-   Compiling crypto-common v0.2.2
    Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
    Compiling digest v0.11.3
    Compiling sha3 v0.11.0
    Compiling alloy-sol-macro-expander v1.7.3
@@ -45,45 +44,18 @@ help: Check that the patched package version and available features are compatib
    Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-piece_geometry\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-piece_geometry\packages\protocol-products)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.56s
-     Running unittests src\lib.rs (.agent\worktrees\protocol-products-piece_geometry\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-compatibility_suite\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-compatibility_suite\packages\protocol-products)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.61s
+     Running unittests src\lib.rs (.agent\worktrees\protocol-products-compatibility_suite\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
 
-running 22 tests
-test piece_geometry::test::extent_wire_width_and_group_index_form_spellings_and_admission_cover_known_and_unknown_inputs ... ok
-test piece_geometry::test_geometry::piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment ... ok
-test piece_geometry::test_geometry::addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping_block_bounds ... ok
-test piece_geometry::test::counter_layout_metadata_name_and_wire_code_admission_cover_all_variants_and_refusals ... ok
-test piece_geometry::test_geometry::piece_size_try_new_enforces_minimum_power_of_two_and_block_count_bounds ... ok
-test piece_geometry::test_geometry::piece_index_and_group_index_try_new_enforce_addressable_index_ceilings ... ok
-test piece_geometry::test_geometry::piece_geometry_try_new_enforces_group_multiple_and_derives_exact_counts ... ok
-test piece_geometry::test::piece_geometry_form_all_eight_combinations_expose_distinct_spellings_projections_and_admission ... ok
-test piece_geometry::test::protocol_alignment_constants_and_wire_encoding_identifiers_satisfy_spellings_and_admission ... ok
-test piece_geometry::test_products::piece_geometry_product_encode_refuses_counter_layout_mismatch_and_uint64_extent_overflow ... ok
-test piece_geometry::test::piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_source ... ok
-test piece_geometry::test_product_refusals::piece_geometry_product_decode_receipt_refuses_form_mismatch_and_canonical_codec_errors ... ok
-test piece_geometry::test_products::group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_abi_forms ... ok
-test piece_geometry::test_products::group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_unaddressable_index ... ok
-test piece_geometry::test_product_refusals::piece_geometry_product_decode_receipt_enforces_ordered_domain_conformance_checks ... ok
-test piece_geometry::test_products::piece_geometry_product_encode_and_decode_receipt_round_trip_all_eight_closed_forms ... ok
-test piece_geometry::test_spans::piece_geometry_resolve_group_computes_exact_spans_and_refuses_out_of_range_indices ... ok
-test piece_geometry::test_spans::piece_geometry_resolve_piece_computes_exact_spans_and_refuses_out_of_range_indices ... ok
-test piece_geometry::test_proptest::malformed_group_index_fixtures_and_generator_fail_receipt_conformance_with_regression_replay ... ok
-test piece_geometry::test_proptest::arb_group_index_product_and_arb_any_group_index_product_pass_receipt_conformance ... ok
-test piece_geometry::test_proptest::arb_piece_geometry_product_and_arb_any_piece_geometry_product_pass_receipt_conformance ... ok
-test piece_geometry::test_proptest::malformed_piece_geometry_fixtures_and_generator_fail_receipt_conformance_with_regression_replay ... ok
+running 0 tests
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Doc-tests protocol_products
 
-running 4 tests
-test packages\protocol-products\src\piece_geometry\geometry.rs - piece_geometry::geometry::CounterLayout::name (line 22) ... ok
-test packages\protocol-products\src\piece_geometry\product.rs - piece_geometry::product::GroupIndexProduct::encode (line 225) ... ok
-test packages\protocol-products\src\piece_geometry\product.rs - piece_geometry::product::PieceGeometryProduct::encode (line 371) ... ok
-test packages\protocol-products\src\piece_geometry\geometry.rs - piece_geometry::geometry::PieceGeometry::try_new (line 322) ... ok
+running 0 tests
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-all doctests ran in 0.92s; merged doctests compilation took 0.82s
