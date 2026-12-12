@@ -14,10 +14,10 @@
 //!   - Scheme geometry widths: `CT_MERKLE_512_4K_LEAF_BYTES` (`4_096`), `CT_MERKLE_512_CHAINING_VALUE_BYTES` (`64`), `CT_MERKLE_512_PARENT_NODE_BYTES` (`128`, yielding `3.125%` outboard overhead), `BLAKE3_BAO_1K_LEAF_BYTES` (`1_024`), `BLAKE3_BAO_CHAINING_VALUE_BYTES` (`32`), and `BLAKE3_BAO_PARENT_NODE_BYTES` (`64`, yielding `6.25%` outboard overhead).
 //!   - Frame and payload ceilings: `MAX_MERKLE_ROOT_ENCODED_BYTES` (`256`), `MAX_VERIFICATION_SECRET_ENCODED_BYTES` (`128`), `MAX_OUTBOARD_PAYLOAD_BYTES` (`2_096_128`), `MAX_MERKLE_OUTBOARD_ENCODED_BYTES` (`2_097_152`), `MAX_SLICE_PROOF_BYTES` (`524_288`), `MAX_VERIFIED_SLICE_BYTES` (`1_048_576`), `MAX_MERKLE_SLICE_ENCODED_BYTES` (`2_097_152`), `MAX_CUSTODY_CHALLENGE_REQUEST_ENCODED_BYTES` (`512`), `MAX_CHALLENGE_LEAF_BYTES` (`4_096`), `MAX_CHALLENGE_PATH_BYTES` (`16_384`), and `MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES` (`65_536`).
 //! - Closed commitment-scheme identifier `CommitmentSchemeId` (`CtMerkle512_4kV1`, `Blake3Bao1k`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`):
-//!   - Boundary spellings and wire codes: `CommitmentSchemeId::ALL`, total canonical spelling `CommitmentSchemeId::name` (`"ct_merkle_512_4k_v1"`, `"blake3_bao_1k"`), text boundary admission `CommitmentSchemeId::try_from_name` (`TryFrom<&str>`), nonzero `u8` on-chain/wire code `CommitmentSchemeId::wire_code` (`1_u8`, `2_u8`), wire-code admission `CommitmentSchemeId::try_from_wire_code` (`TryFrom<u8>`), and scheme geometry accessors `leaf_byte_length`, `chaining_value_byte_length`, and `parent_node_byte_length`.
+//!   - Boundary spellings and wire codes: `CommitmentSchemeId::ALL`, total canonical spelling `CommitmentSchemeId::name` (`"ct_merkle_512_4k_v1"`, `"blake3_bao_1k"`), text boundary admission `CommitmentSchemeId::try_from_name(name: &str) -> CommitmentSchemeIdAdmitReturn` (`TryFrom<&str>`), nonzero `u8` on-chain/wire code `CommitmentSchemeId::wire_code` (`1_u8`, `2_u8`), wire-code admission `CommitmentSchemeId::try_from_wire_code(wire_code: u8) -> CommitmentSchemeIdAdmitReturn` (`TryFrom<u8>`, `CommitmentSchemeIdAdmitReturn = Result<CommitmentSchemeId, MerkleCommitmentError>`), and scheme geometry accessors `leaf_byte_length`, `chaining_value_byte_length`, and `parent_node_byte_length`.
 //!   - Overflow-free Bao left-balanced binary tree sizing helpers: `total_leaf_count(self, total_byte_length: u64) -> u64`, `expected_outboard_byte_length(self, total_byte_length: u64) -> Option<usize>`, `expected_leaf_byte_length(self, params: LeafGeometryParams) -> Option<u32>`, `expected_single_leaf_path_byte_length(self, params: LeafGeometryParams) -> Option<usize>`, and `expected_slice_proof_byte_length(self, params: SliceGeometryParams) -> Option<usize>` over `LeafGeometryParams { total_byte_length: u64, leaf_index: u64 }` and `SliceGeometryParams { total_byte_length: u64, first_leaf_index: u64, last_leaf_index: u64 }`.
-//! - Closed plaintext-root disclosure mode identifier `PlaintextRootDisclosureMode` (`Public`, `Keyed`, `Absent`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`) with `PlaintextRootDisclosureMode::ALL`, canonical spelling `PlaintextRootDisclosureMode::name` (`"public"`, `"keyed"`, `"absent"`), `PlaintextRootDisclosureMode::try_from_name` (`TryFrom<&str>`), nonzero `u8` wire code `PlaintextRootDisclosureMode::wire_code` (`1_u8`, `2_u8`, `3_u8`), and `PlaintextRootDisclosureMode::try_from_wire_code` (`TryFrom<u8>`).
-//! - Closed canonical wire-codec selector `MerkleCodecKind` (`FieldFrame`, `EvmAbi`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`) selecting deterministic self-tagged byte framing (`FieldFrameCodec` from [`canonical_codec::field_frame`]) or 32-byte word canonical EVM ABI framing (`EvmAbiCodec` from [`canonical_codec::evm_abi`]) via `ICanonicalWordCodec`, with `MerkleCodecKind::ALL`, `name` (`"field_frame"`, `"evm_abi"`), `try_from_name` (`TryFrom<&str>`), `wire_code` (`1_u8`, `2_u8`), and `try_from_wire_code` (`TryFrom<u8>`), plus closed target-role identifier `MerkleObjectRole` (`Plaintext`, `Ciphertext`, `Sidecar`, `ClaimSet`; `ALL`, `name`, `wire_code` `1_u8..=4_u8`).
+//! - Closed plaintext-root disclosure mode identifier `PlaintextRootDisclosureMode` (`Public`, `Keyed`, `Absent`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`) with `PlaintextRootDisclosureMode::ALL`, canonical spelling `PlaintextRootDisclosureMode::name` (`"public"`, `"keyed"`, `"absent"`), `PlaintextRootDisclosureMode::try_from_name(name: &str) -> PlaintextRootDisclosureModeAdmitReturn` (`TryFrom<&str>`), nonzero `u8` wire code `PlaintextRootDisclosureMode::wire_code` (`1_u8`, `2_u8`, `3_u8`), and `PlaintextRootDisclosureMode::try_from_wire_code(wire_code: u8) -> PlaintextRootDisclosureModeAdmitReturn` (`TryFrom<u8>`, `PlaintextRootDisclosureModeAdmitReturn = Result<PlaintextRootDisclosureMode, MerkleCommitmentError>`).
+//! - Closed canonical wire-codec selector `MerkleCodecKind` (`FieldFrame`, `EvmAbi`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`) selecting deterministic self-tagged byte framing (`FieldFrameCodec` from [`canonical_codec::field_frame`]) or 32-byte word canonical EVM ABI framing (`EvmAbiCodec` from [`canonical_codec::evm_abi`]) via `ICanonicalWordCodec`, with `MerkleCodecKind::ALL`, `name` (`"field_frame"`, `"evm_abi"`), `try_from_name(name: &str) -> MerkleCodecKindAdmitReturn` (`TryFrom<&str>`), `wire_code` (`1_u8`, `2_u8`), and `try_from_wire_code(wire_code: u8) -> MerkleCodecKindAdmitReturn` (`TryFrom<u8>`, `MerkleCodecKindAdmitReturn = Result<MerkleCodecKind, MerkleCommitmentError>`), plus closed target-role identifier `MerkleObjectRole` (`Plaintext`, `Ciphertext`, `Sidecar`, `ClaimSet`; `ALL`, `name`, `wire_code` `1_u8..=4_u8`).
 //! - Validated non-zero `64`-byte commitment value object `MerkleRoot` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with private `scheme_id` and `bytes: [u8; MERKLE_ROOT_BYTE_LENGTH]`, constructed exclusively via `MerkleRoot::try_new(params: MerkleRootConstructorParams) -> MerkleRootTryNewReturn` (refusing `[0_u8; 64]` under `CtMerkle512_4kV1`, and under `Blake3Bao1k` refusing all-zero active bytes `bytes[0..32] == [0_u8; 32]` or non-zero trailing padding `bytes[32..64] != [0_u8; 32]`), exposing `scheme_id`, `as_bytes`, `to_bytes`, `to_field_value` (`FieldValue::Bytes64`), and `MerkleRoot::try_from_field_value(params: MerkleRootFromFieldValueParams<'_>) -> MerkleRootTryNewReturn`.
 //! - Decoupled Option C1 plaintext-root value object `PlaintextRootCommitment` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`) constructed exclusively via `PlaintextRootCommitment::try_new(params: PlaintextRootCommitmentConstructorParams) -> PlaintextRootCommitmentTryNewReturn` over `{ disclosure_mode: PlaintextRootDisclosureMode, deployment_scheme_id: CommitmentSchemeId, root_bytes: [u8; MERKLE_ROOT_BYTE_LENGTH] }` (enforcing universal `CtMerkle512_4kV1` non-zero `MerkleRoot` when `Public`, `deployment_scheme_id` non-zero canonical `MerkleRoot` when `Keyed`, and `[0_u8; 64]` absence sentinel when `Absent`), exposing `disclosure_mode`, `root(&self) -> Option<MerkleRoot>`, and `wire_root_bytes(&self) -> [u8; MERKLE_ROOT_BYTE_LENGTH]`.
 //! - Owned boundary product wrappers (each holding its closed form descriptor and private canonical encoding, constructed exclusively via `try_new` from its form and typed view, and read exclusively via `decode_receipt` under an accepted form descriptor):
@@ -27,13 +27,18 @@
 //!   - `MerkleVerificationSecretProduct` (`Clone`):
 //!     - Form descriptor and typed view: closed `MerkleVerificationSecretForm { scheme_id: CommitmentSchemeId, codec_kind: MerkleCodecKind }` (`ALL`) and `MerkleVerificationSecretView { scheme_id: CommitmentSchemeId, verification_secret: SecretWrapper }` (`SecretFormDescriptor::VerificationSecret { declared_byte_length: VERIFICATION_SECRET_BYTE_LENGTH }` from [`boundary_wrappers::secret_wrapper`], `MemoryOnly` custody, non-zero `32`-byte key), holding its private canonical frame encoding inside a private `SecretWrapper` and rendering only form-descriptor metadata in `Debug` and `Display`.
 //!     - Operations and test-configuration equality: `MerkleVerificationSecretProduct::try_new(params: MerkleVerificationSecretProductConstructorParams) -> MerkleVerificationSecretProductTryNewReturn`, `form`, `keyed_digest(&self, params: KeyedDigestParams<'_>) -> MerkleKeyedDigestReturn`, and `decode_receipt(&self, params: DecodeMerkleVerificationSecretParams) -> DecodeMerkleVerificationSecretReturn`, plus constant-time `PartialEq` and `Eq` delegating to `SecretWrapper::eq` strictly under `#[cfg(any(test, feature = "test-support"))]` (with `PartialEq` and `Eq` on `MerkleVerificationSecretView`, `MerkleVerificationSecretProductConstructorParams`, and `DecodeMerkleVerificationSecretSuccessReturn` likewise gated behind `#[cfg(any(test, feature = "test-support"))]`).
-//!   - `MerkleOutboardProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`) over closed `MerkleOutboardForm` (`PlaintextPublic { codec_kind }`, `PlaintextKeyed { scheme_id, codec_kind }`, `Ciphertext { scheme_id, codec_kind }`, `Sidecar { scheme_id, codec_kind }`; `ALL`, `role`, `scheme_id`, `disclosure_mode`, `codec_kind`) and `MerkleOutboardView { scheme_id: CommitmentSchemeId, disclosure_mode: Option<PlaintextRootDisclosureMode>, root: MerkleRoot, total_byte_length: u64, outboard_bytes: Vec<u8> }`, enforcing non-zero canonical `root`, Option C1 `CtMerkle512_4kV1` on `PlaintextPublic`, `u64le(total_byte_length)` in `outboard_bytes[0..8]`, and exact `8 + (total_leaf_count - 1) * parent_node_byte_length` length within `MAX_OUTBOARD_PAYLOAD_BYTES`, via `try_new`, `form`, and `decode_receipt`.
+//!   - `MerkleOutboardProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`):
+//!     - Form descriptor and typed view: closed `MerkleOutboardForm` (`PlaintextPublic { codec_kind }`, `PlaintextKeyed { scheme_id, codec_kind }`, `Ciphertext { scheme_id, codec_kind }`, `Sidecar { scheme_id, codec_kind }`; `ALL`, `role`, `scheme_id`, `disclosure_mode`, `codec_kind`) and `MerkleOutboardView { scheme_id: CommitmentSchemeId, disclosure_mode: Option<PlaintextRootDisclosureMode>, root: MerkleRoot, total_byte_length: u64, outboard_bytes: Vec<u8> }`.
+//!     - Conformance invariants: enforces non-zero canonical `root`, Option C1 `CtMerkle512_4kV1` on `PlaintextPublic`, `u64le(total_byte_length)` in `outboard_bytes[0..8]`, and exact `8 + (total_leaf_count - 1) * parent_node_byte_length` length within `MAX_OUTBOARD_PAYLOAD_BYTES`.
+//!     - Operations: `MerkleOutboardProduct::try_new(params: MerkleOutboardProductConstructorParams) -> MerkleOutboardProductTryNewReturn` (`Result<MerkleOutboardProduct, MerkleCommitmentError>`), `MerkleOutboardProduct::form(&self) -> MerkleOutboardForm`, and `MerkleOutboardProduct::decode_receipt(&self, params: DecodeMerkleOutboardParams) -> DecodeMerkleOutboardReturn` (`Result<DecodeMerkleOutboardSuccessReturn, MerkleCommitmentError>`).
 //!   - `MerkleVerifiedSliceProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`):
 //!     - Form descriptor and typed view: closed `MerkleVerifiedSliceForm` (`PlaintextPublic { codec_kind }`, `PlaintextKeyed { scheme_id, codec_kind }`, `Ciphertext { scheme_id, codec_kind }`, `Sidecar { scheme_id, codec_kind }`; `ALL`, `role`, `scheme_id`, `disclosure_mode`, `codec_kind`) and `MerkleVerifiedSliceView { scheme_id: CommitmentSchemeId, disclosure_mode: Option<PlaintextRootDisclosureMode>, root: MerkleRoot, total_byte_length: u64, slice_start: u64, first_leaf_index: u64, spanned_leaf_count: u32, final_leaf_byte_length: u32, proof_bytes: Vec<u8>, slice_bytes: Vec<u8> }`.
-//!     - Conformance invariants and operations: enforces Option C1 `CtMerkle512_4kV1` on `PlaintextPublic`, `0`-byte root-leaf vs non-empty slice range bounds, exact `first_leaf_index` and `spanned_leaf_count`, mandatory `final_leaf_byte_length` check prior to EOF exposure, `u64le(total_byte_length)` in `proof_bytes[0..8]`, and exact Bao pre-order parent-node byte length on `proof_bytes` (including `1_416`-byte proof overhead for a `16 KiB` piece inside a `4 MiB` `CT-MERKLE-512-4K-V1` object), via `try_new`, `form`, and `decode_receipt`.
+//!     - Conformance invariants: enforces Option C1 `CtMerkle512_4kV1` on `PlaintextPublic`, `0`-byte root-leaf vs non-empty slice range bounds, exact `first_leaf_index` and `spanned_leaf_count`, mandatory `final_leaf_byte_length` check prior to EOF exposure, `u64le(total_byte_length)` in `proof_bytes[0..8]`, and exact Bao pre-order parent-node byte length on `proof_bytes` (including `1_416`-byte proof overhead for a `16 KiB` piece inside a `4 MiB` `CT-MERKLE-512-4K-V1` object).
+//!     - Operations: `MerkleVerifiedSliceProduct::try_new(params: MerkleVerifiedSliceProductConstructorParams) -> MerkleVerifiedSliceProductTryNewReturn` (`Result<MerkleVerifiedSliceProduct, MerkleCommitmentError>`), `MerkleVerifiedSliceProduct::form(&self) -> MerkleVerifiedSliceForm`, and `MerkleVerifiedSliceProduct::decode_receipt(&self, params: DecodeMerkleVerifiedSliceParams) -> DecodeMerkleVerifiedSliceReturn` (`Result<DecodeMerkleVerifiedSliceSuccessReturn, MerkleCommitmentError>`).
 //!   - `MerkleCustodyChallengeProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`):
 //!     - Form descriptor and typed view: closed `MerkleCustodyChallengeForm` (`Request { scheme_id, codec_kind }`, `AuditPacket { scheme_id, codec_kind }`; `ALL`, `scheme_id`, `codec_kind`, `is_audit_packet`) and `MerkleCustodyChallengeView` (`Request(MerkleCustodyChallengeRequestView)`, `AuditPacket(MerkleCustodyChallengeAuditPacketView)`).
-//!     - Conformance invariants and operations: enforces non-zero `32`-byte `challenge_nonce`, non-zero canonical `target_root`, in-bounds `challenged_leaf_index`, exact `expected_leaf_byte_length` / `leaf_bytes.len()`, `u64le(total_byte_length)` in `merkle_path_bytes[0..8]`, exact single-leaf root-to-leaf Bao path length on `merkle_path_bytes` (yielding exact `5_256`-byte `merkle_path_bytes.len() + leaf_bytes.len()` audit packets on `9`-level `4 KiB`-leaf `CT-MERKLE-512-4K-V1` interior leaves), and optional relational `(Request, AuditPacket)` matching through `DecodeMerkleCustodyChallengeParams<'_> { accepted_form, expected_request }`, via `try_new`, `form`, and `decode_receipt`.
+//!     - Conformance invariants: enforces non-zero `32`-byte `challenge_nonce`, non-zero canonical `target_root`, in-bounds `challenged_leaf_index`, exact `expected_leaf_byte_length` / `leaf_bytes.len()`, `u64le(total_byte_length)` in `merkle_path_bytes[0..8]`, exact single-leaf root-to-leaf Bao path length on `merkle_path_bytes` (yielding exact `5_256`-byte `merkle_path_bytes.len() + leaf_bytes.len()` audit packets on `9`-level `4 KiB`-leaf `CT-MERKLE-512-4K-V1` interior leaves), and optional relational `(Request, AuditPacket)` matching through `DecodeMerkleCustodyChallengeParams<'_> { accepted_form, expected_request }`.
+//!     - Operations: `MerkleCustodyChallengeProduct::try_new(params: MerkleCustodyChallengeProductConstructorParams) -> MerkleCustodyChallengeProductTryNewReturn` (`Result<MerkleCustodyChallengeProduct, MerkleCommitmentError>`), `MerkleCustodyChallengeProduct::form(&self) -> MerkleCustodyChallengeForm`, and `MerkleCustodyChallengeProduct::decode_receipt(&self, params: DecodeMerkleCustodyChallengeParams<'_>) -> DecodeMerkleCustodyChallengeReturn` (`Result<DecodeMerkleCustodyChallengeSuccessReturn, MerkleCommitmentError>`).
 //! - Secret-free uniquely owned thread-safe error `MerkleCommitmentError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`):
 //!   - Inner dependency and identifier refusals: `SecretWrapper(SecretWrapperError)`, `CanonicalCodec(CanonicalCodecError)`, `UnknownCommitmentSchemeName { unrecognized_name: String }`, `UnknownCommitmentSchemeWireCode { unrecognized_wire_code: u8 }`, `UnknownDisclosureModeName { unrecognized_name: String }`, `UnknownDisclosureModeWireCode { unrecognized_wire_code: u8 }`, `UnknownCodecKindName { unrecognized_name: String }`, and `UnknownCodecKindWireCode { unrecognized_wire_code: u8 }`.
 //!   - Root, disclosure-mode, secret, and framing refusals: `UnexpectedRootFieldKind { actual_kind: FieldKind }`, `AllZeroMerkleRoot { scheme_id: CommitmentSchemeId }`, `NonCanonicalBlake3RootPadding`, `PublicPlaintextRequiresCtMerkle512 { actual_scheme_id: CommitmentSchemeId }`, `AbsentPlaintextCarriesNonZeroRoot`, `FormDescriptorMismatch`, `ViewDoesNotMatchForm`, `EncodedHeaderTagMismatch`, `NonCanonicalReencoding`, `InvalidVerificationSecretDescriptor { expected_byte_length: usize, actual_descriptor: SecretFormDescriptor }`, and `AllZeroVerificationSecret`.
@@ -46,7 +51,9 @@
 //!     - Root, secret, and outboard generators: `arb_merkle_root_product`, `build_merkle_root_form_samples`, `arb_merkle_verification_secret_product`, `build_merkle_verification_secret_form_samples`, `arb_merkle_outboard_product`, and `build_merkle_outboard_form_samples`.
 //!     - Slice and custody-challenge generators: `arb_merkle_verified_slice_product`, `build_merkle_verified_slice_form_samples`, `arb_merkle_custody_challenge_product`, `arb_related_merkle_custody_challenge_pair`, `build_merkle_custody_challenge_form_samples`, and `build_related_merkle_custody_challenge_samples`.
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_merkle_root_product`, `arb_malformed_merkle_verification_secret_product`, `arb_malformed_merkle_outboard_product`, `arb_malformed_merkle_verified_slice_product`, `arb_malformed_merkle_custody_challenge_product`, and `arb_mismatched_merkle_custody_challenge_pair`) composing wire-level `arb_malformed_frame_bytes` ([`canonical_codec::field_frame`]) and `arb_malformed_evm_abi_bytes` ([`canonical_codec::evm_abi`]) corruptions with domain-level root, disclosure-mode, secret, length-prefix, tree-depth, range, and relational corruptions wrapped under valid form descriptors.
-//!   - Four-slot product-form conformance runner `run_merkle_commitment_form_conformance(deps: &MerkleFormConformanceDeps, params: MerkleFormConformanceParams, payload: MerkleFormConformancePayload) -> MerkleFormConformanceReturn` (`MerkleFormConformanceFn`, `mock_run_merkle_commitment_form_conformance`) with persisted regression replay (`MerkleFormConformanceRegressionCase` replayed ahead of new seeded `proptest` samples and `FileFailurePersistence::SourceParallel("proptest-regressions")`), closed check identifier `MerkleFormConformanceCheck` (`ALL`, `name`), `MerkleFormConformanceSuccessReturn`, `MerkleFormConformanceError`, and their `Overrides` and `build_*` builders.
+//!   - Four-slot product-form conformance runner `run_merkle_commitment_form_conformance(deps: &MerkleFormConformanceDeps, params: MerkleFormConformanceParams, payload: MerkleFormConformancePayload) -> MerkleFormConformanceReturn` (`MerkleFormConformanceFn`, `mock_run_merkle_commitment_form_conformance`):
+//!     - Persisted regression replay: `MerkleFormConformanceRegressionCase` carrying closed subject enum `MerkleFormConformanceCaseSubject` (`Root { accepted_form, product }`, `VerificationSecret { accepted_form, product }`, `Outboard { accepted_form, product }`, `VerifiedSlice { accepted_form, product }`, `CustodyChallenge { accepted_form, product }`, `CustodyChallengePair { accepted_audit_form, pair }`), replayed ahead of new seeded `proptest` samples alongside `FileFailurePersistence::SourceParallel("proptest-regressions")`.
+//!     - Conformance outcomes and builders: closed check identifier `MerkleFormConformanceCheck` (`ALL`, `name`), `MerkleFormConformanceSuccessReturn`, `MerkleFormConformanceError`, and `<Type>Overrides` and `build_<type>` builders for `MerkleFormConformanceDeps`, `MerkleFormConformanceParams`, `MerkleFormConformancePayload`, `MerkleFormConformanceRegressionCase`, `MerkleFormConformanceSuccessReturn`, and `MerkleFormConformanceError`.
 //!
 //! Branches (`CommitmentSchemeId::name`):
 //! - `BRANCH-SCHEME-ID-NAME`: Condition: `self` is any closed `CommitmentSchemeId` variant (`CtMerkle512_4kV1` or `Blake3Bao1k`).
@@ -357,3 +364,159 @@
 //!   Decision: completes all conformance checks across all five product wrappers without discrepancy.
 //!   Dependency: `MerkleRootProduct::decode_receipt`, `MerkleVerificationSecretProduct::decode_receipt`, `MerkleOutboardProduct::decode_receipt`, `MerkleVerifiedSliceProduct::decode_receipt`, `MerkleCustodyChallengeProduct::decode_receipt`.
 //!   Outcome: returns `Ok(MerkleFormConformanceSuccessReturn { cases_verified })`.
+
+mod codec_framing;
+mod custody_challenge;
+mod form_descriptors;
+mod identifiers;
+mod interface;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_streaming;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_streaming;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_streaming;
+mod root_and_secret;
+mod streaming_products;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_form_descriptors;
+#[cfg(test)]
+mod test_root_and_secret;
+#[cfg(test)]
+mod test_streaming_products;
+
+pub use self::interface::{
+    BLAKE3_BAO_1K_LEAF_BYTES, BLAKE3_BAO_CHAINING_VALUE_BYTES, BLAKE3_BAO_PARENT_NODE_BYTES,
+    CT_MERKLE_512_4K_LEAF_BYTES, CT_MERKLE_512_CHAINING_VALUE_BYTES,
+    CT_MERKLE_512_PARENT_NODE_BYTES, CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId,
+    CommitmentSchemeIdAdmitReturn, DecodeMerkleCustodyChallengeReturn, DecodeMerkleOutboardReturn,
+    DecodeMerkleRootReturn, DecodeMerkleVerificationSecretReturn, DecodeMerkleVerifiedSliceReturn,
+    LeafGeometryParams, MAX_CHALLENGE_LEAF_BYTES, MAX_CHALLENGE_PATH_BYTES,
+    MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES, MAX_CUSTODY_CHALLENGE_REQUEST_ENCODED_BYTES,
+    MAX_MERKLE_OUTBOARD_ENCODED_BYTES, MAX_MERKLE_ROOT_ENCODED_BYTES,
+    MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES,
+    MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES, MERKLE_ROOT_BYTE_LENGTH,
+    MerkleCodecKind, MerkleCodecKindAdmitReturn, MerkleCommitmentError,
+    MerkleCustodyChallengeProductTryNewReturn, MerkleKeyedDigestReturn, MerkleObjectRole,
+    MerkleOutboardProductTryNewReturn, MerkleRoot, MerkleRootConstructorParams,
+    MerkleRootFromFieldValueParams, MerkleRootProductTryNewReturn, MerkleRootTryNewReturn,
+    MerkleVerificationSecretProductTryNewReturn, MerkleVerifiedSliceProductTryNewReturn,
+    OUTBOARD_HEADER_BYTE_LENGTH, PlaintextRootCommitment, PlaintextRootCommitmentConstructorParams,
+    PlaintextRootCommitmentTryNewReturn, PlaintextRootDisclosureMode,
+    PlaintextRootDisclosureModeAdmitReturn, SliceGeometryParams, VERIFICATION_SECRET_BYTE_LENGTH,
+};
+pub use self::interface_products::{
+    DecodeMerkleCustodyChallengeParams, DecodeMerkleCustodyChallengeSuccessReturn,
+    DecodeMerkleOutboardParams, DecodeMerkleOutboardSuccessReturn, DecodeMerkleRootParams,
+    DecodeMerkleRootSuccessReturn, DecodeMerkleVerificationSecretParams,
+    DecodeMerkleVerificationSecretSuccessReturn, DecodeMerkleVerifiedSliceParams,
+    DecodeMerkleVerifiedSliceSuccessReturn, MerkleCustodyChallengeAuditPacketView,
+    MerkleCustodyChallengeForm, MerkleCustodyChallengeProduct,
+    MerkleCustodyChallengeProductConstructorParams, MerkleCustodyChallengeRequestView,
+    MerkleCustodyChallengeView, MerkleOutboardForm, MerkleOutboardProduct,
+    MerkleOutboardProductConstructorParams, MerkleOutboardView, MerkleRootForm, MerkleRootProduct,
+    MerkleRootProductConstructorParams, MerkleRootView, MerkleVerificationSecretForm,
+    MerkleVerificationSecretProduct, MerkleVerificationSecretProductConstructorParams,
+    MerkleVerificationSecretView, MerkleVerifiedSliceForm, MerkleVerifiedSliceProduct,
+    MerkleVerifiedSliceProductConstructorParams, MerkleVerifiedSliceView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DecodeMerkleRootParamsOverrides, DecodeMerkleRootSuccessReturnOverrides,
+    DecodeMerkleVerificationSecretParamsOverrides,
+    DecodeMerkleVerificationSecretSuccessReturnOverrides, LeafGeometryParamsOverrides,
+    MerkleRootConstructorParamsOverrides, MerkleRootFromFieldValueParamsOverrides,
+    MerkleRootProductConstructorParamsOverrides, MerkleVerificationSecretFormOverrides,
+    MerkleVerificationSecretProductConstructorParamsOverrides,
+    MerkleVerificationSecretViewOverrides, PlaintextRootCommitmentConstructorParamsOverrides,
+    SliceGeometryParamsOverrides, build_decode_merkle_root_params,
+    build_decode_merkle_root_success_return, build_decode_merkle_verification_secret_params,
+    build_decode_merkle_verification_secret_success_return, build_leaf_geometry_params,
+    build_merkle_root, build_merkle_root_constructor_params,
+    build_merkle_root_from_field_value_params, build_merkle_root_product,
+    build_merkle_root_product_constructor_params, build_merkle_verification_secret_form,
+    build_merkle_verification_secret_product,
+    build_merkle_verification_secret_product_constructor_params,
+    build_merkle_verification_secret_view, build_plaintext_root_commitment,
+    build_plaintext_root_commitment_constructor_params, build_slice_geometry_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    MerkleFormConformanceCaseSubject, MerkleFormConformanceCheck, MerkleFormConformanceDeps,
+    MerkleFormConformanceDepsOverrides, MerkleFormConformanceError,
+    MerkleFormConformanceErrorOverrides, MerkleFormConformanceFn, MerkleFormConformanceParams,
+    MerkleFormConformanceParamsOverrides, MerkleFormConformancePayload,
+    MerkleFormConformancePayloadOverrides, MerkleFormConformanceRegressionCase,
+    MerkleFormConformanceRegressionCaseOverrides, MerkleFormConformanceReturn,
+    MerkleFormConformanceSuccessReturn, MerkleFormConformanceSuccessReturnOverrides,
+    build_merkle_form_conformance_deps, build_merkle_form_conformance_error,
+    build_merkle_form_conformance_params, build_merkle_form_conformance_payload,
+    build_merkle_form_conformance_regression_case, build_merkle_form_conformance_success_return,
+    mock_run_merkle_commitment_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_merkle_commitment_form_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_merkle_outboard_product, arb_malformed_merkle_root_product,
+    arb_malformed_merkle_verification_secret_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_streaming::{
+    arb_malformed_merkle_custody_challenge_product, arb_malformed_merkle_verified_slice_product,
+    arb_mismatched_merkle_custody_challenge_pair,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    MerkleFormSampleParams, MerkleFormSampleParamsOverrides, RelatedCustodyChallengeStrategyParams,
+    RelatedCustodyChallengeStrategyParamsOverrides, RelatedMerkleCustodyChallengePair,
+    RelatedMerkleCustodyChallengePairOverrides, arb_merkle_outboard_product,
+    arb_merkle_root_product, arb_merkle_verification_secret_product,
+    build_merkle_form_sample_params, build_merkle_outboard_form_samples,
+    build_merkle_root_form_samples, build_merkle_verification_secret_form_samples,
+    build_related_custody_challenge_strategy_params, build_related_merkle_custody_challenge_pair,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_streaming::{
+    arb_merkle_custody_challenge_product, arb_merkle_verified_slice_product,
+    arb_related_merkle_custody_challenge_pair, build_merkle_custody_challenge_form_samples,
+    build_merkle_verified_slice_form_samples, build_related_merkle_custody_challenge_samples,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_streaming::{
+    DecodeMerkleCustodyChallengeParamsOverrides,
+    DecodeMerkleCustodyChallengeSuccessReturnOverrides, DecodeMerkleOutboardParamsOverrides,
+    DecodeMerkleOutboardSuccessReturnOverrides, DecodeMerkleVerifiedSliceParamsOverrides,
+    DecodeMerkleVerifiedSliceSuccessReturnOverrides,
+    MerkleCustodyChallengeAuditPacketViewOverrides,
+    MerkleCustodyChallengeProductConstructorParamsOverrides,
+    MerkleCustodyChallengeRequestViewOverrides, MerkleOutboardProductConstructorParamsOverrides,
+    MerkleOutboardViewOverrides, MerkleVerifiedSliceProductConstructorParamsOverrides,
+    MerkleVerifiedSliceViewOverrides, build_decode_merkle_custody_challenge_params,
+    build_decode_merkle_custody_challenge_success_return, build_decode_merkle_outboard_params,
+    build_decode_merkle_outboard_success_return, build_decode_merkle_verified_slice_params,
+    build_decode_merkle_verified_slice_success_return,
+    build_merkle_custody_challenge_audit_packet_view, build_merkle_custody_challenge_product,
+    build_merkle_custody_challenge_product_constructor_params,
+    build_merkle_custody_challenge_request_view, build_merkle_outboard_product,
+    build_merkle_outboard_product_constructor_params, build_merkle_outboard_view,
+    build_merkle_verified_slice_product, build_merkle_verified_slice_product_constructor_params,
+    build_merkle_verified_slice_view,
+};

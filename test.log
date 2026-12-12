@@ -1,3 +1,4 @@
+    Blocking waiting for file lock on package cache
 warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
 help: Check that the patched package version and available features are compatible
       with the dependency requirements. If the patch has a different version from
@@ -6,56 +7,52 @@ help: Check that the patched package version and available features are compatib
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling cfg-if v1.0.5
-   Compiling typenum v1.20.1
-   Compiling cpufeatures v0.2.17
-   Compiling foldhash v0.2.0
-   Compiling itoa v1.0.18
-   Compiling bytes v1.12.1
-   Compiling bitflags v2.13.2
-   Compiling regex-syntax v0.8.11
-   Compiling unarray v0.1.4
-   Compiling subtle v2.6.1
-   Compiling ruint v1.20.1
-   Compiling zerocopy v0.8.59
-   Compiling crunchy v0.2.4
-   Compiling num-traits v0.2.19
-   Compiling derive_more v2.1.1
-   Compiling zeroize v1.9.0
-   Compiling getrandom v0.3.4
-   Compiling keccak v0.2.2
-   Compiling const-hex v1.19.3
-   Compiling tiny-keccak v2.0.2
-   Compiling hashbrown v0.17.1
-   Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-compatibility_suite\packages\boundary-wrappers)
-   Compiling rand v0.9.5
-   Compiling rand_xorshift v0.4.0
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling hybrid-array v0.4.15
-   Compiling block-buffer v0.12.1
-   Compiling crypto-common v0.2.2
-   Compiling digest v0.11.3
-   Compiling sha3 v0.11.0
-   Compiling alloy-sol-macro-expander v1.7.3
-   Compiling alloy-primitives v1.7.3
-   Compiling ppv-lite86 v0.2.21
-   Compiling rand_chacha v0.9.0
-   Compiling proptest v1.11.0
-   Compiling alloy-sol-macro v1.7.3
-   Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-compatibility_suite\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-compatibility_suite\packages\protocol-products)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.61s
-     Running unittests src\lib.rs (.agent\worktrees\protocol-products-compatibility_suite\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-merkle_commitment\packages\protocol-products)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.38s
+     Running unittests src\lib.rs (.agent\worktrees\protocol-products-merkle_commitment\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
 
-running 0 tests
+running 27 tests
+test merkle_commitment::test::expected_leaf_byte_length_distinguishes_empty_root_full_interior_tail_and_out_of_bounds ... ok
+test merkle_commitment::test::expected_single_leaf_path_byte_length_tracks_left_balanced_bao_depth_and_refuses_oob ... ok
+test merkle_commitment::test::expected_outboard_byte_length_enforces_exact_preorder_width_and_payload_ceiling ... ok
+test merkle_commitment::test::expected_slice_proof_byte_length_computes_exact_1416_byte_piece_proof_and_refuses_invalid_ranges ... ok
+test merkle_commitment::test::merkle_codec_kind_and_object_role_project_and_admit_boundary_identifiers ... ok
+test merkle_commitment::test::total_leaf_count_handles_zero_boundary_and_u64_max_without_overflow ... ok
+test merkle_commitment::test::commitment_scheme_id_admits_known_and_refuses_unknown_names_and_wire_codes ... ok
+test merkle_commitment::test::plaintext_root_disclosure_mode_projects_admits_and_refuses_names_and_wire_codes ... ok
+test merkle_commitment::test::commitment_scheme_id_projects_distinct_names_wire_codes_and_geometry_widths ... ok
+test merkle_commitment::test_conformance::merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mismatches ... ok
+test merkle_commitment::test_form_descriptors::plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules ... ok
+test merkle_commitment::test_form_descriptors::merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind ... ok
+test merkle_commitment::test_root_and_secret::merkle_root_product_try_new_refuses_option_c1_and_form_view_mismatches ... ok
+test merkle_commitment::test_error::merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_static ... ok
+test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_try_new_refuses_mismatched_descriptor_and_zero_keys ... ok
+test merkle_commitment::test_form_descriptors::form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metadata ... ok
+test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers ... ok
+test merkle_commitment::test_root_and_secret::merkle_root_product_decode_receipt_refuses_domain_corrupted_frames ... ok
+test merkle_commitment::test_streaming_products::merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_length ... ok
+test merkle_commitment::test_streaming_products::merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_proof_mismatches ... ok
+test merkle_commitment::test_root_and_secret::merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors ... ok
+test merkle_commitment::test_conformance::merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching ... ok
+test merkle_commitment::test_streaming_products::merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_errors ... ok
+test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_round_trips_digests_renders_safely_and_compares_ct ... ok
+test merkle_commitment::test_streaming_products::merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof ... ok
+test merkle_commitment::test_conformance::proptest_valid_and_malformed_generators_satisfy_conformance_polarity ... ok
+test merkle_commitment::test_conformance::run_merkle_commitment_form_conformance_verifies_all_forms_and_halts_on_regression_violation ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
    Doc-tests protocol_products
 
-running 0 tests
+running 7 tests
+test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::CommitmentSchemeId (line 81) ... ok
+test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleRootProduct (line 117) ... ok
+test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::PlaintextRootDisclosureMode (line 145) ... ok
+test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::MerkleRoot (line 221) ... ok
+test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::PlaintextRootCommitment (line 281) ... ok
+test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleCustodyChallengeProduct (line 518) ... ok
+test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleVerificationSecretProduct (line 204) ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
+all doctests ran in 1.40s; merged doctests compilation took 1.17s
