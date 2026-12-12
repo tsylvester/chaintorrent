@@ -22,20 +22,20 @@ pub mod my_entry;
 pub(crate) mod my_internal_helper;
 ```
 
-Inside a node folder, `mod.rs` is the folder's module root: it carries the folder's module documentation, wires the folder's internal files (`interface.rs`, `test.rs`, and test-support items behind `#[cfg(feature = "test-support")]`), and exposes the folder's items at `my_package::my_entry::MyItem`:
+Inside a node folder, `mod.rs` is the folder's module root: it carries the folder's module documentation, wires the folder's internal files (`interface.rs`, `test.rs`, and test-support items behind `#[cfg(any(test, feature = "test-support"))]`), and exposes the folder's items at `my_package::my_entry::MyItem`:
 
 ```rust
 // src/my_entry/mod.rs
 //! Module documentation, cross-references, Requirements, and branch contract.
 
 mod interface;
-#[cfg(feature = "test-support")]
+#[cfg(any(test, feature = "test-support"))]
 mod mock;
 #[cfg(test)]
 mod test;
 
 pub use self::interface::{MyEntryDeps, MyEntryError, MyEntryParams, MyEntryPayload, MyEntryReturn, MyEntrySuccess};
-#[cfg(feature = "test-support")]
+#[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{MyEntryParamsOverrides, build_my_entry_params};
 
 pub fn my_entry(deps: &MyEntryDeps, params: MyEntryParams, payload: MyEntryPayload) -> MyEntryReturn { … }

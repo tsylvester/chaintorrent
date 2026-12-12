@@ -3,7 +3,7 @@ name: mock
 description: mock
 disable-model-invocation: true
 ---
-Write the test-support / mock file (`mock.rs` behind `#[cfg(feature = "test-support")]` in Rust; `[folder].mock.ts` exposed via `/test-support` in TypeScript) for the target node folder's interface.
+Write the test-support / mock file (`mock.rs` behind `#[cfg(any(test, feature = "test-support"))]` in Rust; `[folder].mock.ts` exposed via `/test-support` in TypeScript) for the target node folder's interface.
 
 - **Owned object types:** provide the overrides type, builder, and — where the type has an untrusted intake form — corruptions type and invalidator (`unknown` in TypeScript; `serde_json::Value` in Rust) per `docs/agents/mocks.md`.
 - **Owned standalone functions:** provide `mockFunctionName` / `mock_function_name` matching the exact production function type with zero configuration bags or call recording.

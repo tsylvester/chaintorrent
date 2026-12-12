@@ -2,7 +2,9 @@ $ErrorActionPreference = 'Continue'
 $logFile = Join-Path $PSScriptRoot 'rust-checks.log'
 
 $checks = @(
+    @{ Name = 'cargo check --workspace --all-targets'; Run = { cargo check --workspace --all-targets } },
     @{ Name = 'cargo check --workspace --all-targets --all-features'; Run = { cargo check --workspace --all-targets --all-features } },
+    @{ Name = 'cargo clippy --workspace --all-targets'; Run = { cargo clippy --workspace --all-targets } },
     @{ Name = 'cargo clippy --workspace --all-targets --all-features'; Run = { cargo clippy --workspace --all-targets --all-features } },
     @{ Name = 'cargo fmt --all --check'; Run = { cargo fmt --all --check } },
     @{ Name = 'cargo deny check'; Run = { cargo deny check } },

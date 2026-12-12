@@ -109,7 +109,7 @@ Within a node folder, files are written in dependency order: interface, then bui
 | folder module root & executable spec | `[folder].ts` carrying `/** @module */` (`Requirements:`, cross-references, branch contract, `@example` doctests) | `mod.rs` carrying `//!` (`Requirements:`, cross-references, branch contract) and `///` doctests |
 | interface test | `[folder].interface.test.ts` | — |
 | interface | `[folder].interface.ts` | `interface.rs` |
-| builders, invalidators & substitutes | `[folder].mock.ts` (exposed via `/test-support` subpath) | `mock.rs`, behind `#[cfg(feature = "test-support")]` |
+| builders, invalidators & substitutes | `[folder].mock.ts` (exposed via `/test-support` subpath) | `mock.rs`, behind `#[cfg(any(test, feature = "test-support"))]` |
 | guard test | `[folder].guard.test.ts` | — |
 | conformance check / guard | owning product receipt decoder + `[folder].guard.ts` | owning product receipt decoder (`mod.rs`) |
 | unit test | `[folder].test.ts` (may split by behavior as `[folder].*.test.ts`) | `test.rs`, `#[cfg(test)]` (may split by behavior as `test_*.rs`) |

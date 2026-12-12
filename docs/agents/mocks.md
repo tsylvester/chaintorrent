@@ -73,7 +73,7 @@ export function buildMyObject(overrides?: MyObjectOverrides): MyObject {
 In Rust, the overrides struct has one `Option` per field with `Default` derived, so `build_my_object(Default::default())` is the no-override call:
 
 ```rust
-// mock.rs — behind `#[cfg(feature = "test-support")]`
+// mock.rs — behind `#[cfg(any(test, feature = "test-support"))]`
 #[derive(Default)]
 pub struct MyObjectOverrides {
     pub first: Option<FirstPart>,
