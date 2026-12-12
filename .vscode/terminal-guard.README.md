@@ -8,6 +8,8 @@ The policy **text** reaches Copilot as instruction via `.github/copilot-instruct
 
 The entries live in [`.vscode/settings.json`](settings.json) (repo-committed, shared with the team). If you already have a `.vscode/settings.json`, merge the `chat.tools.terminal.autoApprove` key into it. Depending on your VS Code / Copilot version the setting may instead be named `github.copilot.chat.tools.terminal.autoApprove` (older builds used separate `.allowlist` / `.denylist` objects) — verify against your version and rename if needed.
 
+For an uninterrupted run, set the Copilot agent session to **Autopilot** with **Assisted Permissions**. If your session launches in **Manual** with **Manual Permissions**, orchestration may be interrupted to request approval on commands despite this list admitting them.
+
 ## Set the allowlist — a second copy, in VS Code format
 
 Copilot reads the hooks in `.claude/settings.json`, so the terminal guard hard-blocks every command `.agent/terminal-guard/allowlist.json` does not admit, and admits its `root` entries to the root session alone. This list only decides which admitted commands run **without asking you**, and it cannot tell the root session from a subagent, so it holds the `allow` and `root` entries together. Without them, an unattended orchestrated run stops at each command to wait for your approval. Keep them in sync with the shared allowlist:

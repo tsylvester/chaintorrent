@@ -1,0 +1,201 @@
+# Development flow: the owner's guide
+
+## QUICKSTART - AUTOMATED
+
+Pick a high end agent and send `orchestratePlanning.prompt.md`, then keep answering its questions until it tells you it's done planning.
+
+Then pick a high end agent and send `orchestrate.prompt.md`, and let it run. 
+
+## QUICKSTART - MANUAL 
+
+Sorry, you're going to have to read this file. 
+
+**Jump to `Hand-feeding the planning flow` if you're impatient.** 
+
+But answer me this hot shot, if you're so impatient... *why aren't you using the orchestrated flow?* 
+
+## Detailed Guide 
+
+This guide tells the owner how to enter the development flow at any point and which prompt to hand an agent from there. The flow itself is drawn in [development-flow.md](development-flow.md). The rules every agent obeys live in [docs/agents/index.md](agents/index.md), and each role's selection, product, report, and routes are declared once in [docs/agents/roles.md](agents/roles.md). Where this guide and a topic differ, the topic governs.
+
+The flow can be driven two ways:
+
+- **Orchestrated.** The owner starts an orchestrator session, and the orchestrator walks the state of the repo, dispatches every ready role run, checks each result, routes each report, and stops only when nothing is ready or in flight. The owner answers questions, reviews the owner queue, and makes the commits the orchestrator does not.
+- **Hand-fed.** The owner works a single agent through the same roles by hand, handing it one prompt and one selection at a time. The owner then does what the orchestrator would: reads the state to see what is ready, checks what the run touched, runs the checks and tests, routes the report to its next role, and commits.
+
+Both drive the same roles with the same prompts, so the owner can switch between them at any point.
+
+## Where the prompts live
+
+- **Prompt text:** `.cursor/commands/<prompt>.prompt.md`. Every harness uses the same text.
+- **Cursor:** each file in `.cursor/commands` is a command.
+- **GitHub Copilot:** `.github/skills/<prompt, lowercased>/SKILL.md` holds the same prompt as a skill.
+- **Claude Code:** `.claude/agents/<role>.md` defines each dispatched role as a subagent that reads its prompt from `.cursor/commands`; the orchestrator dispatches these. The root-session prompts (`interview`, `orchestratePlanning`, `orchestrate`) and the per-file prompts have no subagent; hand the session the prompt file itself.
+- **Orchestration settings:** `.agent/orchestrate/settings.json` holds `loopBound`, the redispatch limit before a failing selection goes to the owner queue, and `authors`, the authors who each write a proposal set of planning documents, each optionally on its own model.
+
+To hand a prompt to an agent, invoke it and state its selection in the same message: the milestone, package, folder, document, research area, question, scratchpad, report, or output the role works on. The selection is the run's scope.
+
+### Role prompts
+
+| Role | Prompt | Claude Code agent | Selection to hand it |
+| --- | --- | --- | --- |
+| [interview](agents/roles.md#interview) | `interview` | root session | a concept, a feature the owner names, or an owner-queue question or decision |
+| [orchestrate-planning](agents/roles.md#orchestrate-planning) | `orchestratePlanning` | root session | none: it walks the planning documents itself |
+| [orchestrate](agents/roles.md#orchestrate) | `orchestrate` | root session | none: it walks the folder graph itself |
+| [research-frame](agents/roles.md#research-frame) | `researchFrame` | `research-frame` | a research area with a requirements file and no notebook |
+| [research-question](agents/roles.md#research-question) | `researchQuestion` | `research-question` | a queue question of an area, with no scratchpad |
+| [research-integrate](agents/roles.md#research-integrate) | `researchIntegrate` | `research-integrate` | a returned question's scratchpad |
+| [research-walk](agents/roles.md#research-walk) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, or a concluded area whose requirements the owner amended |
+| [research-rederive](agents/roles.md#research-rederive) | `researchRederive` | `research-rederive` | an area whose walk is stable with every step closed or an accepted residual, with no current re-derivation; hand its requirements file and every other concluded area's conclusion, each whole, and nothing else of the area |
+| [research-conclude](agents/roles.md#research-conclude) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
+| [author-document](agents/roles.md#author-document) | `authorDocument` | `author-document` | a ready chain document with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change |
+| [validate-document](agents/roles.md#validate-document) | `validateDocument` | `validate-document` | a written chain document |
+| [planning-correction](agents/roles.md#planning-correction) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, or a reported instance with the original finding it repeats |
+| [refine](agents/roles.md#refine) | `refine` | `refine` | a milestone every folder of whose Entry milestones is done |
+| [frame](agents/roles.md#frame) | `frame` | `frame` | a milestone whose Scope names its source units by folder module path |
+| [plan](agents/roles.md#plan) | `plan` | `plan` | a package holding source units the milestone's Scope names |
+| [generate](agents/roles.md#generate) | `generateNode` | `generate` | a declared or updated folder whose cross-referenced folders are validated |
+| [validate](agents/roles.md#validate) | `validateNode` | `validate` | a planned or amended folder before its planning commit, or a built folder before its node commit, with its check and test output |
+| [fix](agents/roles.md#fix) | `fixNode` | `fix` | a folder with the items a `validate` or `test-failure` report routed to its module documentation, or the additions an `implement` or `lint-complaint` report stated |
+| [implement](agents/roles.md#implement) | `implementNode` | `implement` | a validated, committed plan-only folder |
+| [revise](agents/roles.md#revise) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
+| [lint-complaint](agents/roles.md#lint-complaint) | `linterComplaint` | `lint-complaint` | a folder whose `implement` or `revise` run failed lint, with the verbatim lint output |
+| [test-failure](agents/roles.md#test-failure) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
+| [correction](agents/roles.md#correction), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
+| [correction](agents/roles.md#correction), applying | `applyCorrection` | `correction` | a correction the owner has released |
+
+### Interactive prompts
+
+These prompts serve the owner working by hand inside a folder or a test file. No orchestrator dispatches them.
+
+- `read` loads the rules and the core planning documents into a fresh session and proves the read with a manifest.
+- `start` designates a node folder, finds its earliest incomplete or non-compliant file in dependency order, and proposes that step.
+- `interfaceTest`, `interface`, `mock`, `unitTest`, `guardTest`, `integrate`, `guard`, and `implement` each write one file of a node folder, in the order [tdd-ordering](agents/tdd-ordering.md) sets: interface (preceded in TypeScript by its interface test), builders, tests, then conformance checks, guards, and the implementation.
+- `check` reviews a built folder against its module documentation and every governing topic, and edits nothing.
+- `auditTest` audits one test block and names the prompt that applies its remedy.
+- `useMock` replaces hand-built test fixtures with builder calls.
+- `clippyWarning` explains how a Clippy warning resolves by its owning rule, and halts for an instruction to apply it.
+- `scope` restates the current scope in full, with each item's disposition.
+- `compliance` re-anchors an agent on precedence after a rejected edit.
+
+## Guards and who does what
+
+The orchestrator runs as a root session, which carries no role. Every run it dispatches carries its role into the tool hooks, so the scope guard limits it to its role's paths and the terminal guard admits only read-only checks; see [.agent/scope-guard/README.md](../.agent/scope-guard/README.md), "Environment contract", and [terminal-policy](agents/terminal-policy.md).
+
+When hand-feeding, carry the role the same way so the guards still apply: in Claude Code, start the session with `claude --agent <role>`; in Cursor, set `AGENT_ROLE` in the session's environment. A session started with no role is a root session, and the scope guard makes no decision for it.
+
+Only the `orchestrate` role runs tests and makes planning and node commits, and no agent makes a document commit. When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/environment.md), [workplan-structure](agents/workplan-structure.md#commits)).
+
+## Find your drop-in point
+
+Read the repo's state, find the row that matches it, and start from that row's prompt. The orchestrators find this themselves: from any planning row, `orchestratePlanning` takes over; from any build row, `orchestrate` takes over.
+
+| What the repo shows | Hand-fed prompt |
+| --- | --- |
+| No concept record at `docs/planning/concept.md` (an empty repo) | `interview` on the concept |
+| A feature the owner wants that no feature record holds | `interview` on the feature |
+| An owner-queue item that is a question or decision for the owner | `interview` on the item |
+| A research requirements file with no notebook | `researchFrame` |
+| A research queue question with no scratchpad | `researchQuestion` |
+| A scratchpad whose answer is not yet in the area's notebook | `researchIntegrate` |
+| An area with an empty queue and no conclusion, or a concluded area whose requirements changed | `researchWalk` |
+| An area whose walk is stable with every step closed or an accepted residual, and no current re-derivation | `researchRederive` |
+| An area whose stable walk reconciled its current re-derivation | `researchConclude` |
+| A chain document not yet written whose earlier documents are done and whose gating research areas are concluded | `authorDocument` |
+| A written chain document not yet validated clean | `validateDocument` |
+| A `validate-document` finding against a planning document | `planningCorrection` |
+| A changed owner record, research conclusion, or done chain document, with later chain documents not yet amended | `authorDocument` in amend mode, for each later chain document in chain order |
+| The chain complete, with no milestone refined | `refine` on the earliest milestone whose Entry milestones are done |
+| A milestone whose Scope names folder module paths, with packages not yet framed | `frame` |
+| Framed packages whose folders are not yet declared | `plan` on each package |
+| Declared folders without module documentation, or updated folders not yet versioned | `generateNode` on each folder |
+| Planned or amended folders not yet validated | `validateNode` on each folder |
+| A plan-only folder, committed and validated, whose dependencies are all done | `implementNode` |
+| A built folder with unmet or `@vN`-updated requirement or branch tags | `reviseFiles` |
+| A built folder whose lint or tests failed | `linterComplaint` or `testFailure`, with the verbatim output |
+| A discovery report against built folders | `createCorrection` |
+| A correction the owner has reviewed and released | `applyCorrection` |
+| Every folder of a milestone done | `refine` on the milestone it unblocks |
+
+## Running orchestrated
+
+### Planning
+
+Start a root session and invoke `orchestratePlanning`. If no concept record exists, it opens with an interview on the concept. It interviews you again whenever an owner-queue item needs your answer, while dispatched runs continue. It dispatches research and document runs as they become ready, checks each, and reports each validated chain document ready for your document commit. It makes no commit. Its session ends when the regenerated dependency map and every document before it are done, or when nothing is ready and nothing waits on you.
+
+To add a feature to a project already planned, invoke `orchestratePlanning`, ask for an interview on the feature, and the orchestrator walks the resulting upstream change through every later chain document.
+
+### Building
+
+Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/orchestration.md#the-line-between-planning-and-building)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, runs the checks and tests, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean. Its report lists every run, every commit, and the owner queue, and closes with a short handoff you can paste into the next `orchestrate` session.
+
+### The owner queue
+
+Anything the rules and sources cannot settle waits for you in the owner queue: a question or decision, a discovery report, a proposed correction, a live adapter drift, or a selection that exhausted `loopBound`. The orchestrator keeps working everything that does not depend on it. A planning question is answered in an interview turn. A proposed correction is released by the owner, then applied by `correction`; until it is released, no role works it.
+
+## Hand-feeding the planning flow
+
+### Concept and features
+
+- Invoke `interview` on the concept, or on a feature. The agent asks, one subject at a time, and records only what you state, in the concept record or feature record and in a requirements file for each research area you open.
+- Each outcome you seek without a known method becomes a research area whose requirements file names the chain document it gates. Work it as below before that document is authored.
+- A record you change is an upstream change: every later chain document is amended, in chain order.
+
+### A research area
+
+- Invoke `researchFrame` on the area. It writes the notebook, holding the backward chain and the research queue, and the critical path.
+- For each queue question with no scratchpad, invoke `researchQuestion` on that question. Questions of one area can run at the same time, each in its own session.
+- For each returned scratchpad, invoke `researchIntegrate`, one at a time per area. An entry that conflicts with a settled or excluded entry routes to `researchWalk`.
+- With the queue empty and no research run in flight, invoke `researchWalk`. If it adds questions, return to `researchQuestion`. If a step needs a decision only you can make, answer it through `interview`.
+- When the walk is stable with every step closed or an accepted residual and the area has no current re-derivation, invoke `researchRederive` in a fresh session, handing it the area's requirements file and the conclusion of every other concluded area, each whole, and nothing else. Then invoke `researchWalk` again so it reconciles the re-derivation.
+- When a stable walk has reconciled the current re-derivation, invoke `researchConclude`. Its conclusion gates the document the requirements file names.
+
+### The chain documents
+
+The chain order, each document's template and output, and the author layout are set by [planning-documents](agents/planning-documents.md#the-chain); the authors are listed in `.agent/orchestrate/settings.json`.
+
+- A chain document is ready when every earlier chain document it reads is done and every research area gating it is concluded. Invoke `authorDocument` on it, naming the author (and, for a review-stage document, the proposal author it reviews). With several authors, author each author's copy.
+- Invoke `validateDocument` on the written document. A clean report means the document is done: make its document commit.
+- A finding routes to `planningCorrection` for the named document; then validate it again. An open question or unresolved finding goes to the owner queue, to answer through `interview`.
+- After any upstream change, invoke `authorDocument` in amend mode on each later chain document, in chain order, each validated before the one after it.
+- The chain is complete when the regenerated dependency map and every document before it are done. Planning ends there. Building begins only when you start it.
+
+## Hand-feeding the build flow
+
+The build flow works one milestone at a time, in the dependency order of [milestones.md](planning/milestones.md). When hand-feeding, you perform the walk: a folder is ready when every folder it depends on is done, and a folder is done when it is committed and meets its requirements ([workplan-structure](agents/workplan-structure.md#walk)).
+
+### Planning a milestone
+
+- Invoke `refine` on the milestone. It refines the planning documents until the milestone's Scope names each source unit by its folder module path.
+- Invoke `frame` on the milestone. It creates each plan-only package the milestone needs and declares every manifest dependency its folders will use.
+- Invoke `plan` on each package `frame` reports. It declares each plan-only folder at its package root with its cross-references.
+- Invoke `generateNode` on each folder `plan` reports, once the folders it cross-references are validated. It writes the folder's `Requirements:` tags and branch contract.
+- Invoke `validateNode` on each planned folder. A finding against the folder's module documentation goes to `fixNode`, then back to `validateNode`; a finding against a planning document goes to `planningCorrection`.
+- When every planned or amended folder in the touched packages is validated clean and the workspace builds, make the planning commit.
+
+### Building a folder
+
+- Invoke `implementNode` on a plan-only folder whose dependencies are all done. It writes the folder's files in dependency order and records its RED proofs, then reports its lint evidence, any additions the module documentation did not state, and any error in another folder.
+- Run the package's format, type, lint, documentation, and test checks, as the `orchestrate` prompt lists them under "Check each returned run". A lint failure goes to `linterComplaint` with the verbatim output; a test failure goes to `testFailure` with the verbatim output; any other failed check goes to `reviseFiles` with its output.
+- `testFailure` diagnoses without editing: a source or test defect goes to `reviseFiles`, and a requirement or branch the module documentation misstates goes to `fixNode`.
+- Additions an `implementNode` or `linterComplaint` run states go to `fixNode`.
+- When the checks and tests pass, invoke `validateNode` on the built folder with their output. A finding against its files goes to `reviseFiles`; a finding against its module documentation goes to `fixNode`.
+- When `validateNode` reports the folder clean and every check passes with no error and no warning, make its node commit. The folders that depend on it become ready.
+
+To work a folder file by file instead of by `implementNode`, invoke `start` on the folder; it proposes its earliest incomplete step. Then hand each file to its per-file prompt in the order [tdd-ordering](agents/tdd-ordering.md) sets, one file per turn, telling the agent to edit. Review the finished folder with `check`, and audit any test block with `auditTest`.
+
+### Corrections to built folders
+
+- An `implement` or `revise` run that meets an error in a built folder it may not touch reports it. Invoke `createCorrection` on that report. It proposes the planning update in its report and writes nothing.
+- Review the proposal. When you release it, invoke `applyCorrection` with it. It versions the affected tags (`REQ-ID@vN`, `BRANCH-ID@vN`) and updates module documentation, package roots, manifests, and named planning documents.
+- Invoke `validateNode` on each updated folder, then make the planning commit. The walk then reports each amended built folder for `reviseFiles`; folders a single correction changes together are revised and committed together as a coupled revision.
+
+### Closing a milestone
+
+When every folder of the milestone is done, the milestones whose Entry milestones it completes become ready: invoke `refine` on the next one.
+
+## When a run goes wrong
+
+- A run that halts with a discovery report has succeeded: read its report and route it as [roles](agents/roles.md) states, usually to the owner queue or to `createCorrection`.
+- After `loopBound` `validateNode` ↔ `fixNode` cycles, or `validateDocument` ↔ `planningCorrection` cycles, without a clean report, run the validator once more with [insanity-loop](agents/insanity-loop.md) prepended; if findings remain, the item goes to the owner queue. Any other selection that fails `loopBound` redispatches goes to the owner queue.
+- After you reject an agent's edit, hand it `compliance`. When a scope has drifted, hand it `scope`.
