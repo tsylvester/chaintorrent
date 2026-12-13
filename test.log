@@ -1,56 +1,100 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
    Compiling cfg-if v1.0.5
    Compiling typenum v1.20.1
+   Compiling rand_core v0.6.4
    Compiling cpufeatures v0.2.17
    Compiling foldhash v0.2.0
-   Compiling itoa v1.0.18
-   Compiling bytes v1.12.1
-   Compiling regex-syntax v0.8.11
-   Compiling unarray v0.1.4
-   Compiling bitflags v2.13.2
+   Compiling allocator-api2 v0.2.22
    Compiling subtle v2.6.1
+   Compiling tap v1.0.1
+   Compiling bytes v1.12.1
+   Compiling itoa v1.0.18
+   Compiling funty v2.0.0
+   Compiling once_cell v1.21.4
+   Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
+   Compiling either v1.18.0
    Compiling zerocopy v0.8.59
+   Compiling radium v0.7.0
    Compiling ruint v1.21.1
    Compiling crunchy v0.2.4
+   Compiling cmov v0.5.4
+   Compiling spin v0.9.9
+   Compiling cpubits v0.1.1
+   Compiling plonky2_maybe_rayon v1.0.0
    Compiling num-traits v0.2.19
-   Compiling derive_more v2.1.1
+   Compiling num-integer v0.1.47
    Compiling zeroize v1.9.0
+   Compiling libm v0.2.16
+   Compiling static_assertions v1.1.0
+   Compiling derive_more v2.1.1
+   Compiling rand_core v0.10.1
    Compiling keccak v0.2.2
    Compiling getrandom v0.3.4
    Compiling const-hex v1.19.3
+   Compiling wyz v0.5.1
    Compiling tiny-keccak v2.0.2
-   Compiling hashbrown v0.17.1
+   Compiling lazy_static v1.5.1
+   Compiling itertools v0.14.0
+   Compiling ctutils v0.4.9
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\boundary-wrappers)
-   Compiling alloy-sol-macro-input v1.7.3
+   Compiling hashbrown v0.17.1
+   Compiling num-bigint v0.4.8
    Compiling rand_xorshift v0.4.0
    Compiling rand v0.9.5
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pairing-protocol-capability-elgamal_envelope\packages\boundary-wrappers)
+   Compiling bitvec v1.1.1
+   Compiling alloy-sol-macro-input v1.7.3
+   Compiling crypto-bigint v0.7.12
+   Compiling generic-array v0.14.7
    Compiling hybrid-array v0.4.15
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
    Compiling block-buffer v0.12.1
    Compiling crypto-common v0.2.2
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling ark-ff-macros v0.6.0
+   Compiling halo2derive v0.2.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
+   Compiling ff v0.13.1
+   Compiling group v0.13.0
+   Compiling pairing v0.23.0
    Compiling digest v0.11.3
    Compiling sha3 v0.11.0
    Compiling alloy-sol-macro-expander v1.7.3
    Compiling alloy-primitives v1.7.3
+   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
    Compiling ppv-lite86 v0.2.21
+   Compiling ahash v0.8.17
+   Compiling rand_chacha v0.3.1
    Compiling rand_chacha v0.9.0
    Compiling proptest v1.11.0
+   Compiling rand v0.8.8
+   Compiling ark-std v0.6.0
+   Compiling ark-serialize v0.6.0
    Compiling alloy-sol-macro v1.7.3
+   Compiling ark-ff v0.6.0
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\protocol-products)
-   Compiling idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\idempotency-store-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.68s
-     Running unittests src\lib.rs (.agent\worktrees\plan-idempotency-store-port\target\debug\deps\idempotency_store_port-acf6bf5c6f4b9dce.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pairing-protocol-capability-elgamal_envelope\packages\canonical-codec)
+   Compiling hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pairing-protocol-capability-elgamal_envelope\packages\hash-to-scalar-capability)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pairing-protocol-capability-elgamal_envelope\packages\protocol-products)
+   Compiling ark-poly v0.6.0
+   Compiling ark-ec v0.6.0
+   Compiling ark-bn254 v0.6.0
+   Compiling ark-bls12-381 v0.6.0
+   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pairing-protocol-capability-elgamal_envelope\packages\pairing-capability)
+   Compiling pairing-protocol-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pairing-protocol-capability-elgamal_envelope\packages\pairing-protocol-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.81s
+     Running unittests src\lib.rs (.agent\worktrees\pairing-protocol-capability-elgamal_envelope\target\debug\deps\pairing_protocol_capability-2ac9842936d41904.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests idempotency_store_port
+   Doc-tests pairing_protocol_capability
 
 running 0 tests
 
