@@ -1043,6 +1043,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "entropy-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "proptest",
+ "subtle",
+]
+
+[[package]]
 name = "enum-ordinalize"
 version = "4.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

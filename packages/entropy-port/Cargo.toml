@@ -1,0 +1,27 @@
+[package]
+name = "entropy-port"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "dep:proptest",
+    "dep:subtle",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+subtle = { version = "2.6", optional = true }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+subtle = "2.6"
