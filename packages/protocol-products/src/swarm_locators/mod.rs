@@ -11,7 +11,7 @@
 //! - Width, URI-bound, and frame-ceiling constants:
 //!   - Address and identifier widths: `BTIH_V1_BYTE_LENGTH` (`20`), `BTIH_V1_HEX_LENGTH` (`40`), `IPV4_OCTET_LENGTH` (`4`), `IPV6_OCTET_LENGTH` (`16`), and `OVERLAY_ENDPOINT_ID_BYTES` (`64`).
 //!   - URI and payload bounds: `MAGNET_BTIH_PREFIX` (`"magnet:?xt=urn:btih:"`), `MIN_MAGNET_URI_BYTES` (`60`), `MAX_MAGNET_URI_BYTES` (`2_048`), `MIN_RELAY_HINT_URI_BYTES` (`10`), `MAX_RELAY_HINT_URI_BYTES` (`1_024`), `MIN_CANDIDATE_ENDPOINT_PAYLOAD_BYTES` (`4`), `MAX_CANDIDATE_ENDPOINT_PAYLOAD_BYTES` (`1_088`), `MAX_SWARM_LOCATOR_ENCODED_BYTES` (`4_096`), and `MAX_CANDIDATE_PEER_ENCODED_BYTES` (`2_048`).
-//! - Closed domain, codec, locator, discovery-source, reachability, and policy identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total canonical lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`):
+//! - Closed domain, codec, locator, discovery-source, reachability, and policy identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total canonical lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`) returning its public named two-arm admission return alias:
 //!   - `SwarmLocatorDomain` (`Domain`, `CodecKind`, `LocatorKind`, `LocatorScope`, `DiscoverySource`, `CandidatePeerPolicy`, `CandidatePeerEndpointKind`, `PeerIpReachability`, wire codes `1_u8..=8_u8`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
 //!   - `SwarmCodecKind` (`FieldFrame`, `EvmAbi`, spellings `"field_frame"`, `"evm_abi"`, wire codes `1_u8`, `2_u8`) selecting deterministic self-tagged byte framing (`FieldFrameCodec` from [`canonical_codec::field_frame`]) or canonical `32`-byte-word EVM ABI framing (`EvmAbiCodec` from [`canonical_codec::evm_abi`]) via `ICanonicalWordCodec`.
 //!   - `SwarmLocatorKind` (`BitTorrentV1`, `MerkleStreamNative`, spellings `"bittorrent_v1"`, `"merkle_stream_native"`, wire codes `1_u8`, `2_u8`) distinguishing BitTorrent v1 `20`-byte SHA-1 BTIH/magnet compatibility locators from reserved Merkle-streaming-native `64`-byte-root locators (`SW-01`).
@@ -19,6 +19,7 @@
 //!   - `DiscoverySourceId` (`Local`, `Dht`, `Pex`, `Tracker`, `SeederMap`, spellings `"local"`, `"dht"`, `"pex"`, `"tracker"`, `"seeder_map"`, wire codes `1_u8..=5_u8`) tagging non-authoritative concurrent peer-discovery sources (`SW-02`).
 //!   - `CandidatePeerPolicy` (`ObservedUnfiltered`, `LocalNetworkAdmitted`, `GlobalUnicastAdmitted`, spellings `"observed_unfiltered"`, `"local_network_admitted"`, `"global_unicast_admitted"`, wire codes `1_u8..=3_u8`) distinguishing raw discovery-adapter output from LAN/loopback-admitted and public-WAN global-unicast-admitted peer endpoints.
 //!   - `CandidatePeerEndpointKind` (`Ipv4`, `Ipv6`, `OverlayRelay`, spellings `"ipv4"`, `"ipv6"`, `"overlay_relay"`, wire codes `1_u8..=3_u8`) and `PeerIpReachability` (`GlobalUnicast`, `PrivateOrLan`, `Loopback`, `Bogon`, spellings `"global_unicast"`, `"private_or_lan"`, `"loopback"`, `"bogon"`, wire codes `1_u8..=4_u8`).
+//!   - Public named two-arm admission return aliases (`Result<<Identifier>, SwarmLocatorsError>`): `SwarmLocatorDomainAdmissionReturn`, `SwarmCodecKindAdmissionReturn`, `SwarmLocatorKindAdmissionReturn`, `SwarmLocatorScopeAdmissionReturn`, `DiscoverySourceIdAdmissionReturn`, `CandidatePeerPolicyAdmissionReturn`, `CandidatePeerEndpointKindAdmissionReturn`, and `PeerIpReachabilityAdmissionReturn`.
 //! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), computable strictly from plan parameters and declarations with zero runtime payload values:
 //!   - `SwarmLocatorForm` (`BitTorrentV1RootOnly { scheme_id, codec_kind }`, `BitTorrentV1DeploymentCiphertext { scheme_id, codec_kind }`, `BitTorrentV1DeploymentSidecar { scheme_id, codec_kind }`, `MerkleStreamRootOnly { scheme_id, codec_kind }`, `MerkleStreamDeploymentCiphertext { scheme_id, codec_kind }`, `MerkleStreamDeploymentSidecar { scheme_id, codec_kind }` over `CommitmentSchemeId` from [`crate::merkle_commitment`] and `SwarmCodecKind`; `ALL` of `24` variants, `const fn locator_kind(self) -> SwarmLocatorKind`, `const fn scope(self) -> SwarmLocatorScope`, `const fn scheme_id(self) -> CommitmentSchemeId`, `const fn codec_kind(self) -> SwarmCodecKind`, and `schema(self) -> SwarmFrameSchemaReturn`).
 //!   - `CandidatePeerForm` (`ObservedUnfiltered { scheme_id, codec_kind }`, `LocalNetworkAdmitted { scheme_id, codec_kind }`, `GlobalUnicastAdmitted { scheme_id, codec_kind }` over `CommitmentSchemeId` from [`crate::merkle_commitment`] and `SwarmCodecKind`; `ALL` of `12` variants, `const fn policy(self) -> CandidatePeerPolicy`, `const fn scheme_id(self) -> CommitmentSchemeId`, `const fn codec_kind(self) -> SwarmCodecKind`, and `schema(self) -> SwarmFrameSchemaReturn`).
@@ -38,10 +39,12 @@
 //!   - Locator form, framing, and URI refusals: `LocatorFormMismatch { expected_form: SwarmLocatorForm, actual_form: SwarmLocatorForm }`, `LocatorViewDoesNotMatchForm`, `EncodedHeaderTagMismatch`, `NonCanonicalReencoding`, `AllZeroBtih`, `InvalidMagnetUri { byte_length: usize }`, `MagnetBtihMismatch`, `ForbiddenPeerEndpointInLocator`, `NonCanonicalEmptyRelayHint { actual_bytes: usize }`, and `InvalidRelayHintUri { byte_length: usize }`.
 //!   - Candidate-peer form, port, reachability, and overlay-endpoint refusals: `CandidatePeerFormMismatch { expected_form: CandidatePeerForm, actual_form: CandidatePeerForm }`, `CandidatePeerSchemeMismatch { expected_scheme_id: CommitmentSchemeId, actual_scheme_id: CommitmentSchemeId }`, `ZeroPeerPort`, `DisallowedPeerIpReachability { policy: CandidatePeerPolicy, actual_reachability: PeerIpReachability }`, `NonZeroOverlayRelayPort { actual_port: u16 }`, `InvalidEndpointPayloadLength { endpoint_kind: CandidatePeerEndpointKind, actual_bytes: usize }`, `AllZeroOverlayEndpointId`, and `InvalidOverlayRelayUri { byte_length: usize }`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Standard `<Type>Overrides` and `build_<type>` builders for every owned struct (`Ipv4PeerEndpoint`, `Ipv6PeerEndpoint`, `OverlayRelayPeerEndpoint`, `CandidatePeerDeduplicationKey`, `BitTorrentV1LocatorView`, `MerkleStreamLocatorView`, `SwarmLocatorView`, `SwarmLocatorProductConstructorParams`, `DecodeSwarmLocatorParams`, `DecodeSwarmLocatorSuccessReturn`, `CandidatePeerView`, `CandidatePeerProductConstructorParams`, `DecodeCandidatePeerParams`, `DecodeCandidatePeerSuccessReturn`, `SwarmFormSampleParams`) plus `build_swarm_locator_product` and `build_candidate_peer_product`.
+//!   - Standard `<Type>Overrides` and `build_<type>` builders for every owned struct (`Ipv4PeerEndpoint`, `Ipv6PeerEndpoint`, `OverlayRelayPeerEndpoint`, `CandidatePeerDeduplicationKey`, `BitTorrentV1LocatorView` via `build_bit_torrent_v1_locator_view`, `MerkleStreamLocatorView`, `SwarmLocatorView`, `SwarmLocatorProductConstructorParams`, `DecodeSwarmLocatorParams`, `DecodeSwarmLocatorSuccessReturn`, `CandidatePeerView`, `CandidatePeerProductConstructorParams`, `DecodeCandidatePeerParams`, `DecodeCandidatePeerSuccessReturn`, `SwarmFormSampleParams`) plus `build_swarm_locator_product` and `build_candidate_peer_product`.
 //!   - Multi-sample deterministic seeded `proptest` form builders and sample-batch emitters (`arb_swarm_locator_product_for_form`, `arb_swarm_locator_product`, `build_swarm_locator_form_samples`, `arb_candidate_peer_product_for_form`, `arb_candidate_peer_product`, `build_candidate_peer_form_samples`) covering all `24` `SwarmLocatorForm::ALL` variants and all `12` `CandidatePeerForm::ALL` variants across boundary extremes and seeded interior ranges.
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_swarm_locator_product_for_form`, `arb_malformed_swarm_locator_product`, `arb_malformed_candidate_peer_product_for_form`, `arb_malformed_candidate_peer_product`) composing `arb_malformed_frame_bytes` ([`canonical_codec::field_frame`]) and `arb_malformed_evm_abi_bytes` ([`canonical_codec::evm_abi`]) wire corruptions with domain-level header-tag, zero-identity/root/BTIH, magnet-hex, `x.pe=`/raw-IP, empty-hint, port-zero, bogon/private/loopback/IPv4-mapped-IPv6, and overlay-endpoint mutations wrapped under valid form descriptors.
-//!   - Reusable four-slot form conformance runner `run_swarm_locators_form_conformance(deps: &SwarmLocatorsConformanceDeps, params: SwarmLocatorsConformanceParams, payload: SwarmLocatorsConformancePayload) -> SwarmLocatorsConformanceReturn` (`SwarmLocatorsConformanceFn`, `mock_run_swarm_locators_form_conformance`) with persisted regression replay (`SwarmLocatorsRegressionCase` and `FileFailurePersistence::SourceParallel("proptest-regressions")` replayed ahead of new seeded cases), closed check identifier `SwarmLocatorsConformanceCheck` (`ALL`, `name`), `SwarmLocatorsConformanceSuccessReturn`, `SwarmLocatorsConformanceError`, and `<Type>Overrides` plus `build_<type>` builders for all conformance structs.
+//!   - Reusable four-slot form conformance runner `run_swarm_locators_form_conformance(deps: &SwarmLocatorsConformanceDeps, params: SwarmLocatorsConformanceParams, payload: SwarmLocatorsConformancePayload) -> SwarmLocatorsConformanceReturn` (`SwarmLocatorsConformanceFn`, `mock_run_swarm_locators_form_conformance`):
+//!     - Persisted regression replay via `SwarmLocatorsRegressionCase` carrying closed regression subject `SwarmLocatorsConformanceCaseSubject` (`SwarmLocator { accepted_form, product }`, `CandidatePeer { accepted_form, product }`) and `FileFailurePersistence::SourceParallel("proptest-regressions")` replayed ahead of new seeded cases.
+//!     - Closed check identifier `SwarmLocatorsConformanceCheck` (`ALL`, `name`), `SwarmLocatorsConformanceSuccessReturn`, `SwarmLocatorsConformanceError`, and `<Type>Overrides` plus `build_<type>` builders for all conformance structs.
 //!
 //! Branches (`SwarmLocatorDomain::name`, `SwarmCodecKind::name`, `SwarmLocatorKind::name`, `SwarmLocatorScope::name`, `DiscoverySourceId::name`, `CandidatePeerPolicy::name`, `CandidatePeerEndpointKind::name`, `PeerIpReachability::name`):
 //! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of an owned identifier enum is queried via `name(self)`.
@@ -163,10 +166,10 @@
 //!   Dependency: `SwarmLocatorForm::schema`, `ICanonicalWordCodec::decode_frame`.
 //!   Outcome: returns `Err(SwarmLocatorsError::CanonicalCodec(error))`.
 //! - `BRANCH-LOCATOR-DECODE-HEADER-IDENTITY-OR-DOMAIN-REFUSAL`:
-//!   Condition: `self.canonical_bytes` decodes as a `FieldFrame`, and any header wire code is unrecognized (`UnknownWireCode`) or disagrees with `params.accepted_form` (`EncodedHeaderTagMismatch`), `DeploymentId::try_new` or `ParameterSetDigest::try_new` rejects an all-zero `bytes64` slot (`DeploymentIdentity`), or `MerkleRoot::try_new` rejects an all-zero or non-canonically padded root (`MerkleCommitment`).
+//!   Condition: `self.canonical_bytes` decodes as a `FieldFrame`, and an owned `SwarmLocatorDomain` header wire code (`locator_kind` or `scope`) is unrecognized (`SwarmLocatorsError::UnknownWireCode`), an unrecognized `scheme_id` wire code fails `CommitmentSchemeId::try_from_wire_code` (`SwarmLocatorsError::MerkleCommitment(MerkleCommitmentError::UnknownCommitmentSchemeWireCode { .. })` propagated unchanged), any header tag disagrees with `params.accepted_form` (`EncodedHeaderTagMismatch`), `DeploymentId::try_new` or `ParameterSetDigest::try_new` rejects an all-zero `bytes64` slot (`DeploymentIdentity`), or `MerkleRoot::try_new` rejects an all-zero or non-canonically padded root (`MerkleCommitment`).
 //!   Also triggers when `BitTorrentV1` fails `AllZeroBtih` / `InvalidMagnetUri` / `MagnetBtihMismatch` / `ForbiddenPeerEndpointInLocator`, `MerkleStreamNative` carries `Bool(false)` with non-empty hint bytes (`NonCanonicalEmptyRelayHint`) or `Bool(true)` failing `InvalidRelayHintUri` / `ForbiddenPeerEndpointInLocator`, or canonical re-encoding differs from `self.canonical_bytes` (`NonCanonicalReencoding`).
-//!   Decision: validates header tags, [`crate::deployment_identity`] wrappers, [`crate::merkle_commitment`] `MerkleRoot`, UTF-8 and URI/BTIH domain invariants, and canonical re-encoding byte equality.
-//!   Dependency: `ICanonicalWordCodec::decode_frame`, `DeploymentId::try_new`, `ParameterSetDigest::try_new`, `MerkleRoot::try_new`, `ICanonicalWordCodec::encode_frame`.
+//!   Decision: validates owned `SwarmLocatorDomain` header wire codes (`SwarmLocatorsError::UnknownWireCode`), delegates `scheme_id` wire-code admission to `CommitmentSchemeId::try_from_wire_code` propagating `SwarmLocatorsError::MerkleCommitment(MerkleCommitmentError::UnknownCommitmentSchemeWireCode { .. })` unchanged, and enforces header-tag agreement, [`crate::deployment_identity`] wrappers, [`crate::merkle_commitment`] `MerkleRoot`, UTF-8 and URI/BTIH domain invariants, and canonical re-encoding byte equality.
+//!   Dependency: `ICanonicalWordCodec::decode_frame`, `SwarmLocatorKind::try_from_wire_code`, `SwarmLocatorScope::try_from_wire_code`, `CommitmentSchemeId::try_from_wire_code`, `DeploymentId::try_new`, `ParameterSetDigest::try_new`, `MerkleRoot::try_new`, `ICanonicalWordCodec::encode_frame`.
 //!   Outcome: returns `Err(SwarmLocatorsError)` naming the specific violated invariant.
 //! - `BRANCH-LOCATOR-DECODE-SUCCESS`: Condition: `self.form == params.accepted_form`, `self.canonical_bytes` decodes cleanly with matching header tags, valid target identities and `MerkleRoot`, and valid `BitTorrentV1` or `MerkleStreamNative` addressing, and canonical re-encoding equals `self.canonical_bytes`.
 //!   Decision: projects the validated fields into `SwarmLocatorView` exposing solely the properties `params.accepted_form` declares.
@@ -201,10 +204,10 @@
 //!   Dependency: `CandidatePeerForm::schema`, `ICanonicalWordCodec::decode_frame`.
 //!   Outcome: returns `Err(SwarmLocatorsError::CanonicalCodec(error))`.
 //! - `BRANCH-CANDIDATE-PEER-DECODE-HEADER-ENDPOINT-OR-POLICY-REFUSAL`:
-//!   Condition: `self.canonical_bytes` decodes as a `FieldFrame`, and any wire code (`policy`, `scheme_id`, `source_id`, or `endpoint_kind`) is unrecognized (`UnknownWireCode`), `policy` or `scheme_id` wire code disagrees with `params.accepted_form` (`EncodedHeaderTagMismatch`), `MerkleRoot::try_new` rejects `object_root` (`MerkleCommitment`), or `OverlayRelay` carries a non-zero `Uint16` port (`NonZeroOverlayRelayPort`).
+//!   Condition: `self.canonical_bytes` decodes as a `FieldFrame`, and an owned `SwarmLocatorDomain` wire code (`policy`, `source_id`, or `endpoint_kind`) is unrecognized (`SwarmLocatorsError::UnknownWireCode`), an unrecognized `scheme_id` wire code fails `CommitmentSchemeId::try_from_wire_code` (`SwarmLocatorsError::MerkleCommitment(MerkleCommitmentError::UnknownCommitmentSchemeWireCode { .. })` propagated unchanged), `policy` or `scheme_id` wire code disagrees with `params.accepted_form` (`EncodedHeaderTagMismatch`), `MerkleRoot::try_new` rejects `object_root` (`MerkleCommitment`), or `OverlayRelay` carries a non-zero `Uint16` port (`NonZeroOverlayRelayPort`).
 //!   Also triggers when endpoint payload byte length disagrees with `endpoint_kind` (`!= 4` for `Ipv4`, `!= 16` for `Ipv6`, or outside `(OVERLAY_ENDPOINT_ID_BYTES + MIN_RELAY_HINT_URI_BYTES)..=(OVERLAY_ENDPOINT_ID_BYTES + MAX_RELAY_HINT_URI_BYTES)` for `OverlayRelay`, yielding `InvalidEndpointPayloadLength`), `OverlayRelay` URI tail bytes are invalid UTF-8 (`InvalidOverlayRelayUri`), `endpoint.satisfies_policy(params.accepted_form.policy())` refuses, or canonical re-encoding differs from `self.canonical_bytes` (`NonCanonicalReencoding`).
-//!   Decision: enforces header-tag agreement, `MerkleRoot::try_new`, exact endpoint-kind width and port sentinel rules, UTF-8 validity, `CandidatePeerEndpoint::satisfies_policy`, and canonical re-encoding byte equality.
-//!   Dependency: `ICanonicalWordCodec::decode_frame`, `MerkleRoot::try_new`, `CandidatePeerEndpoint::satisfies_policy`, `ICanonicalWordCodec::encode_frame`.
+//!   Decision: validates owned `SwarmLocatorDomain` wire codes (`SwarmLocatorsError::UnknownWireCode`), delegates `scheme_id` wire-code admission to `CommitmentSchemeId::try_from_wire_code` propagating `SwarmLocatorsError::MerkleCommitment(MerkleCommitmentError::UnknownCommitmentSchemeWireCode { .. })` unchanged, and enforces header-tag agreement, `MerkleRoot::try_new`, exact endpoint-kind width and port sentinel rules, UTF-8 validity, `CandidatePeerEndpoint::satisfies_policy`, and canonical re-encoding byte equality.
+//!   Dependency: `ICanonicalWordCodec::decode_frame`, `CandidatePeerPolicy::try_from_wire_code`, `CommitmentSchemeId::try_from_wire_code`, `DiscoverySourceId::try_from_wire_code`, `CandidatePeerEndpointKind::try_from_wire_code`, `MerkleRoot::try_new`, `CandidatePeerEndpoint::satisfies_policy`, `ICanonicalWordCodec::encode_frame`.
 //!   Outcome: returns `Err(SwarmLocatorsError)` naming the specific violated invariant.
 //! - `BRANCH-CANDIDATE-PEER-DECODE-SUCCESS`: Condition: `self.form == params.accepted_form`, `self.canonical_bytes` decodes cleanly with matching header tags, valid `DiscoverySourceId` and `MerkleRoot`, valid `CandidatePeerEndpoint` satisfying `params.accepted_form.policy()`, and canonical re-encoding equal to `self.canonical_bytes`.
 //!   Decision: constructs `CandidatePeerView { source_id, object_root, endpoint }` for `params.accepted_form`.
@@ -234,3 +237,110 @@
 //!   Decision: completes all conformance checks across both owned boundary product wrappers without discrepancy.
 //!   Dependency: `SwarmLocatorProduct::try_new`, `SwarmLocatorProduct::decode_receipt`, `CandidatePeerProduct::try_new`, `CandidatePeerProduct::decode_receipt`, `arb_*`, `arb_malformed_*`.
 //!   Outcome: returns `Ok(SwarmLocatorsConformanceSuccessReturn { cases_verified })`.
+
+mod forms_and_error;
+mod identifiers_and_forms;
+mod interface;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_peers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_peers;
+mod products;
+mod reachability_and_uris;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_candidate_peer_and_conformance;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_endpoint_policy;
+#[cfg(test)]
+mod test_locator_decode;
+#[cfg(test)]
+mod test_locator_product;
+#[cfg(test)]
+mod test_reachability_and_policy;
+
+pub use self::interface::{
+    BTIH_V1_BYTE_LENGTH, BTIH_V1_HEX_LENGTH, CandidatePeerDeduplicationKey, CandidatePeerEndpoint,
+    CandidatePeerEndpointKind, CandidatePeerEndpointKindAdmissionReturn, CandidatePeerPolicy,
+    CandidatePeerPolicyAdmissionReturn, CandidatePeerPolicyCheckReturn, DiscoverySourceId,
+    DiscoverySourceIdAdmissionReturn, IPV4_OCTET_LENGTH, IPV6_OCTET_LENGTH, Ipv4PeerEndpoint,
+    Ipv6PeerEndpoint, MAGNET_BTIH_PREFIX, MAX_CANDIDATE_ENDPOINT_PAYLOAD_BYTES,
+    MAX_CANDIDATE_PEER_ENCODED_BYTES, MAX_MAGNET_URI_BYTES, MAX_RELAY_HINT_URI_BYTES,
+    MAX_SWARM_LOCATOR_ENCODED_BYTES, MIN_CANDIDATE_ENDPOINT_PAYLOAD_BYTES, MIN_MAGNET_URI_BYTES,
+    MIN_RELAY_HINT_URI_BYTES, OVERLAY_ENDPOINT_ID_BYTES, OverlayRelayPeerEndpoint,
+    PeerIpReachability, PeerIpReachabilityAdmissionReturn, SwarmCodecKind,
+    SwarmCodecKindAdmissionReturn, SwarmFrameSchemaReturn, SwarmLocatorDomain,
+    SwarmLocatorDomainAdmissionReturn, SwarmLocatorKind, SwarmLocatorKindAdmissionReturn,
+    SwarmLocatorScope, SwarmLocatorScopeAdmissionReturn, SwarmLocatorsError,
+};
+pub use self::interface_products::{
+    BitTorrentV1LocatorView, CandidatePeerForm, CandidatePeerProduct,
+    CandidatePeerProductConstructorParams, CandidatePeerProductTryNewReturn, CandidatePeerView,
+    DecodeCandidatePeerParams, DecodeCandidatePeerReturn, DecodeCandidatePeerSuccessReturn,
+    DecodeSwarmLocatorParams, DecodeSwarmLocatorReturn, DecodeSwarmLocatorSuccessReturn,
+    MerkleStreamLocatorView, SwarmLocatorForm, SwarmLocatorPayloadView, SwarmLocatorProduct,
+    SwarmLocatorProductConstructorParams, SwarmLocatorProductTryNewReturn, SwarmLocatorTargetView,
+    SwarmLocatorView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BitTorrentV1LocatorViewOverrides, CandidatePeerDeduplicationKeyOverrides,
+    CandidatePeerProductConstructorParamsOverrides, CandidatePeerViewOverrides,
+    DecodeCandidatePeerParamsOverrides, DecodeCandidatePeerSuccessReturnOverrides,
+    DecodeSwarmLocatorParamsOverrides, DecodeSwarmLocatorSuccessReturnOverrides,
+    Ipv4PeerEndpointOverrides, Ipv6PeerEndpointOverrides, MerkleStreamLocatorViewOverrides,
+    OverlayRelayPeerEndpointOverrides, SwarmFormSampleParams, SwarmFormSampleParamsOverrides,
+    SwarmLocatorProductConstructorParamsOverrides, SwarmLocatorViewOverrides,
+    build_bit_torrent_v1_locator_view, build_candidate_peer_deduplication_key,
+    build_candidate_peer_product, build_candidate_peer_product_constructor_params,
+    build_candidate_peer_view, build_decode_candidate_peer_params,
+    build_decode_candidate_peer_success_return, build_decode_swarm_locator_params,
+    build_decode_swarm_locator_success_return, build_ipv4_peer_endpoint, build_ipv6_peer_endpoint,
+    build_merkle_stream_locator_view, build_overlay_relay_peer_endpoint,
+    build_swarm_form_sample_params, build_swarm_locator_product,
+    build_swarm_locator_product_constructor_params, build_swarm_locator_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    SwarmLocatorsConformanceCaseSubject, SwarmLocatorsConformanceCheck,
+    SwarmLocatorsConformanceDeps, SwarmLocatorsConformanceDepsOverrides,
+    SwarmLocatorsConformanceError, SwarmLocatorsConformanceErrorOverrides,
+    SwarmLocatorsConformanceFn, SwarmLocatorsConformanceParams,
+    SwarmLocatorsConformanceParamsOverrides, SwarmLocatorsConformancePayload,
+    SwarmLocatorsConformancePayloadOverrides, SwarmLocatorsConformanceReturn,
+    SwarmLocatorsConformanceSuccessReturn, SwarmLocatorsConformanceSuccessReturnOverrides,
+    SwarmLocatorsRegressionCase, SwarmLocatorsRegressionCaseOverrides,
+    build_swarm_locators_conformance_deps, build_swarm_locators_conformance_error,
+    build_swarm_locators_conformance_params, build_swarm_locators_conformance_payload,
+    build_swarm_locators_conformance_success_return, build_swarm_locators_regression_case,
+    mock_run_swarm_locators_form_conformance, run_swarm_locators_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_swarm_locator_product, arb_malformed_swarm_locator_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_peers::{
+    arb_malformed_candidate_peer_product, arb_malformed_candidate_peer_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_swarm_locator_product, arb_swarm_locator_product_for_form, build_swarm_locator_form_samples,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_peers::{
+    arb_candidate_peer_product, arb_candidate_peer_product_for_form,
+    build_candidate_peer_form_samples,
+};

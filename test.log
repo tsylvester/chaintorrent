@@ -1,3 +1,4 @@
+    Blocking waiting for file lock on package cache
 warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
 help: Check that the patched package version and available features are compatible
       with the dependency requirements. If the patch has a different version from
@@ -6,122 +7,119 @@ help: Check that the patched package version and available features are compatib
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-key_commitment\packages\protocol-products)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.92s
-     Running unittests src\lib.rs (.agent\worktrees\protocol-products-key_commitment\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
+    Blocking waiting for file lock on build directory
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-swarm_locators\packages\protocol-products)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.05s
+     Running unittests src\lib.rs (.agent\worktrees\protocol-products-swarm_locators\target\debug\deps\protocol_products-27626a10f5b3f2c5.exe)
 
-running 83 tests
+running 80 tests
 test deployment_identity::test::closed_domain_and_policy_identifiers_refuse_unknown_names_and_wire_codes ... ok
 test deployment_identity::test::closed_domain_and_policy_identifiers_admit_every_known_name_and_wire_code ... ok
 test deployment_identity::test::settlement_tier_enforces_minimum_finality_depth_and_priced_deployment_soft_floor ... ok
-test deployment_identity::test::closed_domain_and_policy_identifiers_expose_distinct_spellings_and_nonzero_wire_codes ... ok
-test deployment_identity::test_identifiers::principal_id_enforces_form_agreement_nonzero_addresses_canonical_padding_and_round_trip ... ok
-test key_commitment::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
-test deployment_identity::test_identifiers::entitlement_id_enforces_form_agreement_nonzero_tokens_codec_refusals_and_round_trip ... ok
-test key_commitment::test::closed_identifiers_refuse_unknown_names_and_unapproved_wire_codes ... ok
 test deployment_identity::test_interval::interval_index_enforces_genesis_and_post_genesis_bounds_canonical_uint64_padding_and_round_trip ... ok
-test deployment_identity::test_interval::deployment_identity_error_display_is_secret_free_and_thread_safe_across_all_twenty_six_variants ... ok
+test deployment_identity::test_identifiers::principal_id_enforces_form_agreement_nonzero_addresses_canonical_padding_and_round_trip ... ok
 test deployment_identity::test_identifiers::bytes64_products_enforce_nonzero_invariants_propagate_codec_refusals_and_round_trip ... ok
-test key_commitment::test::closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes ... ok
-test deployment_identity::test_assets_and_terms::payment_asset_id_enforces_caip19_syntax_kind_agreement_nonzero_digest_and_round_trip ... ok
-test deployment_identity::test_form_descriptors::closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_admissions_and_schemas ... ok
-test key_commitment::test_descriptors_and_handshake::form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_and_schemas ... ok
-test key_commitment::test_handshake_commitment::handshake_key_commitment_enforces_scheme_admission_nonzero_bytes_and_wire_conformance ... ok
-test key_commitment::test_scheme_preimage::signature_scheme_and_tls_group_capability_projections_match_protocol_matrix ... ok
-test key_commitment::test_error_display::key_commitment_error_display_is_secret_free_and_exposes_opaque_callee_sources ... ok
-test key_commitment::test_scheme_preimage::frame_commitment_preimage_enforces_exact_key_widths_and_frames_domain_separated_preimage ... ok
-test deployment_identity::test_content_terms::content_terms_product_enforces_li01_policy_license_digest_text_and_project_obligations ... ok
-test merkle_commitment::test::commitment_scheme_id_admits_known_and_refuses_unknown_names_and_wire_codes ... ok
-test key_commitment::test_pq_commitment::pq_key_commitment_try_new_enforces_mldsa87_authority_rotation_lineage_and_calldata_widths ... ok
-test key_commitment::test_tls_profile::tls_profile_descriptor_decode_receipt_enforces_wire_codes_hygiene_and_pinned_peer_rules ... ok
-test merkle_commitment::test::commitment_scheme_id_projects_distinct_names_wire_codes_and_geometry_widths ... ok
-test key_commitment::test_did_anchor::did_document_anchor_try_new_enforces_w3c_cid_rfc9964_metadata_and_jcs_conformance ... ok
-test merkle_commitment::test::expected_leaf_byte_length_distinguishes_empty_root_full_interior_tail_and_out_of_bounds ... ok
-test key_commitment::test_tls_profile::tls_profile_descriptor_try_new_enforces_xa11_group_hygiene_and_pinned_mldsa87_rules ... ok
-test key_commitment::test_pq_commitment::pq_key_commitment_decode_receipt_enforces_wire_and_x33_rotation_invariants ... ok
-test merkle_commitment::test::expected_outboard_byte_length_enforces_exact_preorder_width_and_payload_ceiling ... ok
+test deployment_identity::test::closed_domain_and_policy_identifiers_expose_distinct_spellings_and_nonzero_wire_codes ... ok
+test deployment_identity::test_identifiers::entitlement_id_enforces_form_agreement_nonzero_tokens_codec_refusals_and_round_trip ... ok
 test merkle_commitment::test::expected_single_leaf_path_byte_length_tracks_left_balanced_bao_depth_and_refuses_oob ... ok
-test key_commitment::test_did_anchor_decode::did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_invariants ... ok
+test merkle_commitment::test::commitment_scheme_id_admits_known_and_refuses_unknown_names_and_wire_codes ... ok
+test deployment_identity::test_form_descriptors::closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_admissions_and_schemas ... ok
+test merkle_commitment::test::commitment_scheme_id_projects_distinct_names_wire_codes_and_geometry_widths ... ok
+test deployment_identity::test_interval::deployment_identity_error_display_is_secret_free_and_thread_safe_across_all_twenty_six_variants ... ok
+test merkle_commitment::test::expected_leaf_byte_length_distinguishes_empty_root_full_interior_tail_and_out_of_bounds ... ok
+test merkle_commitment::test::expected_outboard_byte_length_enforces_exact_preorder_width_and_payload_ceiling ... ok
 test merkle_commitment::test::expected_slice_proof_byte_length_computes_exact_1416_byte_piece_proof_and_refuses_invalid_ranges ... ok
-test merkle_commitment::test::merkle_codec_kind_and_object_role_project_and_admit_boundary_identifiers ... ok
-test merkle_commitment::test::plaintext_root_disclosure_mode_projects_admits_and_refuses_names_and_wire_codes ... ok
 test merkle_commitment::test::total_leaf_count_handles_zero_boundary_and_u64_max_without_overflow ... ok
+test deployment_identity::test_assets_and_terms::payment_asset_id_enforces_caip19_syntax_kind_agreement_nonzero_digest_and_round_trip ... ok
+test merkle_commitment::test::plaintext_root_disclosure_mode_projects_admits_and_refuses_names_and_wire_codes ... ok
+test merkle_commitment::test::merkle_codec_kind_and_object_role_project_and_admit_boundary_identifiers ... ok
 test merkle_commitment::test_conformance::merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mismatches ... ok
 test merkle_commitment::test_error::merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_static ... ok
-test merkle_commitment::test_form_descriptors::form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metadata ... ok
 test merkle_commitment::test_form_descriptors::merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind ... ok
+test merkle_commitment::test_form_descriptors::form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metadata ... ok
 test merkle_commitment::test_form_descriptors::plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules ... ok
-test merkle_commitment::test_conformance::merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching ... ok
+test deployment_identity::test_content_terms::content_terms_product_enforces_li01_policy_license_digest_text_and_project_obligations ... ok
 test merkle_commitment::test_root_and_secret::merkle_root_product_decode_receipt_refuses_domain_corrupted_frames ... ok
 test merkle_commitment::test_root_and_secret::merkle_root_product_try_new_refuses_option_c1_and_form_view_mismatches ... ok
-test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers ... ok
+test merkle_commitment::test_conformance::merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching ... ok
 test merkle_commitment::test_root_and_secret::merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors ... ok
+test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers ... ok
 test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_try_new_refuses_mismatched_descriptor_and_zero_keys ... ok
 test merkle_commitment::test_streaming_products::merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_length ... ok
 test merkle_commitment::test_streaming_products::merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_proof_mismatches ... ok
-test piece_geometry::test::counter_layout_metadata_name_and_wire_code_admission_cover_all_variants_and_refusals ... ok
 test piece_geometry::test::extent_wire_width_and_group_index_form_spellings_and_admission_cover_known_and_unknown_inputs ... ok
-test merkle_commitment::test_streaming_products::merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_errors ... ok
-test piece_geometry::test::piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_source ... ok
 test merkle_commitment::test_root_and_secret::merkle_verification_secret_product_round_trips_digests_renders_safely_and_compares_ct ... ok
+test piece_geometry::test::counter_layout_metadata_name_and_wire_code_admission_cover_all_variants_and_refusals ... ok
+test piece_geometry::test::piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_source ... ok
+test merkle_commitment::test_streaming_products::merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_errors ... ok
 test piece_geometry::test::piece_geometry_form_all_eight_combinations_expose_distinct_spellings_projections_and_admission ... ok
 test piece_geometry::test::protocol_alignment_constants_and_wire_encoding_identifiers_satisfy_spellings_and_admission ... ok
 test piece_geometry::test_geometry::addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping_block_bounds ... ok
 test piece_geometry::test_geometry::piece_geometry_try_new_enforces_group_multiple_and_derives_exact_counts ... ok
 test piece_geometry::test_geometry::piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment ... ok
-test merkle_commitment::test_streaming_products::merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof ... ok
 test piece_geometry::test_geometry::piece_index_and_group_index_try_new_enforce_addressable_index_ceilings ... ok
 test piece_geometry::test_geometry::piece_size_try_new_enforces_minimum_power_of_two_and_block_count_bounds ... ok
 test piece_geometry::test_product_refusals::piece_geometry_product_decode_receipt_refuses_form_mismatch_and_canonical_codec_errors ... ok
-test piece_geometry::test_product_refusals::piece_geometry_product_decode_receipt_enforces_ordered_domain_conformance_checks ... ok
+test merkle_commitment::test_streaming_products::merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof ... ok
 test piece_geometry::test_products::group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_unaddressable_index ... ok
+test piece_geometry::test_product_refusals::piece_geometry_product_decode_receipt_enforces_ordered_domain_conformance_checks ... ok
 test piece_geometry::test_products::group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_abi_forms ... ok
 test piece_geometry::test_products::piece_geometry_product_encode_refuses_counter_layout_mismatch_and_uint64_extent_overflow ... ok
 test piece_geometry::test_products::piece_geometry_product_encode_and_decode_receipt_round_trip_all_eight_closed_forms ... ok
 test piece_geometry::test_spans::piece_geometry_resolve_group_computes_exact_spans_and_refuses_out_of_range_indices ... ok
 test piece_geometry::test_spans::piece_geometry_resolve_piece_computes_exact_spans_and_refuses_out_of_range_indices ... ok
 test merkle_commitment::test_conformance::proptest_valid_and_malformed_generators_satisfy_conformance_polarity ... ok
+test swarm_locators::test::form_descriptors_and_views_project_closed_metadata_and_validated_schemas ... ok
+test swarm_locators::test::identifiers_project_distinct_spellings_wire_codes_and_admit_all_known_values ... ok
+test swarm_locators::test::identifiers_refuse_unrecognized_spellings_and_wire_codes_with_typed_domain ... ok
+test swarm_locators::test::swarm_locators_error_display_renders_canonical_diagnostics_without_raw_payload_bytes ... ok
+test swarm_locators::test_candidate_peer_and_conformance::candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths_overlay_ports_and_policies ... ok
+test swarm_locators::test_candidate_peer_and_conformance::candidate_peer_view_deduplication_key_collapses_sources_and_separates_roots_and_endpoints ... ok
+test swarm_locators::test_endpoint_policy::candidate_peer_endpoint_projects_kind_and_enforces_observed_local_and_global_policies ... ok
+test swarm_locators::test_locator_decode::swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_domain_invariants ... ok
+test swarm_locators::test_reachability_and_policy::ipv4_peer_endpoint_reachability_classifies_all_iana_blocks_and_boundaries ... ok
+test swarm_locators::test_reachability_and_policy::ipv6_peer_endpoint_reachability_classifies_all_iana_blocks_and_special_exclusions ... ok
+test swarm_locators::test_locator_product::swarm_locator_product_try_new_enforces_btih_magnet_peerless_and_relay_hint_rules ... ok
+test swarm_locators::test_locator_product::swarm_locator_product_try_new_refuses_form_view_mismatches_and_corrupt_identities ... ok
+test swarm_locators::test_candidate_peer_and_conformance::candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_forms ... ok
+test swarm_locators::test_locator_decode::swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mismatches ... ok
 test deployment_identity::test_conformance::product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_product_tags ... ok
-test key_commitment::test_conformance::product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_and_form_tags ... ok
 test piece_geometry::test_proptest::arb_group_index_product_and_arb_any_group_index_product_pass_receipt_conformance ... ok
 test piece_geometry::test_proptest::malformed_group_index_fixtures_and_generator_fail_receipt_conformance_with_regression_replay ... ok
-test key_commitment::test_conformance::arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_four_products ... ok
-test key_commitment::test_conformance::arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_ten_forms ... ok
 test deployment_identity::test_conformance::arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_eight_products ... ok
 test deployment_identity::test_conformance::arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_fifteen_forms ... ok
 test deployment_identity::test_conformance::run_deployment_identity_form_conformance_verifies_all_forms_and_detects_contract_violations ... ok
-test piece_geometry::test_proptest::arb_piece_geometry_product_and_arb_any_piece_geometry_product_pass_receipt_conformance ... ok
+test swarm_locators::test_conformance::proptest_form_builders_malformed_generators_and_conformance_runner_verify_all_forms_and_detect_violations ... ok
 test merkle_commitment::test_conformance::run_merkle_commitment_form_conformance_verifies_all_forms_and_halts_on_regression_violation ... ok
+test piece_geometry::test_proptest::arb_piece_geometry_product_and_arb_any_piece_geometry_product_pass_receipt_conformance ... ok
 test piece_geometry::test_proptest::malformed_piece_geometry_fixtures_and_generator_fail_receipt_conformance_with_regression_replay ... ok
-test key_commitment::test_conformance::run_key_commitment_form_conformance_verifies_all_forms_and_detects_contract_violations ... ok
 
-test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
    Doc-tests protocol_products
 
-running 21 tests
-test packages\protocol-products\src\deployment_identity\products.rs - deployment_identity::products::CompatibilitySuiteId::try_new (line 264) ... ok
-test packages\protocol-products\src\deployment_identity\products_assets_and_terms.rs - deployment_identity::products_assets_and_terms::ContentTermsProduct::try_new (line 368) ... ok
-test packages\protocol-products\src\deployment_identity\mod.rs - deployment_identity::SettlementTierIdentifier::validate_for_deployment_pricing (line 483) ... ok
-test packages\protocol-products\src\deployment_identity\products_assets_and_terms.rs - deployment_identity::products_assets_and_terms::PaymentAssetId::try_new (line 200) ... ok
+running 20 tests
 test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::PlaintextRootDisclosureMode (line 145) ... ok
+test packages\protocol-products\src\deployment_identity\products_assets_and_terms.rs - deployment_identity::products_assets_and_terms::PaymentAssetId::try_new (line 200) ... ok
+test packages\protocol-products\src\deployment_identity\products.rs - deployment_identity::products::DeploymentId::try_new (line 186) ... ok
+test packages\protocol-products\src\deployment_identity\mod.rs - deployment_identity::SettlementTierIdentifier::validate_for_deployment_pricing (line 483) ... ok
+test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleVerificationSecretProduct (line 204) ... ok
+test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::CommitmentSchemeId (line 81) ... ok
+test packages\protocol-products\src\piece_geometry\geometry.rs - piece_geometry::geometry::PieceGeometry::try_new (line 322) ... ok
+test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleCustodyChallengeProduct (line 518) ... ok
+test packages\protocol-products\src\deployment_identity\products_assets_and_terms.rs - deployment_identity::products_assets_and_terms::ContentTermsProduct::try_new (line 368) ... ok
+test packages\protocol-products\src\deployment_identity\products.rs - deployment_identity::products::CompatibilitySuiteId::try_new (line 264) ... ok
 test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::PlaintextRootCommitment (line 281) ... ok
 test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleRootProduct (line 117) ... ok
-test packages\protocol-products\src\deployment_identity\products.rs - deployment_identity::products::DeploymentId::try_new (line 186) ... ok
+test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::MerkleRoot (line 221) ... ok
+test packages\protocol-products\src\piece_geometry\geometry.rs - piece_geometry::geometry::CounterLayout::name (line 22) ... ok
 test packages\protocol-products\src\piece_geometry\product.rs - piece_geometry::product::PieceGeometryProduct::encode (line 371) ... ok
 test packages\protocol-products\src\piece_geometry\product.rs - piece_geometry::product::GroupIndexProduct::encode (line 225) ... ok
-test packages\protocol-products\src\piece_geometry\geometry.rs - piece_geometry::geometry::CounterLayout::name (line 22) ... ok
-test packages\protocol-products\src\key_commitment\interface_products.rs - key_commitment::interface_products::TlsProfileDescriptor (line 393) ... ok
-test packages\protocol-products\src\key_commitment\interface_products.rs - key_commitment::interface_products::HandshakeKeyCommitment (line 54) ... ok
-test packages\protocol-products\src\key_commitment\interface_products.rs - key_commitment::interface_products::PqKeyCommitment (line 156) ... ok
-test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleCustodyChallengeProduct (line 518) ... ok
-test packages\protocol-products\src\piece_geometry\geometry.rs - piece_geometry::geometry::PieceGeometry::try_new (line 322) ... ok
-test packages\protocol-products\src\key_commitment\interface.rs - key_commitment::interface::SignatureSchemeId (line 156) ... ok
-test packages\protocol-products\src\key_commitment\interface_products.rs - key_commitment::interface_products::DidDocumentAnchor (line 273) ... ok
-test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::MerkleRoot (line 221) ... ok
-test packages\protocol-products\src\merkle_commitment\interface.rs - merkle_commitment::interface::CommitmentSchemeId (line 81) ... ok
-test packages\protocol-products\src\merkle_commitment\interface_products.rs - merkle_commitment::interface_products::MerkleVerificationSecretProduct (line 204) ... ok
+test packages\protocol-products\src\swarm_locators\interface.rs - swarm_locators::interface::CandidatePeerEndpoint (line 254) ... ok
+test packages\protocol-products\src\swarm_locators\interface.rs - swarm_locators::interface::SwarmLocatorKind (line 103) ... ok
+test packages\protocol-products\src\swarm_locators\interface_products.rs - swarm_locators::interface_products::CandidatePeerProduct (line 284) ... ok
+test packages\protocol-products\src\swarm_locators\interface_products.rs - swarm_locators::interface_products::SwarmLocatorProduct (line 180) ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-all doctests ran in 1.47s; merged doctests compilation took 1.30s
+all doctests ran in 1.31s; merged doctests compilation took 1.10s
