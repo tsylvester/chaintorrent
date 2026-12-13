@@ -6,6 +6,7 @@ members = [
     "packages/canonical-codec",
     "packages/clock-port",
     "packages/entropy-port",
+    "packages/filesystem-port",
     "packages/hash-to-scalar-capability",
     "packages/idempotency-store-port",
     "packages/lattice-capability",

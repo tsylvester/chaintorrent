@@ -1240,6 +1240,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "filesystem-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "subtle",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
