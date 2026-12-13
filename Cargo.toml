@@ -4,6 +4,7 @@ members = [
     "packages/boundary-wrappers",
     "packages/canonical-codec",
     "packages/entropy-port",
+    "packages/hash-to-scalar-capability",
     "packages/lattice-capability",
     "packages/pairing-capability",
     "packages/protocol-products",

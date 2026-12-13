@@ -1,0 +1,28 @@
+[package]
+name = "hash-to-scalar-capability"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "canonical-codec/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+canonical-codec = { path = "../canonical-codec" }
+crypto-bigint = "0.7.6"
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+subtle = "2.6"
+tiny-keccak = { version = "2.0", features = ["keccak"] }
+
+[dev-dependencies]
+canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
+criterion = "0.8"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
