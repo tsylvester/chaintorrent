@@ -1,0 +1,1 @@
+//! Generic dual-secret pairing ElGamal recipient envelope and Schnorr proof-of-possession algebraic capability over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], [`pairing_capability::pairing_trait`], and [`hash_to_scalar_capability::scalar_hash_trait`].

@@ -1,0 +1,1 @@
+//! Generic depth-one Boneh–Boyen credential KEM algebraic capability over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`pairing_capability::pairing_trait`], and [`hash_to_scalar_capability::scalar_hash_trait`].

@@ -1,3 +1,11 @@
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\entropy-port-declaration\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\entropy-port-declaration\packages\entropy-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.77s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-pairing-protocol-capability\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-pairing-protocol-capability\packages\canonical-codec)
+    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-pairing-protocol-capability\packages\hash-to-scalar-capability)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-pairing-protocol-capability\packages\protocol-products)
+    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-pairing-protocol-capability\packages\pairing-capability)
+    Checking pairing-protocol-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-pairing-protocol-capability\packages\pairing-protocol-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.66s

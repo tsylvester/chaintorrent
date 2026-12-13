@@ -1,0 +1,1 @@
+//! Generic dual-form Schnorr delivery-proof reference verifier algebraic capability over [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`pairing_capability::pairing_trait`], [`hash_to_scalar_capability::scalar_hash_trait`], and [`crate::schnorr_prover`].
