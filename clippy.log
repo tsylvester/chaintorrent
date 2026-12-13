@@ -1,6 +1,3 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\hash-to-scalar-capability-scalar_hash_trait\packages\canonical-codec)
-    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\hash-to-scalar-capability-scalar_hash_trait\packages\hash-to-scalar-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.89s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-clock-port\packages\boundary-wrappers)
+    Checking clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-clock-port\packages\clock-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s

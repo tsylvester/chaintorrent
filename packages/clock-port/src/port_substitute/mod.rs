@@ -1,0 +1,1 @@
+//! Controllable advancing stateful `IClockPort` substitute and port-contract test runner behind `test-support` over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`crate::call`], and [`boundary_wrappers::idempotency_primitives`].

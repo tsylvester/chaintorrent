@@ -1,0 +1,1 @@
+//! Dynamically dispatchable `IClockPort` for lease issue times, `τ_soft` and `τ_wallet` freshness checks, and retry windows over [`crate::declaration`], [`crate::error`], and [`boundary_wrappers::idempotency_primitives`].

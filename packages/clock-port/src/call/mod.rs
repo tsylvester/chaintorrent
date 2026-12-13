@@ -1,0 +1,1 @@
+//! Single `clock-port` family call entrypoint and `test-support` producer and consumer contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], and [`boundary_wrappers::idempotency_primitives`].
