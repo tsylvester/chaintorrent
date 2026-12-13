@@ -6,6 +6,7 @@ members = [
     "packages/clock-port",
     "packages/entropy-port",
     "packages/hash-to-scalar-capability",
+    "packages/idempotency-store-port",
     "packages/lattice-capability",
     "packages/pairing-capability",
     "packages/pairing-protocol-capability",
