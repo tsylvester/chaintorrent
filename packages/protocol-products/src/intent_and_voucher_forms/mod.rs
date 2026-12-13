@@ -309,3 +309,123 @@
 //!   Decision: records total verified cases across both product wrappers.
 //!   Dependency: `SignedIntentProduct::try_new`, `SignedIntentProduct::decode_receipt`, `SignedIntentView::encode_unsigned_frame`, `ClaimVoucherProduct::try_new`, `ClaimVoucherProduct::decode_receipt`, `ClaimVoucherView::encode_unsigned_voucher_preimage`, `arb_*`, and `arb_malformed_*`.
 //!   Outcome: returns `Ok(IntentVoucherConformanceSuccessReturn { cases_verified })`.
+
+mod claim_voucher;
+mod descriptors;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_claim_voucher;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod products_custody;
+mod signed_intent;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_claim_voucher;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_custody_and_errors;
+#[cfg(test)]
+mod test_diagnostics_and_errors;
+#[cfg(test)]
+mod test_signed_intent;
+
+pub use self::identifiers::signature_byte_bounds_for_scheme;
+
+pub use self::interface::{
+    CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT, CLAIM_VOUCHER_SCHEMA_TAG, ClaimProofClassIdentifier,
+    ClaimProofClassIdentifierAdmissionReturn, ClaimVoucherFormDescriptor,
+    ClaimVoucherFormDescriptorAdmissionReturn, ED25519_SIGNATURE_BYTES, EIP712_HASH_BYTES,
+    INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION, IntentActionKind,
+    IntentActionKindAdmissionReturn, IntentAndVoucherDomain, IntentAndVoucherDomainAdmissionReturn,
+    IntentNonce, IntentNonceConstructorParams, IntentNonceTryNewReturn,
+    IntentVoucherFormSchemaReturn, MAX_BASE_DUAL_CLAIM_VOUCHER_ENCODED_BYTES,
+    MAX_CLASSICAL_SIGNATURE_BYTES, MAX_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES,
+    MAX_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES, MAX_ECDSA_P256_SIGNATURE_BYTES,
+    MAX_ECDSA_P384_SIGNATURE_BYTES, MAX_EVM_SIGNED_INTENT_ENCODED_BYTES,
+    MAX_INTENT_CALL_PAYLOAD_BYTES, MAX_PQ_SIGNED_INTENT_ENCODED_BYTES,
+    MAX_SECP256K1_SIGNATURE_BYTES, MAX_SIGNATURE_BYTES,
+    MAX_UNSIGNED_CLAIM_VOUCHER_PREIMAGE_ENCODED_BYTES, MAX_UNSIGNED_INTENT_FRAME_ENCODED_BYTES,
+    MIN_CLASSICAL_SIGNATURE_BYTES, MIN_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES,
+    MIN_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES, MIN_ECDSA_P256_SIGNATURE_BYTES,
+    MIN_ECDSA_P384_SIGNATURE_BYTES, MIN_INTENT_CALL_PAYLOAD_BYTES, MIN_SECP256K1_SIGNATURE_BYTES,
+    MIN_SIGNATURE_BYTES, ML_DSA_65_SIGNATURE_BYTES, PQ_CLAIM_VOUCHER_ENCODED_BYTES,
+    SIGNED_INTENT_DOMAIN_TAG, SignatureByteBoundsForSchemeFn, SignedIntentFormDescriptor,
+    SignedIntentFormDescriptorAdmissionReturn, VoucherNonce, VoucherNonceConstructorParams,
+    VoucherNonceTryNewReturn,
+};
+pub use self::interface_error::IntentAndVoucherFormsError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    ClaimVoucherProductStrategy, IntentVoucherConformanceCheck, IntentVoucherConformanceDeps,
+    IntentVoucherConformanceError, IntentVoucherConformanceFn, IntentVoucherConformanceParams,
+    IntentVoucherConformancePayload, IntentVoucherConformanceReturn,
+    IntentVoucherConformanceSuccessReturn, IntentVoucherProductSample, IntentVoucherRegressionCase,
+    MalformedClaimVoucherSample, MalformedSignedIntentSample, SignedIntentProductStrategy,
+};
+pub use self::interface_products::{
+    BaseDualSignedClaimVoucherView, ClaimVoucherCommitError, ClaimVoucherCommitReturn,
+    ClaimVoucherConstructorParams, ClaimVoucherProduct, ClaimVoucherProductDecodeReceiptReturn,
+    ClaimVoucherProductTryNewReturn, ClaimVoucherReceiptParams, ClaimVoucherView,
+    EvmSignedIntentView, IntentVoucherCustodyBytesReturn, IntentVoucherKeyedDigestParams,
+    IntentVoucherKeyedDigestReturn, PqClaimVoucherView, PqSignedIntentView,
+    SignedIntentCommitError, SignedIntentCommitReturn, SignedIntentConstructorParams,
+    SignedIntentProduct, SignedIntentProductDecodeReceiptReturn, SignedIntentProductTryNewReturn,
+    SignedIntentReceiptParams, SignedIntentView, UnsignedFrameEncodeReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EvmSignedIntentViewOverrides, IntentNonceConstructorParamsOverrides,
+    IntentVoucherKeyedDigestParamsOverrides, PqSignedIntentViewOverrides,
+    SignedIntentCommitErrorOverrides, SignedIntentConstructorParamsOverrides,
+    SignedIntentReceiptParamsOverrides, VoucherNonceConstructorParamsOverrides,
+    build_evm_signed_intent_view, build_intent_nonce, build_intent_nonce_constructor_params,
+    build_intent_voucher_keyed_digest_params, build_pq_signed_intent_view,
+    build_signed_intent_commit_error, build_signed_intent_constructor_params,
+    build_signed_intent_product, build_signed_intent_receipt_params, build_voucher_nonce,
+    build_voucher_nonce_constructor_params, mock_signature_byte_bounds_for_scheme,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_claim_voucher::{
+    BaseDualSignedClaimVoucherViewOverrides, ClaimVoucherCommitErrorOverrides,
+    ClaimVoucherConstructorParamsOverrides, ClaimVoucherReceiptParamsOverrides,
+    PqClaimVoucherViewOverrides, build_base_dual_signed_claim_voucher_view,
+    build_claim_voucher_commit_error, build_claim_voucher_constructor_params,
+    build_claim_voucher_product, build_claim_voucher_receipt_params, build_pq_claim_voucher_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_intent_and_voucher_form_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_fixtures::{
+    IntentVoucherConformanceDepsOverrides, IntentVoucherConformanceParamsOverrides,
+    IntentVoucherConformancePayloadOverrides, IntentVoucherConformanceSuccessReturnOverrides,
+    IntentVoucherRegressionCaseOverrides, MalformedClaimVoucherSampleOverrides,
+    MalformedSignedIntentSampleOverrides, build_intent_voucher_conformance_deps,
+    build_intent_voucher_conformance_params, build_intent_voucher_conformance_payload,
+    build_intent_voucher_conformance_success_return, build_intent_voucher_regression_case,
+    build_malformed_claim_voucher_sample, build_malformed_signed_intent_sample,
+    mock_run_intent_and_voucher_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_claim_voucher_product, arb_malformed_signed_intent_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_claim_voucher_product, arb_claim_voucher_product_for_form, arb_signed_intent_product,
+    arb_signed_intent_product_for_form,
+};
