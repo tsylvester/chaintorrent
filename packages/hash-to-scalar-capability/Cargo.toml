@@ -26,3 +26,9 @@ tiny-keccak = { version = "2.0", features = ["keccak"] }
 canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
 criterion = "0.8"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "keccak256_scalar"
+path = "src/keccak256_scalar/bench.rs"
+harness = false
+required-features = ["test-support"]

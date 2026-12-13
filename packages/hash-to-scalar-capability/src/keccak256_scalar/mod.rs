@@ -1,0 +1,1 @@
+//! `keccak256` domain-tagged scalar-field mapping algebraic capability implementation with constant-time `U256` modular reduction over [`canonical_codec::field_frame`] and [`crate::scalar_hash_trait`].
