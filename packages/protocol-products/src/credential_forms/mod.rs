@@ -15,29 +15,34 @@
 //!   - `C12-MP` (`[MP12]` `Module-LWE`) component byte bounds: `MIN_C12_MP_MATRIX_A_BYTES` (`2_048`), `MAX_C12_MP_MATRIX_A_BYTES` (`655_360`), `MIN_C12_MP_SYNDROME_U_BYTES` (`1_024`), `MAX_C12_MP_SYNDROME_U_BYTES` (`24_576`), `MIN_C12_MP_HINT_Z_PUB_BYTES` (`1_024`), `MAX_C12_MP_HINT_Z_PUB_BYTES` (`131_072`), `MIN_C12_MP_TRAPDOOR_T0_BYTES` (`1_024`), `MAX_C12_MP_TRAPDOOR_T0_BYTES` (`262_144`), `MIN_C12_MP_CREDENTIAL_E_REST_BYTES` (`4_096`), `MAX_C12_MP_CREDENTIAL_E_REST_BYTES` (`131_072`), `MIN_C12_MP_COSET_PERTURBATION_R_BYTES` (`256`), and `MAX_C12_MP_COSET_PERTURBATION_R_BYTES` (`4_096`).
 //!   - Parameter-set, issuance-secret, and credential `EvmAbiCodec` frame ceilings: `MAX_C12_MP_PARAMETER_SET_ENCODED_BYTES` (`811_328`), `BLS12_381_PARAMETER_SET_ENCODED_BYTES` (`1_344`), `BN254_PARAMETER_SET_ENCODED_BYTES` (`896`), `MAX_ALTERNATIVE_D_PARAMETER_SET_ENCODED_BYTES` (`812_544`), `MAX_C12_MP_ISSUANCE_SECRET_ENCODED_BYTES` (`262_336`), `BONEH_BOYEN_ISSUANCE_SECRET_ENCODED_BYTES` (`160`), `MAX_ALTERNATIVE_D_ISSUANCE_SECRET_ENCODED_BYTES` (`262_368`), `MAX_C12_MP_CREDENTIAL_ENCODED_BYTES` (`131_264`), `BLS12_381_CREDENTIAL_ENCODED_BYTES` (`640`), `BN254_CREDENTIAL_ENCODED_BYTES` (`448`), and `MAX_ALTERNATIVE_D_CREDENTIAL_ENCODED_BYTES` (`131_776`).
 //!   - Witness `EvmAbiCodec` frame ceilings and keyed-digest bounds: `MAX_C12_MP_MINT_WITNESS_ENCODED_BYTES` (`131_296`), `MAX_C12_MP_TRANSFER_WITNESS_ENCODED_BYTES` (`135_456`), `BONEH_BOYEN_MINT_WITNESS_ENCODED_BYTES` (`224`), `BONEH_BOYEN_TRANSFER_WITNESS_ENCODED_BYTES` (`192`), `MAX_ALTERNATIVE_D_MINT_WITNESS_ENCODED_BYTES` (`131_360`), `MAX_ALTERNATIVE_D_TRANSFER_WITNESS_ENCODED_BYTES` (`135_488`), `MAX_CREDENTIAL_FORMS_DIGEST_CONTEXT_BYTES` (`32_768`), `CREDENTIAL_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION` (`b"chaintorrent.credential-forms.encoding-chunk.v1"`), and `CREDENTIAL_FORMS_KEYED_DIGEST_CUSTOMIZATION` (`b"chaintorrent.credential-forms.digest.v1"`).
-//! - Closed domain, scope, capability-choice, credential-form, and witness-origin identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`):
-//!   - `CredentialFormsDomain` (`Domain`, `IdentityScope`, `AlgebraicCapabilityChoice`, `CredentialForm`, `WitnessOrigin`, `ParameterSetForm`, `IssuanceSecretForm`, `CredentialProductForm`, `ReissueWitnessForm`, wire codes `1_u8..=9_u8`) typing unknown-spelling and unknown-wire-code refusals without carrying closed-set names as text.
-//!   - `IdentityScope` (`AssetScope`, `EntitlementScope`, spellings `"asset_scope"` and `"entitlement_scope"`, wire codes `1_u8` and `2_u8`) with `const fn admits_holder_assisted_grant(self) -> bool` admitting `AssetScope` and refusing `EntitlementScope` (`CD-08`), `const fn to_single_use_scope(self) -> SingleUseScope` projecting onto [`boundary_wrappers::single_use_wrapper`], and `try_from_single_use_scope(scope: SingleUseScope) -> IdentityScopeFromSingleUseReturn` (`Result<IdentityScope, CredentialFormsError>`) refusing `SingleUseScope::Unscoped`.
-//!   - `AlgebraicCapabilityChoice` (`ModuleLweCat5`, `Bls12_381`, `Bn254`, `DualModuleLweBls12_381`, spellings `"module_lwe_cat5"`, `"bls12_381"`, `"bn254"`, `"dual_module_lwe_bls12_381"`, wire codes `1_u8..=4_u8`) with `const fn uses_lattice_algebra(self) -> bool` and `const fn uses_pairing_algebra(self) -> bool`.
-//!   - `CredentialForm` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"c12_mp_asset"`, `"boneh_boyen_bls12_381_asset"`, `"boneh_boyen_bls12_381_entitlement"`, `"boneh_boyen_bn254_asset"`, `"boneh_boyen_bn254_entitlement"`, `"alternative_d_dual_entitlement"`, wire codes `1_u8..=6_u8`) with `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, `const fn admits_holder_assisted_grant(self) -> bool`, and `resolve(capability_choice: AlgebraicCapabilityChoice, identity_scope: IdentityScope) -> CredentialFormResolveReturn` (`Result<CredentialForm, CredentialFormsError>`) refusing `(ModuleLweCat5, EntitlementScope)` and `(DualModuleLweBls12_381, AssetScope)`.
-//!   - `WitnessOrigin` (`MintIssuance`, `TransferReissue`, spellings `"mint_issuance"` and `"transfer_reissue"`, wire codes `1_u8` and `2_u8`) distinguishing `issue`-emitted mint/replacement proof witnesses from `reissue`-emitted resale/grant proof witnesses.
-//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, and `schema(self) -> FormDescriptorSchemaReturn` (`Result<FieldFrameSchema, CredentialFormsError>`) over [`canonical_codec::field_frame`]:
-//!   - `ParameterSetFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"parameter_set_*"`, wire codes `1_u8..=6_u8`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`): `[Uint8, Uint8, Bytes64, Bytes(matrix_a), Bytes(syndrome_u), Bytes(hint_z_pub)]` (`811_328` B ceiling) for `C12MpAsset`; `[Uint8, Uint8, Bytes64, Bytes(g1), Bytes(u0), Bytes(u1), Bytes(g2), Bytes(hpub)]` (`1_344` B on `BLS12-381`, `896` B on `BN254`) for `BonehBoyen*`; and `[Uint8, Uint8, Bytes64, Bytes(matrix_a), Bytes(syndrome_u), Bytes(hint_z_pub), Bytes(g1), Bytes(u0), Bytes(u1), Bytes(g2), Bytes(hpub)]` (`812_544` B ceiling) for `AlternativeDDualEntitlement`.
-//!   - `IssuanceSecretFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"issuance_secret_*"`, wire codes `1_u8..=6_u8`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`): `[Uint8, Uint8, Bytes64, Bytes(trapdoor_t0)]` (`262_336` B ceiling) for `C12MpAsset`; `[Uint8, Uint8, Bytes64, Bytes32]` (`160` B) for `BonehBoyen*`; and `[Uint8, Uint8, Bytes64, Bytes(lattice_trapdoor_t0), Bytes32]` (`262_368` B ceiling) for `AlternativeDDualEntitlement`.
-//!   - `CredentialProductFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"credential_*"`, wire codes `1_u8..=6_u8`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`): `[Uint8, Uint8, Bytes64, Bytes(e_rest)]` (`131_264` B ceiling) for `C12MpAsset`; `[Uint8, Uint8, Bytes64, Bytes(point_a_g1), Bytes(point_b_g2)]` (`640` B on `BLS12-381`, `448` B on `BN254`) for `BonehBoyen*`; and `[Uint8, Uint8, Bytes64, Bytes(e_rest), Bytes(point_a_g1), Bytes(point_b_g2)]` (`131_776` B ceiling) for `AlternativeDDualEntitlement`.
-//!   - `ReissueWitnessFormDescriptor` (`C12MpAssetMint`, `C12MpAssetTransfer`, `BonehBoyenBls12_381AssetMint`, `BonehBoyenBls12_381AssetTransfer`, `BonehBoyenBls12_381EntitlementMint`, `BonehBoyenBls12_381EntitlementTransfer`, `BonehBoyenBn254AssetMint`, `BonehBoyenBn254AssetTransfer`, `BonehBoyenBn254EntitlementMint`, `BonehBoyenBn254EntitlementTransfer`, `AlternativeDDualEntitlementMint`, `AlternativeDDualEntitlementTransfer`, spellings `"reissue_witness_*"`, wire codes `1_u8..=12_u8`, plus `const fn witness_origin(self) -> WitnessOrigin` and `const fn resolve(credential_form: CredentialForm, witness_origin: WitnessOrigin) -> Self`) framing `[Uint8 (credential_form), Uint8 (identity_scope), Uint8 (witness_origin), Bytes64 (parameter_set_digest), ...]` over `credential_e_rest`, `coset_perturbation_r`, `master_scalar_alpha`, `issuance_scalar_r`, or `rerandomization_scalar_s`.
+//! - Closed domain, scope, capability-choice, credential-form, and witness-origin identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`), returning the identifier's two-arm `*AdmissionReturn` (`Result<Self, CredentialFormsError>`):
+//!   - `CredentialFormsDomain` (`Domain`, `IdentityScope`, `AlgebraicCapabilityChoice`, `CredentialForm`, `WitnessOrigin`, `ParameterSetForm`, `IssuanceSecretForm`, `CredentialProductForm`, `ReissueWitnessForm`, wire codes `1_u8..=9_u8`, admission return `CredentialFormsDomainAdmissionReturn`) typing unknown-spelling and unknown-wire-code refusals without carrying closed-set names as text.
+//!   - `IdentityScope` (`AssetScope`, `EntitlementScope`, spellings `"asset_scope"` and `"entitlement_scope"`, wire codes `1_u8` and `2_u8`, admission return `IdentityScopeAdmissionReturn`) with `const fn admits_holder_assisted_grant(self) -> bool` admitting `AssetScope` and refusing `EntitlementScope` (`CD-08`), `const fn to_single_use_scope(self) -> SingleUseScope` projecting onto [`boundary_wrappers::single_use_wrapper`], and `try_from_single_use_scope(scope: SingleUseScope) -> IdentityScopeFromSingleUseReturn` (`Result<IdentityScope, CredentialFormsError>`) refusing `SingleUseScope::Unscoped`.
+//!   - `AlgebraicCapabilityChoice` (`ModuleLweCat5`, `Bls12_381`, `Bn254`, `DualModuleLweBls12_381`, spellings `"module_lwe_cat5"`, `"bls12_381"`, `"bn254"`, `"dual_module_lwe_bls12_381"`, wire codes `1_u8..=4_u8`, admission return `AlgebraicCapabilityChoiceAdmissionReturn`) with `const fn uses_lattice_algebra(self) -> bool` and `const fn uses_pairing_algebra(self) -> bool`.
+//!   - `CredentialForm` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"c12_mp_asset"`, `"boneh_boyen_bls12_381_asset"`, `"boneh_boyen_bls12_381_entitlement"`, `"boneh_boyen_bn254_asset"`, `"boneh_boyen_bn254_entitlement"`, `"alternative_d_dual_entitlement"`, wire codes `1_u8..=6_u8`, admission return `CredentialFormAdmissionReturn`) with `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, `const fn admits_holder_assisted_grant(self) -> bool`, and `resolve(capability_choice: AlgebraicCapabilityChoice, identity_scope: IdentityScope) -> CredentialFormResolveReturn` (`Result<CredentialForm, CredentialFormsError>`) refusing `(ModuleLweCat5, EntitlementScope)` and `(DualModuleLweBls12_381, AssetScope)`.
+//!   - `WitnessOrigin` (`MintIssuance`, `TransferReissue`, spellings `"mint_issuance"` and `"transfer_reissue"`, wire codes `1_u8` and `2_u8`, admission return `WitnessOriginAdmissionReturn`) distinguishing `issue`-emitted mint/replacement proof witnesses from `reissue`-emitted resale/grant proof witnesses.
+//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), returning the descriptor's two-arm `*AdmissionReturn` (`Result<Self, CredentialFormsError>`), plus `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, and `schema(self) -> FormDescriptorSchemaReturn` (`Result<FieldFrameSchema, CredentialFormsError>`) over [`canonical_codec::field_frame`]:
+//!   - `ParameterSetFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"parameter_set_*"`, wire codes `1_u8..=6_u8`, admission return `ParameterSetFormDescriptorAdmissionReturn`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`): `[Uint8, Uint8, Bytes64, Bytes(matrix_a), Bytes(syndrome_u), Bytes(hint_z_pub)]` (`811_328` B ceiling) for `C12MpAsset`; `[Uint8, Uint8, Bytes64, Bytes(g1), Bytes(u0), Bytes(u1), Bytes(g2), Bytes(hpub)]` (`1_344` B on `BLS12-381`, `896` B on `BN254`) for `BonehBoyen*`; and `[Uint8, Uint8, Bytes64, Bytes(matrix_a), Bytes(syndrome_u), Bytes(hint_z_pub), Bytes(g1), Bytes(u0), Bytes(u1), Bytes(g2), Bytes(hpub)]` (`812_544` B ceiling) for `AlternativeDDualEntitlement`.
+//!   - `IssuanceSecretFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"issuance_secret_*"`, wire codes `1_u8..=6_u8`, admission return `IssuanceSecretFormDescriptorAdmissionReturn`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`): `[Uint8, Uint8, Bytes64, Bytes(trapdoor_t0)]` (`262_336` B ceiling) for `C12MpAsset`; `[Uint8, Uint8, Bytes64, Bytes32]` (`160` B) for `BonehBoyen*`; and `[Uint8, Uint8, Bytes64, Bytes(lattice_trapdoor_t0), Bytes32]` (`262_368` B ceiling) for `AlternativeDDualEntitlement`.
+//!   - `CredentialProductFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"credential_*"`, wire codes `1_u8..=6_u8`, admission return `CredentialProductFormDescriptorAdmissionReturn`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`): `[Uint8, Uint8, Bytes64, Bytes(e_rest)]` (`131_264` B ceiling) for `C12MpAsset`; `[Uint8, Uint8, Bytes64, Bytes(point_a_g1), Bytes(point_b_g2)]` (`640` B on `BLS12-381`, `448` B on `BN254`) for `BonehBoyen*`; and `[Uint8, Uint8, Bytes64, Bytes(e_rest), Bytes(point_a_g1), Bytes(point_b_g2)]` (`131_776` B ceiling) for `AlternativeDDualEntitlement`.
+//!   - `ReissueWitnessFormDescriptor` (`C12MpAssetMint`, `C12MpAssetTransfer`, `BonehBoyenBls12_381AssetMint`, `BonehBoyenBls12_381AssetTransfer`, `BonehBoyenBls12_381EntitlementMint`, `BonehBoyenBls12_381EntitlementTransfer`, `BonehBoyenBn254AssetMint`, `BonehBoyenBn254AssetTransfer`, `BonehBoyenBn254EntitlementMint`, `BonehBoyenBn254EntitlementTransfer`, `AlternativeDDualEntitlementMint`, `AlternativeDDualEntitlementTransfer`, spellings `"reissue_witness_*"`, wire codes `1_u8..=12_u8`, admission return `ReissueWitnessFormDescriptorAdmissionReturn`, plus `const fn witness_origin(self) -> WitnessOrigin` and `const fn resolve(credential_form: CredentialForm, witness_origin: WitnessOrigin) -> Self`) framing `[Uint8 (credential_form), Uint8 (identity_scope), Uint8 (witness_origin), Bytes64 (parameter_set_digest), ...]` over `credential_e_rest`, `coset_perturbation_r`, `master_scalar_alpha`, `issuance_scalar_r`, or `rerandomization_scalar_s`.
 //! - Typed views and owned boundary product wrappers:
-//!   - Public parameter-set material: `C12MpParameterSetMaterialView`, `BonehBoyenBls12_381ParameterSetMaterialView`, `BonehBoyenBn254ParameterSetMaterialView`, `AlternativeDParameterSetMaterialView`, `ParameterSetView` (exposing `form_descriptor`, `credential_form`, `capability_choice`, `identity_scope`, `parameter_set_digest`), and `ParameterSetProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: CredentialPublicKeyedDigestParams<'_>) -> CredentialKeyedDigestReturn` over `CredentialPublicKeyedDigestParams<'a> { pub secret: &'a SecretWrapper, pub digest_key: &'a [u8], pub context: &'a [u8] }`).
+//!   - Public parameter-set material:
+//!     - Views: `C12MpParameterSetMaterialView`, `BonehBoyenBls12_381ParameterSetMaterialView`, `BonehBoyenBn254ParameterSetMaterialView`, `AlternativeDParameterSetMaterialView`, and `ParameterSetView` (exposing `form_descriptor`, `credential_form`, `capability_choice`, `identity_scope`, `parameter_set_digest`).
+//!     - Wrapper: `ParameterSetProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`), exposing `try_new` (`ParameterSetProductConstructorParams` -> `ParameterSetProductTryNewReturn`), `form_descriptor`, `decode_receipt` (`ParameterSetProductReceiptParams` -> `ParameterSetProductDecodeReceiptReturn`), and `keyed_digest(&self, params: CredentialPublicKeyedDigestParams<'_>) -> CredentialKeyedDigestReturn` over `CredentialPublicKeyedDigestParams<'a> { pub secret: &'a SecretWrapper, pub digest_key: &'a [u8], pub context: &'a [u8] }`.
 //!   - Single-use custody-protected issuance secret (`SecretMaterialKind::IssuanceSecret`, `SecretCustodyClass::CustodyProtected`):
 //!     - Views: `C12MpIssuanceSecretMaterialView`, `BonehBoyenIssuanceSecretMaterialView`, `AlternativeDIssuanceSecretMaterialView`, and `IssuanceSecretView` (each secret field held inside `SecretWrapper`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`).
-//!     - Wrapper: move-only `!Clone` `IssuanceSecretProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-eligible `expose_for_custody`, `keyed_digest(&self, params: CredentialSecretKeyedDigestParams<'_>)`, consuming `commit` returning `IssuanceSecretCommitError` with `into_unconsumed(self) -> IssuanceSecretProduct` on refusal, and test-only `subtle::ConstantTimeEq`, `PartialEq`, `Eq`).
+//!     - Wrapper: move-only `!Clone` `IssuanceSecretProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, test-only `subtle::ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`IssuanceSecretProductConstructorParams` -> `IssuanceSecretProductTryNewReturn`), `form_descriptor`, and borrow-decoding `decode_receipt` (`IssuanceSecretProductReceiptParams` -> `IssuanceSecretProductDecodeReceiptReturn`).
+//!     - Issuance-secret custody, digest, and commit: `IssuanceSecretProduct` also exposes custody-eligible `expose_for_custody` returning `CredentialCustodyBytesReturn`, `keyed_digest(&self, params: CredentialSecretKeyedDigestParams<'_>) -> CredentialKeyedDigestReturn`, and consuming `commit` returning `IssuanceSecretCommitReturn` (`IssuanceSecretCommitError` with `into_unconsumed(self) -> IssuanceSecretProduct` on refusal).
 //!   - Memory-only secret credential and move-only single-use credential handle (`SecretMaterialKind::DecryptedCredential`, `SecretCustodyClass::MemoryOnly`):
 //!     - Views: `C12MpCredentialMaterialView`, `BonehBoyenBls12_381CredentialMaterialView`, `BonehBoyenBn254CredentialMaterialView`, `AlternativeDCredentialMaterialView`, and `CredentialView` (each secret field held inside `SecretWrapper`, test-only `PartialEq` and `Eq`).
-//!     - Multi-use in-memory wrapper: `CredentialProduct` (`Clone` with independent zeroizing allocation, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, `keyed_digest`, `into_single_use(self) -> SingleUseCredentialProduct`, and test-only `ConstantTimeEq`, `PartialEq`, `Eq`).
-//!     - Move-only single-use wrapper: `!Clone` `SingleUseCredentialProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `from_credential`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, scope-gating `admit_holder_assisted_grant`, `keyed_digest`, consuming `commit` returning `SingleUseCredentialCommitError` with `into_unconsumed(self) -> SingleUseCredentialProduct`, and test-only `ConstantTimeEq`, `PartialEq`, `Eq`).
+//!     - Multi-use in-memory wrapper: `CredentialProduct` (`Clone` with independent zeroizing allocation, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, test-only `ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`CredentialProductConstructorParams` -> `CredentialProductTryNewReturn`), `form_descriptor`, borrow-decoding `decode_receipt` (`CredentialProductReceiptParams` -> `CredentialProductDecodeReceiptReturn`), custody-refusing `expose_for_custody` returning `CredentialCustodyBytesReturn`, `keyed_digest` (`CredentialSecretKeyedDigestParams<'_>` -> `CredentialKeyedDigestReturn`), and `into_single_use(self) -> SingleUseCredentialProduct`.
+//!     - Move-only single-use wrapper: `!Clone` `SingleUseCredentialProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, test-only `ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`SingleUseCredentialProductConstructorParams` -> `SingleUseCredentialProductTryNewReturn`), `from_credential`, `form_descriptor`, and borrow-decoding `decode_receipt` (`SingleUseCredentialProductReceiptParams` -> `SingleUseCredentialProductDecodeReceiptReturn`).
+//!     - Single-use credential custody, grant, digest, and commit: `SingleUseCredentialProduct` also exposes custody-refusing `expose_for_custody` returning `CredentialCustodyBytesReturn`, scope-gating `admit_holder_assisted_grant` returning `SingleUseCredentialGrantAdmissionReturn`, `keyed_digest` (`CredentialSecretKeyedDigestParams<'_>` -> `CredentialKeyedDigestReturn`), and consuming `commit` returning `SingleUseCredentialCommitReturn` (`SingleUseCredentialCommitError` with `into_unconsumed(self) -> SingleUseCredentialProduct` on refusal).
 //!   - Single-use memory-only mint/transfer witness (`SecretMaterialKind::ProtocolWitness`, `SecretCustodyClass::MemoryOnly`):
 //!     - Views: `C12MpMintWitnessMaterialView`, `C12MpTransferWitnessMaterialView`, `BonehBoyenMintWitnessMaterialView`, `BonehBoyenTransferWitnessMaterialView`, `AlternativeDMintWitnessMaterialView`, `AlternativeDTransferWitnessMaterialView`, and `ReissueWitnessView` (each secret field held inside `SecretWrapper`, test-only `PartialEq` and `Eq`).
-//!     - Wrapper: move-only `!Clone` `ReissueWitnessProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, scope-gating `admit_holder_assisted_grant`, `keyed_digest`, consuming `commit` returning `ReissueWitnessCommitError` with `into_unconsumed(self) -> ReissueWitnessProduct` on refusal, and test-only `ConstantTimeEq`, `PartialEq`, `Eq`).
+//!     - Wrapper: move-only `!Clone` `ReissueWitnessProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, test-only `ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`ReissueWitnessProductConstructorParams` -> `ReissueWitnessProductTryNewReturn`), `form_descriptor`, and borrow-decoding `decode_receipt` (`ReissueWitnessProductReceiptParams` -> `ReissueWitnessProductDecodeReceiptReturn`).
+//!     - Witness custody, grant, digest, and commit: `ReissueWitnessProduct` also exposes custody-refusing `expose_for_custody` returning `CredentialCustodyBytesReturn`, scope-gating `admit_holder_assisted_grant` returning `ReissueWitnessGrantAdmissionReturn`, `keyed_digest` (`CredentialSecretKeyedDigestParams<'_>` -> `CredentialKeyedDigestReturn`), and consuming `commit` returning `ReissueWitnessCommitReturn` (`ReissueWitnessCommitError` with `into_unconsumed(self) -> ReissueWitnessProduct` on refusal).
 //! - Uniquely owned secret-free thread-safe error `CredentialFormsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
 //!   - Callee-error and boundary-identifier variants: `CanonicalCodec(CanonicalCodecError)`, `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `DeploymentIdentity(DeploymentIdentityError)`, `UnknownIdentifierName { domain: CredentialFormsDomain, unrecognized_name: String }`, `UnknownWireCode { domain: CredentialFormsDomain, wire_code: u8 }`, `UnscopedSingleUseScopeNotAdmitted`, `UnsupportedCapabilityScopeCombination { capability_choice: AlgebraicCapabilityChoice, identity_scope: IdentityScope }`, and `DigestContextExceedsMaximum { actual_bytes: usize, max_bytes: usize }`.
 //!   - Form, scope, origin, and public parameter-set variants: `ParameterSetFormMismatch { expected_form: ParameterSetFormDescriptor, actual_form: ParameterSetFormDescriptor }`, `IssuanceSecretFormMismatch { expected_form: IssuanceSecretFormDescriptor, actual_form: IssuanceSecretFormDescriptor }`, `CredentialProductFormMismatch { expected_form: CredentialProductFormDescriptor, actual_form: CredentialProductFormDescriptor }`, `ReissueWitnessFormMismatch { expected_form: ReissueWitnessFormDescriptor, actual_form: ReissueWitnessFormDescriptor }`, `CredentialFormMismatch { expected_form: CredentialForm, actual_form: CredentialForm }`, `IdentityScopeMismatch { expected_scope: IdentityScope, actual_scope: IdentityScope }`, `WitnessOriginMismatch { expected_origin: WitnessOrigin, actual_origin: WitnessOrigin }`, `ZeroParameterSetComponent`, and `NonCanonicalEip2537CoordinatePadding`.
@@ -46,7 +51,10 @@
 //!   - Owned-object `Overrides` and `build_*` builders for every material view, `*ConstructorParams`, `*ReceiptParams`, `CredentialPublicKeyedDigestParams` (taking handed borrows `secret`, `digest_key`, and `context`), `CredentialSecretKeyedDigestParams` (taking handed borrows `digest_key` and `context`), `*CommitError`, and real product instances (`build_parameter_set_product`, `build_issuance_secret_product`, `build_credential_product`, `build_single_use_credential_product`, `build_reissue_witness_product`).
 //!   - Multi-sample seeded `proptest` form builders covering every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme, and seeded interior range (`arb_parameter_set_product_for_form`, `arb_parameter_set_product`, `arb_issuance_secret_product_for_form`, `arb_issuance_secret_product`, `arb_credential_product_for_form`, `arb_credential_product`, `arb_single_use_credential_product_for_form`, `arb_single_use_credential_product`, `arb_reissue_witness_product_for_form`, `arb_reissue_witness_product`).
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_parameter_set_product`, `arb_malformed_issuance_secret_product`, `arb_malformed_credential_product`, `arb_malformed_single_use_credential_product`, `arb_malformed_reissue_witness_product`) composing `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`] (bounded to non-empty `>= MIN_SECRET_BYTE_LENGTH` slices inside `SecretWrapper` / `SingleUseWrapper`) with domain-invariant corruptions wrapped under valid form descriptors.
-//!   - Reusable four-slot form conformance runner `run_credential_forms_conformance(deps: &CredentialFormsConformanceDeps, params: CredentialFormsConformanceParams, payload: CredentialFormsConformancePayload) -> CredentialFormsConformanceReturn` (`Result<CredentialFormsConformanceSuccessReturn, CredentialFormsConformanceError>`) with persisted regression replay (`CredentialFormsRegressionCase`, closed `CredentialFormsConformanceCheck` with `ALL` and `name`, `Overrides` plus `build_*` builders for all conformance structs, and `mock_run_credential_forms_conformance`).
+//!   - Reusable four-slot form conformance runner `run_credential_forms_conformance(deps: &CredentialFormsConformanceDeps, params: CredentialFormsConformanceParams, payload: CredentialFormsConformancePayload) -> CredentialFormsConformanceReturn` (`Result<CredentialFormsConformanceSuccessReturn, CredentialFormsConformanceError>`, function signature alias `CredentialFormsConformanceFn`, mock `mock_run_credential_forms_conformance`):
+//!     - Product samples and persisted regression cases: `CredentialFormsProductSample` (`ParameterSet`, `IssuanceSecret`, `Credential`, `SingleUseCredential`, `ReissueWitness`) and `CredentialFormsRegressionCase` (built via `CredentialFormsRegressionCaseOverrides` and `build_credential_forms_regression_case`), alongside `Overrides` and `build_*` builders for `CredentialFormsConformanceDeps`, `CredentialFormsConformanceParams`, `CredentialFormsConformancePayload`, and `CredentialFormsConformanceSuccessReturn`.
+//!     - Closed conformance checks: `CredentialFormsConformanceCheck` (`ParameterSetValidRoundTrip`, `ParameterSetMalformedRefusal`, `IssuanceSecretValidRoundTrip`, `IssuanceSecretMalformedRefusal`, `CredentialValidRoundTrip`, `CredentialMalformedRefusal`, `SingleUseCredentialValidRoundTrip`, `SingleUseCredentialMalformedRefusal`, `ReissueWitnessValidRoundTrip`, `ReissueWitnessMalformedRefusal`, exposing `ALL` and `name`).
+//!     - Conformance failure variants: `CredentialFormsConformanceError` (`ValidSampleDecodeFailed`, `NonDeterministicReencode`, `CustodyClassViolation`, `GrantScopeViolation`, `MalformedSampleAccepted`, each carrying `minimized_regression: Box<CredentialFormsRegressionCase>`).
 //!
 //! Branches (`CredentialFormsDomain::name`, `IdentityScope::name`, `AlgebraicCapabilityChoice::name`, `CredentialForm::name`, `WitnessOrigin::name`):
 //! - `BRANCH-DOMAIN-IDENTIFIER-SPELLING`: Condition: any closed variant of `CredentialFormsDomain`, `IdentityScope`, `AlgebraicCapabilityChoice`, `CredentialForm`, or `WitnessOrigin` is queried via `name(self)`. Decision: exhaustive `match` maps each closed variant to its distinct canonical lowercase snake-case `&'static str` spelling. Dependency: none. Outcome: returns the variant's distinct static spelling.
@@ -186,3 +194,235 @@
 //! - `BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS`: Condition: caller requests a malformed-encoding `proptest` strategy under a valid `*FormDescriptor` for any of the five product wrappers. Decision: composes shrinking `arb_malformed_evm_abi_bytes` wire corruptions from [`canonical_codec::evm_abi`] (retaining non-empty `>= MIN_SECRET_BYTE_LENGTH` byte vectors inside `SecretWrapper` and `SingleUseWrapper`) with domain-invariant corruptions (unknown or mismatched `credential_form`, `identity_scope`, or `witness_origin` wire codes, all-zero `parameter_set_digest`, all-zero public or secret components, and non-canonical `EIP-2537` top-`16`-byte coordinate padding) wrapped under the target valid `*FormDescriptor`. Dependency: `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`]. Outcome: returns `BoxedStrategy<<Product>>` emitting shrinking malformed instances refused by `decode_receipt`.
 //! - `BRANCH-FORM-CONFORMANCE-VIOLATION`: Condition: persisted regression replay or seeded `proptest` execution in `run_credential_forms_conformance` encounters a valid-form sample rejected by `decode_receipt`, a non-deterministic re-encoding, a custody-class or `CD-08` grant-scope violation (`IssuanceSecret` refused custody, `DecryptedCredential` or `ProtocolWitness` admitted to persistent custody, or `EntitlementScope` admitted for holder-assisted grant), or a malformed-encoding sample accepted by `decode_receipt`. Decision: shrinks and persists the minimal failing case inside the package ahead of returning a typed conformance error naming the violated `CredentialFormsConformanceCheck`. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Err(CredentialFormsConformanceError)`.
 //! - `BRANCH-FORM-CONFORMANCE-SUCCESS`: Condition: every replayed regression fixture, boundary fixture, and seeded `proptest` sample across every closed `*FormDescriptor` variant of all five product wrappers passes `decode_receipt` round-trip, custody-class, and `CD-08` grant-scope conformance and every shrinking malformed-encoding sample fails `decode_receipt`. Decision: records total verified cases across all product forms. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Ok(CredentialFormsConformanceSuccessReturn { cases_verified })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod ct_equality;
+mod descriptors;
+mod descriptors_witness_and_views;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_products;
+mod interface_witness_and_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_credentials_and_witness;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_credentials_and_witness;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_credentials_and_witness;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_witness_and_conformance;
+mod products_credential;
+mod products_issuance_secret;
+mod products_parameter_set;
+mod products_reissue_witness;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_credential;
+#[cfg(test)]
+mod test_credential_encode;
+#[cfg(test)]
+mod test_ct_equality;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_form_descriptors;
+#[cfg(test)]
+mod test_form_schemas;
+#[cfg(test)]
+mod test_issuance_secret;
+#[cfg(test)]
+mod test_parameter_set;
+#[cfg(test)]
+mod test_reissue_witness;
+
+pub use self::interface::{
+    AlgebraicCapabilityChoice, AlgebraicCapabilityChoiceAdmissionReturn,
+    BLS12_381_CREDENTIAL_ENCODED_BYTES, BLS12_381_EIP2537_G1_BYTES, BLS12_381_EIP2537_G2_BYTES,
+    BLS12_381_PARAMETER_SET_ENCODED_BYTES, BN254_CREDENTIAL_ENCODED_BYTES, BN254_EIP196_G1_BYTES,
+    BN254_EIP197_G2_BYTES, BN254_PARAMETER_SET_ENCODED_BYTES,
+    BONEH_BOYEN_ISSUANCE_SECRET_ENCODED_BYTES, BONEH_BOYEN_MINT_WITNESS_ENCODED_BYTES,
+    BONEH_BOYEN_TRANSFER_WITNESS_ENCODED_BYTES,
+    CREDENTIAL_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION,
+    CREDENTIAL_FORMS_KEYED_DIGEST_CUSTOMIZATION, CredentialForm, CredentialFormAdmissionReturn,
+    CredentialFormResolveReturn, CredentialFormsDomain, CredentialFormsDomainAdmissionReturn,
+    CredentialProductFormDescriptor, CredentialProductFormDescriptorAdmissionReturn,
+    EIP2537_FP_WORD_BYTES, EIP2537_FP_ZERO_PAD_BYTES, FormDescriptorSchemaReturn, IdentityScope,
+    IdentityScopeAdmissionReturn, IdentityScopeFromSingleUseReturn, IssuanceSecretFormDescriptor,
+    IssuanceSecretFormDescriptorAdmissionReturn, MAX_ALTERNATIVE_D_CREDENTIAL_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_ISSUANCE_SECRET_ENCODED_BYTES, MAX_ALTERNATIVE_D_MINT_WITNESS_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_PARAMETER_SET_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_TRANSFER_WITNESS_ENCODED_BYTES, MAX_C12_MP_COSET_PERTURBATION_R_BYTES,
+    MAX_C12_MP_CREDENTIAL_E_REST_BYTES, MAX_C12_MP_CREDENTIAL_ENCODED_BYTES,
+    MAX_C12_MP_HINT_Z_PUB_BYTES, MAX_C12_MP_ISSUANCE_SECRET_ENCODED_BYTES,
+    MAX_C12_MP_MATRIX_A_BYTES, MAX_C12_MP_MINT_WITNESS_ENCODED_BYTES,
+    MAX_C12_MP_PARAMETER_SET_ENCODED_BYTES, MAX_C12_MP_SYNDROME_U_BYTES,
+    MAX_C12_MP_TRANSFER_WITNESS_ENCODED_BYTES, MAX_C12_MP_TRAPDOOR_T0_BYTES,
+    MAX_CREDENTIAL_FORMS_DIGEST_CONTEXT_BYTES, MIN_C12_MP_COSET_PERTURBATION_R_BYTES,
+    MIN_C12_MP_CREDENTIAL_E_REST_BYTES, MIN_C12_MP_HINT_Z_PUB_BYTES, MIN_C12_MP_MATRIX_A_BYTES,
+    MIN_C12_MP_SYNDROME_U_BYTES, MIN_C12_MP_TRAPDOOR_T0_BYTES, PAIRING_SCALAR_BYTES,
+    ParameterSetFormDescriptor, ParameterSetFormDescriptorAdmissionReturn,
+    ReissueWitnessFormDescriptor, ReissueWitnessFormDescriptorAdmissionReturn, WitnessOrigin,
+    WitnessOriginAdmissionReturn,
+};
+pub use self::interface_products::{
+    AlternativeDCredentialMaterialView, AlternativeDIssuanceSecretMaterialView,
+    AlternativeDParameterSetMaterialView, BonehBoyenBls12_381CredentialMaterialView,
+    BonehBoyenBls12_381ParameterSetMaterialView, BonehBoyenBn254CredentialMaterialView,
+    BonehBoyenBn254ParameterSetMaterialView, BonehBoyenIssuanceSecretMaterialView,
+    C12MpCredentialMaterialView, C12MpIssuanceSecretMaterialView, C12MpParameterSetMaterialView,
+    CredentialCustodyBytesReturn, CredentialKeyedDigestReturn, CredentialProduct,
+    CredentialProductConstructorParams, CredentialProductDecodeReceiptReturn,
+    CredentialProductReceiptParams, CredentialProductTryNewReturn,
+    CredentialPublicKeyedDigestParams, CredentialSecretKeyedDigestParams, CredentialView,
+    IssuanceSecretCommitError, IssuanceSecretCommitReturn, IssuanceSecretProduct,
+    IssuanceSecretProductConstructorParams, IssuanceSecretProductDecodeReceiptReturn,
+    IssuanceSecretProductReceiptParams, IssuanceSecretProductTryNewReturn, IssuanceSecretView,
+    ParameterSetProduct, ParameterSetProductConstructorParams,
+    ParameterSetProductDecodeReceiptReturn, ParameterSetProductReceiptParams,
+    ParameterSetProductTryNewReturn, ParameterSetView, SingleUseCredentialCommitError,
+    SingleUseCredentialCommitReturn, SingleUseCredentialGrantAdmissionReturn,
+    SingleUseCredentialProduct, SingleUseCredentialProductConstructorParams,
+    SingleUseCredentialProductDecodeReceiptReturn, SingleUseCredentialProductReceiptParams,
+    SingleUseCredentialProductTryNewReturn,
+};
+pub use self::interface_witness_and_error::{
+    AlternativeDMintWitnessMaterialView, AlternativeDTransferWitnessMaterialView,
+    BonehBoyenMintWitnessMaterialView, BonehBoyenTransferWitnessMaterialView,
+    C12MpMintWitnessMaterialView, C12MpTransferWitnessMaterialView, CredentialFormsError,
+    ReissueWitnessCommitError, ReissueWitnessCommitReturn, ReissueWitnessGrantAdmissionReturn,
+    ReissueWitnessProduct, ReissueWitnessProductConstructorParams,
+    ReissueWitnessProductDecodeReceiptReturn, ReissueWitnessProductReceiptParams,
+    ReissueWitnessProductTryNewReturn, ReissueWitnessView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_witness_and_error::{
+    CredentialFormsConformanceCheck, CredentialFormsConformanceDeps,
+    CredentialFormsConformanceError, CredentialFormsConformanceFn,
+    CredentialFormsConformanceParams, CredentialFormsConformancePayload,
+    CredentialFormsConformanceReturn, CredentialFormsConformanceSuccessReturn,
+    CredentialFormsProductSample, CredentialFormsRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlternativeDIssuanceSecretMaterialViewOverrides, AlternativeDParameterSetMaterialViewOverrides,
+    BonehBoyenBls12_381ParameterSetMaterialViewOverrides,
+    BonehBoyenBn254ParameterSetMaterialViewOverrides,
+    BonehBoyenIssuanceSecretMaterialViewOverrides, C12MpIssuanceSecretMaterialViewOverrides,
+    C12MpParameterSetMaterialViewOverrides, IssuanceSecretCommitErrorOverrides,
+    IssuanceSecretProductConstructorParamsOverrides, IssuanceSecretProductReceiptParamsOverrides,
+    ParameterSetProductConstructorParamsOverrides, ParameterSetProductReceiptParamsOverrides,
+    build_alternative_d_issuance_secret_material_view,
+    build_alternative_d_parameter_set_material_view,
+    build_boneh_boyen_bls12_381_parameter_set_material_view,
+    build_boneh_boyen_bn254_parameter_set_material_view,
+    build_boneh_boyen_issuance_secret_material_view, build_c12_mp_issuance_secret_material_view,
+    build_c12_mp_parameter_set_material_view, build_issuance_secret_commit_error,
+    build_issuance_secret_product, build_issuance_secret_product_constructor_params,
+    build_issuance_secret_product_receipt_params, build_parameter_set_product,
+    build_parameter_set_product_constructor_params, build_parameter_set_product_receipt_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_credential_forms_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_credentials_and_witness::{
+    AlternativeDCredentialMaterialViewOverrides,
+    BonehBoyenBls12_381CredentialMaterialViewOverrides,
+    BonehBoyenBn254CredentialMaterialViewOverrides, C12MpCredentialMaterialViewOverrides,
+    CredentialProductConstructorParamsOverrides, CredentialProductReceiptParamsOverrides,
+    CredentialPublicKeyedDigestParamsOverrides, CredentialSecretKeyedDigestParamsOverrides,
+    SingleUseCredentialCommitErrorOverrides, SingleUseCredentialProductConstructorParamsOverrides,
+    SingleUseCredentialProductReceiptParamsOverrides, build_alternative_d_credential_material_view,
+    build_boneh_boyen_bls12_381_credential_material_view,
+    build_boneh_boyen_bn254_credential_material_view, build_c12_mp_credential_material_view,
+    build_credential_product, build_credential_product_constructor_params,
+    build_credential_product_receipt_params, build_credential_public_keyed_digest_params,
+    build_credential_secret_keyed_digest_params, build_single_use_credential_commit_error,
+    build_single_use_credential_product, build_single_use_credential_product_constructor_params,
+    build_single_use_credential_product_receipt_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_issuance_secret_product, arb_malformed_parameter_set_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_credentials_and_witness::{
+    arb_malformed_credential_product, arb_malformed_reissue_witness_product,
+    arb_malformed_single_use_credential_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_issuance_secret_product, arb_issuance_secret_product_for_form, arb_parameter_set_product,
+    arb_parameter_set_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_credentials_and_witness::{
+    arb_credential_product, arb_credential_product_for_form, arb_reissue_witness_product,
+    arb_reissue_witness_product_for_form, arb_single_use_credential_product,
+    arb_single_use_credential_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_witness_and_conformance::{
+    AlternativeDMintWitnessMaterialViewOverrides, AlternativeDTransferWitnessMaterialViewOverrides,
+    BonehBoyenMintWitnessMaterialViewOverrides, BonehBoyenTransferWitnessMaterialViewOverrides,
+    C12MpMintWitnessMaterialViewOverrides, C12MpTransferWitnessMaterialViewOverrides,
+    CredentialFormsConformanceDepsOverrides, CredentialFormsConformanceParamsOverrides,
+    CredentialFormsConformancePayloadOverrides, CredentialFormsConformanceSuccessReturnOverrides,
+    CredentialFormsRegressionCaseOverrides, ReissueWitnessCommitErrorOverrides,
+    ReissueWitnessProductConstructorParamsOverrides, ReissueWitnessProductReceiptParamsOverrides,
+    build_alternative_d_mint_witness_material_view,
+    build_alternative_d_transfer_witness_material_view,
+    build_boneh_boyen_mint_witness_material_view, build_boneh_boyen_transfer_witness_material_view,
+    build_c12_mp_mint_witness_material_view, build_c12_mp_transfer_witness_material_view,
+    build_credential_forms_conformance_deps, build_credential_forms_conformance_params,
+    build_credential_forms_conformance_payload, build_credential_forms_conformance_success_return,
+    build_credential_forms_regression_case, build_reissue_witness_commit_error,
+    build_reissue_witness_product, build_reissue_witness_product_constructor_params,
+    build_reissue_witness_product_receipt_params, mock_run_credential_forms_conformance,
+};
+
+use self::interface::InternalAdmissionReturn;
+
+fn admit_by_name<T: Copy>(
+    all: &[T],
+    name_of: fn(T) -> &'static str,
+    domain: CredentialFormsDomain,
+    candidate: &str,
+) -> InternalAdmissionReturn<T> {
+    for variant in all {
+        if name_of(*variant) == candidate {
+            return Ok(*variant);
+        }
+    }
+    Err(CredentialFormsError::UnknownIdentifierName {
+        domain,
+        unrecognized_name: candidate.to_owned(),
+    })
+}
+
+fn admit_by_wire_code<T: Copy>(
+    all: &[T],
+    code_of: fn(T) -> u8,
+    domain: CredentialFormsDomain,
+    wire_code: u8,
+) -> InternalAdmissionReturn<T> {
+    for variant in all {
+        if code_of(*variant) == wire_code {
+            return Ok(*variant);
+        }
+    }
+    Err(CredentialFormsError::UnknownWireCode { domain, wire_code })
+}
