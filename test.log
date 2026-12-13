@@ -1,93 +1,56 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
    Compiling cfg-if v1.0.5
    Compiling typenum v1.20.1
    Compiling cpufeatures v0.2.17
-   Compiling itoa v1.0.18
-   Compiling regex-syntax v0.8.11
-   Compiling windows-link v0.2.1
    Compiling foldhash v0.2.0
+   Compiling itoa v1.0.18
    Compiling bytes v1.12.1
-   Compiling either v1.18.0
-   Compiling clap_lex v1.1.2
+   Compiling regex-syntax v0.8.11
    Compiling unarray v0.1.4
-   Compiling ciborium-io v0.2.2
-   Compiling serde_core v1.0.230
-   Compiling crossbeam-utils v0.8.23
-   Compiling ruint v1.21.1
-   Compiling zmij v1.0.23
-   Compiling plotters-backend v0.3.7
-   Compiling memchr v2.8.3
-   Compiling cmov v0.5.4
-   Compiling anstyle v1.0.15
    Compiling bitflags v2.13.2
-   Compiling crunchy v0.2.4
-   Compiling winapi v0.3.9
-   Compiling cpubits v0.1.1
-   Compiling cast v0.3.0
-   Compiling num-traits v0.2.19
-   Compiling rand_core v0.10.1
+   Compiling subtle v2.6.1
    Compiling zerocopy v0.8.59
+   Compiling ruint v1.21.1
+   Compiling crunchy v0.2.4
+   Compiling num-traits v0.2.19
    Compiling derive_more v2.1.1
-   Compiling alloca v0.4.0
-   Compiling anes v0.1.6
-   Compiling oorandom v11.1.5
+   Compiling zeroize v1.9.0
    Compiling keccak v0.2.2
    Compiling getrandom v0.3.4
    Compiling const-hex v1.19.3
-   Compiling hashbrown v0.17.1
-   Compiling windows-sys v0.61.2
-   Compiling itertools v0.13.0
-   Compiling plotters-svg v0.3.7
    Compiling tiny-keccak v2.0.2
-   Compiling clap_builder v4.6.10
-   Compiling ctutils v0.4.9
-   Compiling subtle v2.6.1
+   Compiling hashbrown v0.17.1
    Compiling rand_core v0.9.5
-   Compiling crossbeam-epoch v0.9.21
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\boundary-wrappers)
    Compiling alloy-sol-macro-input v1.7.3
-   Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
-   Compiling crossbeam-deque v0.8.8
-   Compiling crypto-bigint v0.7.12
-   Compiling plotters v0.3.7
-   Compiling rayon-core v1.13.0
+   Compiling rand v0.9.5
    Compiling hybrid-array v0.4.15
-   Compiling page_size v0.6.0
-   Compiling rayon v1.12.0
-   Compiling crypto-common v0.2.2
    Compiling block-buffer v0.12.1
-   Compiling winapi-util v0.1.11
-   Compiling same-file v1.0.6
-   Compiling criterion-plot v0.8.2
-   Compiling walkdir v2.5.1
-   Compiling regex-automata v0.4.18
-   Compiling clap v4.6.10
+   Compiling crypto-common v0.2.2
    Compiling digest v0.11.3
-   Compiling serde v1.0.230
-   Compiling serde_json v1.0.157
    Compiling sha3 v0.11.0
    Compiling alloy-sol-macro-expander v1.7.3
    Compiling alloy-primitives v1.7.3
-   Compiling tinytemplate v1.2.1
-   Compiling regex v1.13.1
    Compiling ppv-lite86 v0.2.21
-   Compiling half v2.7.1
-   Compiling ciborium-ll v0.2.2
    Compiling rand_chacha v0.9.0
-   Compiling ciborium v0.2.2
    Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
-   Compiling criterion v0.8.2
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\hash-to-scalar-capability-keccak256_scalar\packages\canonical-codec)
-   Compiling hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\hash-to-scalar-capability-keccak256_scalar\packages\hash-to-scalar-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.17s
-     Running unittests src\lib.rs (.agent\worktrees\hash-to-scalar-capability-keccak256_scalar\target\debug\deps\hash_to_scalar_capability-ef03c9ca2c5637b7.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\protocol-products)
+   Compiling idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-idempotency-store-port\packages\idempotency-store-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.68s
+     Running unittests src\lib.rs (.agent\worktrees\plan-idempotency-store-port\target\debug\deps\idempotency_store_port-acf6bf5c6f4b9dce.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests hash_to_scalar_capability
+   Doc-tests idempotency_store_port
 
 running 0 tests
 
