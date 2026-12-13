@@ -18,30 +18,43 @@
 //!   - PoP and envelope `EvmAbiCodec` frame ceilings: `MAX_MLWE_T1_POP_STATEMENT_ENCODED_BYTES` (`262_656`), `BLS12_381_SCHNORR_POP_STATEMENT_ENCODED_BYTES` (`1_024`), `BN254_SCHNORR_POP_STATEMENT_ENCODED_BYTES` (`832`), `MAX_ALTERNATIVE_D_DUAL_POP_STATEMENT_ENCODED_BYTES` (`263_232`), `PAIRWISE_DEVICE_BINDING_POP_ENCODED_BYTES` (`4_960`), `MAX_MLWE_ENVELOPE_ENCODED_BYTES` (`164_160`), `BLS12_381_ELGAMAL_ENVELOPE_ENCODED_BYTES` (`1_216`), `BN254_ELGAMAL_ENVELOPE_ENCODED_BYTES` (`832`), `MAX_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES` (`165_184`), `MAX_ML_KEM_1024_PAIRWISE_ENVELOPE_ENCODED_BYTES` (`264_224`), and `MAX_ML_KEM_1024_P384_PAIRWISE_ENVELOPE_ENCODED_BYTES` (`264_416`).
 //!   - Wrap-coins `EvmAbiCodec` frame ceilings and `KMAC256` customization domain tags: `MAX_MLWE_WRAP_COINS_ENCODED_BYTES` (`65_728`), `ELGAMAL_WRAP_COINS_ENCODED_BYTES` (`192`), `MAX_ALTERNATIVE_D_WRAP_COINS_ENCODED_BYTES` (`65_792`), `ML_KEM_1024_PAIRWISE_WRAP_COINS_ENCODED_BYTES` (`128`), `ML_KEM_1024_P384_PAIRWISE_WRAP_COINS_ENCODED_BYTES` (`256`), `ENVELOPE_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION` (`b"chaintorrent.envelope-forms.encoding-chunk.v1"`), and `ENVELOPE_FORMS_KEYED_DIGEST_CUSTOMIZATION` (`b"chaintorrent.envelope-forms.digest.v1"`).
 //! - Closed domain and envelope-algebra identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`):
-//!   - `EnvelopeFormsDomain` (`Domain`, `EnvelopeAlgebra`, `EnvelopePublicKeyForm`, `EnvelopeSecretKeyForm`, `PopStatementForm`, `EnvelopeProductForm`, `WrapCoinsForm`, wire codes `1_u8..=7_u8`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
-//!   - `EnvelopeAlgebraIdentifier` (`ModuleLwe`, `ElGamalBls12_381`, `ElGamalBn254`, `DualModuleLweBls12_381`, `MlKem1024Pairwise`, `MlKem1024P384Pairwise`, spellings `"module_lwe"`, `"elgamal_bls12_381"`, `"elgamal_bn254"`, `"dual_module_lwe_bls12_381"`, `"ml_kem_1024_pairwise"`, `"ml_kem_1024_p384_pairwise"`, wire codes `1_u8..=6_u8`):
+//!   - `EnvelopeFormsDomain` (`Domain`, `EnvelopeAlgebra`, `EnvelopePublicKeyForm`, `EnvelopeSecretKeyForm`, `PopStatementForm`, `EnvelopeProductForm`, `WrapCoinsForm`, wire codes `1_u8..=7_u8`, admission return `EnvelopeFormsDomainAdmissionReturn` = `Result<EnvelopeFormsDomain, EnvelopeFormsError>`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
+//!   - `EnvelopeAlgebraIdentifier` (`ModuleLwe`, `ElGamalBls12_381`, `ElGamalBn254`, `DualModuleLweBls12_381`, `MlKem1024Pairwise`, `MlKem1024P384Pairwise`, spellings `"module_lwe"`, `"elgamal_bls12_381"`, `"elgamal_bn254"`, `"dual_module_lwe_bls12_381"`, `"ml_kem_1024_pairwise"`, `"ml_kem_1024_p384_pairwise"`, wire codes `1_u8..=6_u8`, admission return `EnvelopeAlgebraIdentifierAdmissionReturn` = `Result<EnvelopeAlgebraIdentifier, EnvelopeFormsError>`):
 //!     - Algebra, custody, and code-point projections: `const fn uses_lattice_algebra(self) -> bool`, `const fn uses_pairing_algebra(self) -> bool`, `const fn is_recipient_delivery_algebra(self) -> bool`, `const fn is_pairwise_device_pairing_algebra(self) -> bool`, `const fn secret_key_material_kind(self) -> SecretMaterialKind` (`RecipientEnvelopeSecret` for recipient delivery algebras vs memory-only `EphemeralPairingSecret` for `Q17g` pairwise `dk_pair` per `IW-05`), `const fn capability_choice(self) -> Option<AlgebraicCapabilityChoice>`, `const fn did_key_agreement_suite(self) -> Option<DidKeyAgreementSuiteIdentifier>`, `const fn hpke_kem_id(self) -> Option<u16>`, `const fn admits_credential_form(self, credential_form: CredentialForm) -> bool`, and `const fn for_credential_form(credential_form: CredentialForm) -> Self`.
 //! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), `const fn envelope_algebra(self) -> EnvelopeAlgebraIdentifier`, and `schema(self) -> EnvelopeFormSchemaReturn` (`Result<FieldFrameSchema, EnvelopeFormsError>`) over [`canonical_codec::field_frame`]:
-//!   - `EnvelopePublicKeyFormDescriptor` (`ModuleLweRecipient`, `ElGamalBls12_381Recipient`, `ElGamalBn254Recipient`, `AlternativeDDualRecipient`, `MlKem1024PairwiseEphemeral`, `MlKem1024P384PairwiseEphemeral`, spellings `"envelope_public_key_*"`, wire codes `1_u8..=6_u8`, `const fn from_algebra(algebra: EnvelopeAlgebraIdentifier) -> Self`): `[Uint8, Bytes64, Bytes32, Bytes(1_024..=16_384)]` (`16_576` B ceiling) for `ModuleLweRecipient`; `[Uint8, Bytes64, Bytes(pk1), Bytes(pk2)]` (`608` B on `BLS12-381`, `416` B on `BN254`) for `ElGamal*`; `[Uint8, Bytes64, Bytes32, Bytes(1_024..=16_384), Bytes(128..=128), Bytes(256..=256)]` (`17_088` B ceiling) for `AlternativeDDualRecipient`; and `[Uint8, Uint16, Bytes64, Bytes(1_568..=1_568)]` (`1_760` B) or `[Uint8, Uint16, Bytes64, Bytes(1_568..=1_568), Bytes(97..=97)]` (`1_952` B) for `Q17g` pairwise forms.
-//!   - `EnvelopeSecretKeyFormDescriptor` (`ModuleLweRecipient`, `ElGamalBls12_381Recipient`, `ElGamalBn254Recipient`, `AlternativeDDualRecipient`, `MlKem1024PairwiseEphemeral`, `MlKem1024P384PairwiseEphemeral`, spellings `"envelope_secret_key_*"`, wire codes `1_u8..=6_u8`, `const fn from_algebra(algebra: EnvelopeAlgebraIdentifier) -> Self`, `const fn secret_material_kind(self) -> SecretMaterialKind`, `const fn custody_class(self) -> SecretCustodyClass`): `[Uint8, Bytes64, Bytes(256..=24_576)]` (`24_736` B ceiling) for `ModuleLweRecipient`; `[Uint8, Bytes64, Bytes32, Bytes32]` (`160` B) for `ElGamal*`; `[Uint8, Bytes64, Bytes(256..=24_576), Bytes32, Bytes32]` (`24_800` B ceiling) for `AlternativeDDualRecipient`; and `[Uint8, Uint16, Bytes64, Bytes(3_168..=3_168)]` (`3_360` B) or `[Uint8, Uint16, Bytes64, Bytes(3_168..=3_168), Bytes(48..=48)]` (`3_488` B) for `Q17g` pairwise forms.
-//!   - `PopStatementFormDescriptor` (`MlweT1ShortKeyPop`, `SchnorrBls12_381Pop`, `SchnorrBn254Pop`, `AlternativeDDualPop`, `MlKem1024PairwiseDeviceBinding`, `MlKem1024P384PairwiseDeviceBinding`, spellings `"pop_statement_*"`, wire codes `1_u8..=6_u8`, `const fn from_algebra(algebra: EnvelopeAlgebraIdentifier) -> Self`):
+//!   - `EnvelopePublicKeyFormDescriptor` (`ModuleLweRecipient`, `ElGamalBls12_381Recipient`, `ElGamalBn254Recipient`, `AlternativeDDualRecipient`, `MlKem1024PairwiseEphemeral`, `MlKem1024P384PairwiseEphemeral`, spellings `"envelope_public_key_*"`, wire codes `1_u8..=6_u8`, admission return `EnvelopePublicKeyFormDescriptorAdmissionReturn` = `Result<EnvelopePublicKeyFormDescriptor, EnvelopeFormsError>`, `const fn from_algebra(algebra: EnvelopeAlgebraIdentifier) -> Self`):
+//!     - Recipient and pairwise public-key schemas: `[Uint8, Bytes64, Bytes32, Bytes(1_024..=16_384)]` (`16_576` B ceiling) for `ModuleLweRecipient`; `[Uint8, Bytes64, Bytes(pk1), Bytes(pk2)]` (`608` B on `BLS12-381`, `416` B on `BN254`) for `ElGamal*`; `[Uint8, Bytes64, Bytes32, Bytes(1_024..=16_384), Bytes(128..=128), Bytes(256..=256)]` (`17_088` B ceiling) for `AlternativeDDualRecipient`; and `[Uint8, Uint16, Bytes64, Bytes(1_568..=1_568)]` (`1_760` B) or `[Uint8, Uint16, Bytes64, Bytes(1_568..=1_568), Bytes(97..=97)]` (`1_952` B) for `Q17g` pairwise forms.
+//!   - `EnvelopeSecretKeyFormDescriptor` (`ModuleLweRecipient`, `ElGamalBls12_381Recipient`, `ElGamalBn254Recipient`, `AlternativeDDualRecipient`, `MlKem1024PairwiseEphemeral`, `MlKem1024P384PairwiseEphemeral`, spellings `"envelope_secret_key_*"`, wire codes `1_u8..=6_u8`, admission return `EnvelopeSecretKeyFormDescriptorAdmissionReturn` = `Result<EnvelopeSecretKeyFormDescriptor, EnvelopeFormsError>`, `const fn from_algebra(algebra: EnvelopeAlgebraIdentifier) -> Self`, `const fn secret_material_kind(self) -> SecretMaterialKind`, `const fn custody_class(self) -> SecretCustodyClass`):
+//!     - Recipient and pairwise secret-key schemas: `[Uint8, Bytes64, Bytes(256..=24_576)]` (`24_736` B ceiling) for `ModuleLweRecipient`; `[Uint8, Bytes64, Bytes32, Bytes32]` (`160` B) for `ElGamal*`; `[Uint8, Bytes64, Bytes(256..=24_576), Bytes32, Bytes32]` (`24_800` B ceiling) for `AlternativeDDualRecipient`; and `[Uint8, Uint16, Bytes64, Bytes(3_168..=3_168)]` (`3_360` B) or `[Uint8, Uint16, Bytes64, Bytes(3_168..=3_168), Bytes(48..=48)]` (`3_488` B) for `Q17g` pairwise forms.
+//!   - `PopStatementFormDescriptor` (`MlweT1ShortKeyPop`, `SchnorrBls12_381Pop`, `SchnorrBn254Pop`, `AlternativeDDualPop`, `MlKem1024PairwiseDeviceBinding`, `MlKem1024P384PairwiseDeviceBinding`, spellings `"pop_statement_*"`, wire codes `1_u8..=6_u8`, admission return `PopStatementFormDescriptorAdmissionReturn` = `Result<PopStatementFormDescriptor, EnvelopeFormsError>`, `const fn from_algebra(algebra: EnvelopeAlgebraIdentifier) -> Self`):
 //!     - Recipient registration PoP schemas: header `[Uint8, Bytes64, Uint8, Bytes(20..=64), Uint8, Uint16, Bytes64, Bytes64]` plus `Bytes(1_024..=262_144)` (`262_656` B ceiling) for `MlweT1ShortKeyPop`, `[Bytes(r1), Bytes32(s1), Bytes(r2), Bytes32(s2)]` (`1_024` B on `BLS12-381`, `832` B on `BN254`) for `Schnorr*`, or both (`263_232` B ceiling) for `AlternativeDDualPop` (`S32`).
 //!     - `Q17g` pairwise device-binding schemas: `[Uint8, Uint16, Bytes64, Bytes64, Bytes64, Bytes(4_627..=4_627)]` (`4_960` B) for `MlKem1024PairwiseDeviceBinding` and `MlKem1024P384PairwiseDeviceBinding` (`IW-05`).
-//!   - `EnvelopeProductFormDescriptor` (`C12MpAssetMlwe`, `BonehBoyenBls12_381AssetElGamal`, `BonehBoyenBls12_381EntitlementElGamal`, `BonehBoyenBn254AssetElGamal`, `BonehBoyenBn254EntitlementElGamal`, `AlternativeDDualEntitlement`, `MlKem1024PairwiseSecretSync`, `MlKem1024P384PairwiseSecretSync`, spellings `"envelope_*"`, wire codes `1_u8..=8_u8`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`, `const fn credential_form(self) -> Option<CredentialForm>`, `const fn identity_scope(self) -> Option<IdentityScope>`):
+//!   - `EnvelopeProductFormDescriptor` (`C12MpAssetMlwe`, `BonehBoyenBls12_381AssetElGamal`, `BonehBoyenBls12_381EntitlementElGamal`, `BonehBoyenBn254AssetElGamal`, `BonehBoyenBn254EntitlementElGamal`, `AlternativeDDualEntitlement`, `MlKem1024PairwiseSecretSync`, `MlKem1024P384PairwiseSecretSync`, spellings `"envelope_*"`, wire codes `1_u8..=8_u8`, admission return `EnvelopeProductFormDescriptorAdmissionReturn` = `Result<EnvelopeProductFormDescriptor, EnvelopeFormsError>`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`, `const fn credential_form(self) -> Option<CredentialForm>`, `const fn identity_scope(self) -> Option<IdentityScope>`):
 //!     - Recipient credential-delivery schemas: `[Uint8, Uint8, Bytes64, Bytes64, Bytes(1_024..=32_768), Bytes(4_096..=131_072)]` (`164_160` B ceiling) for `C12MpAssetMlwe`; `[Uint8, Uint8, Bytes64, Bytes64, Bytes(c1), Bytes(c2), Bytes(d1), Bytes(d2)]` (`1_216` B on `BLS12-381`, `832` B on `BN254`) for `BonehBoyen*`; and `[Uint8, Uint8, Bytes64, Bytes64, Bytes(1_024..=32_768), Bytes(4_096..=131_072), Bytes(128), Bytes(128), Bytes(256), Bytes(256)]` (`165_184` B ceiling) for `AlternativeDDualEntitlement`.
 //!     - `Q17g` pairwise `envelope_secrets`-sync schemas: `[Uint8, Uint16, Bytes64, Uint16, Bytes64, Bytes64, Bytes(1_568), Bytes(12), Bytes(32..=262_144)]` (`264_224` B ceiling) for `MlKem1024PairwiseSecretSync` and with `Bytes(97)` (`264_416` B ceiling) for `MlKem1024P384PairwiseSecretSync`.
-//!   - `WrapCoinsFormDescriptor` (`C12MpAssetMlwe`, `BonehBoyenBls12_381AssetElGamal`, `BonehBoyenBls12_381EntitlementElGamal`, `BonehBoyenBn254AssetElGamal`, `BonehBoyenBn254EntitlementElGamal`, `AlternativeDDualEntitlement`, `MlKem1024PairwiseSecretSync`, `MlKem1024P384PairwiseSecretSync`, spellings `"wrap_coins_*"`, wire codes `1_u8..=8_u8`, `const fn from_envelope_form(envelope_form: EnvelopeProductFormDescriptor) -> Self`, `const fn envelope_form(self) -> EnvelopeProductFormDescriptor`, `const fn credential_form(self) -> Option<CredentialForm>`, `const fn identity_scope(self) -> Option<IdentityScope>`, `const fn single_use_scope(self) -> SingleUseScope`, `const fn secret_material_kind(self) -> SecretMaterialKind`):
+//!   - `WrapCoinsFormDescriptor` (`C12MpAssetMlwe`, `BonehBoyenBls12_381AssetElGamal`, `BonehBoyenBls12_381EntitlementElGamal`, `BonehBoyenBn254AssetElGamal`, `BonehBoyenBn254EntitlementElGamal`, `AlternativeDDualEntitlement`, `MlKem1024PairwiseSecretSync`, `MlKem1024P384PairwiseSecretSync`, spellings `"wrap_coins_*"`, wire codes `1_u8..=8_u8`, admission return `WrapCoinsFormDescriptorAdmissionReturn` = `Result<WrapCoinsFormDescriptor, EnvelopeFormsError>`, `const fn from_envelope_form(envelope_form: EnvelopeProductFormDescriptor) -> Self`, `const fn envelope_form(self) -> EnvelopeProductFormDescriptor`, `const fn credential_form(self) -> Option<CredentialForm>`, `const fn identity_scope(self) -> Option<IdentityScope>`, `const fn single_use_scope(self) -> SingleUseScope`, `const fn secret_material_kind(self) -> SecretMaterialKind`):
 //!     - Recipient and pairwise wrap-coins schemas: `[Uint8, Uint8, Bytes64, Bytes(256..=65_536)]` (`65_728` B ceiling) for `C12MpAssetMlwe`; `[Uint8, Uint8, Bytes64, Bytes32, Bytes32]` (`192` B) for `BonehBoyen*`; `[Uint8, Uint8, Bytes64, Bytes(256..=65_536), Bytes32, Bytes32]` (`65_792` B ceiling) for `AlternativeDDualEntitlement`; and `[Uint8, Bytes64, Bytes32]` (`128` B) or `[Uint8, Bytes64, Bytes32, Bytes(48)]` (`256` B) for `Q17g` pairwise hedged-coin forms.
-//! - Typed views and owned boundary product wrappers:
-//!   - Recipient and pairwise public keys: `MlweEnvelopePublicKeyView`, `ElGamalBls12_381PublicKeyView`, `ElGamalBn254PublicKeyView`, `AlternativeDPublicKeyView`, `MlKem1024PairwisePublicKeyView`, `MlKem1024P384PairwisePublicKeyView`, `EnvelopePublicKeyView` (exposing `form_descriptor` and `envelope_algebra`), and `EnvelopePublicKeyProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: ProductKeyedDigestParams<'_>) -> EnvelopeKeyedDigestReturn`).
+//! - Typed views, owned boundary product wrappers, parameter structs, and two-arm return aliases:
+//!   - Recipient and pairwise public keys:
+//!     - Views: `MlweEnvelopePublicKeyView`, `ElGamalBls12_381PublicKeyView`, `ElGamalBn254PublicKeyView`, `AlternativeDPublicKeyView`, `MlKem1024PairwisePublicKeyView`, `MlKem1024P384PairwisePublicKeyView`, and `EnvelopePublicKeyView` (exposing `form_descriptor` and `envelope_algebra`).
+//!     - Wrapper: `EnvelopePublicKeyProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: ProductKeyedDigestParams<'_>) -> EnvelopeKeyedDigestReturn`).
+//!     - Parameter structs and return aliases: `EnvelopePublicKeyProductConstructorParams` (`{ form_descriptor, view }`), `EnvelopePublicKeyProductReceiptParams` (`{ accepted_form }`), `EnvelopePublicKeyProductTryNewReturn` (`Result<EnvelopePublicKeyProduct, EnvelopeFormsError>`), `EnvelopePublicKeyProductDecodeReceiptReturn` (`Result<EnvelopePublicKeyView, EnvelopeFormsError>`), and `EnvelopeKeyedDigestReturn` (`Result<KeyedDigest, EnvelopeFormsError>`).
 //!   - Recipient (`CustodyProtected` `RecipientEnvelopeSecret`) and pairwise (`MemoryOnly` `EphemeralPairingSecret` `dk_pair` per `IW-05`) secret keys:
 //!     - Views: `MlweEnvelopeSecretKeyView`, `ElGamalRecipientSecretKeyView` (enforcing constant-time `scalar_x != scalar_y`), `AlternativeDSecretKeyView`, `MlKem1024PairwiseSecretKeyView`, `MlKem1024P384PairwiseSecretKeyView`, and `EnvelopeSecretKeyView` (each secret field held inside `SecretWrapper`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`).
-//!     - Wrapper: `EnvelopeSecretKeyProduct` (`Clone` with independent zeroizing heap allocation, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-gated `expose_for_custody` admitting recipient forms and refusing `Q17g` pairwise `dk_pair` persistence, `keyed_digest(&self, params: CredentialSecretKeyedDigestParams<'_>)`, and test-only `subtle::ConstantTimeEq`, `PartialEq`, `Eq`).
-//!   - Proof-of-possession and `Q17g` device-binding statements: `MlweT1PopStatementView`, `SchnorrBls12_381PopStatementView`, `SchnorrBn254PopStatementView` (`G2`-first-message `commitment_r2_g2` for `EIP-197` verification), `AlternativeDDualPopStatementView` (`S32`), `PairwiseDeviceBindingPopView` (`IW-05`), `PopStatementView` (exposing `form_descriptor` and `envelope_algebra`), and `PopStatementProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: ProductKeyedDigestParams<'_>)`).
-//!   - Wrapped-credential and `Q17g` pairwise `envelope_secrets`-sync envelopes: `MlweCredentialEnvelopeView`, `ElGamalBls12_381EnvelopeView`, `ElGamalBn254EnvelopeView`, `AlternativeDEnvelopeView` (`S32`), `MlKem1024PairwiseEnvelopeView`, `MlKem1024P384PairwiseEnvelopeView`, `EnvelopeView` (exposing `form_descriptor`, `envelope_algebra`, `credential_form`, and `identity_scope`), and `EnvelopeProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: ProductKeyedDigestParams<'_>)`).
+//!     - Wrapper: `EnvelopeSecretKeyProduct` (`Clone` with independent zeroizing heap allocation, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-gated `expose_for_custody` admitting recipient forms and refusing `Q17g` pairwise `dk_pair` persistence, `keyed_digest(&self, params: CredentialSecretKeyedDigestParams<'_>) -> EnvelopeKeyedDigestReturn`, and test-only `subtle::ConstantTimeEq`, `PartialEq`, `Eq`).
+//!     - Parameter structs and return aliases: `EnvelopeSecretKeyProductConstructorParams` (`{ form_descriptor, view }`), `EnvelopeSecretKeyProductReceiptParams` (`{ accepted_form }`), `EnvelopeSecretKeyProductTryNewReturn` (`Result<EnvelopeSecretKeyProduct, EnvelopeFormsError>`), `EnvelopeSecretKeyProductDecodeReceiptReturn` (`Result<EnvelopeSecretKeyView, EnvelopeFormsError>`), and `EnvelopeCustodyBytesReturn` (`EnvelopeCustodyBytesReturn<'a> = Result<&'a [u8], EnvelopeFormsError>`).
+//!   - Proof-of-possession and `Q17g` device-binding statements:
+//!     - Views: `MlweT1PopStatementView`, `SchnorrBls12_381PopStatementView`, `SchnorrBn254PopStatementView` (`G2`-first-message `commitment_r2_g2` for `EIP-197` verification), `AlternativeDDualPopStatementView` (`S32`), `PairwiseDeviceBindingPopView` (`IW-05`), and `PopStatementView` (exposing `form_descriptor` and `envelope_algebra`).
+//!     - Wrapper: `PopStatementProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: ProductKeyedDigestParams<'_>) -> EnvelopeKeyedDigestReturn`).
+//!     - Parameter structs and return aliases: `PopStatementProductConstructorParams` (`{ form_descriptor, view }`), `PopStatementProductReceiptParams` (`{ accepted_form }`), `PopStatementProductTryNewReturn` (`Result<PopStatementProduct, EnvelopeFormsError>`), and `PopStatementProductDecodeReceiptReturn` (`Result<PopStatementView, EnvelopeFormsError>`).
+//!   - Wrapped-credential and `Q17g` pairwise `envelope_secrets`-sync envelopes:
+//!     - Views: `MlweCredentialEnvelopeView`, `ElGamalBls12_381EnvelopeView`, `ElGamalBn254EnvelopeView`, `AlternativeDEnvelopeView` (`S32`), `MlKem1024PairwiseEnvelopeView`, `MlKem1024P384PairwiseEnvelopeView`, and `EnvelopeView` (exposing `form_descriptor`, `envelope_algebra`, `credential_form`, and `identity_scope`).
+//!     - Wrapper: `EnvelopeProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: ProductKeyedDigestParams<'_>) -> EnvelopeKeyedDigestReturn`).
+//!     - Parameter structs and return aliases: `EnvelopeProductConstructorParams` (`{ form_descriptor, view }`), `EnvelopeProductReceiptParams` (`{ accepted_form }`), `EnvelopeProductTryNewReturn` (`Result<EnvelopeProduct, EnvelopeFormsError>`), and `EnvelopeProductDecodeReceiptReturn` (`Result<EnvelopeView, EnvelopeFormsError>`).
 //!   - Single-use memory-only wrap coins (`ProtocolWitness` scoped to `IdentityScope` for recipient delivery proofs; `Unscoped` `EphemeralPairingSecret` for `Q17g` hedged coin `m` per `IW-05`):
 //!     - Views: `MlweWrapCoinsView`, `ElGamalWrapCoinsView` (enforcing constant-time `coin_rho != coin_sigma`), `AlternativeDWrapCoinsView`, `MlKem1024PairwiseWrapCoinsView`, `MlKem1024P384PairwiseWrapCoinsView`, and `WrapCoinsView` (each secret field held inside `SecretWrapper`, test-only `PartialEq` and `Eq`).
-//!     - Wrapper: move-only `!Clone` `WrapCoinsProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, scope-gating `admit_holder_assisted_grant`, `keyed_digest(&self, params: CredentialSecretKeyedDigestParams<'_>)`, consuming `commit` returning `WrapCoinsCommitError` with `into_unconsumed(self) -> WrapCoinsProduct` on refusal, and test-only `subtle::ConstantTimeEq`, `PartialEq`, `Eq`).
+//!     - Wrapper: move-only `!Clone` `WrapCoinsProduct` (private `form_descriptor` and `encoding: SingleUseWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, scope-gating `admit_holder_assisted_grant`, `keyed_digest(&self, params: CredentialSecretKeyedDigestParams<'_>) -> EnvelopeKeyedDigestReturn`, consuming `commit` returning `WrapCoinsCommitError` with `into_unconsumed(self) -> WrapCoinsProduct` on refusal, and test-only `subtle::ConstantTimeEq`, `PartialEq`, `Eq`).
+//!     - Parameter structs and return aliases: `WrapCoinsProductConstructorParams` (`{ form_descriptor, view }`), `WrapCoinsProductReceiptParams` (`{ accepted_form }`), `WrapCoinsProductTryNewReturn` (`Result<WrapCoinsProduct, EnvelopeFormsError>`), `WrapCoinsProductDecodeReceiptReturn` (`Result<WrapCoinsView, EnvelopeFormsError>`), `EnvelopeCustodyBytesReturn`, `WrapCoinsGrantAdmissionReturn` (`Result<WrapCoinsFormDescriptor, EnvelopeFormsError>`), and `WrapCoinsCommitReturn` (`Result<SingleUseCommitReceipt, WrapCoinsCommitError>`).
 //! - Uniquely owned secret-free thread-safe error `EnvelopeFormsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
 //!   - Callee-error and boundary-identifier variants: `CanonicalCodec(CanonicalCodecError)`, `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `DeploymentIdentity(DeploymentIdentityError)`, `KeyCommitment(KeyCommitmentError)`, `CredentialForms(CredentialFormsError)`, `UnknownIdentifierName { domain: EnvelopeFormsDomain, unrecognized_name: String }`, `UnknownWireCode { domain: EnvelopeFormsDomain, wire_code: u8 }`, and `DigestContextExceedsMaximum { actual_bytes: usize, max_bytes: usize }`.
 //!   - Form-descriptor mismatch variants: `EnvelopePublicKeyFormMismatch { expected_form: EnvelopePublicKeyFormDescriptor, actual_form: EnvelopePublicKeyFormDescriptor }`, `EnvelopeSecretKeyFormMismatch { expected_form: EnvelopeSecretKeyFormDescriptor, actual_form: EnvelopeSecretKeyFormDescriptor }`, `PopStatementFormMismatch { expected_form: PopStatementFormDescriptor, actual_form: PopStatementFormDescriptor }`, `EnvelopeProductFormMismatch { expected_form: EnvelopeProductFormDescriptor, actual_form: EnvelopeProductFormDescriptor }`, and `WrapCoinsFormMismatch { expected_form: WrapCoinsFormDescriptor, actual_form: WrapCoinsFormDescriptor }`.
@@ -50,9 +63,13 @@
 //!   - Secret-key and wrap-coins hygiene variants: `EnvelopeSecretKeyMaterialMismatch { expected_kind: SecretMaterialKind, actual_kind: SecretMaterialKind }`, `EnvelopeSecretKeyByteLengthOutOfBounds { min_bytes: usize, max_bytes: usize, actual_bytes: usize }`, `ZeroEnvelopeSecretKeyComponent`, `DuplicateElGamalSecretScalars`, `WrapCoinsMaterialMismatch { expected_kind: SecretMaterialKind, actual_kind: SecretMaterialKind }`, `WrapCoinsByteLengthOutOfBounds { min_bytes: usize, max_bytes: usize, actual_bytes: usize }`, `ZeroWrapCoinsComponent`, and `DuplicateElGamalWrapCoins`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` and `build_*` builders for every view struct, `*ConstructorParams`, `*ReceiptParams`, `WrapCoinsCommitError`, and real product instances (`build_envelope_public_key_product`, `build_envelope_secret_key_product`, `build_pop_statement_product`, `build_envelope_product`, `build_wrap_coins_product`), reusing `build_product_keyed_digest_params` from [`crate::deployment_identity`] and `build_credential_secret_keyed_digest_params` from [`crate::credential_forms`].
-//!   - Multi-sample seeded `proptest` form builders covering every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme, and seeded interior range (`arb_envelope_public_key_product_for_form`, `arb_envelope_public_key_product`, `arb_envelope_secret_key_product_for_form`, `arb_envelope_secret_key_product`, `arb_pop_statement_product_for_form`, `arb_pop_statement_product`, `arb_envelope_product_for_form`, `arb_envelope_product`, `arb_wrap_coins_product_for_form`, `arb_wrap_coins_product`).
+//!   - Multi-sample seeded `proptest` form builders covering every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme, and seeded interior range (`arb_envelope_public_key_product_for_form`, `arb_envelope_public_key_product`, `arb_envelope_secret_key_product_for_form`, `arb_envelope_secret_key_product`, `arb_pop_statement_product_for_form`, `arb_pop_statement_product`, `arb_envelope_product_for_form`, `arb_envelope_product`, `arb_wrap_coins_product_for_form`, `arb_wrap_coins_product`):
+//!     - Boxed strategy aliases: `EnvelopePublicKeyProductStrategy` (`BoxedStrategy<EnvelopePublicKeyProduct>`), `EnvelopeSecretKeyProductStrategy` (`BoxedStrategy<EnvelopeSecretKeyProduct>`), `PopStatementProductStrategy` (`BoxedStrategy<PopStatementProduct>`), `EnvelopeProductStrategy` (`BoxedStrategy<EnvelopeProduct>`), and `WrapCoinsProductStrategy` (`BoxedStrategy<WrapCoinsProduct>`).
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_envelope_public_key_product`, `arb_malformed_envelope_secret_key_product`, `arb_malformed_pop_statement_product`, `arb_malformed_envelope_product`, `arb_malformed_wrap_coins_product`) composing `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`] (retaining non-empty `>= MIN_SECRET_BYTE_LENGTH` slices inside `SecretWrapper` and `SingleUseWrapper`) with domain-invariant corruptions wrapped under valid form descriptors.
-//!   - Reusable four-slot form conformance runner `run_envelope_forms_conformance(deps: &EnvelopeFormsConformanceDeps, params: EnvelopeFormsConformanceParams, payload: EnvelopeFormsConformancePayload) -> EnvelopeFormsConformanceReturn` (`Result<EnvelopeFormsConformanceSuccessReturn, EnvelopeFormsConformanceError>`) with persisted regression replay (`EnvelopeFormsRegressionCase`, closed `EnvelopeFormsConformanceCheck` with `ALL` and `name`, `Overrides` plus `build_*` builders for all conformance structs, and `mock_run_envelope_forms_conformance`).
+//!   - Reusable four-slot form conformance runner `run_envelope_forms_conformance(deps: &EnvelopeFormsConformanceDeps, params: EnvelopeFormsConformanceParams, payload: EnvelopeFormsConformancePayload) -> EnvelopeFormsConformanceReturn` (`Result<EnvelopeFormsConformanceSuccessReturn, EnvelopeFormsConformanceError>`), four-slot function alias `EnvelopeFormsConformanceFn`, persisted regression replay (`EnvelopeFormsRegressionCase`), `Overrides` plus `build_*` builders for all conformance structs, and `mock_run_envelope_forms_conformance`:
+//!     - Closed conformance-check identifier `EnvelopeFormsConformanceCheck` (exposing `ALL` and `const fn name(self) -> &'static str`): `EnvelopePublicKeyValidRoundTrip`, `EnvelopePublicKeyMalformedRefusal`, `EnvelopeSecretKeyValidRoundTrip`, `EnvelopeSecretKeyMalformedRefusal`, `PopStatementValidRoundTrip`, `PopStatementMalformedRefusal`, `EnvelopeValidRoundTrip`, `EnvelopeMalformedRefusal`, `WrapCoinsValidRoundTrip`, and `WrapCoinsMalformedRefusal`.
+//!     - Closed move-carried regression product sample `EnvelopeFormsProductSample`: `EnvelopePublicKey(EnvelopePublicKeyProduct)`, `EnvelopeSecretKey(EnvelopeSecretKeyProduct)`, `PopStatement(PopStatementProduct)`, `Envelope(EnvelopeProduct)`, and `WrapCoins(WrapCoinsProduct)`.
+//!     - Typed conformance-violation error `EnvelopeFormsConformanceError` (`Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`): `ValidSampleDecodeFailed { check, minimized_regression, error }`, `NonDeterministicReencode { check, minimized_regression, first_byte_length, second_byte_length }`, `CustodyClassViolation { check, minimized_regression }`, `GrantScopeViolation { check, minimized_regression }`, and `MalformedSampleAccepted { check, minimized_regression }`.
 //!
 //! Branches (`EnvelopeFormsDomain::name`, `EnvelopeAlgebraIdentifier::name`):
 //! - `BRANCH-DOMAIN-IDENTIFIER-SPELLING`: Condition: any closed variant of `EnvelopeFormsDomain` or `EnvelopeAlgebraIdentifier` is queried via `name(self)`. Decision: exhaustive `match` maps each closed variant to its distinct canonical lowercase snake-case `&'static str` spelling. Dependency: none. Outcome: returns the variant's distinct static spelling.
@@ -203,3 +220,243 @@
 //!   Outcome: returns `BoxedStrategy<<Product>>` emitting shrinking malformed instances refused by `decode_receipt`.
 //! - `BRANCH-FORM-CONFORMANCE-VIOLATION`: Condition: persisted regression replay or seeded `proptest` execution in `run_envelope_forms_conformance` encounters a valid-form sample rejected by `decode_receipt`, a non-deterministic re-encoding, a custody-class or grant-scope violation (recipient secret key refused custody, `Q17g` pairwise `dk_pair` or `WrapCoinsProduct` admitted to persistent custody, or non-`AssetScope` coins admitted for holder-assisted grant), or a malformed-encoding sample accepted by `decode_receipt`. Decision: shrinks and persists the minimal failing case inside the package ahead of returning a typed conformance error naming the violated `EnvelopeFormsConformanceCheck`. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Err(EnvelopeFormsConformanceError)`.
 //! - `BRANCH-FORM-CONFORMANCE-SUCCESS`: Condition: every replayed regression fixture, boundary fixture, and seeded `proptest` sample across every closed `*FormDescriptor` variant of all five product wrappers passes `decode_receipt` round-trip, custody-class, and grant-scope conformance and every shrinking malformed-encoding sample fails `decode_receipt`. Decision: records total verified cases across all product forms. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Ok(EnvelopeFormsConformanceSuccessReturn { cases_verified })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod ct_equality;
+mod descriptors;
+mod descriptors_envelope_and_coins;
+mod descriptors_views;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_envelope_and_error;
+mod interface_error;
+mod interface_keys_and_pop;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelope;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_pop_and_envelope;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_wrap_coins;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_pop;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_envelope_and_coins;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_pop_and_envelope;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_wrap_coins;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_secret_key;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_wrap_coins_and_conformance;
+mod products_envelope;
+mod products_envelope_decode;
+mod products_pop;
+mod products_public_key;
+mod products_public_key_impl;
+mod products_secret_key;
+mod products_wrap_coins;
+mod products_wrap_coins_decode;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_ct_equality;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_envelope;
+#[cfg(test)]
+mod test_form_descriptors;
+#[cfg(test)]
+mod test_form_schemas;
+#[cfg(test)]
+mod test_form_schemas_envelope_and_coins;
+#[cfg(test)]
+mod test_pop_statement;
+#[cfg(test)]
+mod test_public_key;
+#[cfg(test)]
+mod test_secret_key;
+#[cfg(test)]
+mod test_wrap_coins;
+
+pub use self::interface::{
+    AES_256_GCM_NONCE_BYTES, AES_256_GCM_TAG_BYTES, BLS12_381_ELGAMAL_ENVELOPE_ENCODED_BYTES,
+    BLS12_381_PUBLIC_KEY_ENCODED_BYTES, BLS12_381_SCHNORR_POP_STATEMENT_ENCODED_BYTES,
+    BN254_ELGAMAL_ENVELOPE_ENCODED_BYTES, BN254_PUBLIC_KEY_ENCODED_BYTES,
+    BN254_SCHNORR_POP_STATEMENT_ENCODED_BYTES, ELGAMAL_SECRET_KEY_ENCODED_BYTES,
+    ELGAMAL_WRAP_COINS_ENCODED_BYTES, ENVELOPE_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION,
+    ENVELOPE_FORMS_KEYED_DIGEST_CUSTOMIZATION, EnvelopeAlgebraIdentifier,
+    EnvelopeAlgebraIdentifierAdmissionReturn, EnvelopeFormSchemaReturn, EnvelopeFormsDomain,
+    EnvelopeFormsDomainAdmissionReturn, EnvelopeProductFormDescriptor,
+    EnvelopeProductFormDescriptorAdmissionReturn, EnvelopePublicKeyFormDescriptor,
+    EnvelopePublicKeyFormDescriptorAdmissionReturn, EnvelopeSecretKeyFormDescriptor,
+    EnvelopeSecretKeyFormDescriptorAdmissionReturn, FIPS203_ML_KEM_1024_CIPHERTEXT_BYTES,
+    FIPS203_ML_KEM_1024_DECAPSULATION_KEY_BYTES, FIPS203_ML_KEM_1024_ENCAPSULATION_KEY_BYTES,
+    FIPS203_ML_KEM_1024_HEDGED_COIN_M_BYTES, FIPS203_ML_KEM_1024_POLY_VECTOR_BYTES,
+    FIPS203_ML_KEM_FIELD_MODULUS_Q, HPKE_KEM_ID_ML_KEM_1024, HPKE_KEM_ID_MLKEM1024_P384,
+    MAX_ALTERNATIVE_D_DUAL_POP_STATEMENT_ENCODED_BYTES, MAX_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES, MAX_ALTERNATIVE_D_SECRET_KEY_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_WRAP_COINS_ENCODED_BYTES,
+    MAX_ML_KEM_1024_P384_PAIRWISE_ENVELOPE_ENCODED_BYTES,
+    MAX_ML_KEM_1024_PAIRWISE_ENVELOPE_ENCODED_BYTES, MAX_MLWE_ENVELOPE_CT_KEM_BYTES,
+    MAX_MLWE_ENVELOPE_CT_PAY_BYTES, MAX_MLWE_ENVELOPE_ENCODED_BYTES,
+    MAX_MLWE_PUBLIC_KEY_ENCODED_BYTES, MAX_MLWE_PUBLIC_VECTOR_TB_BYTES, MAX_MLWE_SECRET_KEY_BYTES,
+    MAX_MLWE_SECRET_KEY_ENCODED_BYTES, MAX_MLWE_T1_POP_PROOF_BYTES,
+    MAX_MLWE_T1_POP_STATEMENT_ENCODED_BYTES, MAX_MLWE_WRAP_COINS_BYTES,
+    MAX_MLWE_WRAP_COINS_ENCODED_BYTES, MAX_PAIRWISE_WRAPPED_ENVELOPE_SECRETS_BYTES,
+    MIN_MLWE_ENVELOPE_CT_KEM_BYTES, MIN_MLWE_ENVELOPE_CT_PAY_BYTES,
+    MIN_MLWE_PUBLIC_VECTOR_TB_BYTES, MIN_MLWE_SECRET_KEY_BYTES, MIN_MLWE_T1_POP_PROOF_BYTES,
+    MIN_MLWE_WRAP_COINS_BYTES, MIN_PAIRWISE_WRAPPED_ENVELOPE_SECRETS_BYTES,
+    ML_KEM_1024_P384_PAIRWISE_PUBLIC_KEY_ENCODED_BYTES,
+    ML_KEM_1024_P384_PAIRWISE_SECRET_KEY_ENCODED_BYTES,
+    ML_KEM_1024_P384_PAIRWISE_WRAP_COINS_ENCODED_BYTES,
+    ML_KEM_1024_PAIRWISE_PUBLIC_KEY_ENCODED_BYTES, ML_KEM_1024_PAIRWISE_SECRET_KEY_ENCODED_BYTES,
+    ML_KEM_1024_PAIRWISE_WRAP_COINS_ENCODED_BYTES, MLWE_MATRIX_SEED_B_BYTES,
+    P384_SECRET_SCALAR_BYTES, PAIRWISE_DEVICE_BINDING_POP_ENCODED_BYTES,
+    PopStatementFormDescriptor, PopStatementFormDescriptorAdmissionReturn,
+    SEC1_UNCOMPRESSED_POINT_TAG, WrapCoinsFormDescriptor, WrapCoinsFormDescriptorAdmissionReturn,
+};
+pub use self::interface_envelope_and_error::{
+    AlternativeDEnvelopeView, AlternativeDWrapCoinsView, ElGamalBls12_381EnvelopeView,
+    ElGamalBn254EnvelopeView, ElGamalWrapCoinsView, EnvelopeProduct,
+    EnvelopeProductConstructorParams, EnvelopeProductDecodeReceiptReturn,
+    EnvelopeProductReceiptParams, EnvelopeProductTryNewReturn, EnvelopeView,
+    MlKem1024P384PairwiseEnvelopeView, MlKem1024P384PairwiseWrapCoinsView,
+    MlKem1024PairwiseEnvelopeView, MlKem1024PairwiseWrapCoinsView, MlweCredentialEnvelopeView,
+    MlweWrapCoinsView, WrapCoinsCommitError, WrapCoinsCommitReturn, WrapCoinsGrantAdmissionReturn,
+    WrapCoinsProduct, WrapCoinsProductConstructorParams, WrapCoinsProductDecodeReceiptReturn,
+    WrapCoinsProductReceiptParams, WrapCoinsProductTryNewReturn, WrapCoinsView,
+};
+pub use self::interface_error::EnvelopeFormsError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    EnvelopeFormsConformanceCheck, EnvelopeFormsConformanceDeps, EnvelopeFormsConformanceError,
+    EnvelopeFormsConformanceFn, EnvelopeFormsConformanceParams, EnvelopeFormsConformancePayload,
+    EnvelopeFormsConformanceReturn, EnvelopeFormsConformanceSuccessReturn,
+    EnvelopeFormsProductSample, EnvelopeFormsRegressionCase, EnvelopeProductStrategy,
+    EnvelopePublicKeyProductStrategy, EnvelopeSecretKeyProductStrategy,
+    PopStatementProductStrategy, WrapCoinsProductStrategy,
+};
+pub use self::interface_keys_and_pop::{
+    AlternativeDDualPopStatementView, AlternativeDPublicKeyView, AlternativeDSecretKeyView,
+    ElGamalBls12_381PublicKeyView, ElGamalBn254PublicKeyView, ElGamalRecipientSecretKeyView,
+    EnvelopeCustodyBytesReturn, EnvelopeKeyedDigestReturn, EnvelopePublicKeyProduct,
+    EnvelopePublicKeyProductConstructorParams, EnvelopePublicKeyProductDecodeReceiptReturn,
+    EnvelopePublicKeyProductReceiptParams, EnvelopePublicKeyProductTryNewReturn,
+    EnvelopePublicKeyView, EnvelopeSecretKeyProduct, EnvelopeSecretKeyProductConstructorParams,
+    EnvelopeSecretKeyProductDecodeReceiptReturn, EnvelopeSecretKeyProductReceiptParams,
+    EnvelopeSecretKeyProductTryNewReturn, EnvelopeSecretKeyView,
+    MlKem1024P384PairwisePublicKeyView, MlKem1024P384PairwiseSecretKeyView,
+    MlKem1024PairwisePublicKeyView, MlKem1024PairwiseSecretKeyView, MlweEnvelopePublicKeyView,
+    MlweEnvelopeSecretKeyView, MlweT1PopStatementView, PairwiseDeviceBindingPopView,
+    PopStatementProduct, PopStatementProductConstructorParams,
+    PopStatementProductDecodeReceiptReturn, PopStatementProductReceiptParams,
+    PopStatementProductTryNewReturn, PopStatementView, SchnorrBls12_381PopStatementView,
+    SchnorrBn254PopStatementView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlternativeDPublicKeyViewOverrides, ElGamalBls12_381PublicKeyViewOverrides,
+    ElGamalBn254PublicKeyViewOverrides, EnvelopePublicKeyProductConstructorParamsOverrides,
+    EnvelopePublicKeyProductReceiptParamsOverrides, MlKem1024P384PairwisePublicKeyViewOverrides,
+    MlKem1024PairwisePublicKeyViewOverrides, MlweEnvelopePublicKeyViewOverrides,
+    build_alternative_d_public_key_view, build_elgamal_bls12_381_public_key_view,
+    build_elgamal_bn254_public_key_view, build_envelope_public_key_product,
+    build_envelope_public_key_product_constructor_params,
+    build_envelope_public_key_product_receipt_params,
+    build_ml_kem_1024_p384_pairwise_public_key_view, build_ml_kem_1024_pairwise_public_key_view,
+    build_mlwe_envelope_public_key_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_envelope_forms_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_envelope::{
+    AlternativeDEnvelopeViewOverrides, ElGamalBls12_381EnvelopeViewOverrides,
+    ElGamalBn254EnvelopeViewOverrides, EnvelopeProductConstructorParamsOverrides,
+    EnvelopeProductReceiptParamsOverrides, MlKem1024P384PairwiseEnvelopeViewOverrides,
+    MlKem1024PairwiseEnvelopeViewOverrides, MlweCredentialEnvelopeViewOverrides,
+    build_alternative_d_envelope_view, build_elgamal_bls12_381_envelope_view,
+    build_elgamal_bn254_envelope_view, build_envelope_product,
+    build_envelope_product_constructor_params, build_envelope_product_receipt_params,
+    build_ml_kem_1024_p384_pairwise_envelope_view, build_ml_kem_1024_pairwise_envelope_view,
+    build_mlwe_credential_envelope_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_envelope_public_key_product, arb_malformed_envelope_secret_key_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_pop_and_envelope::{
+    arb_malformed_envelope_product, arb_malformed_pop_statement_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_wrap_coins::arb_malformed_wrap_coins_product;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_pop::{
+    AlternativeDDualPopStatementViewOverrides, MlweT1PopStatementViewOverrides,
+    PairwiseDeviceBindingPopViewOverrides, PopStatementProductConstructorParamsOverrides,
+    PopStatementProductReceiptParamsOverrides, SchnorrBls12_381PopStatementViewOverrides,
+    SchnorrBn254PopStatementViewOverrides, build_alternative_d_dual_pop_statement_view,
+    build_mlwe_t1_pop_statement_view, build_pairwise_device_binding_pop_view,
+    build_pop_statement_product, build_pop_statement_product_constructor_params,
+    build_pop_statement_product_receipt_params, build_schnorr_bls12_381_pop_statement_view,
+    build_schnorr_bn254_pop_statement_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_envelope_public_key_product, arb_envelope_public_key_product_for_form,
+    arb_envelope_secret_key_product, arb_envelope_secret_key_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_envelope_and_coins::{
+    arb_envelope_product, arb_envelope_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_pop_and_envelope::{
+    arb_pop_statement_product, arb_pop_statement_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_wrap_coins::{arb_wrap_coins_product, arb_wrap_coins_product_for_form};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_secret_key::{
+    AlternativeDSecretKeyViewOverrides, ElGamalRecipientSecretKeyViewOverrides,
+    EnvelopeSecretKeyProductConstructorParamsOverrides,
+    EnvelopeSecretKeyProductReceiptParamsOverrides, MlKem1024P384PairwiseSecretKeyViewOverrides,
+    MlKem1024PairwiseSecretKeyViewOverrides, MlweEnvelopeSecretKeyViewOverrides,
+    build_alternative_d_secret_key_view, build_elgamal_recipient_secret_key_view,
+    build_envelope_secret_key_product, build_envelope_secret_key_product_constructor_params,
+    build_envelope_secret_key_product_receipt_params,
+    build_ml_kem_1024_p384_pairwise_secret_key_view, build_ml_kem_1024_pairwise_secret_key_view,
+    build_mlwe_envelope_secret_key_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_wrap_coins_and_conformance::{
+    AlternativeDWrapCoinsViewOverrides, ElGamalWrapCoinsViewOverrides,
+    EnvelopeFormsConformanceDepsOverrides, EnvelopeFormsConformanceParamsOverrides,
+    EnvelopeFormsConformancePayloadOverrides, EnvelopeFormsConformanceSuccessReturnOverrides,
+    EnvelopeFormsRegressionCaseOverrides, MlKem1024P384PairwiseWrapCoinsViewOverrides,
+    MlKem1024PairwiseWrapCoinsViewOverrides, MlweWrapCoinsViewOverrides,
+    WrapCoinsCommitErrorOverrides, WrapCoinsProductConstructorParamsOverrides,
+    WrapCoinsProductReceiptParamsOverrides, build_alternative_d_wrap_coins_view,
+    build_elgamal_wrap_coins_view, build_envelope_forms_conformance_deps,
+    build_envelope_forms_conformance_params, build_envelope_forms_conformance_payload,
+    build_envelope_forms_conformance_success_return, build_envelope_forms_regression_case,
+    build_ml_kem_1024_p384_pairwise_wrap_coins_view, build_ml_kem_1024_pairwise_wrap_coins_view,
+    build_mlwe_wrap_coins_view, build_wrap_coins_commit_error, build_wrap_coins_product,
+    build_wrap_coins_product_constructor_params, build_wrap_coins_product_receipt_params,
+    mock_run_envelope_forms_conformance,
+};
