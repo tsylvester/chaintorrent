@@ -29,10 +29,11 @@ Re-evaluate readiness as each run returns and as each commit lands, over the mai
 
 Each unit works in its own worktree (`docs/agents/process/orchestration/units-and-worktrees.md`):
 
+- At session start (when zero runs are in flight), run `git worktree prune` and `git worktree list --porcelain`, and remove (`git worktree remove --force <worktree>`) any worktree beneath `worktreeRoot` that holds no uncommitted non-receipt, non-lockfile changes (`git -C <worktree> status --porcelain --untracked-files=all`) and whose committed non-receipt changes are already on the active branch (`git merge-base --is-ancestor <worktree_head> HEAD`, or every non-receipt, non-lockfile path in `git diff --name-only HEAD...<worktree_head>` has an empty `git diff <worktree_head> HEAD -- <path>`), keeping worktrees with unlanded changes in the active working set.
 - Create it at the unit's dispatch: `git worktree add --detach <worktreeRoot>/<unit> HEAD`, with `worktreeRoot` from `.agent/orchestrate/settings.json` and `<unit>` one path segment naming the unit's package and folder, or its milestone, package, or document.
 - Name it in the selection of every run of the unit. A planned or amended folder's `generate`, `validate`, and `fix` runs share its worktree; a built folder's `implement` or `revise`, `lint-complaint`, `test-failure`, `fix` additions, and `validate` runs share its worktree; a detached (`docs/agents/process/orchestration/detached.md`) unit's run and the `validate` runs its route names share its worktree; a `frame`, `plan`, `refine`, `correction`, or `planning-correction` run has its own.
 - Run every check and test for the unit in its worktree: Cargo with `--manifest-path <worktree>/Cargo.toml` (and `-p <package>`), git with `git -C <worktree>`, every other tool with paths beneath the worktree, and each receipt suffix naming the receipt file beneath the worktree.
-- Remove it with `git worktree remove <worktree>` once the unit's commit lands in the main checkout, or once the unit closes with no commit. A unit held in the owner queue keeps its worktree until the owner releases it.
+- Remove it with `git worktree remove --force <worktree>` once the unit's commit lands in the main checkout, or once the unit closes with no commit. A unit held in the owner queue keeps its worktree until the owner releases it.
 
 ## Dispatch in parallel
 
@@ -83,7 +84,7 @@ A commit holds only the files the unit's runs touched in its worktree, each lock
 
 The message is one line with no shell metacharacter, naming the commit kind and its milestone, package, or folders. Never amend, push, reset, rebase, or rewrite history. A unit whose checks do not all pass clean is not committed: route its failures.
 
-When a commit leaves its package with zero plan-only folders, create a worktree at the new `HEAD`, run that package's checks and tests there with strict dead-code and unused-dependency denial, route each error as a failed check on the folder holding its file, and remove the worktree once they pass.
+When a commit leaves its package with zero plan-only folders, create a worktree at the new `HEAD`, run that package's checks and tests there with strict dead-code and unused-dependency denial, route each error as a failed check on the folder holding its file, and remove the worktree (`git worktree remove --force <worktree>`) once they pass.
 
 ## End
 

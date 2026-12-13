@@ -20,4 +20,4 @@ Applies to every turn, both views. This is a Process topic — it governs all ot
 
 ## Worktrees
 
-Never create a worktree unless the user explicitly tells you to. The [orchestrate role](roles/orchestrators/orchestrate.md) creates and removes a worktree for each unit as [orchestration](orchestration/units-and-worktrees.md) states; a dispatched run works in the worktree its selection names and creates none.
+Never create a worktree unless the user explicitly tells you to. The [orchestrate role](roles/orchestrators/orchestrate.md) creates and removes each unit's worktree, and any root-session agent may remove worktrees beneath `worktreeRoot` whose non-receipt changes are already committed to the active branch (and prune stale worktree records) so `worktreeRoot` holds only the active working set, as [orchestration](orchestration/units-and-worktrees.md) states. A dispatched run works in the worktree its selection names and neither creates nor removes worktrees.

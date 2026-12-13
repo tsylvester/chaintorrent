@@ -3417,7 +3417,7 @@ Ran terminal command: git --no-pager status --short
 **Firewall & Disk Attestation:** Zero forbidden files (`docs\research\cryptography-research-notebook.md`, `docs\research\cryptography-critical-path.md`, `docs\research\cryptography-pq-credential-kem-derivation.md`, `docs\research\cryptography-requirements.md`, `docs\research\post-quantum-transition.md`, and `docs\research\scripts\*`) were opened, listed, grepped, globbed, or executed. Ephemeral Python 3 calculations ran strictly via piped stdin (`python -B -`) with zero bytecode or file writes.
 
 1. **Repository Agent Governance (`C:\Users\Tim\ChainTorrent\docs\agents\*`):**
-   `index.md`, `precedence.md`, `loop.md`, `traceability.md`, `terminal-policy.md`, `output.md`, `modes.md`, `scope.md`, `discovery-halt.md`, `environment.md`, `line-length.md`, `fidelity.md`, `linting-proof.md`, `logging.md`, `insanity-loop.md`.
+   `index.md`, `process/turn/precedence.md`, `process/turn/loop.md`, `process/turn/traceability.md`, `process/terminal-policy.md`, `process/turn/output.md`, `process/modes.md`, `process/turn/scope.md`, `process/turn/discovery-halt.md`, `process/environment.md`, `process/turn/line-length.md`, `process/turn/fidelity.md`, `process/proof/linting-proof.md`, `process/proof/debugging.md`, `process/turn/insanity-loop.md`.
 2. **Permitted Classical Baseline & Requirements (`C:\Users\Tim\ChainTorrent\docs\research\*`):**
    `cryptography-research-archive-classical.md`, `cryptography.md`, `MVP Scope.md`, `MVP Application Requirements.md`.
 3. **Primary Academic Papers Read (`C:\Users\Tim\ChainTorrent\docs\research\papers\*`):**

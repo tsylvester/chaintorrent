@@ -33,6 +33,8 @@
               "Bash(git diff:*)", 
               "Bash(git status --porcelain --untracked-files=all)",
               "Bash(git add --:*)", "Bash(git commit -m:*)",
+              "Bash(git worktree list:*)", "Bash(git worktree add --detach:*)", "Bash(git worktree remove:*)", "Bash(git worktree prune:*)",
+              "Bash(git merge-base --is-ancestor:*)", "Bash(git restore --staged --worktree --source:*)",
               "PowerShell(cargo check:*)", 
               "PowerShell(cargo clippy:*)", 
               "PowerShell(cargo doc:*)", 
@@ -42,7 +44,9 @@
               "PowerShell(cargo bench:*)", 
               "PowerShell(git diff:*)", 
               "PowerShell(git status --porcelain --untracked-files=all)",
-              "PowerShell(git add --:*)", "PowerShell(git commit -m:*)"
+              "PowerShell(git add --:*)", "PowerShell(git commit -m:*)",
+              "PowerShell(git worktree list:*)", "PowerShell(git worktree add --detach:*)", "PowerShell(git worktree remove:*)", "PowerShell(git worktree prune:*)",
+              "PowerShell(git merge-base --is-ancestor:*)", "PowerShell(git restore --staged --worktree --source:*)"
             ]
   }
 }

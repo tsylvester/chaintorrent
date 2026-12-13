@@ -19,7 +19,7 @@ If any required real function, runner, or port substitute does not exist yet, ha
 
 Every explicit test block carries `Covers`, `Contract`, `Arrange`, `Act`, `Assert` (plus `Boundary` and `Mocked` on boundary/plan blocks), inline markers, and a trailing test-name comment. Close with the complete obligation enumeration (`docs/agents/process/turn/scope.md#coverage-canary`).
 
-Conforms to: `docs/agents/standards/testing/scopes/integration/contract-tests.md`, `docs/agents/standards/testing/scopes/integration/plan-tests.md`, `docs/agents/standards/testing/scopes/integration.md`, `docs/agents/standards/testing/scopes/integration.md`, `docs/agents/standards/testing/tests/remedies.md`.
+Conforms to: `docs/agents/standards/testing/scopes/integration/contract-tests.md`, `docs/agents/standards/testing/scopes/integration/plan-tests.md`, `docs/agents/standards/testing/scopes/integration.md`, `docs/agents/standards/testing/tests/remedies.md`.
 
 Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.
 

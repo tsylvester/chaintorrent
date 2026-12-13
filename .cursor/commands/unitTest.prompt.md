@@ -15,7 +15,7 @@ Both paths:
 
 Close with the complete obligation enumeration: every `REQ-ID` and `BRANCH-ID` in the folder's module documentation paired with the `Covers:` block or executable doc example proving it (`docs/agents/process/turn/scope.md#coverage-canary`).
 
-Conforms to: `docs/agents/standards/testing/scopes/unit.md`, `docs/agents/standards/testing/tests/contract-headers.md#executable-documentation-examples-public-surface`, `docs/agents/standards/testing/tests/remedies.md`, `docs/agents/standards/code/errors-and-returns.md`, `docs/agents/standards/code/composition.md`, `docs/agents/standards/structure/workplan-structure.md`, `docs/agents/standards/testing/mocks.md`.
+Conforms to: `docs/agents/standards/testing/scopes/unit.md`, `docs/agents/standards/testing/tests/contract-headers.md`, `docs/agents/standards/testing/tests/remedies.md`, `docs/agents/standards/code/errors-and-returns.md`, `docs/agents/standards/code/composition.md`, `docs/agents/standards/structure/workplan-structure.md`, `docs/agents/standards/testing/mocks.md`.
 
 Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.
 
