@@ -4,7 +4,4 @@ help: Check that the patched package version and available features are compatib
       with the dependency requirements. If the patch has a different version from
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-intent_and_voucher_forms\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-intent_and_voucher_forms\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-intent_and_voucher_forms\packages\protocol-products)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.37s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.34s

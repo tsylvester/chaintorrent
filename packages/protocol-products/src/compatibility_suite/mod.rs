@@ -270,3 +270,183 @@
 //!   Decision: records total verified cases across all statement, release-set, hash-card, and `IC-09` admission checks.
 //!   Dependency: `CompatibilityStatementProduct::try_new`, `CompatibilityStatementProduct::decode_receipt`, `ReleaseCompatibilitySetProduct::try_new`, `ReleaseCompatibilitySetProduct::decode_receipt`, `ReleaseCompatibilitySetProduct::admit_hash_card`, `DeploymentHashCardProduct::try_new`, `DeploymentHashCardProduct::decode_receipt`, `arb_*`, and `arb_malformed_*`.
 //!   Outcome: returns `Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified })`.
+
+mod descriptors_and_views;
+mod error_fmt;
+mod hash_card_attestation_and_terms;
+mod hash_card_bundles;
+mod hash_card_extensions;
+mod hash_card_subframes;
+mod identifiers;
+mod identifiers_chain_and_posture;
+mod interface;
+mod interface_error;
+mod interface_hash_card;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_hash_card;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_hash_card;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_hash_card;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_pairs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_release_and_conformance;
+mod products_hash_card;
+mod products_release_set;
+mod products_statement_and_release;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_descriptors_and_iv;
+#[cfg(test)]
+mod test_diagnostics_and_conformance;
+#[cfg(test)]
+mod test_hash_card;
+#[cfg(test)]
+mod test_hash_card_bindings;
+#[cfg(test)]
+mod test_hash_card_decode;
+#[cfg(test)]
+mod test_release_set;
+#[cfg(test)]
+mod test_statement_and_release;
+mod views;
+
+pub use self::interface::{
+    AES_CTR_64_IV_BYTES, AES_CTR_96_IV_BYTES, AdvisoryBacklinkPresence,
+    AdvisoryBacklinkPresenceAdmissionReturn, BLS12_381_FP12_TARGET_GROUP_BYTES,
+    BN254_FP12_TARGET_GROUP_BYTES, CompatibilityStatementFormDescriptor,
+    CompatibilityStatementFormDescriptorAdmissionReturn, CompatibilitySuiteDomain,
+    CompatibilitySuiteDomainAdmissionReturn, CompatibilitySuiteSchemaReturn,
+    DeploymentAuthorityPosture, DeploymentAuthorityPostureAdmissionReturn,
+    DeploymentHashCardFormDescriptor, DeploymentHashCardFormDescriptorAdmissionReturn,
+    DeploymentHashCardFormResolveReturn, MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS,
+    MAX_ATTESTED_STATEMENT_BYTES, MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES,
+    MAX_HASH_CARD_LIVE_PARAMETER_SETS, MAX_LOCATOR_SET_BUNDLE_ENCODED_BYTES,
+    MAX_LOCATOR_SUBFRAME_ENCODED_BYTES, MAX_LOCATORS_PER_SWARM_OBJECT, MAX_RELEASE_ADMITTED_SUITES,
+    MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES, MAX_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES,
+    MAX_RELEASE_STATEMENTS_BUNDLE_BYTES, MAX_SIDECAR_BINDING_SUBFRAME_ENCODED_BYTES,
+    MAX_SIDECAR_SET_BUNDLE_ENCODED_BYTES, MAX_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES,
+    MAX_UPSTREAM_SIGNATURE_BYTES, MIN_ATTESTED_STATEMENT_BYTES,
+    MIN_LOCATOR_SET_BUNDLE_ENCODED_BYTES, MIN_LOCATOR_SUBFRAME_ENCODED_BYTES,
+    MIN_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES, MIN_RELEASE_STATEMENTS_BUNDLE_BYTES,
+    MIN_SIDECAR_BINDING_SUBFRAME_ENCODED_BYTES, MIN_SIDECAR_SET_BUNDLE_ENCODED_BYTES,
+    MIN_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES, MIN_UPSTREAM_SIGNATURE_BYTES,
+    ML_DSA_65_SIGNATURE_BYTES, PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+    PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES, ReleaseCompatibilitySetFormDescriptor,
+    ReleaseCompatibilitySetFormDescriptorAdmissionReturn, SuiteCanonicalCodecIdentifier,
+    SuiteCanonicalCodecIdentifierAdmissionReturn, SuiteChainFormsIdentifier,
+    SuiteChainFormsIdentifierAdmissionReturn, SuiteEnvelopeConstructionIdentifier,
+    SuiteEnvelopeConstructionIdentifierAdmissionReturn, SuiteExtentWireWidthIdentifier,
+    SuiteExtentWireWidthIdentifierAdmissionReturn, SuiteHashToScalarIdentifier,
+    SuiteHashToScalarIdentifierAdmissionReturn, SuiteKdfIdentifier,
+    SuiteKdfIdentifierAdmissionReturn, SuiteKemConstructionIdentifier,
+    SuiteKemConstructionIdentifierAdmissionReturn, SuitePayloadCipherIdentifier,
+    SuitePayloadCipherIdentifierAdmissionReturn, SuiteProofConstructionIdentifier,
+    SuiteProofConstructionIdentifierAdmissionReturn, SuiteTargetGroupEncodingIdentifier,
+    SuiteTargetGroupEncodingIdentifierAdmissionReturn, UpstreamAttestationPresence,
+    UpstreamAttestationPresenceAdmissionReturn,
+};
+pub use self::interface_error::CompatibilitySuiteError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    CompatibilityStatementProductStrategy, CompatibilitySuiteConformanceCheck,
+    CompatibilitySuiteConformanceDeps, CompatibilitySuiteConformanceError,
+    CompatibilitySuiteConformanceFn, CompatibilitySuiteConformanceParams,
+    CompatibilitySuiteConformancePayload, CompatibilitySuiteConformanceReturn,
+    CompatibilitySuiteConformanceSuccessReturn, CompatibilitySuiteProductSample,
+    CompatibilitySuiteRegressionCase, DeploymentHashCardProductStrategy,
+    RelatedReleaseAndHashCardPair, RelatedReleaseAndHashCardPairStrategy,
+    ReleaseCompatibilitySetProductStrategy,
+};
+pub use self::interface_hash_card::{
+    DeploymentHashCardConstructorParams, DeploymentHashCardDecodeReceiptReturn,
+    DeploymentHashCardProduct, DeploymentHashCardReceiptParams, DeploymentHashCardTryNewReturn,
+    DeploymentHashCardView,
+};
+pub use self::interface_products::{
+    AdmitCompatibilityStatementParams, AdmitCompatibilityStatementReturn,
+    AdmitDeploymentHashCardParams, AdmitDeploymentHashCardReturn,
+    CompatibilityStatementCommonContext, CompatibilityStatementConstructorParams,
+    CompatibilityStatementDecodeReceiptReturn, CompatibilityStatementProduct,
+    CompatibilityStatementReceiptParams, CompatibilityStatementTryNewReturn,
+    CompatibilityStatementView, HashCardAdvisoryBacklinkView, HashCardSidecarBindingView,
+    HashCardUpstreamAttestationView, PairingCollaboratorBindingView,
+    PairingCompatibilityStatementView, PayloadCipherIv, PayloadCipherIvConstructorParams,
+    PayloadCipherIvTryNewReturn, PurePostQuantumCompatibilityStatementView,
+    ReleaseCompatibilitySetConstructorParams, ReleaseCompatibilitySetDecodeReceiptReturn,
+    ReleaseCompatibilitySetProduct, ReleaseCompatibilitySetReceiptParams,
+    ReleaseCompatibilitySetTryNewReturn, ReleaseCompatibilitySetView,
+    SignedUpstreamAttestationView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompatibilityStatementCommonContextOverrides, CompatibilityStatementConstructorParamsOverrides,
+    CompatibilityStatementReceiptParamsOverrides, PairingCollaboratorBindingViewOverrides,
+    PairingCompatibilityStatementViewOverrides, PayloadCipherIvConstructorParamsOverrides,
+    PayloadCipherIvOverrides, PurePostQuantumCompatibilityStatementViewOverrides,
+    build_compatibility_statement_common_context, build_compatibility_statement_constructor_params,
+    build_compatibility_statement_product, build_compatibility_statement_receipt_params,
+    build_pairing_collaborator_binding_view, build_pairing_compatibility_statement_view,
+    build_payload_cipher_iv, build_payload_cipher_iv_constructor_params,
+    build_pure_post_quantum_compatibility_statement_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_compatibility_suite_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_hash_card::{
+    DeploymentHashCardConstructorParamsOverrides, DeploymentHashCardReceiptParamsOverrides,
+    DeploymentHashCardViewOverrides, HashCardSidecarBindingViewOverrides,
+    SignedUpstreamAttestationViewOverrides, build_deployment_hash_card_constructor_params,
+    build_deployment_hash_card_product, build_deployment_hash_card_receipt_params,
+    build_deployment_hash_card_view, build_hash_card_sidecar_binding_view,
+    build_signed_upstream_attestation_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_compatibility_statement_product, arb_malformed_release_compatibility_set_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_hash_card::{
+    arb_malformed_deployment_hash_card_product, arb_unadmitted_release_and_hash_card_pair,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_compatibility_statement_product, arb_compatibility_statement_product_for_form,
+    arb_release_compatibility_set_product, arb_release_compatibility_set_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_hash_card::{
+    arb_deployment_hash_card_product, arb_deployment_hash_card_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_pairs::{
+    arb_admitted_release_and_hash_card_pair, arb_admitted_release_and_hash_card_pair_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_release_and_conformance::{
+    AdmitCompatibilityStatementParamsOverrides, AdmitDeploymentHashCardParamsOverrides,
+    CompatibilitySuiteConformanceDepsOverrides, CompatibilitySuiteConformanceParamsOverrides,
+    CompatibilitySuiteConformancePayloadOverrides,
+    CompatibilitySuiteConformanceSuccessReturnOverrides, CompatibilitySuiteRegressionCaseOverrides,
+    RelatedReleaseAndHashCardPairOverrides, ReleaseCompatibilitySetConstructorParamsOverrides,
+    ReleaseCompatibilitySetReceiptParamsOverrides, ReleaseCompatibilitySetViewOverrides,
+    build_admit_compatibility_statement_params, build_admit_deployment_hash_card_params,
+    build_compatibility_suite_conformance_deps, build_compatibility_suite_conformance_params,
+    build_compatibility_suite_conformance_payload,
+    build_compatibility_suite_conformance_success_return,
+    build_compatibility_suite_regression_case, build_related_release_and_hash_card_pair,
+    build_release_compatibility_set_constructor_params, build_release_compatibility_set_product,
+    build_release_compatibility_set_receipt_params, build_release_compatibility_set_view,
+    mock_run_compatibility_suite_conformance,
+};
