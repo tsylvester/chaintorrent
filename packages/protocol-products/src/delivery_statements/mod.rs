@@ -20,13 +20,13 @@
 //!   - Statement `EvmAbiCodec` frame ceilings: `CHAINED_SCHNORR_BLS12_381_MINT_STATEMENT_MAX_ENCODED_BYTES` (`3_264`), `CHAINED_SCHNORR_BLS12_381_TRANSFER_STATEMENT_MAX_ENCODED_BYTES` (`5_280`), `CHAINED_SCHNORR_BN254_MINT_STATEMENT_MAX_ENCODED_BYTES` (`2_688`), `CHAINED_SCHNORR_BN254_TRANSFER_STATEMENT_MAX_ENCODED_BYTES` (`4_128`), `MAX_UNCHAINED_LNP22_STATEMENT_ENCODED_BYTES` (`182_176`), `MAX_ALTERNATIVE_D_MINT_STATEMENT_ENCODED_BYTES` (`183_776`), and `MAX_ALTERNATIVE_D_TRANSFER_STATEMENT_ENCODED_BYTES` (`366_240`).
 //!   - Proof `EvmAbiCodec` frame ceilings: `SCHNORR_G2_DIRECT_MINT_PROOF_ENCODED_BYTES` (`256`), `SCHNORR_G2_DIRECT_TRANSFER_PROOF_ENCODED_BYTES` (`288`), `SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ENCODED_BYTES` (`832`), `SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ENCODED_BYTES` (`864`), `MAX_LNP22_REGIME_B_PROOF_ENCODED_BYTES` (`524_704`), `MAX_LNP22_REGIME_A_PROOF_ENCODED_BYTES` (`1_048_992`), `MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ENCODED_BYTES` (`524_928`), `MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ENCODED_BYTES` (`524_960`), `MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ENCODED_BYTES` (`1_049_216`), and `MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES` (`1_049_248`).
 //!   - `KMAC256` customization domain tags: `DELIVERY_STATEMENTS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION` (`b"chaintorrent.delivery-statements.encoding-chunk.v1"`) and `DELIVERY_STATEMENTS_KEYED_DIGEST_CUSTOMIZATION` (`b"chaintorrent.delivery-statements.digest.v1"`).
-//! - Closed domain, verifier-form, statement-version, and delivery-purpose identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `wire_code` (`u8` or `u16`), and boundary wire-code admission `try_from_wire_code` (delegated by `TryFrom<u8>` or `TryFrom<u16>`):
+//! - Closed domain, verifier-form, statement-version, and delivery-purpose identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `wire_code` (`u8` or `u16`), and boundary wire-code admission `try_from_wire_code` (delegated by `TryFrom<u8>` or `TryFrom<u16>`), returning two-arm boundary-admission return aliases `DeliveryStatementsDomainAdmissionReturn`, `VerifierFormAdmissionReturn`, `DeliveryStatementVersionAdmissionReturn`, and `DeliveryPurposeAdmissionReturn`:
 //!   - `DeliveryStatementsDomain` (`Domain`, `VerifierForm`, `DeliveryStatementVersion`, `DeliveryPurpose`, `DeliveryStatementForm`, `DeliveryProofForm`, `u8` wire codes `1_u8..=6_u8`) typing unknown-spelling and unknown-wire-code refusals without carrying closed-set names as text.
 //!   - `VerifierForm` (`SchnorrG2Direct`, `SchnorrBn254G2FirstMessage`, `Lnp22VeRegimeB`, `Lnp22VeRegimeA`, `AlternativeDConjunctiveRegimeB`, `AlternativeDConjunctiveRegimeA`, spellings `"schnorr_g2_direct"`, `"schnorr_bn254_g2_first_message"`, `"lnp22_ve_regime_b"`, `"lnp22_ve_regime_a"`, `"alternative_d_conjunctive_regime_b"`, `"alternative_d_conjunctive_regime_a"`, `u8` wire codes `1_u8..=6_u8`):
 //!     - Algebra and regime projections: `const fn statement_version(self) -> DeliveryStatementVersion`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn envelope_algebra(self) -> EnvelopeAlgebraIdentifier`, `const fn admits_credential_form(self, credential_form: CredentialForm) -> bool`, `const fn uses_lattice_verifier(self) -> bool`, `const fn uses_pairing_verifier(self) -> bool`, `const fn is_conjunctive_hybrid(self) -> bool`, `const fn requires_g2_first_messages(self) -> bool`, and `const fn is_statistically_binding_regime_a(self) -> bool`.
 //!   - `DeliveryStatementVersion` (`ChainedSchnorr`, `UnchainedLnp22`, `AlternativeDConjunctive`, spellings `"chained_schnorr"`, `"unchained_lnp22"`, `"alternative_d_conjunctive"`, `u16` wire codes `0x0001_u16..=0x0003_u16`), exposing `const fn carries_shared_t3_context_digest(self) -> bool` and `const fn chains_previous_envelope_for_purpose(self, purpose: DeliveryPurpose) -> bool`.
 //!   - `DeliveryPurpose` (`Mint`, `Resale`, `Grant`, `Replacement`, spellings `"mint"`, `"resale"`, `"grant"`, `"replacement"`, `u16` wire codes `1_u16..=4_u16` in exact specification order), exposing `const fn witness_origin(self) -> WitnessOrigin`, `const fn chains_previous_envelope_in_schnorr(self) -> bool`, `const fn requires_asset_identity_scope(self) -> bool` (`true` solely for `Grant` per `CD-08`), `const fn requires_distinct_entitlements(self) -> bool` (`true` solely for `Grant`), `const fn requires_distinct_principals(self) -> bool` (`true` for `Resale` and `Grant`), and `const fn records_genesis_new_interval(self) -> bool` (`true` for `Mint` and `Grant`).
-//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), and `schema(self) -> DeliveryFormSchemaReturn` (`Result<FieldFrameSchema, DeliveryStatementsError>`) over [`canonical_codec::field_frame`]:
+//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, and `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`) returning two-arm boundary-admission return aliases `DeliveryStatementFormDescriptorAdmissionReturn` and `DeliveryProofFormDescriptorAdmissionReturn`, plus `schema(self) -> DeliveryFormSchemaReturn` (`Result<FieldFrameSchema, DeliveryStatementsError>`) over [`canonical_codec::field_frame`]:
 //!   - `DeliveryStatementFormDescriptor` (`ChainedSchnorrBls12_381AssetMint`, `ChainedSchnorrBls12_381AssetTransfer`, `ChainedSchnorrBls12_381EntitlementMint`, `ChainedSchnorrBls12_381EntitlementTransfer`, `ChainedSchnorrBn254AssetMint`, `ChainedSchnorrBn254AssetTransfer`, `ChainedSchnorrBn254EntitlementMint`, `ChainedSchnorrBn254EntitlementTransfer`, `UnchainedLnp22RegimeBAsset`, `UnchainedLnp22RegimeAAsset`, `AlternativeDConjunctiveRegimeBMint`, `AlternativeDConjunctiveRegimeBTransfer`, `AlternativeDConjunctiveRegimeAMint`, `AlternativeDConjunctiveRegimeATransfer`, spellings `"delivery_statement_*"`, wire codes `1_u8..=14_u8`):
 //!     - Algebra and form projections: `const fn statement_version(self) -> DeliveryStatementVersion`, `const fn verifier_form(self) -> VerifierForm`, `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, `const fn envelope_algebra(self) -> EnvelopeAlgebraIdentifier`, `const fn recipient_public_key_form(self) -> EnvelopePublicKeyFormDescriptor`, and `const fn envelope_form(self) -> EnvelopeProductFormDescriptor`.
 //!     - Chaining, proof-form, and purpose resolution: `const fn chains_previous_envelope(self) -> bool`, `const fn carries_shared_t3_context_digest(self) -> bool`, `const fn expected_proof_form(self) -> DeliveryProofFormDescriptor`, `const fn admits_purpose(self, purpose: DeliveryPurpose) -> bool`, and `resolve(verifier_form: VerifierForm, credential_form: CredentialForm, purpose: DeliveryPurpose) -> DeliveryStatementFormResolveReturn`.
@@ -50,9 +50,11 @@
 //!   - Proof domain-invariant and relational `(Statement, Proof)` variants: `ZeroSchnorrScalar`, `NonCanonicalSchnorrScalarModulus { verifier_form: VerifierForm }`, `ZeroBn254G2FirstMessage`, `NonCanonicalBn254G2Coordinate`, `ZeroLnp22RoundChallengeDigest { round_index: usize }`, `DuplicateLnp22RoundChallengeDigest { first_round: usize, second_round: usize }`, `ZeroLnp22CommitmentAndOpeningBytes`, and `StatementProofRelationMismatch`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` and `build_*` builders for every context/view struct, `*ConstructorParams`, `*ReceiptParams` (`build_delivery_proof_receipt_params` taking handed `Option<&DeliveryStatementProduct>` ahead of `overrides`), `RelatedDeliveryStatementProofPair`, and real product instances (`build_delivery_statement_product`, `build_delivery_proof_product`), reusing `build_product_keyed_digest_params` from [`crate::deployment_identity`].
-//!   - Multi-sample seeded `proptest` form builders covering every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme (`Mint`/`Resale`/`Grant`/`Replacement` interval transitions, `EvmBytes20`+`EvmUint256` and `ProtocolBytes64`+`ProtocolBytes64` widths, scalar/field modulus boundaries, and `Lnp22Ve` `Regime B`/`Regime A` slice bounds), seeded interior ranges, and relational `(DeliveryStatementProduct, DeliveryProofProduct)` pairs (`arb_delivery_statement_product_for_form`, `arb_delivery_statement_product`, `arb_delivery_proof_product_for_form`, `arb_delivery_proof_product`, `arb_related_delivery_statement_proof_pair_for_form`, `arb_related_delivery_statement_proof_pair`).
-//!   - Shrinking malformed-encoding and mismatched-relation `proptest` generators (`arb_malformed_delivery_statement_product`, `arb_malformed_delivery_proof_product`, `arb_mismatched_delivery_statement_proof_pair`) composing `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`] with domain-invariant and cross-field corruptions wrapped under valid form descriptors.
-//!   - Reusable four-slot form conformance runner `run_delivery_statements_conformance(deps: &DeliveryStatementsConformanceDeps, params: DeliveryStatementsConformanceParams, payload: DeliveryStatementsConformancePayload) -> DeliveryStatementsConformanceReturn` (`Result<DeliveryStatementsConformanceSuccessReturn, DeliveryStatementsConformanceError>`, `DeliveryStatementsConformanceFn`, `mock_run_delivery_statements_conformance`) with persisted regression replay (`DeliveryStatementsRegressionCase`, closed `DeliveryStatementsConformanceCheck` with `ALL` and `name`, and `Overrides` plus `build_*` builders for all conformance structs).
+//!   - Multi-sample seeded `proptest` form builders returning strategy aliases `DeliveryStatementProductStrategy`, `DeliveryProofProductStrategy`, and `RelatedDeliveryStatementProofPairStrategy` across every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme (`Mint`/`Resale`/`Grant`/`Replacement` interval transitions, `EvmBytes20`+`EvmUint256` and `ProtocolBytes64`+`ProtocolBytes64` widths, scalar/field modulus boundaries, and `Lnp22Ve` `Regime B`/`Regime A` slice bounds), seeded interior ranges, and relational `(DeliveryStatementProduct, DeliveryProofProduct)` pairs (`arb_delivery_statement_product_for_form`, `arb_delivery_statement_product`, `arb_delivery_proof_product_for_form`, `arb_delivery_proof_product`, `arb_related_delivery_statement_proof_pair_for_form`, `arb_related_delivery_statement_proof_pair`).
+//!   - Shrinking malformed-encoding and mismatched-relation `proptest` generators (`arb_malformed_delivery_statement_product`, `arb_malformed_delivery_proof_product`, `arb_mismatched_delivery_statement_proof_pair`) returning `DeliveryStatementProductStrategy`, `DeliveryProofProductStrategy`, and `RelatedDeliveryStatementProofPairStrategy`, composing `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`] with domain-invariant and cross-field corruptions wrapped under valid form descriptors.
+//!   - Reusable four-slot form conformance runner `run_delivery_statements_conformance(deps: &DeliveryStatementsConformanceDeps, params: DeliveryStatementsConformanceParams, payload: DeliveryStatementsConformancePayload) -> DeliveryStatementsConformanceReturn` (`Result<DeliveryStatementsConformanceSuccessReturn, DeliveryStatementsConformanceError>`, `DeliveryStatementsConformanceFn`, `mock_run_delivery_statements_conformance`) with `Overrides` and `build_*` builders for all conformance structs:
+//!     - Persisted regression replay types: `DeliveryStatementsRegressionCase` and `DeliveryStatementsProductSample` (`DeliveryStatement`, `DeliveryProof`, `StatementProofPair`).
+//!     - Closed conformance check identifier `DeliveryStatementsConformanceCheck` (`DeliveryStatementValidRoundTrip`, `DeliveryStatementMalformedRefusal`, `DeliveryProofValidRoundTrip`, `DeliveryProofMalformedRefusal`, `RelatedStatementProofPairValid`, `MismatchedStatementProofPairRefusal`, `EntitlementScopeGrantRefusal`) exposing `ALL` and `name`, and conformance failure sum `DeliveryStatementsConformanceError` (`ValidSampleDecodeFailed`, `NonDeterministicReencode`, `EntitlementScopeGrantViolation`, `MalformedOrMismatchedSampleAccepted`).
 //!
 //! Branches (`DeliveryStatementsDomain::name`, `VerifierForm::name`, `DeliveryStatementVersion::name`, `DeliveryPurpose::name`):
 //! - `BRANCH-DOMAIN-IDENTIFIER-SPELLING`: Condition: any closed variant of `DeliveryStatementsDomain`, `VerifierForm`, `DeliveryStatementVersion`, or `DeliveryPurpose` is queried via `name(self)`. Decision: exhaustive `match` maps each closed variant to its distinct canonical lowercase snake-case `&'static str` spelling. Dependency: none. Outcome: returns the variant's distinct static spelling.
@@ -253,3 +255,169 @@
 //!   Decision: records total verified cases across all statement, proof, and relational checks.
 //!   Dependency: `DeliveryStatementProduct::try_new`, `DeliveryStatementProduct::decode_receipt`, `DeliveryProofProduct::try_new`, `DeliveryProofProduct::decode_receipt`, `arb_*`, and `arb_malformed_*`.
 //!   Outcome: returns `Ok(DeliveryStatementsConformanceSuccessReturn { cases_verified })`.
+
+mod common_and_digest;
+mod descriptors;
+mod descriptors_proof_and_views;
+mod descriptors_views;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_proofs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proofs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_proofs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_statements;
+mod products_proof;
+mod products_proof_decode;
+mod products_statement;
+mod products_statement_decode;
+mod subframes;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_diagnostics;
+#[cfg(test)]
+mod test_form_descriptors;
+#[cfg(test)]
+mod test_form_schemas;
+#[cfg(test)]
+mod test_proof;
+#[cfg(test)]
+mod test_proof_decode;
+#[cfg(test)]
+mod test_statement_decode;
+#[cfg(test)]
+mod test_statement_encode;
+#[cfg(test)]
+mod test_statement_encode_transitions;
+
+pub use self::interface::{
+    BLS12_381_SCALAR_MODULUS_BE, BN254_BASE_FIELD_MODULUS_BE, BN254_G2_FIRST_MESSAGE_COUNT,
+    BN254_SCALAR_MODULUS_BE, CHAINED_SCHNORR_BLS12_381_MINT_STATEMENT_MAX_ENCODED_BYTES,
+    CHAINED_SCHNORR_BLS12_381_TRANSFER_STATEMENT_MAX_ENCODED_BYTES,
+    CHAINED_SCHNORR_BN254_MINT_STATEMENT_MAX_ENCODED_BYTES,
+    CHAINED_SCHNORR_BN254_TRANSFER_STATEMENT_MAX_ENCODED_BYTES,
+    DELIVERY_STATEMENTS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION,
+    DELIVERY_STATEMENTS_KEYED_DIGEST_CUSTOMIZATION, DeliveryFormSchemaReturn,
+    DeliveryProofFormDescriptor, DeliveryProofFormDescriptorAdmissionReturn,
+    DeliveryProofFormResolveReturn, DeliveryPurpose, DeliveryPurposeAdmissionReturn,
+    DeliveryStatementFormDescriptor, DeliveryStatementFormDescriptorAdmissionReturn,
+    DeliveryStatementFormResolveReturn, DeliveryStatementVersion,
+    DeliveryStatementVersionAdmissionReturn, DeliveryStatementsDomain,
+    DeliveryStatementsDomainAdmissionReturn, LNP22_FIAT_SHAMIR_ROUND_COUNT,
+    MAX_ALTERNATIVE_D_MINT_STATEMENT_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_TRANSFER_STATEMENT_ENCODED_BYTES, MAX_LNP22_REGIME_A_PROOF_BYTES,
+    MAX_LNP22_REGIME_A_PROOF_ENCODED_BYTES, MAX_LNP22_REGIME_B_PROOF_BYTES,
+    MAX_LNP22_REGIME_B_PROOF_ENCODED_BYTES, MAX_UNCHAINED_LNP22_STATEMENT_ENCODED_BYTES,
+    MIN_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES, MIN_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES,
+    MIN_LNP22_REGIME_A_PROOF_BYTES, MIN_LNP22_REGIME_B_PROOF_BYTES,
+    MIN_MLWE_ENVELOPE_ENCODED_BYTES, MIN_MLWE_PUBLIC_KEY_ENCODED_BYTES,
+    SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ENCODED_BYTES,
+    SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ENCODED_BYTES,
+    SCHNORR_G2_DIRECT_MINT_PROOF_ENCODED_BYTES, SCHNORR_G2_DIRECT_TRANSFER_PROOF_ENCODED_BYTES,
+    SCHNORR_MINT_SCALAR_COUNT, SCHNORR_TRANSFER_SCALAR_COUNT, VerifierForm,
+    VerifierFormAdmissionReturn,
+};
+pub use self::interface_error::DeliveryStatementsError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    DeliveryProofProductStrategy, DeliveryStatementProductStrategy,
+    DeliveryStatementsConformanceCheck, DeliveryStatementsConformanceDeps,
+    DeliveryStatementsConformanceError, DeliveryStatementsConformanceFn,
+    DeliveryStatementsConformanceParams, DeliveryStatementsConformancePayload,
+    DeliveryStatementsConformanceReturn, DeliveryStatementsConformanceSuccessReturn,
+    DeliveryStatementsProductSample, DeliveryStatementsRegressionCase,
+    RelatedDeliveryStatementProofPair, RelatedDeliveryStatementProofPairStrategy,
+};
+pub use self::interface_products::{
+    AlternativeDConjunctiveMintProofView, AlternativeDConjunctiveMintStatementView,
+    AlternativeDConjunctiveTransferProofView, AlternativeDConjunctiveTransferStatementView,
+    ChainedSchnorrMintStatementView, ChainedSchnorrTransferStatementView,
+    DeliveryKeyedDigestReturn, DeliveryProofConstructorParams, DeliveryProofDecodeReceiptReturn,
+    DeliveryProofProduct, DeliveryProofReceiptParams, DeliveryProofTryNewReturn, DeliveryProofView,
+    DeliveryStatementCommonContext, DeliveryStatementConstructorParams,
+    DeliveryStatementDecodeReceiptReturn, DeliveryStatementProduct, DeliveryStatementReceiptParams,
+    DeliveryStatementTryNewReturn, DeliveryStatementView, Lnp22VeProofView,
+    SchnorrBn254G2FirstMessageMintProofView, SchnorrBn254G2FirstMessageTransferProofView,
+    SchnorrG2DirectMintProofView, SchnorrG2DirectTransferProofView, UnchainedLnp22StatementView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlternativeDConjunctiveMintStatementViewOverrides,
+    AlternativeDConjunctiveTransferStatementViewOverrides,
+    ChainedSchnorrMintStatementViewOverrides, ChainedSchnorrTransferStatementViewOverrides,
+    DeliveryStatementCommonContextOverrides, DeliveryStatementConstructorParamsOverrides,
+    DeliveryStatementReceiptParamsOverrides, UnchainedLnp22StatementViewOverrides,
+    build_alternative_d_conjunctive_mint_statement_view,
+    build_alternative_d_conjunctive_transfer_statement_view,
+    build_chained_schnorr_mint_statement_view, build_chained_schnorr_transfer_statement_view,
+    build_delivery_statement_common_context, build_delivery_statement_constructor_params,
+    build_delivery_statement_product, build_delivery_statement_receipt_params,
+    build_unchained_lnp22_statement_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_delivery_statements_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_fixtures::{
+    DeliveryStatementsConformanceDepsOverrides, DeliveryStatementsConformanceParamsOverrides,
+    DeliveryStatementsConformancePayloadOverrides,
+    DeliveryStatementsConformanceSuccessReturnOverrides, DeliveryStatementsRegressionCaseOverrides,
+    build_delivery_statements_conformance_deps, build_delivery_statements_conformance_params,
+    build_delivery_statements_conformance_payload,
+    build_delivery_statements_conformance_success_return,
+    build_delivery_statements_regression_case, mock_run_delivery_statements_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::arb_malformed_delivery_statement_product;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_proofs::{
+    arb_malformed_delivery_proof_product, arb_mismatched_delivery_statement_proof_pair,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proofs::{
+    AlternativeDConjunctiveMintProofViewOverrides,
+    AlternativeDConjunctiveTransferProofViewOverrides, DeliveryProofConstructorParamsOverrides,
+    DeliveryProofReceiptParamsOverrides, Lnp22VeProofViewOverrides,
+    RelatedDeliveryStatementProofPairOverrides, SchnorrBn254G2FirstMessageMintProofViewOverrides,
+    SchnorrBn254G2FirstMessageTransferProofViewOverrides, SchnorrG2DirectMintProofViewOverrides,
+    SchnorrG2DirectTransferProofViewOverrides, build_alternative_d_conjunctive_mint_proof_view,
+    build_alternative_d_conjunctive_transfer_proof_view, build_delivery_proof_constructor_params,
+    build_delivery_proof_product, build_delivery_proof_receipt_params, build_lnp22_ve_proof_view,
+    build_related_delivery_statement_proof_pair,
+    build_schnorr_bn254_g2_first_message_mint_proof_view,
+    build_schnorr_bn254_g2_first_message_transfer_proof_view,
+    build_schnorr_g2_direct_mint_proof_view, build_schnorr_g2_direct_transfer_proof_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_proofs::{
+    arb_delivery_proof_product, arb_delivery_proof_product_for_form,
+    arb_related_delivery_statement_proof_pair, arb_related_delivery_statement_proof_pair_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_statements::{
+    arb_delivery_statement_product, arb_delivery_statement_product_for_form,
+};
