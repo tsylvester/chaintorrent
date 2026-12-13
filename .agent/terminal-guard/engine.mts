@@ -1,5 +1,5 @@
 // Terminal guard engine, imported by each adapter (.claude/terminal-guard/guard.mts, .cursor/terminal-guard/guard.mts).
-// Policy: docs/agents/terminal-policy.md. Branch contract: ./interaction.spec.md. Allowlist DATA: ./allowlist.json.
+// Policy: docs/agents/process/terminal-policy.md. Branch contract: ./interaction.spec.md. Allowlist DATA: ./allowlist.json.
 // Runs under Node 22.18+ (native type stripping); `.mts` makes it an ES module whatever package.json is nearby.
 
 import { readFileSync } from "node:fs";
@@ -27,7 +27,7 @@ export const DENIAL =
   "read-only static-analysis commands bound in .agent/terminal-guard/allowlist.json, and for the " +
   "root session its root entries. Use the internal Read/Grep/Glob tools for files and the fetch " +
   "tool for web references. Tests, running the app, installs, and mutations are denied. If you truly " +
-  "need a command, stop and ask the user to run it. Policy: docs/agents/terminal-policy.md";
+  "need a command, stop and ask the user to run it. Policy: docs/agents/process/terminal-policy.md";
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -1,0 +1,7 @@
+# Family vs algebraic capability
+
+Part of [Families](../families.md).
+
+- **Family.** A family is a bounded transform. It takes an input object holding one or more named input products whose forms are declared at intake, and emits an output object holding one or more named output products whose forms are declared at emission. A family exists wherever a bounded transform has selectable implementations or wraps a process boundary, even when only one member exists today.
+- **Algebraic capabilities are not families.** A capability whose surface is a set of operations over its own value types, rather than a transform from input products to output products, is **not** a family. Shared algebraic capability traits/interfaces and implementations live in algebraic-capability packages below the concrete packages that use them, and are consumed through a trait or interface those concretes are generic over.
+- **Selectable instantiations.** Each algebraic instantiation a plan can select has its own concrete identifier and its own thin concrete package exporting that instantiation's constructor and declaration, wired by the composition root's exhaustive `match` (Rust) or `switch` (TypeScript). Its declaration states the capability choice as a property of the forms it emits and accepts. Where several stages must use the same capability choice, that choice is a form property of the products they exchange, and the fold checks it like any other form property. No value of an algebraic capability crosses a family boundary except inside a family's product encoding.

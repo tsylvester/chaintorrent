@@ -1,4 +1,4 @@
-# Codex terminal policy — DECLARATIVE APPROXIMATION of docs/agents/terminal-policy.md
+# Codex terminal policy — DECLARATIVE APPROXIMATION of docs/agents/process/terminal-policy.md
 #
 # Codex has no per-command allowlist hook, so it cannot run the two-gate engine. It
 # enforces posture via sandbox + approval instead. This is a SAMPLE: Codex reads

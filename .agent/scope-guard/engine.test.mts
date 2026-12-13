@@ -665,6 +665,6 @@ test("denialMessage names the reason, the policy file, and the orchestration top
   assert.equal(
     result,
     "Blocked by the repo's scope guard: the generate role may not read adapters. Policy: " +
-      ".agent/scope-guard/policy.json; orchestrated runs: docs/agents/orchestration.md",
+      ".agent/scope-guard/policy.json; orchestrated runs: docs/agents/process/orchestration.md",
   );
 }); // denialMessage names the reason, the policy file, and the orchestration topic

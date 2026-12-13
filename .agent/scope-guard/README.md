@@ -1,14 +1,14 @@
 # Scope guard
 
-Enforces each orchestrated run's file scope ([docs/agents/orchestration.md](../../docs/agents/orchestration.md)): the files a run may read and the files it may write, by role. The roles and their prefixes are data in [`policy.json`](./policy.json); each role's mode, selection, and product are declared in its role file, listed in [docs/agents/roles.md](../../docs/agents/roles.md#role-files). This file states the engine's rules. The engine is one module, [`engine.mts`](./engine.mts), with its branch contract in [`interaction.spec.md`](./interaction.spec.md). Each adapter imports it and only translates its tool's hook input into a call and the engine's decision into its tool's response.
+Enforces each orchestrated run's file scope ([docs/agents/process/orchestration.md](../../docs/agents/process/orchestration.md)): the files a run may read and the files it may write, by role. The roles and their prefixes are data in [`policy.json`](./policy.json); each role's mode, selection, and product are declared in its role file, listed in [docs/agents/process/roles.md](../../docs/agents/process/roles.md#role-files). This file states the engine's rules. The engine is one module, [`engine.mts`](./engine.mts), with its branch contract in [`interaction.spec.md`](./interaction.spec.md). Each adapter imports it and only translates its tool's hook input into a call and the engine's decision into its tool's response.
 
 ## Environment contract
 
-A dispatched run's role reaches the guards by its tool's mechanism below. `AGENT_ROLE` names the value that mechanism carries, a key of `roles` in `policy.json`. A session whose tool carries no role is the root session, where the orchestrator runs: the scope guard makes no decision for it, and the terminal guard admits it the `root` entries of `.agent/terminal-guard/allowlist.json` ([terminal-policy](../../docs/agents/terminal-policy.md#the-engine-canonical-spec)).
+A dispatched run's role reaches the guards by its tool's mechanism below. `AGENT_ROLE` names the value that mechanism carries, a key of `roles` in `policy.json`. A session whose tool carries no role is the root session, where the orchestrator runs: the scope guard makes no decision for it, and the terminal guard admits it the `root` entries of `.agent/terminal-guard/allowlist.json` ([terminal-policy](../../docs/agents/process/terminal-policy/engine.md)).
 
 - **Claude Code.**
   - Mechanism: the `agent_type` field of the hook input. A tool call inside a subagent carries the subagent's name, the `name` of its definition; a session started with `--agent` carries that agent's name. Sources: [hooks](https://code.claude.com/docs/en/hooks), [subagents](https://code.claude.com/docs/en/sub-agents).
-  - The [orchestrator](../../docs/agents/roles/orchestrate.md) runs as the root session, started without `--agent`, so it carries no role; each dispatched run carries the name of the definition it was dispatched as.
+  - The [orchestrator](../../docs/agents/process/roles/orchestrators/orchestrate.md) runs as the root session, started without `--agent`, so it carries no role; each dispatched run carries the name of the definition it was dispatched as.
   - A hook process inherits the session's environment, so the guards read no role from the environment.
 - **GitHub Copilot.**
   - Mechanism: the `agent_type` field (`agentType` in camelCase input) of a hook fired inside a subagent; a root agent's hook input carries no agent field. Source: [hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference).
@@ -22,10 +22,10 @@ A dispatched run's role reaches the guards by its tool's mechanism below. `AGENT
 - **Codex.**
   - Mechanism: the `agent_type` field of the hook input of a hook fired inside a subagent, which names the subagent's type or profile. Sources: [hooks](https://learn.chatgpt.com/docs/hooks), [subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
   - The orchestrator runs as the root session, whose hooks fire outside a subagent and carry no agent type; each dispatched run carries its own agent type.
-  - Subagents inherit the parent session's sandbox and approval settings, and a custom agent file cannot override them. This repo registers no Codex hook, so Codex holds the Declarative tier of [terminal-policy](../../docs/agents/terminal-policy.md#enforcement-is-per-environment).
+  - Subagents inherit the parent session's sandbox and approval settings, and a custom agent file cannot override them. This repo registers no Codex hook, so Codex holds the Declarative tier of [terminal-policy](../../docs/agents/process/terminal-policy/enforcement.md).
 - **Devin / Windsurf.**
   - Mechanism: none. Hook input carries `session_id`, `prompt_id`, `tool_name`, and `tool_input`, with no subagent identifier; a subagent's role is a profile whose `allowed-tools` no hook receives. Sources: [hooks](https://docs.devin.ai/cli/extensibility/hooks/overview.md), [subagents](https://docs.devin.ai/cli/subagents.md); the Windsurf Cascade hooks page redirects to [Devin Local customizations](https://docs.devin.ai/desktop/cascade/hooks).
-  - Its tier is Instruction, per [terminal-policy](../../docs/agents/terminal-policy.md#enforcement-is-per-environment): the root session's commands and every role's limits hold as instructions the run reads, with no hard block.
+  - Its tier is Instruction, per [terminal-policy](../../docs/agents/process/terminal-policy/enforcement.md): the root session's commands and every role's limits hold as instructions the run reads, with no hard block.
 
 ## The engine
 
@@ -37,7 +37,7 @@ A tool call is admitted if and only if:
 
 A path is admitted by a list when the list is `any`, or when, after normalization, the path equals an entry or lies beneath it. Normalization makes the path relative to the project directory — or, for a path beneath a worktree in the `worktreeRoot` that `.agent/orchestrate/settings.json` names, relative to that worktree — uses `/` separators, and on Windows compares without case. A read call with no path reads from the project root, so it is admitted only by `any`. Every other case is a deny: an unreadable policy, an unparsable call, a path outside the project, and a write call with no path all fail closed.
 
-The guard bounds a role's path prefixes, not a specific run's selection. That a run wrote only its role's product for its selected milestone, package, or folder — for example, that a [generate](../../docs/agents/roles/generate.md) run edited only the selected folder's module documentation and an [implement](../../docs/agents/roles/implement.md) run touched only the selected node folder — is checked by [the orchestrator's](../../docs/agents/roles/orchestrate.md) diff gate.
+The guard bounds a role's path prefixes, not a specific run's selection. That a run wrote only its role's product for its selected milestone, package, or folder — for example, that a [generate](../../docs/agents/process/roles/planning/generate.md) run edited only the selected folder's module documentation and an [implement](../../docs/agents/process/roles/implementation/implement.md) run touched only the selected node folder — is checked by [the orchestrator's](../../docs/agents/process/roles/orchestrators/orchestrate.md) diff gate.
 
 ## Runtime
 

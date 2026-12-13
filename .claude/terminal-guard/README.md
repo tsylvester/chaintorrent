@@ -1,6 +1,6 @@
 # Claude Code terminal guard
 
-Enforces [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md) in Claude Code. Claude Code is a **script-hook** environment: a `PreToolUse` hook runs a script that hard-**denies** a command before it executes. The hook fires *before* the permission-mode check, so it blocks even under `--dangerously-skip-permissions` / bypass mode.
+Enforces [docs/agents/process/terminal-policy.md](../../docs/agents/process/terminal-policy.md) in Claude Code. Claude Code is a **script-hook** environment: a `PreToolUse` hook runs a script that hard-**denies** a command before it executes. The hook fires *before* the permission-mode check, so it blocks even under `--dangerously-skip-permissions` / bypass mode.
 
 ## What's here
 

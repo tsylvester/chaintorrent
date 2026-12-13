@@ -66,7 +66,7 @@ Branches are taken in this order; the first whose condition holds decides.
 
 ## `denialMessage(reason)`
 
-- **Always.** Outcome: "Blocked by the repo's scope guard: `reason`. Policy: .agent/scope-guard/policy.json; orchestrated runs: docs/agents/orchestration.md".
+- **Always.** Outcome: "Blocked by the repo's scope guard: `reason`. Policy: .agent/scope-guard/policy.json; orchestrated runs: docs/agents/process/orchestration.md".
 
 ## `readPolicyFile(projectDir)`
 

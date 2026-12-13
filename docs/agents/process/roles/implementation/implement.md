@@ -1,0 +1,15 @@
+# implement
+
+One role's declaration; the common rules of every declaration are in [roles](../../roles.md).
+
+- **Mode:** [Builder](../../modes/builder.md).
+- **Selection:** one plan-only folder the walk reports, whose module documentation is committed and every folder it cross-references done, with no validation a [test-failure](test-failure.md) route names for it pending or in flight.
+- **Sources:** the folder's module documentation; [tdd-ordering](../../../standards/structure/tdd-ordering.md); [workplan-structure](../../../standards/structure/workplan-structure/element-files.md); the topics governing each file it writes and its package's role from [index](../../../index.md#implementation-routing); [linting-proof](../../proof/linting-proof/recurring-lints.md); the folders it cross-references; and another file only where the module documentation names it and the edit needs its exact text.
+- **Product:** the folder's files, written in the dependency order [tdd-ordering](../../../standards/structure/tdd-ordering.md) states; **no other folder**.
+- **Report:** the RED proof's error lines (where the folder holds a conformance check/guard or implementation); each addition the module documentation did not state, each marked detached where it is ([orchestration](../../orchestration/detached.md)); each error in another folder, with that folder; or the discovery report.
+- **Routes:**
+  - done → [orchestrate](../orchestrators/orchestrate.md), for checks and tests;
+  - additions stated → [fix](../planning/fix.md), with each addition whose edit lies in module documentation, and [planning-correction](../planning/planning-correction.md), with each addition whose edit lies in a planning document;
+  - an error in another folder that is built → [correction](../planning/correction.md), naming that folder and the error;
+  - an error in a plan-only folder → the owner queue;
+  - a halt → the owner queue.

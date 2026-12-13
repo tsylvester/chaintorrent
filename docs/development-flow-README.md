@@ -16,7 +16,7 @@ But answer me this hot shot, if you're so impatient... *why aren't you using the
 
 ## Detailed Guide 
 
-This guide tells the owner how to enter the development flow at any point and which prompt to hand an agent from there. The flow itself is drawn in [development-flow.md](development-flow.md). The rules every agent obeys live in [docs/agents/index.md](agents/index.md), and each role's selection, product, report, and routes are declared once in its role file, listed in [docs/agents/roles.md](agents/roles.md#role-files). Where this guide and a topic differ, the topic governs.
+This guide tells the owner how to enter the development flow at any point and which prompt to hand an agent from there. The flow itself is drawn in [development-flow.md](development-flow.md). The rules every agent obeys live in [docs/agents/index.md](agents/index.md), and each role's selection, product, report, and routes are declared once in its role file, listed in [docs/agents/process/roles.md](agents/process/roles.md#role-files). Where this guide and a topic differ, the topic governs.
 
 The flow can be driven two ways:
 
@@ -39,30 +39,30 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 
 | Role | Prompt | Claude Code agent | Selection to hand it |
 | --- | --- | --- | --- |
-| [interview](agents/roles/interview.md) | `interview` | root session | a concept, a feature the owner names, or an owner-queue question or decision |
-| [orchestrate-planning](agents/roles/orchestrate-planning.md) | `orchestratePlanning` | root session | none: it walks the planning documents itself |
-| [orchestrate](agents/roles/orchestrate.md) | `orchestrate` | root session | none: it walks the folder graph itself |
-| [research-frame](agents/roles/research-frame.md) | `researchFrame` | `research-frame` | a research area with a requirements file and no notebook |
-| [research-question](agents/roles/research-question.md) | `researchQuestion` | `research-question` | a queue question of an area, with no scratchpad |
-| [research-integrate](agents/roles/research-integrate.md) | `researchIntegrate` | `research-integrate` | a returned question's scratchpad |
-| [research-walk](agents/roles/research-walk.md) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, or a concluded area whose requirements the owner amended |
-| [research-rederive](agents/roles/research-rederive.md) | `researchRederive` | `research-rederive` | an area whose walk is stable with every step closed or an accepted residual, with no current re-derivation; hand its requirements file and every other concluded area's conclusion, each whole, and nothing else of the area |
-| [research-conclude](agents/roles/research-conclude.md) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
-| [author-document](agents/roles/author-document.md) | `authorDocument` | `author-document` | a ready chain document with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change |
-| [validate-document](agents/roles/validate-document.md) | `validateDocument` | `validate-document` | a written chain document |
-| [planning-correction](agents/roles/planning-correction.md) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, an `implement` or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats |
-| [refine](agents/roles/refine.md) | `refine` | `refine` | a milestone every folder of whose Entry milestones is done |
-| [frame](agents/roles/frame.md) | `frame` | `frame` | a milestone whose Scope names its source units by folder module path |
-| [plan](agents/roles/plan.md) | `plan` | `plan` | a package holding source units the milestone's Scope names |
-| [generate](agents/roles/generate.md) | `generateNode` | `generate` | a declared or updated folder whose cross-referenced folders are validated |
-| [validate](agents/roles/validate.md) | `validateNode` | `validate` | a planned or amended folder, a built folder whose module documentation a [detached](agents/orchestration.md#units-and-worktrees) fix edited, or a documented folder whose module documentation does not conform to a source-unit row or milestone section a planning-document edit altered, before its documentation commit, a documented folder whose module documentation cross-references a folder whose module documentation a `test-failure` run edited, or a built folder before its node commit, with its check and test output |
-| [fix](agents/roles/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation, or the additions an `implement` or `lint-complaint` report stated |
-| [implement](agents/roles/implement.md) | `implementNode` | `implement` | a validated, committed plan-only folder |
-| [revise](agents/roles/revise.md) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
-| [lint-complaint](agents/roles/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, or `test-failure` run failed lint, with the verbatim lint output |
-| [test-failure](agents/roles/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
-| [correction](agents/roles/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
-| [correction](agents/roles/correction.md), applying | `applyCorrection` | `correction` | a correction the owner has released |
+| [interview](agents/process/roles/document/interview.md) | `interview` | root session | a concept, a feature the owner names, or an owner-queue question or decision |
+| [orchestrate-planning](agents/process/roles/orchestrators/orchestrate-planning.md) | `orchestratePlanning` | root session | none: it walks the planning documents itself |
+| [orchestrate](agents/process/roles/orchestrators/orchestrate.md) | `orchestrate` | root session | none: it walks the folder graph itself |
+| [research-frame](agents/process/roles/document/research/research-frame.md) | `researchFrame` | `research-frame` | a research area with a requirements file and no notebook |
+| [research-question](agents/process/roles/document/research/research-question.md) | `researchQuestion` | `research-question` | a queue question of an area, with no scratchpad |
+| [research-integrate](agents/process/roles/document/research/research-integrate.md) | `researchIntegrate` | `research-integrate` | a returned question's scratchpad |
+| [research-walk](agents/process/roles/document/research/research-walk.md) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, or a concluded area whose requirements the owner amended |
+| [research-rederive](agents/process/roles/document/research/research-rederive.md) | `researchRederive` | `research-rederive` | an area whose walk is stable with every step closed or an accepted residual, with no current re-derivation; hand its requirements file and every other concluded area's conclusion, each whole, and nothing else of the area |
+| [research-conclude](agents/process/roles/document/research/research-conclude.md) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
+| [author-document](agents/process/roles/document/author-document.md) | `authorDocument` | `author-document` | a ready chain document with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change |
+| [validate-document](agents/process/roles/document/validate-document.md) | `validateDocument` | `validate-document` | a written chain document |
+| [planning-correction](agents/process/roles/planning/planning-correction.md) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, an `implement` or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats |
+| [refine](agents/process/roles/planning/refine.md) | `refine` | `refine` | a milestone every folder of whose Entry milestones is done |
+| [frame](agents/process/roles/planning/frame.md) | `frame` | `frame` | a milestone whose Scope names its source units by folder module path |
+| [plan](agents/process/roles/planning/plan.md) | `plan` | `plan` | a package holding source units the milestone's Scope names |
+| [generate](agents/process/roles/planning/generate.md) | `generateNode` | `generate` | a declared or updated folder whose cross-referenced folders are validated |
+| [validate](agents/process/roles/planning/validate.md) | `validateNode` | `validate` | a planned or amended folder, a built folder whose module documentation a [detached](agents/process/orchestration/detached.md) fix edited, or a documented folder whose module documentation does not conform to a source-unit row or milestone section a planning-document edit altered, before its documentation commit, a documented folder whose module documentation cross-references a folder whose module documentation a `test-failure` run edited, or a built folder before its node commit, with its check and test output |
+| [fix](agents/process/roles/planning/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation, or the additions an `implement` or `lint-complaint` report stated |
+| [implement](agents/process/roles/implementation/implement.md) | `implementNode` | `implement` | a validated, committed plan-only folder |
+| [revise](agents/process/roles/implementation/revise.md) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
+| [lint-complaint](agents/process/roles/implementation/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, or `test-failure` run failed lint, with the verbatim lint output |
+| [test-failure](agents/process/roles/implementation/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
+| [correction](agents/process/roles/planning/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
+| [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | a correction the owner has released |
 
 ### Interactive prompts
 
@@ -70,7 +70,7 @@ These prompts serve the owner working by hand inside a folder or a test file. No
 
 - `read` loads the rules and the core planning documents into a fresh session and proves the read with a manifest.
 - `start` designates a node folder, finds its earliest incomplete or non-compliant file in dependency order, and proposes that step.
-- `interfaceTest`, `interface`, `mock`, `unitTest`, `guardTest`, `integrate`, `guard`, and `implement` each write one file of a node folder, in the order [tdd-ordering](agents/tdd-ordering.md) sets: interface (preceded in TypeScript by its interface test), builders, tests, then conformance checks, guards, and the implementation.
+- `interfaceTest`, `interface`, `mock`, `unitTest`, `guardTest`, `integrate`, `guard`, and `implement` each write one file of a node folder, in the order [tdd-ordering](agents/standards/structure/tdd-ordering.md) sets: interface (preceded in TypeScript by its interface test), builders, tests, then conformance checks, guards, and the implementation.
 - `check` reviews a built folder against its module documentation and every governing topic, and edits nothing.
 - `auditTest` audits one test block and names the prompt that applies its remedy.
 - `useMock` replaces hand-built test fixtures with builder calls.
@@ -80,11 +80,11 @@ These prompts serve the owner working by hand inside a folder or a test file. No
 
 ## Guards and who does what
 
-The orchestrator runs as a root session, which carries no role. Every run it dispatches carries its role into the tool hooks, so the scope guard limits it to its role's paths and the terminal guard admits only read-only checks; see [.agent/scope-guard/README.md](../.agent/scope-guard/README.md), "Environment contract", and [terminal-policy](agents/terminal-policy.md).
+The orchestrator runs as a root session, which carries no role. Every run it dispatches carries its role into the tool hooks, so the scope guard limits it to its role's paths and the terminal guard admits only read-only checks; see [.agent/scope-guard/README.md](../.agent/scope-guard/README.md), "Environment contract", and [terminal-policy](agents/process/terminal-policy.md).
 
 When hand-feeding, carry the role the same way so the guards still apply: in Claude Code, start the session with `claude --agent <role>`; in Cursor, set `AGENT_ROLE` in the session's environment. A session started with no role is a root session, and the scope guard makes no decision for it.
 
-Only the `orchestrate` role runs tests and makes planning and node commits, and no agent makes a document commit. When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/environment.md), [workplan-structure](agents/workplan-structure.md#commits)).
+Only the `orchestrate` role runs tests and makes planning and node commits, and no agent makes a document commit. When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
 
 ## Find your drop-in point
 
@@ -127,7 +127,7 @@ To add a feature to a project already planned, invoke `orchestratePlanning`, ask
 
 ### Building
 
-Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/orchestration.md#the-line-between-planning-and-building)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, runs the checks and tests, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean. Its report lists every run, every commit, and the owner queue, and closes with a short handoff you can paste into the next `orchestrate` session.
+Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, runs the checks and tests, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean. Its report lists every run, every commit, and the owner queue, and closes with a short handoff you can paste into the next `orchestrate` session.
 
 ### The owner queue
 
@@ -152,7 +152,7 @@ Anything the rules and sources cannot settle waits for you in the owner queue: a
 
 ### The chain documents
 
-The chain order, each document's template and output, and the author layout are set by [planning-documents](agents/planning-documents.md#the-chain); the authors are listed in `.agent/orchestrate/settings.json`.
+The chain order, each document's template and output, and the author layout are set by [planning-documents](agents/standards/planning/planning-documents/chain.md); the authors are listed in `.agent/orchestrate/settings.json`.
 
 - A chain document is ready when every earlier chain document it reads is done and every research area gating it is concluded. Invoke `authorDocument` on it, naming the author (and, for a review-stage document, the proposal author it reviews). With several authors, author each author's copy.
 - Invoke `validateDocument` on the written document. A clean report means the document is done: make its document commit.
@@ -162,7 +162,7 @@ The chain order, each document's template and output, and the author layout are 
 
 ## Hand-feeding the build flow
 
-The build flow works one milestone at a time, in the dependency order of [milestones.md](planning/milestones.md). When hand-feeding, you perform the walk: a folder is ready when every folder it depends on is done, and a folder is done when it is committed and meets its requirements ([workplan-structure](agents/workplan-structure.md#walk)).
+The build flow works one milestone at a time, in the dependency order of [milestones.md](planning/milestones.md). When hand-feeding, you perform the walk: a folder is ready when every folder it depends on is done, and a folder is done when it is committed and meets its requirements ([workplan-structure](agents/standards/structure/workplan-structure/walk.md)).
 
 ### Planning a milestone
 
@@ -182,7 +182,7 @@ The build flow works one milestone at a time, in the dependency order of [milest
 - When the checks and tests pass, invoke `validateNode` on the built folder with their output. A finding against its files goes to `reviseFiles`; a finding against its module documentation goes to `fixNode`.
 - When `validateNode` reports the folder clean and every check passes with no error and no warning, make its node commit. The folders that depend on it become ready.
 
-To work a folder file by file instead of by `implementNode`, invoke `start` on the folder; it proposes its earliest incomplete step. Then hand each file to its per-file prompt in the order [tdd-ordering](agents/tdd-ordering.md) sets, one file per turn, telling the agent to edit. Review the finished folder with `check`, and audit any test block with `auditTest`.
+To work a folder file by file instead of by `implementNode`, invoke `start` on the folder; it proposes its earliest incomplete step. Then hand each file to its per-file prompt in the order [tdd-ordering](agents/standards/structure/tdd-ordering.md) sets, one file per turn, telling the agent to edit. Review the finished folder with `check`, and audit any test block with `auditTest`.
 
 ### Corrections to built folders
 
@@ -196,6 +196,6 @@ When every folder of the milestone is done, the milestones whose Entry milestone
 
 ## When a run goes wrong
 
-- A run that halts with a discovery report has succeeded: read its report and route it as its role's file under [roles](agents/roles.md) states, usually to the owner queue or to `createCorrection`.
-- After `loopBound` `validateNode` ↔ `fixNode` cycles, or `validateDocument` ↔ `planningCorrection` cycles, without a clean report, run the validator once more with [insanity-loop](agents/insanity-loop.md) prepended; if findings remain, the item goes to the owner queue. Any other selection that fails `loopBound` redispatches goes to the owner queue.
+- A run that halts with a discovery report has succeeded: read its report and route it as its role's file under [roles](agents/process/roles.md) states, usually to the owner queue or to `createCorrection`.
+- After `loopBound` `validateNode` ↔ `fixNode` cycles, or `validateDocument` ↔ `planningCorrection` cycles, without a clean report, run the validator once more with [insanity-loop](agents/process/turn/insanity-loop.md) prepended; if findings remain, the item goes to the owner queue. Any other selection that fails `loopBound` redispatches goes to the owner queue.
 - After you reject an agent's edit, hand it `compliance`. When a scope has drifted, hand it `scope`.

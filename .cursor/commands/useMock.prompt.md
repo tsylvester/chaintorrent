@@ -12,6 +12,6 @@ Preserve what each test asserts — you are replacing construction, not changing
 
 Use invalidators (`invalidateTypeName({ … })`) the same way for any intentionally malformed fixtures.
 
-Conforms to: `docs/agents/tests.md` (Fixtures: call the builder directly), `docs/agents/mocks.md`. Follow the work loop (`docs/agents/loop.md`) and precedence (`docs/agents/precedence.md`) — read before you reason, and produce the read manifest first.
+Conforms to: `docs/agents/standards/testing/tests/fixtures.md`, `docs/agents/standards/testing/mocks.md`. Follow the work loop (`docs/agents/process/turn/loop.md`) and precedence (`docs/agents/process/turn/precedence.md`) — read before you reason, and produce the read manifest first.
 
-Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
+Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.

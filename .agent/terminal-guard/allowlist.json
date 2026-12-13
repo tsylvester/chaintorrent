@@ -4,7 +4,7 @@
     "DENY BY DEFAULT: an empty 'allow' blocks every terminal command.",
     "Bind YOUR toolchain by copying entries from 'examples' into 'allow'.",
     "Each entry is a literal command prefix; a command matches if it equals the entry or begins with the entry followed by a space, and contains no shell metacharacters outside an admitted receipt suffix.",
-    "Rationale and the two-gate test: docs/agents/terminal-policy.md.",
+    "Rationale and the two-gate test: docs/agents/process/terminal-policy.md.",
     "Prefix matching cannot exclude a trailing --fix or --write flag, so agents must not pass one, per the policy's no-fix rule.",
     "'cargo fmt --all' is the policy's one admitted formatting exception to the read-only gate, and 'mkdir' its admitted exception for creating empty directories, which the file tools cannot.",
     "'root' entries are admitted, in addition to 'allow', to a session that carries no role: the root session, where the orchestrator runs.",
@@ -40,12 +40,16 @@
     "git commit -m",
     "git worktree add --detach",
     "git worktree remove",
-    "git restore --staged --worktree --source"
+    "git restore --staged --worktree --source",
+    "cargo audit",
+    "cargo +nightly fuzz run"
   ],
   "receipts": {
     "cargo clippy": "clippy.log",
     "cargo check": "check.log",
-    "cargo test": "test.log"
+    "cargo test": "test.log",
+    "cargo audit": "audit.log",
+    "cargo +nightly fuzz run": "fuzz.log"
   },
   "examples": [
     "deno check",

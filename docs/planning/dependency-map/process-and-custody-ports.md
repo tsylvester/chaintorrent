@@ -2,7 +2,7 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Family port packages for operating-system process boundaries (`entropy-port`, `clock-port`, `filesystem-port`) and irreversible-effect saga custody (`idempotency-store-port`, `at-rest-cipher-port`, `operator-escalation-port`), with zero concrete or adapter packages and zero telemetry adapter wrappers (instrumentation uses the direct workspace facade per [logging.md](../../agents/logging.md)). Mapped at flat `<package>/<folder>` **source-unit** resolution ordered leaf-to-entry (`declaration` → `error` → `port` → `acceptance` → `call` → `reconcile` where irreversible → `port_substitute` gated behind `#[cfg(any(test, feature = "test-support"))] pub mod port_substitute;` in `src/lib.rs`).
+**Role & granularity.** Family port packages for operating-system process boundaries (`entropy-port`, `clock-port`, `filesystem-port`) and irreversible-effect saga custody (`idempotency-store-port`, `at-rest-cipher-port`, `operator-escalation-port`), with zero concrete or adapter packages and zero telemetry adapter wrappers (instrumentation uses the direct workspace facade per [instrumentation.md](../../agents/standards/code/instrumentation.md)). Mapped at flat `<package>/<folder>` **source-unit** resolution ordered leaf-to-entry (`declaration` → `error` → `port` → `acceptance` → `call` → `reconcile` where irreversible → `port_substitute` gated behind `#[cfg(any(test, feature = "test-support"))] pub mod port_substitute;` in `src/lib.rs`).
 
 ---
 
@@ -63,7 +63,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 #### idempotency-store-port/declaration ownership
 
-- Declares `IdempotencyStoreIdentifier` (`name()`), retention and lease-duration bounds, keyed-digest input fingerprint slots, encrypted single-use custody slots, and data-only settlement outcome records (holding output product encodings or observed service settlement facts, never stored errors or error codes per [errors-and-returns.md](../../agents/errors-and-returns.md)).
+- Declares `IdempotencyStoreIdentifier` (`name()`), retention and lease-duration bounds, keyed-digest input fingerprint slots, encrypted single-use custody slots, and data-only settlement outcome records (holding output product encodings or observed service settlement facts, never stored errors or error codes per [errors-and-returns.md](../../agents/standards/code/errors-and-returns.md)).
 
 ---
 

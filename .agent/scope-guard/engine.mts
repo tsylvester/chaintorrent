@@ -174,7 +174,7 @@ export function decideCall(
 
 export function denialMessage(reason: string): string {
   return `Blocked by the repo's scope guard: ${reason}. Policy: ${POLICY_FILE}; ` +
-    "orchestrated runs: docs/agents/orchestration.md";
+    "orchestrated runs: docs/agents/process/orchestration.md";
 }
 
 export function readPolicyFile(projectDir: string): string | null {

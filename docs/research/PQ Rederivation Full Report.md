@@ -46,32 +46,32 @@ Completed with input: {
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\precedence.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\precedence.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\loop.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\loop.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\traceability.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\traceability.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\terminal-policy.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\terminal-policy.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\output.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\output.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\modes.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\modes.md"
 }
 
 Read , lines 132 to 450
@@ -112,22 +112,22 @@ Completed with input: {
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\scope.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\scope.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\discovery-halt.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\discovery-halt.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\environment.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\environment.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\line-length.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\line-length.md"
 }
 
 Read , lines 285 to 450
@@ -177,22 +177,22 @@ Completed with input: {
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\fidelity.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\fidelity.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\linting-proof.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\proof\\linting-proof.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\logging.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\proof\\debugging.md"
 }
 
 Read 
 Completed with input: {
-  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\insanity-loop.md"
+  "path": "C:\\Users\\Tim\\ChainTorrent\\docs\\agents\\process\\turn\\insanity-loop.md"
 }
 
 Read , lines 404 to 450

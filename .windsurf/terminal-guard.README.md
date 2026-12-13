@@ -1,6 +1,6 @@
 # Windsurf / Devin terminal guard
 
-Carries [docs/agents/terminal-policy.md](../docs/agents/terminal-policy.md) into Windsurf (now **Devin Desktop**, after Cognition's 2025 acquisition). This is an **instruction-only** environment: no per-command hook, no sandbox knob — the policy is a rule the agent reads, enforced by the model, not the tool.
+Carries [docs/agents/process/terminal-policy.md](../docs/agents/process/terminal-policy.md) into Windsurf (now **Devin Desktop**, after Cognition's 2025 acquisition). This is an **instruction-only** environment: no per-command hook, no sandbox knob — the policy is a rule the agent reads, enforced by the model, not the tool.
 
 ## Activate
 
@@ -9,7 +9,7 @@ Carries [docs/agents/terminal-policy.md](../docs/agents/terminal-policy.md) into
 
 ## "Set the allowlist" — there is none to enforce
 
-Nothing here hard-blocks a command, so there is no allowlist mechanism. The allowlist is purely descriptive: what the [policy](../docs/agents/terminal-policy.md) says the agent may run (read-only type-check and lint) and nothing else. Compliance depends on the agent honoring the instruction.
+Nothing here hard-blocks a command, so there is no allowlist mechanism. The allowlist is purely descriptive: what the [policy](../docs/agents/process/terminal-policy.md) says the agent may run (read-only type-check and lint) and nothing else. Compliance depends on the agent honoring the instruction.
 
 ## Limits
 

@@ -158,7 +158,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 #### plan-orchestrator/fold ownership
 
-- Folds each named plan DAG over declarations (static member declarations plus pre-fold read-only `service_declaration` forms from `chain-port`) and plan parameters alone before constructing non-service-reading concretes or performing any side effect ([families.md](../../agents/families.md), [dependency-injection.md](../../agents/dependency-injection.md)).
+- Folds each named plan DAG over declarations (static member declarations plus pre-fold read-only `service_declaration` forms from `chain-port`) and plan parameters alone before constructing non-service-reading concretes or performing any side effect ([families.md](../../agents/standards/families.md), [dependency-injection.md](../../agents/standards/code/dependency-injection.md)).
 - Enforces per-stage family `acceptance`, inner service-adapter form expectations, single-use product single-consumer uniqueness, stage crash-repetition plan admission, and irreversible finality ordering (requiring every irreversible stage not strictly downstream of a post-admission refusal-capable stage to be `compensable` with both compensation and finalizer wired, placing `terminal` stages at the no-return commit point and `resumable` stages strictly downstream).
 
 #### plan-orchestrator/completer ownership
@@ -174,7 +174,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 #### apps/daemon ownership
 
-- Machine-level daemon composition root: runs plan intake and settings admissions, collects static declarations and pre-fold `adapter-chain-base` service declarations, folds all named daemon plans (`SI-20` cache-only resolution, hedged resolution, First Finder bootstrap, identity binding/pairing/revocation, mint/resale/grant delivery, quorum attempt/decrypt/interval-end zeroization, explicit publishing, and escrow claim), constructs remaining concretes and adapters deepest-inner-first, wires driving `XA-02` IPC and loopback npm HTTP adapters, initializes the workspace instrumentation collector (`RO-03`–`RO-08`), and proves every named plan via end-to-end plan tests over real concretes and stateful port substitutes ([integrationTest.md](../../agents/integrationTest.md)).
+- Machine-level daemon composition root: runs plan intake and settings admissions, collects static declarations and pre-fold `adapter-chain-base` service declarations, folds all named daemon plans (`SI-20` cache-only resolution, hedged resolution, First Finder bootstrap, identity binding/pairing/revocation, mint/resale/grant delivery, quorum attempt/decrypt/interval-end zeroization, explicit publishing, and escrow claim), constructs remaining concretes and adapters deepest-inner-first, wires driving `XA-02` IPC and loopback npm HTTP adapters, initializes the workspace instrumentation collector (`RO-03`–`RO-08`), and proves every named plan via end-to-end plan tests over real concretes and stateful port substitutes ([integration.md](../../agents/standards/testing/scopes/integration.md)).
 
 ---
 

@@ -1,0 +1,8 @@
+# Acceptance and the fold
+
+Part of [Families](../families.md).
+
+- **Acceptance.** Acceptance is **one function per family**, owned by the family package. Given a member's declaration, the stage's plan parameters, and the input form descriptors, it checks slot forms and descriptor relations and returns the computed output forms or the composition refusal directly.
+  - **Fold and receipt checks.** The fold calls acceptance with declared forms and plan parameters; the concrete/adapter calls acceptance on receipt with the stage's plan parameters and received form descriptors before decoding. Cross-slot relations over decoded payload values are checked in the fold by DAG provenance where declared, and enforced by the concrete after decode as a **value refusal**.
+- **Emission and plan shape.** A member emits a specific form, which a downstream stage may accept or refuse. The plan is a directed acyclic graph (DAG) of products; a stage consumes the objects earlier families define, may consume several earlier products, and states every constraint against a form it consumes.
+- **The fold.** The orchestrator folds the plan over the cycle-free declaration graph in dependency order, reading declarations and plan parameters alone. Per stage it runs the family's acceptance function to compute output forms, checks inner service-adapter form expectations against service-read declarations, enforces single-use single-consumer rules, checks stage crash-repetition admission, and verifies irreversible-effect topological ordering and compensation/finalization wiring across the DAG. It refuses the plan at the first violation. Only once the whole plan is admitted does the composition root construct the remaining collaborators, and only then does the plan run.

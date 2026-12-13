@@ -1,0 +1,7 @@
+# Orchestrator error, single-use recovery, and pre-run refusals
+
+Part of [Errors and Returns](../errors-and-returns.md).
+
+- **Orchestrator error.** The orchestrator returns a single opaque error type. It holds the triggering family's error unchanged, attaches the identity of the stage that raised it as context, records any compensation stage errors alongside their stage identities if compensation also failed, and lets callers recover each family or member error by reference via type. The orchestrator declares no per-family wrapper and never converts an opaque error into a form that loses type recovery.
+- **Single-use input recovery.** On a `ValueRefusal` or `PreEffectFailure` (including when a pre-effect store write fails before taking custody, a stage has no irreversible effect, or a service definitively refuses without performing an effect), the family error and the orchestrator error carry all unconsumed single-use inputs by move and expose a consuming by-value extractor to recover them — including, on the orchestrator error, any unconsumed single-use products still queued for unexecuted DAG stages. A `ReplayedFailure` yields no single-use wrapper, having returned them on the initial refusal.
+- **Distinct pre-run refusals.** Plan-intake and settings-admission **configuration refusals**, pre-fold **service-declaration refusals**, and the fold's **composition refusal** are each their own distinct error types, separate from every family error and from runtime value refusals.

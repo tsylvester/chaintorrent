@@ -79,7 +79,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 #### transport-port/declaration ownership
 
-- Declares `TransportIdentifier` (`name()`: `rqbit`), `bytes64`-root-to-`protocol-products/swarm_locators` translation products, per-object swarm transfer envelopes (ciphertext and each live parameter set's header sidecar transferred as independent swarm objects), and verified-piece output products — passing strictly typed data objects across family boundaries with zero engine handle shared with `discovery-port` ([composition.md](../../agents/composition.md), [families.md](../../agents/families.md)).
+- Declares `TransportIdentifier` (`name()`: `rqbit`), `bytes64`-root-to-`protocol-products/swarm_locators` translation products, per-object swarm transfer envelopes (ciphertext and each live parameter set's header sidecar transferred as independent swarm objects), and verified-piece output products — passing strictly typed data objects across family boundaries with zero engine handle shared with `discovery-port` ([composition.md](../../agents/standards/code/composition.md), [families.md](../../agents/standards/families.md)).
 
 ---
 

@@ -23,7 +23,7 @@ function denyBody(reason: string): object {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
       permissionDecisionReason: `Blocked by the repo's scope guard: ${reason}. Policy: ` +
-        ".agent/scope-guard/policy.json; orchestrated runs: docs/agents/orchestration.md",
+        ".agent/scope-guard/policy.json; orchestrated runs: docs/agents/process/orchestration.md",
     },
   };
 }

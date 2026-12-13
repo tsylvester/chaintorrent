@@ -742,7 +742,7 @@ Across `BQ01` and `BQ02a`–`BQ05b` (`BE01`–`BE67`), all four background resea
 4. Strictly separate **sourced claims** (what the external specification or code actually states) from **our deductions** (how that mechanism applies or fails to apply to ChainTorrent). Mark unverified marketing claims or missing measurements plainly.
 5. Record rejected mechanisms in `BX` with the exact violated requirement and an explicit reopening condition.
 6. Do not re-open `BS` or `BX` (or upstream `S01`–`S45` / `X01`–`X34`) without stating which premise or evidence changed.
-7. Keep this ledger append-only in its progress log and disciplined in line length: **every line must remain strictly under 1,000 characters** ([line-length.md](../agents/line-length.md)).
+7. Keep this ledger append-only in its progress log and disciplined in line length: **every line must remain strictly under 1,000 characters** ([line-length.md](../agents/process/turn/line-length.md)).
 8. Separate research memory from specification edits: record evidence and conclusions here first, then update [blockchain.md](blockchain.md) or `docs/planning/` only when explicitly authorized or scheduled.
 
 ## Decision and progress log

@@ -1,6 +1,6 @@
 # Cursor terminal guard
 
-Enforces [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md) in Cursor. Cursor is a **script-hook** environment: `beforeShellExecution` runs a script that can hard-**deny** a command before it executes. This is the robust path — Cursor's built-in allow/deny lists have documented bypass gaps, so the hook is what actually enforces.
+Enforces [docs/agents/process/terminal-policy.md](../../docs/agents/process/terminal-policy.md) in Cursor. Cursor is a **script-hook** environment: `beforeShellExecution` runs a script that can hard-**deny** a command before it executes. This is the robust path — Cursor's built-in allow/deny lists have documented bypass gaps, so the hook is what actually enforces.
 
 ## What's here
 

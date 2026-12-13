@@ -1,8 +1,8 @@
 # GitHub Copilot terminal guard
 
-Approximates [docs/agents/terminal-policy.md](../docs/agents/terminal-policy.md) for GitHub Copilot agent mode in VS Code. Copilot's hard block is the shared terminal guard, which it runs from `.claude/settings.json`; its terminal auto-approve list decides only what runs *without asking you*.
+Approximates [docs/agents/process/terminal-policy.md](../docs/agents/process/terminal-policy.md) for GitHub Copilot agent mode in VS Code. Copilot's hard block is the shared terminal guard, which it runs from `.claude/settings.json`; its terminal auto-approve list decides only what runs *without asking you*.
 
-The policy **text** reaches Copilot as instruction via `.github/copilot-instructions.md` → `docs/agents/index.md` → `terminal-policy.md`. The settings below are the declarative hardening.
+The policy **text** reaches Copilot as instruction via `.github/copilot-instructions.md` → `docs/agents/index.md` → `process/terminal-policy.md`. The settings below are the declarative hardening.
 
 ## Activate
 

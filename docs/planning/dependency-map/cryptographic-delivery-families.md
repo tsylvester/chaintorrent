@@ -60,7 +60,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 #### kem-port/declaration ownership
 
-- Declares `KemIdentifier` (`name()`) with one distinct identifier per selectable instantiation (`c12_mp`, `dual_c12_bls12_381`, `bb1_bls12_381_arkworks`, `bb1_bls12_381_halo2curves`, `bb1_bn254_arkworks`, `bb1_bn254_halo2curves`), stating the algebraic capability choice (`ModuleLweCat5`, `Bls12_381`, `Bn254`, `DualModuleLweBls12_381`) and `IdentityScope` (`AssetScope` vs `EntitlementScope`) directly as closed form properties checked by the DAG fold ([families.md](../../agents/families.md)).
+- Declares `KemIdentifier` (`name()`) with one distinct identifier per selectable instantiation (`c12_mp`, `dual_c12_bls12_381`, `bb1_bls12_381_arkworks`, `bb1_bls12_381_halo2curves`, `bb1_bn254_arkworks`, `bb1_bn254_halo2curves`), stating the algebraic capability choice (`ModuleLweCat5`, `Bls12_381`, `Bn254`, `DualModuleLweBls12_381`) and `IdentityScope` (`AssetScope` vs `EntitlementScope`) directly as closed form properties checked by the DAG fold ([families.md](../../agents/standards/families.md)).
 
 #### proof-port/declaration ownership
 

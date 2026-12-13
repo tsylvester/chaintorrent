@@ -1,6 +1,6 @@
-Each Clippy warning has an owning rule that prevents it and a mechanical resolution (`docs/agents/linting-proof.md#recurring-lints-resolve-by-their-owning-rule`).
+Each Clippy warning has an owning rule that prevents it and a mechanical resolution (`docs/agents/process/proof/linting-proof/recurring-lints.md`).
 
-Read `docs/agents/index.md`, every Process topic, and `docs/agents/linting-proof.md`.
+Read `docs/agents/index.md`, every Process topic, and `docs/agents/process/proof/linting-proof.md`.
 
 Pick the first offending node folder. Read its module documentation (`Requirements:`, cross-references, and branch contract) and offending file(s), locate the preventative rule and mechanical solution in the owning Standards topic, and explain:
 
@@ -9,4 +9,4 @@ Pick the first offending node folder. Read its module documentation (`Requiremen
 
 Halt and wait for explicit instruction to apply the edit.
 
-Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
+Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.

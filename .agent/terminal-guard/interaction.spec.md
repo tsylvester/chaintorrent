@@ -1,6 +1,6 @@
 # Terminal guard engine — interaction spec
 
-The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-guard adapters import. The policy it implements is [docs/agents/terminal-policy.md](../../docs/agents/terminal-policy.md), "The engine"; this spec states each function's branches as condition, decision, dependency call, and outcome. Every function except `readAllowlistFile`, `readSettingsFile`, `isEntry`, and `readStdin` is pure: the allowlist, the worktree root, the role value, the receipts, and the command are handed in.
+The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-guard adapters import. The policy it implements is [docs/agents/process/terminal-policy/engine.md](../../docs/agents/process/terminal-policy/engine.md); this spec states each function's branches as condition, decision, dependency call, and outcome. Every function except `readAllowlistFile`, `readSettingsFile`, `isEntry`, and `readStdin` is pure: the allowlist, the worktree root, the role value, the receipts, and the command are handed in.
 
 ## `isPlainObject(value)`
 
@@ -38,7 +38,7 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 
 ## `withoutReceipt(command, receipts, worktreeRoot)`
 
-`receipts` maps each command prefix that takes a receipt to its receipt file. A receipt suffix is ` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>` ending the command ([terminal-policy](../../docs/agents/terminal-policy.md#receipt-suffix)).
+`receipts` maps each command prefix that takes a receipt to its receipt file. A receipt suffix is ` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>` ending the command ([terminal-policy](../../docs/agents/process/terminal-policy/receipts.md)).
 
 - **`command`, trimmed, ends with a receipt suffix; the text before the suffix equals a `receipts` prefix, trimmed and non-empty, or begins with it followed by a space; and `<file>` is the receipt file of the longest such prefix or, where `worktreeRoot` is not `null`, that file beneath `<worktreeRoot>/<name>/`, with `\` made `/` and `<name>` one non-empty segment other than `..`.** Outcome: the text before the suffix.
 - **Otherwise.** Outcome: `command`, trimmed, with any suffix it holds left in place.

@@ -129,7 +129,7 @@ Producer-first, test-first, bottom-up sequencing (`docs/agents/`, [dependency-ma
 - The license text waits on legal drafting while engineering completes, holding release.
 
 ## Mitigation Plan
-- Execute in dependency-ordered producer stages (`docs/agents/tdd-ordering.md`, [dependency-map.md](dependency-map.md)), staffing cross-platform packaging and `Chain_PQ` VM engineering in parallel with protocol workflows.
+- Execute in dependency-ordered producer stages (`docs/agents/standards/structure/tdd-ordering.md`, [dependency-map.md](dependency-map.md)), staffing cross-platform packaging and `Chain_PQ` VM engineering in parallel with protocol workflows.
 - Define the demonstrable milestone with its own north-star and install wall-clock measurement.
 - Calibrate team sizing and schedule estimates from measured `apps/harness-crypto` throughput.
 

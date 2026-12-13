@@ -1,8 +1,8 @@
 # Codex terminal guard
 
-Approximates [docs/agents/terminal-policy.md](../docs/agents/terminal-policy.md) in OpenAI Codex. Codex is a **declarative** environment: it has no per-command allowlist script, so it **cannot run the two-gate engine**. It enforces a *posture* through `sandbox_mode` + `approval_policy` instead.
+Approximates [docs/agents/process/terminal-policy.md](../docs/agents/process/terminal-policy.md) in OpenAI Codex. Codex is a **declarative** environment: it has no per-command allowlist script, so it **cannot run the two-gate engine**. It enforces a *posture* through `sandbox_mode` + `approval_policy` instead.
 
-The policy **text** still reaches Codex as instruction: Codex reads `AGENTS.md`, which points at `docs/agents/index.md` → `terminal-policy.md`. That is the soft floor. The config below is the declarative hardening on top of it.
+The policy **text** still reaches Codex as instruction: Codex reads `AGENTS.md`, which points at `docs/agents/index.md` → `process/terminal-policy.md`. That is the soft floor. The config below is the declarative hardening on top of it.
 
 ## Activate
 

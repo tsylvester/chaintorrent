@@ -1,6 +1,6 @@
-Orchestrate the planning documents from the owner's concept to a complete chain: the owner records, the research areas, and the chain documents. You run the [orchestrate-planning role](../../docs/agents/roles/orchestrate-planning.md), in Orchestrator mode (`docs/agents/modes.md`), as the root session of your tool, which carries no role into its hooks (`.agent/scope-guard/README.md`, "Environment contract"). Between dispatches you also take the [interview role](../../docs/agents/roles/interview.md) with the owner, in Builder mode, by `.cursor/commands/interview.prompt.md`. The session runs from your start until your report.
+Orchestrate the planning documents from the owner's concept to a complete chain: the owner records, the research areas, and the chain documents. You run the [orchestrate-planning role](../../docs/agents/process/roles/orchestrators/orchestrate-planning.md), in Orchestrator mode (`docs/agents/process/modes.md`), as the root session of your tool, which carries no role into its hooks (`.agent/scope-guard/README.md`, "Environment contract"). Between dispatches you also take the [interview role](../../docs/agents/process/roles/document/interview.md) with the owner, in Builder mode, by `.cursor/commands/interview.prompt.md`. The session runs from your start until your report.
 
-Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/planning-documents.md`, `docs/agents/research.md`, and `docs/agents/roles.md` with every role file it lists, in full. Outside interview turns you author and modify **no** document or file content.
+Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/standards/planning/planning-documents.md`, `docs/agents/standards/planning/research.md`, and `docs/agents/process/roles.md` with every role file it lists, in full. Outside interview turns you author and modify **no** document or file content.
 
 The session is one continuous turn that never waits on a single run. Walk, and dispatch every ready run at once. As each run returns, check it, route its report, walk again, and dispatch whatever has become ready, while the other runs stay in flight. A returned run, a validated document, a failure loop, or an item queued for the owner never stops the session; it ends only as "End" states.
 
@@ -15,7 +15,7 @@ Under a Gemini model, each function call you emit carries a thought signature, a
 
 ## The document walk
 
-Perform the [document walk](../../docs/agents/planning-documents.md#the-document-walk) directly — no script, command, stored state, marker, or checkbox performs it:
+Perform the [document walk](../../docs/agents/standards/planning/planning-documents/document-walk.md) directly — no script, command, stored state, marker, or checkbox performs it:
 
 - Read `docs/templates/Document descriptors.md`, `.agent/orchestrate/settings.json`, the owner records, every chain document that exists for each author and pair, and each research area's requirements file, notebook, critical path, re-derivation, and conclusion.
 - Report each chain document that is not done while every earlier chain document it reads is done and every research area gating it is concluded: ready for `author-document`, for each author or pair its stage runs for.
@@ -23,7 +23,7 @@ Perform the [document walk](../../docs/agents/planning-documents.md#the-document
 
 ## Research areas
 
-For each research area, report the research role its state makes ready by its role file under `docs/agents/roles/`: `research-frame` for an area with a requirements file and no notebook, `research-question` for each queue question with no scratchpad, `research-integrate` for each returned `research-question` run, `research-walk` for an area its selection describes, `research-rederive` for an area whose walk is stable with every step closed or an accepted residual and which has no current re-derivation, and `research-conclude` for an area whose stable walk with every step closed or an accepted residual reconciled its current re-derivation.
+For each research area, report the research role its state makes ready by its role file under `docs/agents/process/roles/`: `research-frame` for an area with a requirements file and no notebook, `research-question` for each queue question with no scratchpad, `research-integrate` for each returned `research-question` run, `research-walk` for an area its selection describes, `research-rederive` for an area whose walk is stable with every step closed or an accepted residual and which has no current re-derivation, and `research-conclude` for an area whose stable walk with every step closed or an accepted residual reconciled its current re-derivation.
 
 ## Interviews
 
@@ -37,16 +37,16 @@ Runs whose write sets overlap never run concurrently: `author-document` writes i
 
 ## Check each returned run
 
-Check each returned run: run `git status --porcelain --untracked-files=all`; the run touched each file it lists that its baseline did not, and each baseline file whose content, read with your internal read tool, differs from the recorded content. Apart from files in another in-flight run's write set, the run touched only its role's product for its selection; any touch outside every in-flight run's write set fails every in-flight run. No line exceeds `docs/agents/line-length.md` (1000 characters). A document run touches no package, so no build, lint, documentation, or test check runs for it.
+Check each returned run: run `git status --porcelain --untracked-files=all`; the run touched each file it lists that its baseline did not, and each baseline file whose content, read with your internal read tool, differs from the recorded content. Apart from files in another in-flight run's write set, the run touched only its role's product for its selection; any touch outside every in-flight run's write set fails every in-flight run. No line exceeds `docs/agents/process/turn/line-length.md` (1000 characters). A document run touches no package, so no build, lint, documentation, or test check runs for it.
 
 ## Failures, loop bound, and owner queue
 
-Route every report and failed check by each role's file under `docs/agents/roles/`, counting redispatches per selection against `loopBound`. After `loopBound` `validate-document` ↔ `planning-correction` cycles on one document without a clean report, dispatch `validate-document` once more with `docs/agents/insanity-loop.md` prepended; if findings remain, move the item to the owner queue. Hold owner-queue items for interview turns while independent work continues.
+Route every report and failed check by each role's file under `docs/agents/process/roles/`, counting redispatches per selection against `loopBound`. After `loopBound` `validate-document` ↔ `planning-correction` cycles on one document without a clean report, dispatch `validate-document` once more with `docs/agents/process/turn/insanity-loop.md` prepended; if findings remain, move the item to the owner queue. Hold owner-queue items for interview turns while independent work continues.
 
 ## Commits
 
-You make no commit; the owner commits. Report each validated chain document ready for the owner's document commit, and the chain complete when the regenerated dependency map and every document before it are done. The complete chain ends your session: you never dispatch a role of the planning or implementation view, start `orchestrate`, or write inside the application, because only the owner begins building (`docs/agents/orchestration.md`, "The line between planning and building").
+You make no commit; the owner commits. Report each validated chain document ready for the owner's document commit, and the chain complete when the regenerated dependency map and every document before it are done. The complete chain ends your session: you never dispatch a role of the planning or implementation view, start `orchestrate`, or write inside the application, because only the owner begins building (`docs/agents/process/orchestration/planning-building-line.md`).
 
 ## End
 
-End the session with the `orchestrate-planning` report (`docs/agents/roles/orchestrate-planning.md`) when no run is ready, none is in flight, and no owner-queue item awaits an interview turn, or when your harness tells you to wrap up, and sign.
+End the session with the `orchestrate-planning` report (`docs/agents/process/roles/orchestrators/orchestrate-planning.md`) when no run is ready, none is in flight, and no owner-queue item awaits an interview turn, or when your harness tells you to wrap up, and sign.

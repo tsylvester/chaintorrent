@@ -10,8 +10,8 @@ Every authoring pass, resolution refinement, and future file split in this direc
 
 ### Package Dependency Boundary & Flat Node-Folder Anatomy
 
-- Every package holds **flat child node folders** directly beneath its library root (`src/lib.rs` in Rust; `src/` in TypeScript), with zero nested node folders, zero `provides`/`index` barrel files, and zero package-root re-exports ([workplan-structure.md](../../agents/workplan-structure.md), [boundaries.md](../../agents/boundaries.md)).
-- Packages partition strictly by architectural role ([families.md](../../agents/families.md), [boundaries.md](../../agents/boundaries.md)):
+- Every package holds **flat child node folders** directly beneath its library root (`src/lib.rs` in Rust; `src/` in TypeScript), with zero nested node folders, zero `provides`/`index` barrel files, and zero package-root re-exports ([workplan-structure.md](../../agents/standards/structure/workplan-structure.md), [boundaries.md](../../agents/standards/structure/boundaries.md)).
+- Packages partition strictly by architectural role ([families.md](../../agents/standards/families.md), [boundaries.md](../../agents/standards/structure/boundaries.md)):
   - **Shared-product packages** define closed bounded form descriptors, private canonical encodings, form encoders, receipt-decoder conformance checks, secret wrappers, single-use wrappers, and `test-support` multi-sample seeded form builders plus shrinking malformed-encoding generators for products crossing multiple families.
   - **Algebraic-capability packages** define generic traits/interfaces and implementations whose surface is operations over algebraic value types rather than bounded product transforms, sitting below the concrete packages generic over them.
   - **Family port packages** define a bounded transform's single-family products, declaration and identifier types, family error type (concrete-independent failure disposition + opaque member source + unconsumed single-use input recovery), dynamically dispatchable `dyn`-compatible port interface, acceptance function, family call entrypoint, reconciliation entrypoint (where irreversible), and stateful in-memory port substitute plus port-contract runner behind `test-support` — ordered leaf-to-entry across flat node folders.
@@ -63,7 +63,7 @@ GitHub-flavored Markdown derives heading anchors by lowercasing the heading text
 
 ### Line-Length & Table Readability Discipline
 
-- **Hard ceiling:** Every line in the macro hub document and every subgroup file must remain strictly shorter than **`1,000` characters**, without arbitrary fixed-width hard wrapping ([line-length.md](../../agents/line-length.md)).
+- **Hard ceiling:** Every line in the macro hub document and every subgroup file must remain strictly shorter than **`1,000` characters**, without arbitrary fixed-width hard wrapping ([line-length.md](../../agents/process/turn/line-length.md)).
 - **Overflow subsection pattern:** Keep table cells concise (`Source unit / Cluster | Package role & owns | Depends on | Proves`). Whenever a unit's ownership specification exceeds two concise clauses, place a local anchor link in the ownership cell (`See [<unit> ownership](#<unit-anchor>-ownership) below`) and write the full specification as short, focused bullets under `#### <unit> ownership` immediately beneath the table.
 
 ---

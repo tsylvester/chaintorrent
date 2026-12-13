@@ -13,7 +13,7 @@ const POLICY_TEXT = JSON.stringify({
 const READ_POLICY = (_projectDir: string): string | null => POLICY_TEXT;
 const READ_SETTINGS = (_projectDir: string): string | null => JSON.stringify({ worktreeRoot: ".agent/worktrees" });
 const DENY_MESSAGE = "Blocked by the repo's scope guard: the refine role may not read adapters. Policy: " +
-  ".agent/scope-guard/policy.json; orchestrated runs: docs/agents/orchestration.md";
+  ".agent/scope-guard/policy.json; orchestrated runs: docs/agents/process/orchestration.md";
 
 function inProject(...segments: string[]): string {
   return path.join(PROJECT, ...segments);
