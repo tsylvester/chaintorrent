@@ -1,0 +1,31 @@
+[package]
+name = "lattice-capability"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "canonical-codec/test-support",
+    "protocol-products/test-support",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+canonical-codec = { path = "../canonical-codec" }
+protocol-products = { path = "../protocol-products" }
+subtle = "2.6"
+tiny-keccak = { version = "2.0", features = ["cshake", "kmac", "shake"] }
+zeroize = { version = "1.9", features = ["derive"] }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
+criterion = "0.8"
+protocol-products = { path = "../protocol-products", features = ["test-support"] }

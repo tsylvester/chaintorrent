@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "packages/boundary-wrappers",
     "packages/canonical-codec",
+    "packages/lattice-capability",
     "packages/protocol-products",
 ]
 
