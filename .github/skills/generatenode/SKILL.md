@@ -3,7 +3,7 @@ name: generatenode
 description: generateNode
 disable-model-invocation: true
 ---
-Author or version the executable module documentation of one declared node folder. You run the [generate role](../../../docs/agents/roles.md#generate). Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
+Author or version the executable module documentation of one declared node folder. You run the [generate role](../../../docs/agents/roles/generate.md). Follow `docs/agents/loop.md`, `docs/agents/scope.md`, and `docs/agents/precedence.md`.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -18,4 +18,4 @@ Write the selected folder's module documentation (`//!` in `src/<folder>/mod.rs`
 
 Write tautologically and statelessly (`docs/agents/workplan-structure.md`), with no ordinals, no historical `AMENDED`/`REVISED` prose, and no lines over 1000 characters (`docs/agents/line-length.md`). Edit nothing outside the selected folder's module documentation.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/generate.md`, and sign.

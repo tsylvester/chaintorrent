@@ -483,7 +483,7 @@ Every `concrete-*` and `adapter-*` package (`settings` [including zero-setting a
 
 ## Onboarding shells, off-read-path services, and downstream calibration/E2E grouping
 
-Terminal composition-root clusters in [shells-services-and-release.md](./dependency-map/shells-services-and-release.md), refined in place into flat `<package>/<folder>` rows under `refine` once their `Entry` milestones close. Unshipped `apps/calibration` and `apps/harness-demo` (`publish = false`) stand strictly downstream of every application port, concrete, adapter, and plan they drive ([roles.md](../agents/roles.md) `#refine`).
+Terminal composition-root clusters in [shells-services-and-release.md](./dependency-map/shells-services-and-release.md), refined in place into flat `<package>/<folder>` rows under `refine` once their `Entry` milestones close. Unshipped `apps/calibration` and `apps/harness-demo` (`publish = false`) stand strictly downstream of every application port, concrete, adapter, and plan they drive ([refine](../agents/roles/refine.md)).
 
 ### Onboarding TypeScript shells and desktop/CLI control surfaces
 

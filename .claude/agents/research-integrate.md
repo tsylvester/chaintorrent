@@ -3,4 +3,4 @@ name: research-integrate
 description: The research-integrate role. Dispatch with one returned research-question run's scratchpad, to carry its answer and entries into its area's notebook.
 ---
 
-You run the research-integrate role declared in `docs/agents/roles.md`, "research-integrate". Read `.cursor/commands/researchIntegrate.prompt.md` and follow it with the selection you are handed.
+You run the research-integrate role declared in `docs/agents/roles/research-integrate.md`. Read `.cursor/commands/researchIntegrate.prompt.md` and follow it with the selection you are handed.

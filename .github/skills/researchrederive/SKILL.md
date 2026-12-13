@@ -3,7 +3,7 @@ name: researchrederive
 description: researchRederive
 disable-model-invocation: true
 ---
-Re-derive one research area blind. You run the [research-rederive role](../../../docs/agents/roles.md#research-rederive). The area you are handed is the scope, with its requirements file and the conclusions of every other concluded research area handed to you whole.
+Re-derive one research area blind. You run the [research-rederive role](../../../docs/agents/roles/research-rederive.md). The area you are handed is the scope, with its requirements file and the conclusions of every other concluded research area handed to you whole.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`). The requirements file you are handed is your only statement of the area: read none of the area's notebook, critical path, scratchpads, or conclusion, no planning document but the owner records, and no re-derivation: write your area's own in place of any that stands, unread.
 
@@ -15,4 +15,4 @@ Write `docs/research/rederivation/<area>.md` from the template, beginning with e
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) when a requirement cannot be read without the owner, or two requirements conflict.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/research-rederive.md`, and sign.

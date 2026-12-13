@@ -3,7 +3,7 @@ name: createcorrection
 description: createCorrection
 disable-model-invocation: true
 ---
-Propose the planning update required for a discovery report naming one or more built folders. You run the [correction role](../../../docs/agents/roles.md#correction) on a discovery report.
+Propose the planning update required for a discovery report naming one or more built folders. You run the [correction role](../../../docs/agents/roles/correction.md) on a discovery report.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`), never the named folders' implementation or test files.
 
@@ -16,4 +16,4 @@ Formulate the complete proposed planning update **in your report only — write 
 
 If neither the rules nor the planning documents resolve the discovery, state the conflict plainly for the owner queue. Write no file.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/correction.md`, and sign.

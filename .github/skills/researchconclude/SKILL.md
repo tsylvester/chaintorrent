@@ -3,7 +3,7 @@ name: researchconclude
 description: researchConclude
 disable-model-invocation: true
 ---
-Conclude one research area. You run the [research-conclude role](../../../docs/agents/roles.md#research-conclude). The area you are handed is the scope: its walk is stable, with every step closed or an accepted residual, and reconciled the area's current re-derivation.
+Conclude one research area. You run the [research-conclude role](../../../docs/agents/roles/research-conclude.md). The area you are handed is the scope: its walk is stable, with every step closed or an accepted residual, and reconciled the area's current re-derivation.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -11,4 +11,4 @@ Write the area's conclusion from `docs/templates/research/research_conclusion.md
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) when a requirement has no disposition the critical path supports.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/research-conclude.md`, and sign.

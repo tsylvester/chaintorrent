@@ -18,7 +18,7 @@ Cited by: planning view (`generate`, `validate`) and implementation view (`imple
 - Fixtures come from builders, invalidators, product form generators, and port substitutes (see [mocks](mocks.md)), never hand-rolled.
 - In TypeScript, test files live in their node folder (`[folder].interface.test.ts`, `[folder].guard.test.ts`, `[folder].test.ts`, splitting by behavior as `[folder].basic.test.ts`, `[folder].error.test.ts`).
 - In Rust, unit tests live in the node folder as `test.rs` (`#[cfg(test)]`), splitting by behavior as `test_basic.rs`, `test_error.rs`; executable documentation examples live as `///` doctests on public items and `//!` module examples.
-- Only the [orchestrate role](roles.md#orchestrate) executes tests (see [environment](environment.md)); every other role proves RED/GREEN compile and lint state statically and reasons from test output provided by the orchestrator or user.
+- Only the [orchestrate role](roles/orchestrate.md) executes tests (see [environment](environment.md)); every other role proves RED/GREEN compile and lint state statically and reasons from test output provided by the orchestrator or user.
 - End each test block with a trailing comment stating the test's unique name so every block has a unique start and stop anchor.
 - Reason and write every test block by block in a single turn; halt only once every required block in the file is written.
 
@@ -238,7 +238,7 @@ Two things produce one, and they are not interchangeable:
 
 A remedy from either producer carries three things forward: **the block's location**, **the contract and `Covers:` tags it should prove**, and **what must change** for it to prove it. A remedy missing any of the three is not actionable, and the receiving step halts rather than inventing the difference (see [discovery-halt](discovery-halt.md)).
 
-Neither producer edits. A remedy is applied in a later step, governed by two rules:
+An audit does not edit; a failure diagnosis is applied by the run that made it where its role's product holds the block, and otherwise in a later step. A remedy is governed by two rules:
 
 **A corrected block is fixed where it sits.** Rewrite the defective block in place rather than appending a corrected copy below it.
 

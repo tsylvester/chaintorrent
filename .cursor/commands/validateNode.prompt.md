@@ -1,8 +1,8 @@
-Validate one planned, amended, or built node folder. You run the [validate role](../../docs/agents/roles.md#validate). Edit nothing.
+Validate one planned, amended, or built node folder. You run the [validate role](../../docs/agents/roles/validate.md). Edit nothing.
 
 Identify from your selection whether you are validating:
 
-- **a planned or amended folder before its documentation commit** (do **not** read implementation source files); or
+- **a planned or amended folder, a built folder whose module documentation a detached fix edited (`docs/agents/orchestration.md#units-and-worktrees`), or a documented folder whose module documentation does not conform to a source-unit row or milestone section a planning-document edit altered, before its documentation commit, or a documented folder whose module documentation cross-references a folder whose module documentation a `test-failure` run edited** (do **not** read implementation source files); or
 - **a built folder before its node or coupled revision commit** (also every file in the built folder and the check and test outputs provided by the orchestrator).
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`). A check passes only on a complete enumeration proving it; the enumeration is your method, not your report. A finding exists only when it cites both the folder line/file it concerns and the quoted planning source or rules topic text it fails, with exact locations. `"No EO&D detected"` is a valid conclusion.
@@ -21,6 +21,6 @@ Run every check below, and report only its findings:
 
 **Built-folder verification (built folders only).** Complete `Covers:` tag matching (including `@vN`) across unit tests (private obligations) and executable documentation examples (public surface), plus TypeScript interface and 6-case guard tests where applicable; no tests left behind for retired branches; non-incidental, non-tautological assertions with whole-error equality, opaque-source downcasting, and single-use extraction (`docs/agents/tests.md`); multi-sample form builders/malformed-encoding generators, reusable producer/consumer/port contract runners, or named plan tests where required (`docs/agents/mocks.md`, `docs/agents/integrationTest.md`); direct instrumentation facade (`docs/agents/logging.md`); each file against the topics `docs/agents/index.md#implementation-routing` names for its kind and its package's role; clean check, documentation, lint, and test outputs.
 
-Route every finding by `docs/agents/roles.md#validate`, stating each handoff edit as `"replace X with Y"` with `X` quoted verbatim from the routed folder or document. Write no file.
+Route every finding by `docs/agents/roles/validate.md`, marking each finding detached where `docs/agents/orchestration.md#units-and-worktrees` makes it so, and stating each handoff edit as `"replace X with Y"` with `X` quoted verbatim from the routed folder or document. Write no file.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/validate.md`, and sign.

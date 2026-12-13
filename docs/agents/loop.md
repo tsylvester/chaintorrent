@@ -21,7 +21,7 @@ In an orchestrated run, Analyze, Explain, and Propose are reasoning, not output,
 
 Read is a gate, not a gesture. Before you reason toward **any** solution, you must have read:
 
-- every Instructions topic each file's row in the [routing matrix](index.md#implementation-routing) names — "read the rules" means all of them, not just the first file you opened; in an orchestrated run, the sources your role's declaration in [roles](roles.md) names, in place of the routing matrix;
+- every Instructions topic each file's row in the [routing matrix](index.md#implementation-routing) names — "read the rules" means all of them, not just the first file you opened; in an orchestrated run, the sources your role's file under [roles](roles.md) names, in place of the routing matrix;
 - the folder's module documentation (`Requirements:`, cross-references, and branch contract), in full;
 - every existing file or cross-referenced folder module documentation the work depends on, from disk.
 

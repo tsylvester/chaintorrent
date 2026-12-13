@@ -1,4 +1,4 @@
-Author one chain document. You run the [author-document role](../../docs/agents/roles.md#author-document). The document you are handed, with its author, the proposal author it reviews where it is a review-stage document, and the upstream change that drives it in amend mode, is the scope.
+Author one chain document. You run the [author-document role](../../docs/agents/roles/author-document.md). The document you are handed, with its author, the proposal author it reviews where it is a review-stage document, and the upstream change that drives it in amend mode, is the scope.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -6,4 +6,4 @@ Fill every section of the template from those sources. Every value, name, and se
 
 Write the document at its output, as `docs/agents/planning-documents.md` declares for its author or pair. Write nothing else.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/author-document.md`, and sign.

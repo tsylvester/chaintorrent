@@ -16,7 +16,7 @@ But answer me this hot shot, if you're so impatient... *why aren't you using the
 
 ## Detailed Guide 
 
-This guide tells the owner how to enter the development flow at any point and which prompt to hand an agent from there. The flow itself is drawn in [development-flow.md](development-flow.md). The rules every agent obeys live in [docs/agents/index.md](agents/index.md), and each role's selection, product, report, and routes are declared once in [docs/agents/roles.md](agents/roles.md). Where this guide and a topic differ, the topic governs.
+This guide tells the owner how to enter the development flow at any point and which prompt to hand an agent from there. The flow itself is drawn in [development-flow.md](development-flow.md). The rules every agent obeys live in [docs/agents/index.md](agents/index.md), and each role's selection, product, report, and routes are declared once in its role file, listed in [docs/agents/roles.md](agents/roles.md#role-files). Where this guide and a topic differ, the topic governs.
 
 The flow can be driven two ways:
 
@@ -39,30 +39,30 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 
 | Role | Prompt | Claude Code agent | Selection to hand it |
 | --- | --- | --- | --- |
-| [interview](agents/roles.md#interview) | `interview` | root session | a concept, a feature the owner names, or an owner-queue question or decision |
-| [orchestrate-planning](agents/roles.md#orchestrate-planning) | `orchestratePlanning` | root session | none: it walks the planning documents itself |
-| [orchestrate](agents/roles.md#orchestrate) | `orchestrate` | root session | none: it walks the folder graph itself |
-| [research-frame](agents/roles.md#research-frame) | `researchFrame` | `research-frame` | a research area with a requirements file and no notebook |
-| [research-question](agents/roles.md#research-question) | `researchQuestion` | `research-question` | a queue question of an area, with no scratchpad |
-| [research-integrate](agents/roles.md#research-integrate) | `researchIntegrate` | `research-integrate` | a returned question's scratchpad |
-| [research-walk](agents/roles.md#research-walk) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, or a concluded area whose requirements the owner amended |
-| [research-rederive](agents/roles.md#research-rederive) | `researchRederive` | `research-rederive` | an area whose walk is stable with every step closed or an accepted residual, with no current re-derivation; hand its requirements file and every other concluded area's conclusion, each whole, and nothing else of the area |
-| [research-conclude](agents/roles.md#research-conclude) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
-| [author-document](agents/roles.md#author-document) | `authorDocument` | `author-document` | a ready chain document with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change |
-| [validate-document](agents/roles.md#validate-document) | `validateDocument` | `validate-document` | a written chain document |
-| [planning-correction](agents/roles.md#planning-correction) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, or a reported instance with the original finding it repeats |
-| [refine](agents/roles.md#refine) | `refine` | `refine` | a milestone every folder of whose Entry milestones is done |
-| [frame](agents/roles.md#frame) | `frame` | `frame` | a milestone whose Scope names its source units by folder module path |
-| [plan](agents/roles.md#plan) | `plan` | `plan` | a package holding source units the milestone's Scope names |
-| [generate](agents/roles.md#generate) | `generateNode` | `generate` | a declared or updated folder whose cross-referenced folders are validated |
-| [validate](agents/roles.md#validate) | `validateNode` | `validate` | a planned or amended folder before its planning commit, or a built folder before its node commit, with its check and test output |
-| [fix](agents/roles.md#fix) | `fixNode` | `fix` | a folder with the items a `validate` or `test-failure` report routed to its module documentation, or the additions an `implement` or `lint-complaint` report stated |
-| [implement](agents/roles.md#implement) | `implementNode` | `implement` | a validated, committed plan-only folder |
-| [revise](agents/roles.md#revise) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
-| [lint-complaint](agents/roles.md#lint-complaint) | `linterComplaint` | `lint-complaint` | a folder whose `implement` or `revise` run failed lint, with the verbatim lint output |
-| [test-failure](agents/roles.md#test-failure) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
-| [correction](agents/roles.md#correction), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
-| [correction](agents/roles.md#correction), applying | `applyCorrection` | `correction` | a correction the owner has released |
+| [interview](agents/roles/interview.md) | `interview` | root session | a concept, a feature the owner names, or an owner-queue question or decision |
+| [orchestrate-planning](agents/roles/orchestrate-planning.md) | `orchestratePlanning` | root session | none: it walks the planning documents itself |
+| [orchestrate](agents/roles/orchestrate.md) | `orchestrate` | root session | none: it walks the folder graph itself |
+| [research-frame](agents/roles/research-frame.md) | `researchFrame` | `research-frame` | a research area with a requirements file and no notebook |
+| [research-question](agents/roles/research-question.md) | `researchQuestion` | `research-question` | a queue question of an area, with no scratchpad |
+| [research-integrate](agents/roles/research-integrate.md) | `researchIntegrate` | `research-integrate` | a returned question's scratchpad |
+| [research-walk](agents/roles/research-walk.md) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, or a concluded area whose requirements the owner amended |
+| [research-rederive](agents/roles/research-rederive.md) | `researchRederive` | `research-rederive` | an area whose walk is stable with every step closed or an accepted residual, with no current re-derivation; hand its requirements file and every other concluded area's conclusion, each whole, and nothing else of the area |
+| [research-conclude](agents/roles/research-conclude.md) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
+| [author-document](agents/roles/author-document.md) | `authorDocument` | `author-document` | a ready chain document with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change |
+| [validate-document](agents/roles/validate-document.md) | `validateDocument` | `validate-document` | a written chain document |
+| [planning-correction](agents/roles/planning-correction.md) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, an `implement` or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats |
+| [refine](agents/roles/refine.md) | `refine` | `refine` | a milestone every folder of whose Entry milestones is done |
+| [frame](agents/roles/frame.md) | `frame` | `frame` | a milestone whose Scope names its source units by folder module path |
+| [plan](agents/roles/plan.md) | `plan` | `plan` | a package holding source units the milestone's Scope names |
+| [generate](agents/roles/generate.md) | `generateNode` | `generate` | a declared or updated folder whose cross-referenced folders are validated |
+| [validate](agents/roles/validate.md) | `validateNode` | `validate` | a planned or amended folder, a built folder whose module documentation a [detached](agents/orchestration.md#units-and-worktrees) fix edited, or a documented folder whose module documentation does not conform to a source-unit row or milestone section a planning-document edit altered, before its documentation commit, a documented folder whose module documentation cross-references a folder whose module documentation a `test-failure` run edited, or a built folder before its node commit, with its check and test output |
+| [fix](agents/roles/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation, or the additions an `implement` or `lint-complaint` report stated |
+| [implement](agents/roles/implement.md) | `implementNode` | `implement` | a validated, committed plan-only folder |
+| [revise](agents/roles/revise.md) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
+| [lint-complaint](agents/roles/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, or `test-failure` run failed lint, with the verbatim lint output |
+| [test-failure](agents/roles/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
+| [correction](agents/roles/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
+| [correction](agents/roles/correction.md), applying | `applyCorrection` | `correction` | a correction the owner has released |
 
 ### Interactive prompts
 
@@ -177,8 +177,8 @@ The build flow works one milestone at a time, in the dependency order of [milest
 
 - Invoke `implementNode` on a plan-only folder whose dependencies are all done. It writes the folder's files in dependency order and records its RED proofs, then reports its lint evidence, any additions the module documentation did not state, and any error in another folder.
 - Run the package's format, type, lint, documentation, and test checks, as the `orchestrate` prompt lists them under "Check each returned run". A lint failure goes to `linterComplaint` with the verbatim output; a test failure goes to `testFailure` with the verbatim output; any other failed check goes to `reviseFiles` with its output.
-- `testFailure` diagnoses without editing: a source or test defect goes to `reviseFiles`, and a requirement or branch the module documentation misstates goes to `fixNode`.
-- Additions an `implementNode` or `linterComplaint` run states go to `fixNode`.
+- `linterComplaint` and `testFailure` each state every in-folder correction as `"replace X with Y"` and halt; tell the same session to apply them, then run the checks and tests again. A defect spanning folders goes to the owner queue, and a pending test waits on its blocking correction.
+- Additions an `implementNode` or `linterComplaint` run states go to `fixNode`, or to `planningCorrection` where an addition's edit lies in a planning document.
 - When the checks and tests pass, invoke `validateNode` on the built folder with their output. A finding against its files goes to `reviseFiles`; a finding against its module documentation goes to `fixNode`.
 - When `validateNode` reports the folder clean and every check passes with no error and no warning, make its node commit. The folders that depend on it become ready.
 
@@ -196,6 +196,6 @@ When every folder of the milestone is done, the milestones whose Entry milestone
 
 ## When a run goes wrong
 
-- A run that halts with a discovery report has succeeded: read its report and route it as [roles](agents/roles.md) states, usually to the owner queue or to `createCorrection`.
+- A run that halts with a discovery report has succeeded: read its report and route it as its role's file under [roles](agents/roles.md) states, usually to the owner queue or to `createCorrection`.
 - After `loopBound` `validateNode` ↔ `fixNode` cycles, or `validateDocument` ↔ `planningCorrection` cycles, without a clean report, run the validator once more with [insanity-loop](agents/insanity-loop.md) prepended; if findings remain, the item goes to the owner queue. Any other selection that fails `loopBound` redispatches goes to the owner queue.
 - After you reject an agent's edit, hand it `compliance`. When a scope has drifted, hand it `scope`.

@@ -3,9 +3,9 @@ name: orchestrateplanning
 description: orchestratePlanning
 disable-model-invocation: true
 ---
-Orchestrate the planning documents from the owner's concept to a complete chain: the owner records, the research areas, and the chain documents. You run the [orchestrate-planning role](../../../docs/agents/roles.md#orchestrate-planning), in Orchestrator mode (`docs/agents/modes.md`), as the root session of your tool, which carries no role into its hooks (`.agent/scope-guard/README.md`, "Environment contract"). Between dispatches you also take the [interview role](../../../docs/agents/roles.md#interview) with the owner, in Builder mode, by `.cursor/commands/interview.prompt.md`. The session runs from your start until your report.
+Orchestrate the planning documents from the owner's concept to a complete chain: the owner records, the research areas, and the chain documents. You run the [orchestrate-planning role](../../../docs/agents/roles/orchestrate-planning.md), in Orchestrator mode (`docs/agents/modes.md`), as the root session of your tool, which carries no role into its hooks (`.agent/scope-guard/README.md`, "Environment contract"). Between dispatches you also take the [interview role](../../../docs/agents/roles/interview.md) with the owner, in Builder mode, by `.cursor/commands/interview.prompt.md`. The session runs from your start until your report.
 
-Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/planning-documents.md`, `docs/agents/research.md`, and `docs/agents/roles.md` in full. Outside interview turns you author and modify **no** document or file content.
+Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/planning-documents.md`, `docs/agents/research.md`, and `docs/agents/roles.md` with every role file it lists, in full. Outside interview turns you author and modify **no** document or file content.
 
 The session is one continuous turn that never waits on a single run. Walk, and dispatch every ready run at once. As each run returns, check it, route its report, walk again, and dispatch whatever has become ready, while the other runs stay in flight. A returned run, a validated document, a failure loop, or an item queued for the owner never stops the session; it ends only as "End" states.
 
@@ -28,7 +28,7 @@ Perform the [document walk](../../../docs/agents/planning-documents.md#the-docum
 
 ## Research areas
 
-For each research area, report the research role its state makes ready by `docs/agents/roles.md`: `research-frame` for an area with a requirements file and no notebook, `research-question` for each queue question with no scratchpad, `research-integrate` for each returned `research-question` run, `research-walk` for an area its selection describes, `research-rederive` for an area whose walk is stable with every step closed or an accepted residual and which has no current re-derivation, and `research-conclude` for an area whose stable walk with every step closed or an accepted residual reconciled its current re-derivation.
+For each research area, report the research role its state makes ready by its role file under `docs/agents/roles/`: `research-frame` for an area with a requirements file and no notebook, `research-question` for each queue question with no scratchpad, `research-integrate` for each returned `research-question` run, `research-walk` for an area its selection describes, `research-rederive` for an area whose walk is stable with every step closed or an accepted residual and which has no current re-derivation, and `research-conclude` for an area whose stable walk with every step closed or an accepted residual reconciled its current re-derivation.
 
 ## Interviews
 
@@ -46,7 +46,7 @@ Check each returned run: run `git status --porcelain --untracked-files=all`; the
 
 ## Failures, loop bound, and owner queue
 
-Route every report and failed check by `docs/agents/roles.md`, counting redispatches per selection against `loopBound`. After `loopBound` `validate-document` ↔ `planning-correction` cycles on one document without a clean report, dispatch `validate-document` once more with `docs/agents/insanity-loop.md` prepended; if findings remain, move the item to the owner queue. Hold owner-queue items for interview turns while independent work continues.
+Route every report and failed check by each role's file under `docs/agents/roles/`, counting redispatches per selection against `loopBound`. After `loopBound` `validate-document` ↔ `planning-correction` cycles on one document without a clean report, dispatch `validate-document` once more with `docs/agents/insanity-loop.md` prepended; if findings remain, move the item to the owner queue. Hold owner-queue items for interview turns while independent work continues.
 
 ## Commits
 
@@ -54,4 +54,4 @@ You make no commit; the owner commits. Report each validated chain document read
 
 ## End
 
-End the session with the `orchestrate-planning` report (`docs/agents/roles.md`) when no run is ready, none is in flight, and no owner-queue item awaits an interview turn, or when your harness tells you to wrap up, and sign.
+End the session with the `orchestrate-planning` report (`docs/agents/roles/orchestrate-planning.md`) when no run is ready, none is in flight, and no owner-queue item awaits an interview turn, or when your harness tells you to wrap up, and sign.

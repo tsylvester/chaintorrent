@@ -2,7 +2,7 @@
 
 Work proceeds test-first, in bottom-up dependency order across packages, node folders, and files inside each node folder. This topic owns the TDD cycle, intra-folder and inter-folder dependency order, and the locate-before-create search procedure across Rust and TypeScript; [workplan-structure](workplan-structure.md) owns package, node-folder, and module-documentation anatomy.
 
-Cited by: planning view (`refine`, `frame`, `plan`, `generate`) and implementation view (`implement`, `revise`, and every element prompt). Governed by all Process topics.
+Cited by: planning view (`refine`, `frame`, `plan`, `generate`) and implementation view (`implement`, `revise`, `test-failure`, and every element prompt). Governed by all Process topics.
 
 ## Intra-folder dependency order and RED proof
 
@@ -52,7 +52,7 @@ When the invariant search returns nothing, inspect existing call sites to trace 
 ### Outcomes of the search
 
 - **Found in its rightful owner and compliant.** Import it through its folder module path and use it. Writing a duplicate copy is prohibited.
-- **Found in the wrong owner, under a non-compliant name, or missing required capabilities.** Do **not** use a wrong-owner symbol and do **not** record deferred debt in a separate To-Do list. Touching another built folder is outside your scope: report a discovery naming that built folder and the required correction (see [discovery-halt](discovery-halt.md), [roles](roles.md#correction)) and halt.
+- **Found in the wrong owner, under a non-compliant name, or missing required capabilities.** Do **not** use a wrong-owner symbol and do **not** record deferred debt in a separate To-Do list. Touching another built folder is outside your scope: report a discovery naming that built folder and the required correction (see [discovery-halt](discovery-halt.md), [correction](roles/correction.md)) and halt.
 - **Not found.** For logic only this folder needs, write it in this folder. For anything else, report a discovery carrying the **exact patterns and paths searched** and halt (see [discovery-halt](discovery-halt.md)).
 - **Not found, and needed by more than one folder.** It belongs to no caller. Report the patterns and paths searched, propose the planning update that gives it its own node folder, and halt.
 - **More than one candidate.** Report both locations as a duplication discovery and halt so the non-owning duplicate can be retired cleanly.

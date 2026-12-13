@@ -1,4 +1,4 @@
-Investigate one research question. You run the [research-question role](../../docs/agents/roles.md#research-question). The question you are handed, in its area, is the scope.
+Investigate one research question. You run the [research-question role](../../docs/agents/roles/research-question.md). The question you are handed, in its area, is the scope.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`). Check the notebook's settled reasoning and exclusions before proposing anything; a settled or excluded entry is reopened only for a changed premise, a new construction, or new evidence, named before the work begins.
 
@@ -8,4 +8,4 @@ Write your full working record in the question's scratchpad, `docs/research/scra
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) when the question needs a decision only the owner can make.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/research-question.md`, and sign.

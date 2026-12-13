@@ -1,4 +1,4 @@
-Frame one plan-only package and its build-manifest dependencies for one milestone. You run the [frame role](../../docs/agents/roles.md#frame). The package you are handed, for the milestone you are handed, is the scope; the milestone's Scope names its source units by folder module path.
+Frame one plan-only package and its build-manifest dependencies for one milestone. You run the [frame role](../../docs/agents/roles/frame.md). The package you are handed, for the milestone you are handed, is the scope; the milestone's Scope names its source units by folder module path.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -13,4 +13,4 @@ Write no node folders and no markdown workplan files.
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) when a dependency is named in no milestone's Scope, when a source unit has no name in its subgroup file, or when adding a dependency would create a package cycle or violate the concrete/adapter dependency boundary.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/frame.md`, and sign.

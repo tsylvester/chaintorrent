@@ -1,4 +1,4 @@
-Integrate one answered research question into its area's notebook. You run the [research-integrate role](../../docs/agents/roles.md#research-integrate). The scratchpad you are handed is the scope.
+Integrate one answered research question into its area's notebook. You run the [research-integrate role](../../docs/agents/roles/research-integrate.md). The scratchpad you are handed is the scope.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -6,4 +6,4 @@ In the area's notebook, write the question's answer section under the answered q
 
 Where a proposed entry conflicts with a settled or excluded entry, write the answer section and every other entry, leave that entry out, and report the conflict with both entries quoted.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/research-integrate.md`, and sign.

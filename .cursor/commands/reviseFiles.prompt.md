@@ -1,17 +1,17 @@
 # Revise a built node folder (or coupled correction set)
 
-You run the [revise role](../../docs/agents/roles.md#revise). You are handed one of:
+You run the [revise role](../../docs/agents/roles/revise.md). You are handed one of:
 
 - a built node folder (or coupled correction set of built folders whose types or signatures change together) reported by the walk with unmet or `@vN`-versioned requirement or branch tags;
-- a folder whose `implement` or `revise` run failed a check other than lint or tests, together with that check output; or
-- a folder with a source or test defect routed by a `test-failure` or `validate` report, together with that diagnosis or handoff items.
+- a folder whose `implement`, `revise`, or `test-failure` run failed a check other than lint or tests, together with that check output; or
+- a folder with a source or test defect routed by a `validate` report, together with its handoff items.
 
 The selected folder (or coupled folder set) is your entire scope (`docs/agents/scope.md`).
 
 ## First
 
 - Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
-- Do not run a check before your first edit: the selection's check output, diagnosis, or items already state the folder's condition (`docs/agents/linting-proof.md`).
+- Do not run a check before your first edit: the selection's check output or items already state the folder's condition (`docs/agents/linting-proof.md`).
 
 ## Procedure
 
@@ -30,4 +30,4 @@ Work through each selected folder in dependency order (`docs/agents/tdd-ordering
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) if completing the revision requires changing an unselected folder or amending module-documentation requirement/branch tags, if a required upstream resource is missing, or if an edit destroys content (`docs/agents/output.md`).
 
-Do not output code in chat. End with the report of the role in `docs/agents/roles.md`, and sign.
+Do not output code in chat. End with the report of the role in `docs/agents/roles/revise.md`, and sign.

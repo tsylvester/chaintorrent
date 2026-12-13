@@ -1,12 +1,12 @@
 # Planning documents
 
-How the planning documents are laid out, authored, validated, and walked, from the owner's concept to the milestones and dependency map that [refine](roles.md#refine) and [orchestrate](roles.md#orchestrate) consume.
+How the planning documents are laid out, authored, validated, and walked, from the owner's concept to the milestones and dependency map that [refine](roles/refine.md) and [orchestrate](roles/orchestrate.md) consume.
 
 Applies to every planning document in `docs/planning` and to every role that reads or writes one. This is a Standards topic — it governs the content of planning documents.
 
 ## Owner records
 
-The owner's statements live in owner records, written only by [interview](roles.md#interview), each from its template in `docs/templates/intake/`:
+The owner's statements live in owner records, written only by [interview](roles/interview.md), each from its template in `docs/templates/intake/`:
 
 - **Concept record** — `docs/planning/concept.md`, from `concept_record.md`: the concept, its users and problem, its use cases and user stories, the outcomes sought, the requirements, constraints, preferences, concessions and non-goals, the research areas opened, and the owner's answers to document questions.
 - **Feature record** — `docs/planning/features/<feature>.md`, from `feature_record.md`: its use cases and user stories; one section per capability, each holding its requirements, enabling capabilities and seams, and the requirement identifiers it changes; then the feature's accepted residuals, its requirement changes, and the owner's answers to document questions.
@@ -21,7 +21,7 @@ The chain is the order of the descriptors in `docs/templates/Document descriptor
 
 - `actionable_checklist`, `advisor_recommendations`, and `updated_master_plan` are human-facing outputs outside the chain.
 - The comparison vector and the pairwise syntheses follow the review-stage documents; the document syntheses precede `product_requirements`.
-- `dependency_map` is authored at its descriptor position as the presumptive shape, and authored again after `milestone_schema` as the map [refine](roles.md#refine) expands.
+- `dependency_map` is authored at its descriptor position as the presumptive shape, and authored again after `milestone_schema` as the map [refine](roles/refine.md) expands.
 
 Each chain document has one template, under `docs/templates/`, and one output:
 
@@ -64,7 +64,7 @@ A chain document reads the owner records, every earlier chain document, and the 
 
 The document walk is performed directly over the planning documents, the owner records, and the research areas, with no script, stored state, marker, or checkbox:
 
-- A chain document is **done** when it is written and its [validate-document](roles.md#validate-document) run reports it clean.
+- A chain document is **done** when it is written and its [validate-document](roles/validate-document.md) run reports it clean.
 - A chain document is **ready** when every earlier chain document it reads is done and every research area whose requirements file names it as the gated document is concluded.
 - An **upstream change** is any change to an owner record, a research conclusion, or a done chain document. It makes every later chain document stale: each is amended and validated again, in chain order.
 - The chain is **complete** when the regenerated `dependency_map` and every document before it are done.

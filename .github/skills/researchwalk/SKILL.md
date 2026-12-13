@@ -3,7 +3,7 @@ name: researchwalk
 description: researchWalk
 disable-model-invocation: true
 ---
-Walk one research area's chain. You run the [research-walk role](../../../docs/agents/roles.md#research-walk). The area you are handed is the scope.
+Walk one research area's chain. You run the [research-walk role](../../../docs/agents/roles/research-walk.md). The area you are handed is the scope.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`). Treat the critical path as untrusted: re-derive each status from the notebook and the sources.
 
@@ -13,4 +13,4 @@ Where the re-derivation's requirements as read match the requirements file entry
 
 Rewrite the area's critical path to state the walk: each step with its status and citations, what the walk shows, the construction stated once, the open obligations, the accepted residuals, and the excluded methods not to re-propose. Write nothing but the critical path and those notebook entries.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/research-walk.md`, and sign.

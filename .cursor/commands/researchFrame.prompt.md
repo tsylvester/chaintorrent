@@ -1,4 +1,4 @@
-Frame one research area. You run the [research-frame role](../../docs/agents/roles.md#research-frame). The area you are handed is the scope: its requirements file exists and its notebook does not.
+Frame one research area. You run the [research-frame role](../../docs/agents/roles/research-frame.md). The area you are handed is the scope: its requirements file exists and its notebook does not.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -8,4 +8,4 @@ Write the area's notebook from `research_notebook.md`, holding its purpose and a
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) when the requirements file lacks a requirement the target needs, or two of its requirements conflict.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/research-frame.md`, and sign.

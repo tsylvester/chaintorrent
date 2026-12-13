@@ -3,7 +3,7 @@ name: refine
 description: refine
 disable-model-invocation: true
 ---
-Refine one milestone of the planning documents to source-unit folder resolution. You run the [refine role](../../../docs/agents/roles.md#refine). The milestone you are handed is the scope. Every folder of its Entry milestones has committed module documentation, and every folder producing measured runtime evidence it consumes is done.
+Refine one milestone of the planning documents to source-unit folder resolution. You run the [refine role](../../../docs/agents/roles/refine.md). The milestone you are handed is the scope. Every folder of its Entry milestones has committed module documentation, and every folder producing measured runtime evidence it consumes is done.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -18,6 +18,6 @@ Refine each document after every document it cites:
 
 Every package and folder graph must be strictly acyclic (`docs/agents/boundaries.md`), ordered from leaf types up to family calls in family packages and with each selectable concrete or adapter in its own thin package (`docs/agents/families.md`). Every value, name, and set comes from a cited source; name each source before writing it. Write only under `docs/planning/`.
 
-Halt with a discovery report (`docs/agents/discovery-halt.md`) — routing to `correction` via `docs/agents/roles.md` — when a source unit requires a property, form, or declaration that a built folder's module documentation lacks. Halt likewise when a requirement is absent from every source or two sources conflict.
+Halt with a discovery report (`docs/agents/discovery-halt.md`) — routing to `correction` via `docs/agents/roles/refine.md` — when a source unit requires a property, form, or declaration that a built folder's module documentation lacks. Halt likewise when a requirement is absent from every source or two sources conflict.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/refine.md`, and sign.

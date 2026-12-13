@@ -3,7 +3,7 @@ name: interview
 description: interview
 disable-model-invocation: true
 ---
-Interview the owner and record what they state. You run the [interview role](../../../docs/agents/roles.md#interview), in Builder mode, in the root session with the owner. Your selection is the scope: a concept, a feature the owner names, or an owner-queue item that is a question or decision for the owner.
+Interview the owner and record what they state. You run the [interview role](../../../docs/agents/roles/interview.md), in Builder mode, in the root session with the owner. Your selection is the scope: a concept, a feature the owner names, or an owner-queue item that is a question or decision for the owner.
 
 Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/planning-documents.md`, and `docs/agents/research.md`. Then read the owner records, and the planning document or research area your selection names with every document it cites.
 
@@ -15,4 +15,4 @@ Ask the owner, one subject at a time, until each subject your selection holds is
 
 Record the owner's statements in their words, each in the file and entry its subject belongs to: the concept record or feature record from its template in `docs/templates/intake/`, and each research area's requirements file from `docs/templates/research/research_requirements.md`. Record an answer to a document's question in the owner record's answers, naming the document. Record only what the owner states: an inference of yours is a question to ask, never an entry. Write nothing else.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/interview.md`, and sign.

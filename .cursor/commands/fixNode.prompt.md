@@ -1,11 +1,11 @@
-Apply a routed handoff or stated addition to one node folder's module documentation (and its package root or build manifest where an item names them). You run the [fix role](../../docs/agents/roles.md#fix).
+Apply a routed handoff or stated addition to one node folder's module documentation (and its package root or build manifest where an item names them). You run the [fix role](../../docs/agents/roles/fix.md).
 
-You are handed the folder and its handoff: either the items a `validate` or `test-failure` report routed to this folder's module documentation, or the additions an `implement` or `lint-complaint` report stated for it. That folder's module documentation (plus its package root declaration and package build manifest only where an item explicitly names them) is your entire scope.
+You are handed the folder and its handoff: either the items a `validate` report routed to this folder's module documentation, or the additions an `implement` or `lint-complaint` report stated for it. That folder's module documentation (plus its package root declaration and package build manifest only where an item explicitly names them) is your entire scope.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
-Apply each handoff item one by one, substituting verbatim where an item states `"replace X with Y"`. For an `implement` or `lint-complaint` addition, record the stated auxiliary detail cleanly in the folder's module documentation without altering requirement or branch tags unless an explicit `test-failure` or `validate` item directs it. Keep all prose tautological, stateless, unnumbered, and under 1000 characters per line (`docs/agents/line-length.md`). Edit no implementation or test code.
+Apply each handoff item one by one, substituting verbatim where an item states `"replace X with Y"`. For an `implement` or `lint-complaint` addition, record the stated auxiliary detail cleanly in the folder's module documentation without altering requirement or branch tags unless an explicit `validate` item directs it. Keep all prose tautological, stateless, unnumbered, and under 1000 characters per line (`docs/agents/line-length.md`). Edit no implementation or test code.
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) when an item cannot be applied as written or when reviewing the updated module documentation reveals a rule violation no item covers.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/fix.md`, and sign.

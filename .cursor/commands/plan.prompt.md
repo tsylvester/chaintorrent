@@ -1,4 +1,4 @@
-Declare the plan-only node folders and module-documentation cross-references of one package. You run the [plan role](../../docs/agents/roles.md#plan). The package you are handed, for the milestone you are handed, is the scope.
+Declare the plan-only node folders and module-documentation cross-references of one package. You run the [plan role](../../docs/agents/roles/plan.md). The package you are handed, for the milestone you are handed, is the scope.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
@@ -15,4 +15,4 @@ Keep all existing declarations in the package root intact. Edit nothing outside 
 
 Halt with a discovery report (`docs/agents/discovery-halt.md`) when the milestone names a unit only as an unrefined cluster with no source units (routing to `refine`), when a source unit in the Scope has no row in its subgroup file, or when cross-references would form a folder cycle.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/plan.md`, and sign.

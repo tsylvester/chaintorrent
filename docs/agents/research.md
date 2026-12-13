@@ -6,7 +6,7 @@ Applies to every research area in `docs/research` and to every role that reads o
 
 ## A research area
 
-A research area holds one outcome the owner seeks and cannot say how to reach. The [interview](roles.md#interview) role opens it; the [research roles](roles.md#research-frame) work it; its conclusion gates the one planning document its requirements file names, and every later document reads it.
+A research area holds one outcome the owner seeks and cannot say how to reach. The [interview](roles/interview.md) role opens it; the [research roles](roles.md#role-files) work it; its conclusion gates the one planning document its requirements file names, and every later document reads it.
 
 An area is named by a kebab-case `<area>` and holds these files, each written from its template in `docs/templates/research/`:
 
@@ -21,7 +21,7 @@ An area is named by a kebab-case `<area>` and holds these files, each written fr
 | `docs/research/scratch/<area>/<question>/` | none | one question's full working record |
 | `docs/research/papers/` | none | captured primary-source texts, shared by every area |
 
-The requirements file changes only by the owner's statement, through [interview](roles.md#interview). The critical path states current belief; the notebook states how each belief is supported. Where they disagree, the critical path is authoritative for belief and the notebook for its support.
+The requirements file changes only by the owner's statement, through [interview](roles/interview.md). The critical path states current belief; the notebook states how each belief is supported. Where they disagree, the critical path is authoritative for belief and the notebook for its support.
 
 ## Identifiers
 
@@ -43,7 +43,7 @@ A walk is stable when it changes no step's status, adds no question, and adds no
 
 ## Blind re-derivation
 
-Once a walk is stable with every step closed or an accepted residual, the area is derived again by a [research-rederive](roles.md#research-rederive) run that never sees its working record. The run is handed the area's requirements file and the conclusions of every other concluded area, reads the owner records, and reads none of the area's notebook, critical path, scratchpads, or conclusion. From those alone it states its own target, backward chain, construction, requirement dispositions, open steps, and exclusions, each claim cited from primary sources it fetches, under the evidence rules below. Its re-derivation begins with each entry of the requirements file as it read them, quoted whole.
+Once a walk is stable with every step closed or an accepted residual, the area is derived again by a [research-rederive](roles/research-rederive.md) run that never sees its working record. The run is handed the area's requirements file and the conclusions of every other concluded area, reads the owner records, and reads none of the area's notebook, critical path, scratchpads, or conclusion. From those alone it states its own target, backward chain, construction, requirement dispositions, open steps, and exclusions, each claim cited from primary sources it fetches, under the evidence rules below. Its re-derivation begins with each entry of the requirements file as it read them, quoted whole.
 
 A re-derivation is current when its requirements as read match the requirements file entry for entry; otherwise it is out of date, and the area is derived again.
 

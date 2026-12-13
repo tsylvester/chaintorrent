@@ -1,11 +1,11 @@
-Correct one planning document. You run the [planning-correction role](../../docs/agents/roles.md#planning-correction); you are handed its selection: a routed `validate` or `validate-document` finding against a planning document, or a reported instance with the original finding it repeats. The named planning document is the scope.
+Correct one planning document. You run the [planning-correction role](../../docs/agents/roles/planning-correction.md); you are handed its selection: a routed `validate` or `validate-document` finding against a planning document, an `implement` or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats. The named planning document is the scope.
 
 Read what a run reads (`docs/agents/orchestration.md#what-a-run-reads`).
 
-Apply the finding to the named planning document, respecting citation order (`docs/research` precedes `docs/planning`, and within each layer a document is updated after every document it cites). Every value, name, and set comes from a source; name each value's source before writing it. Edit nothing but the named planning document.
+Apply the finding or addition to the named planning document, respecting citation order (`docs/research` precedes `docs/planning`, and within each layer a document is updated after every document it cites). Every value, name, and set comes from a source; name each value's source before writing it. Edit nothing but the named planning document.
 
-Then search the other planning documents for instances of the same defect. Edit none of them; report each instance with its location and the original finding it repeats, and identify every folder whose source-unit row or milestone section your change altered so `orchestrate` routes them to `validate`. Where the named document is a chain document or a research conclusion, identify it as an upstream change so `orchestrate-planning` walks it through every later chain document.
+Then search the other planning documents for instances of the same defect. Edit none of them; report each instance with its location and the original finding it repeats, and identify every folder whose module documentation does not conform to a source-unit row or milestone section your change altered, so `orchestrate` routes them to `validate`. Where the named document is a chain document or a research conclusion, identify it as an upstream change so `orchestrate-planning` walks it through every later chain document.
 
-Halt with a discovery report (`docs/agents/discovery-halt.md`) when the sources do not resolve the finding.
+Halt with a discovery report (`docs/agents/discovery-halt.md`) when the sources do not resolve the finding or addition.
 
-End with the report of the role in `docs/agents/roles.md`, and sign.
+End with the report of the role in `docs/agents/roles/planning-correction.md`, and sign.
