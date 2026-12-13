@@ -1,8 +1,12 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling cfg-if v1.0.5
-   Compiling bitflags v2.13.2
-   Compiling regex-syntax v0.8.11
    Compiling subtle v2.6.1
    Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
    Compiling zerocopy v0.8.59
    Compiling crunchy v0.2.4
    Compiling num-traits v0.2.19
@@ -10,21 +14,21 @@
    Compiling getrandom v0.3.4
    Compiling tiny-keccak v2.0.2
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-clock-port\packages\boundary-wrappers)
-   Compiling rand v0.9.5
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\entropy-port-declaration\packages\boundary-wrappers)
    Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
    Compiling ppv-lite86 v0.2.21
    Compiling rand_chacha v0.9.0
    Compiling proptest v1.11.0
-   Compiling clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-clock-port\packages\clock-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.28s
-     Running unittests src\lib.rs (.agent\worktrees\frame-clock-port\target\debug\deps\clock_port-f3f83b097d1747ff.exe)
+   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\entropy-port-declaration\packages\entropy-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.03s
+     Running unittests src\lib.rs (.agent\worktrees\entropy-port-declaration\target\debug\deps\entropy_port-29cb9a832169c94b.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests clock_port
+   Doc-tests entropy_port
 
 running 0 tests
 
