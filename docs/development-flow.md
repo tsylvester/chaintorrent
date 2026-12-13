@@ -69,11 +69,11 @@ flowchart TD
 
   subgraph DOC["Planning document chain"]
     TPL[("Templates<br/>proposal · review · refinement · planning")]:::doc
-    BC[("Business case<br/>one per author")]:::doc
-    PS[("Feature spec · Success metrics · Technical approach<br/>one per author")]:::doc
-    RV[("Critique · Feasibility · Risk register · NFR<br/>one set per author")]:::doc
-    CV[("Comparison vector")]:::doc
-    SY[("Pairwise and document synthesis")]:::doc
+    BC[("Business case<br/>preserved as-is once written")]:::doc
+    PS[("Feature spec · Success metrics · Technical approach<br/>per author only in multi-author mode")]:::doc
+    RV[("Critique (preserved as-is) · Feasibility · Risk register · NFR<br/>per author only in multi-author mode")]:::doc
+    CV[("Comparison vector<br/>(multi-author only)")]:::doc
+    SY[("Pairwise and document synthesis<br/>(multi-author only)")]:::doc
     PRD[("Product requirements")]:::doc
     AR[("System architecture · Tech stack")]:::doc
     TRD[("Technical requirements")]:::doc

@@ -31,7 +31,7 @@ Both drive the same roles with the same prompts, so the owner can switch between
 - **Cursor:** each file in `.cursor/commands` is a command.
 - **GitHub Copilot:** `.github/skills/<prompt, lowercased>/SKILL.md` holds the same prompt as a skill.
 - **Claude Code:** `.claude/agents/<role>.md` defines each dispatched role as a subagent that reads its prompt from `.cursor/commands`; the orchestrator dispatches these. The root-session prompts (`interview`, `orchestratePlanning`, `orchestrate`) and the per-file prompts have no subagent; hand the session the prompt file itself.
-- **Orchestration settings:** `.agent/orchestrate/settings.json` holds `loopBound`, the redispatch limit before a failing selection goes to the owner queue, and `authors`, the authors who each write a proposal set of planning documents, each optionally on its own model.
+- **Orchestration settings:** `.agent/orchestrate/settings.json` holds `loopBound`, the redispatch limit before a failing selection goes to the owner queue, and `authors`, the optional author list (`authors` omitted, empty, or holding one entry runs in single-author mode with one flat copy per document at `docs/planning/<output>`; two or more entries enable multi-author proposal sets, reviews, and JSON synthesis), each optionally on its own model.
 
 To hand a prompt to an agent, invoke it and state its selection in the same message: the milestone, package, folder, document, research area, question, scratchpad, report, or output the role works on. The selection is the run's scope.
 
@@ -48,7 +48,7 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 | [research-walk](agents/process/roles/document/research/research-walk.md) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, or a concluded area whose requirements the owner amended |
 | [research-rederive](agents/process/roles/document/research/research-rederive.md) | `researchRederive` | `research-rederive` | an area whose walk is stable with every step closed or an accepted residual, with no current re-derivation; hand its requirements file and every other concluded area's conclusion, each whole, and nothing else of the area |
 | [research-conclude](agents/process/roles/document/research/research-conclude.md) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
-| [author-document](agents/process/roles/document/author-document.md) | `authorDocument` | `author-document` | a ready chain document with its author (and, for a review-stage document, the proposal author it reviews); in amend mode, also the upstream change |
+| [author-document](agents/process/roles/document/author-document.md) | `authorDocument` | `author-document` | a ready chain document (with its author, and, for a review-stage document, the proposal author it reviews, in multi-author mode); in amend mode, also the upstream change |
 | [validate-document](agents/process/roles/document/validate-document.md) | `validateDocument` | `validate-document` | a written chain document |
 | [planning-correction](agents/process/roles/planning/planning-correction.md) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, an `implement` or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats |
 | [refine](agents/process/roles/planning/refine.md) | `refine` | `refine` | a milestone every folder of whose Entry milestones is done |
@@ -104,7 +104,7 @@ Read the repo's state, find the row that matches it, and start from that row's p
 | A chain document not yet written whose earlier documents are done and whose gating research areas are concluded | `authorDocument` |
 | A written chain document not yet validated clean | `validateDocument` |
 | A `validate-document` finding against a planning document | `planningCorrection` |
-| A changed owner record, research conclusion, or done chain document, with later chain documents not yet amended | `authorDocument` in amend mode, for each later chain document in chain order |
+| A changed owner record, research conclusion, or done chain document, with later revisable chain documents not yet amended | `authorDocument` in amend mode, for each later revisable chain document in chain order (`business-case.md`, `business-case-critique.md`, and `business-case-revised.md` are preserved as-is) |
 | The chain complete, with no milestone refined | `refine` on the earliest milestone whose Entry milestones are done |
 | A milestone whose Scope names folder module paths, with packages not yet framed | `frame` |
 | Framed packages whose folders are not yet declared | `plan` on each package |
@@ -152,13 +152,14 @@ Anything the rules and sources cannot settle waits for you in the owner queue: a
 
 ### The chain documents
 
-The chain order, each document's template and output, and the author layout are set by [planning-documents](agents/standards/planning/planning-documents/chain.md); the authors are listed in `.agent/orchestrate/settings.json`.
+The chain order, each document's template and output, and the single-author vs. optional multi-author layout are set by [planning-documents](agents/standards/planning/planning-documents/chain.md) and [authors](agents/standards/planning/planning-documents/authors.md); `.agent/orchestrate/settings.json` holds `authors`.
 
-- A chain document is ready when every earlier chain document it reads is done and every research area gating it is concluded. Invoke `authorDocument` on it, naming the author (and, for a review-stage document, the proposal author it reviews). With several authors, author each author's copy.
+- In single-author mode (`authors` omitted, empty, or holding one entry), every chain document has one flat copy at `docs/planning/<output>` and the multi-author comparison/synthesis JSON stages are omitted; agents never convert a single-author project into a multi-author layout.
+- A chain document is ready when every earlier chain document it reads is done and every research area gating it is concluded. Invoke `authorDocument` on it (in multi-author mode, naming the author and, for a review-stage document, the proposal author it reviews, authoring each author's copy).
 - Invoke `validateDocument` on the written document. A clean report means the document is done: make its document commit.
 - A finding routes to `planningCorrection` for the named document; then validate it again. An open question or unresolved finding goes to the owner queue, to answer through `interview`.
-- After any upstream change, invoke `authorDocument` in amend mode on each later chain document, in chain order, each validated before the one after it.
-- The chain is complete when the regenerated dependency map and every document before it are done. Planning ends there. Building begins only when you start it.
+- Once written on disk, `business-case.md`, `business-case-critique.md`, and `business-case-revised.md` (where present) are preserved as-is and are never revised during later revision passes. After any upstream change, invoke `authorDocument` in amend mode on each later revisable chain document, in chain order, each validated before the one after it.
+- The chain is complete when the regenerated dependency map and every active chain document before it are done. Planning ends there. Building begins only when you start it.
 
 ## Hand-feeding the build flow
 

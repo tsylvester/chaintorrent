@@ -17,8 +17,8 @@ One role's declaration; the common rules of every declaration are in [roles](../
   - a research requirements file with no notebook → [research-frame](../document/research/research-frame.md), for that area;
   - a research queue question with no scratchpad → [research-question](../document/research/research-question.md), for that question;
   - a research area [research-walk's](../document/research/research-walk.md) selection describes → [research-walk](../document/research/research-walk.md), for that area;
-  - a ready chain document → [author-document](../document/author-document.md), for that document and each author or pair its stage runs for;
-  - an upstream change → [author-document](../document/author-document.md) in amend mode, for each later chain document in chain order, each after the one before it is done;
+  - a ready chain document → [author-document](../document/author-document.md), for that document (and, in multi-author mode, each author or pair its stage runs for);
+  - an upstream change → [author-document](../document/author-document.md) in amend mode, for each later revisable chain document in chain order (excluding `business-case.md`, `business-case-critique.md`, and `business-case-revised.md` once written, which are preserved as-is), each after the one before it is done;
   - the chain complete → the report, and the session ends; only the owner starts [orchestrate](orchestrate.md) ([the line between planning and building](../../orchestration/planning-building-line.md));
   - any failed check fails the run: its selection is redispatched to the same role up to `loopBound` times, then goes to the owner queue;
   - the session ends with its report when no run is ready and none is in flight, or when its harness tells it to wrap up.
