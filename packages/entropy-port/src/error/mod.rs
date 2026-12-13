@@ -1,0 +1,1 @@
+//! Concrete-independent operating-system entropy failure dispositions, family refusal details, and thread-safe family errors carrying opaque member sources over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], and [`boundary_wrappers::idempotency_primitives`].

@@ -1,0 +1,1 @@
+//! Deterministic seeded and fault-injectable stateful operating-system entropy port substitute and reusable port-contract test runner over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`crate::call`], [`boundary_wrappers::secret_wrapper`], and [`boundary_wrappers::idempotency_primitives`].

@@ -1,0 +1,1 @@
+//! Dynamically dispatchable operating-system entropy port interface returning secret-wrapped random byte products over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], and [`boundary_wrappers::idempotency_primitives`].

@@ -1,0 +1,1 @@
+//! Single operating-system entropy family call entrypoint and test-support producer and consumer contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], and [`boundary_wrappers::idempotency_primitives`].
