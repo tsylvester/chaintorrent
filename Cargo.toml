@@ -7,6 +7,7 @@ members = [
     "packages/hash-to-scalar-capability",
     "packages/lattice-capability",
     "packages/pairing-capability",
+    "packages/pairing-protocol-capability",
     "packages/protocol-products",
 ]
 

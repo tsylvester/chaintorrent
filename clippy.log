@@ -1,4 +1,8 @@
     Blocking waiting for file lock on package cache
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-hash-to-scalar-capability\packages\canonical-codec)
-    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-hash-to-scalar-capability\packages\hash-to-scalar-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.99s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-protocol-capability\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-protocol-capability\packages\canonical-codec)
+    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-protocol-capability\packages\pairing-capability)
+    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-protocol-capability\packages\hash-to-scalar-capability)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-protocol-capability\packages\protocol-products)
+    Checking pairing-protocol-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-protocol-capability\packages\pairing-protocol-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.36s

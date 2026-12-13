@@ -1831,6 +1831,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pairing-protocol-capability"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "hash-to-scalar-capability",
+ "pairing-capability",
+ "proptest",
+ "protocol-products",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
 name = "parity-scale-codec"
 version = "3.7.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
