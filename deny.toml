@@ -27,6 +27,9 @@ ignore = true
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
+deny = [
+    { name = "crypto-bigint", version = "<0.7.6" },
+]
 
 [sources]
 unknown-registry = "deny"

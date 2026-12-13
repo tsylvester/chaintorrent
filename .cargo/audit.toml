@@ -1,0 +1,11 @@
+[advisories]
+ignore = [
+    # Uncompiled optional alloy-primitives/k256 lockfile entry; active compilation blocked in deny.toml
+    "RUSTSEC-2026-0387",
+    # Proc-macro only (mirrors deny.toml)
+    "RUSTSEC-2024-0436",
+    # Uncompiled optional ruint -> ark-ff 0.3/0.4 lockfile entry
+    "RUSTSEC-2024-0388",
+    # Uncompiled optional ruint -> ark-serialize -> serde_with lockfile entry
+    "RUSTSEC-2026-0543",
+]
