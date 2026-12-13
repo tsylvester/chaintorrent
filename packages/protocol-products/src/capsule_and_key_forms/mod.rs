@@ -16,33 +16,44 @@
 //!   - Encapsulated-key and symmetric piece-group key byte widths: `C12_MP_ENCAPSULATED_KEY_BYTES` (`64`), `BLS12_381_GT_ENCAPSULATED_KEY_BYTES` (`576`, `12 * 48`-byte unpadded big-endian `Fp12` coefficients), `BN254_GT_ENCAPSULATED_KEY_BYTES` (`384`, `12 * 32`-byte unpadded big-endian `Fp12` coefficients), `ALTERNATIVE_D_ENCAPSULATED_KEY_BYTES` (`64`), and `AES_256_PIECE_GROUP_KEY_BYTES` (`32`).
 //!   - Canonical `EvmAbiCodec` frame ceilings: `MAX_C12_MP_CAPSULE_ENCODED_BYTES` (`135_424`), `BLS12_381_CAPSULE_ENCODED_BYTES` (`832`), `BN254_CAPSULE_ENCODED_BYTES` (`576`), `MAX_ALTERNATIVE_D_CAPSULE_ENCODED_BYTES` (`136_128`), `BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES` (`192`), `BLS12_381_ENCAPSULATED_KEY_ENCODED_BYTES` (`768`), `BN254_ENCAPSULATED_KEY_ENCODED_BYTES` (`576`), `PIECE_GROUP_KEY_ENCODED_BYTES` (`160`), `WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES` (`256`), `MAX_C12_MP_SIDECAR_ENTRY_ENCODED_BYTES` (`135_616`), `BLS12_381_SIDECAR_ENTRY_ENCODED_BYTES` (`1_024`), `BN254_SIDECAR_ENTRY_ENCODED_BYTES` (`768`), and `MAX_ALTERNATIVE_D_SIDECAR_ENTRY_ENCODED_BYTES` (`136_320`).
 //!   - Keyed-digest bounds and domain tags: `MAX_CAPSULE_AND_KEY_FORMS_DIGEST_CONTEXT_BYTES` (`32_768`), `CAPSULE_AND_KEY_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION` (`b"chaintorrent.capsule-and-key-forms.encoding-chunk.v1"`), and `CAPSULE_AND_KEY_FORMS_KEYED_DIGEST_CUSTOMIZATION` (`b"chaintorrent.capsule-and-key-forms.digest.v1"`).
-//! - Closed domain and wrapping-suite identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`):
-//!   - `CapsuleAndKeyFormsDomain` (`Domain`, `SidecarWrapSuite`, `CapsuleForm`, `EncapsulatedKeyForm`, `PieceGroupKeyForm`, `WrappedPieceGroupKeyForm`, `SidecarEntryForm`, wire codes `1_u8..=7_u8`) typing unknown-spelling and unknown-wire-code refusals without carrying closed-set names as text.
-//!   - `SidecarWrapSuiteIdentifier` (`Kmac256OptionH1`, `Blake3KeyedClassical`, spellings `"kmac256_option_h1"` and `"blake3_keyed_classical"`, wire codes `1_u8` and `2_u8`) with `const fn admits_credential_form(self, credential_form: CredentialForm) -> bool` admitting every `CredentialForm` from [`crate::credential_forms`] under `Kmac256OptionH1` and restricting `Blake3KeyedClassical` strictly to classical `BonehBoyen*` pairing forms.
-//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), and `schema(self) -> FormDescriptorSchemaReturn` (`Result<FieldFrameSchema, CapsuleAndKeyFormsError>`) over [`canonical_codec::field_frame`]:
-//!   - `CapsuleFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"capsule_*"`, wire codes `1_u8..=6_u8`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`, `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`):
+//! - Closed domain and wrapping-suite identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8`, and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`), returning the identifier's two-arm `*AdmissionReturn` (`Result<Self, CapsuleAndKeyFormsError>`):
+//!   - `CapsuleAndKeyFormsDomain` (`Domain`, `SidecarWrapSuite`, `CapsuleForm`, `EncapsulatedKeyForm`, `PieceGroupKeyForm`, `WrappedPieceGroupKeyForm`, `SidecarEntryForm`, wire codes `1_u8..=7_u8`, admission return `CapsuleAndKeyFormsDomainAdmissionReturn`) typing unknown-spelling and unknown-wire-code refusals without carrying closed-set names as text.
+//!   - `SidecarWrapSuiteIdentifier` (`Kmac256OptionH1`, `Blake3KeyedClassical`, spellings `"kmac256_option_h1"` and `"blake3_keyed_classical"`, wire codes `1_u8` and `2_u8`, admission return `SidecarWrapSuiteIdentifierAdmissionReturn`) with `const fn admits_credential_form(self, credential_form: CredentialForm) -> bool` admitting every `CredentialForm` from [`crate::credential_forms`] under `Kmac256OptionH1` and restricting `Blake3KeyedClassical` strictly to classical `BonehBoyen*` pairing forms.
+//! - Closed bounded form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), each exposing `ALL`, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`), returning the descriptor's two-arm `*AdmissionReturn` (`Result<Self, CapsuleAndKeyFormsError>`), and `schema(self) -> FormDescriptorSchemaReturn` (`Result<FieldFrameSchema, CapsuleAndKeyFormsError>`) over [`canonical_codec::field_frame`]:
+//!   - `CapsuleFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"capsule_*"`, wire codes `1_u8..=6_u8`, admission return `CapsuleFormDescriptorAdmissionReturn`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`, `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`):
 //!     - `C12MpAsset`: `[Uint8, Uint8, Bytes64, Bytes(c_a), Bytes(c_u)]` (`MAX_C12_MP_CAPSULE_ENCODED_BYTES`).
 //!     - `BonehBoyenBls12_381Asset` and `BonehBoyenBls12_381Entitlement`: `[Uint8, Uint8, Bytes64, Bytes(point_u_g2: 256), Bytes(point_v_g1: 128), Bytes(point_w_g1: 128)]` (`BLS12_381_CAPSULE_ENCODED_BYTES`).
 //!     - `BonehBoyenBn254Asset` and `BonehBoyenBn254Entitlement`: `[Uint8, Uint8, Bytes64, Bytes(point_u_g2: 128), Bytes(point_v_g1: 64), Bytes(point_w_g1: 64)]` (`BN254_CAPSULE_ENCODED_BYTES`).
 //!     - `AlternativeDDualEntitlement`: `[Uint8, Uint8, Bytes64, Bytes(c_a), Bytes(c_u), Bytes(point_u_g2: 256), Bytes(point_v_g1: 128), Bytes(point_w_g1: 128)]` (`MAX_ALTERNATIVE_D_CAPSULE_ENCODED_BYTES`).
-//!   - `EncapsulatedKeyFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"encapsulated_key_*"`, wire codes `1_u8..=6_u8`, `const fn from_credential_form(credential_form: CredentialForm) -> Self`, `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, `const fn key_byte_length(self) -> usize`): `[Uint8, Uint8, Bytes64, Bytes64]` (`192` B) for `C12MpAsset` and `AlternativeDDualEntitlement`, `[Uint8, Uint8, Bytes64, Bytes(576..=576)]` (`768` B) for `BonehBoyenBls12_381*`, and `[Uint8, Uint8, Bytes64, Bytes(384..=384)]` (`576` B) for `BonehBoyenBn254*`.
-//!   - `PieceGroupKeyFormDescriptor` (`Aes256Ctr64Iv64Block`, `Aes256Ctr96Iv32Block`, spellings `"piece_group_key_aes256_ctr_64_iv_64_block"` and `"piece_group_key_aes256_ctr_96_iv_32_block"`, wire codes `1_u8` and `2_u8`, `const fn from_counter_layout(counter_layout: CounterLayout) -> Self`, `const fn counter_layout(self) -> CounterLayout`, `const fn key_byte_length(self) -> usize` returning `AES_256_PIECE_GROUP_KEY_BYTES`): `[Uint8 (counter_layout), Bytes64 (deployment_id), Uint64 (group_index), Bytes32 (key_bytes)]` (`PIECE_GROUP_KEY_ENCODED_BYTES`).
-//!   - `WrappedPieceGroupKeyFormDescriptor` (`Kmac256Aes256Ctr64Iv64Block`, `Kmac256Aes256Ctr96Iv32Block`, `Blake3KeyedAes256Ctr64Iv64Block`, `Blake3KeyedAes256Ctr96Iv32Block`, spellings `"wrapped_piece_group_key_*"`, wire codes `1_u8..=4_u8`, `const fn resolve(wrap_suite: SidecarWrapSuiteIdentifier, counter_layout: CounterLayout) -> Self`, `const fn wrap_suite(self) -> SidecarWrapSuiteIdentifier`, `const fn counter_layout(self) -> CounterLayout`): `[Uint8 (wrap_suite), Uint8 (counter_layout), Bytes64 (deployment_id), Bytes64 (parameter_set_digest), Uint64 (group_index), Bytes32 (wrapped_key_bytes)]` (`WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES`).
-//!   - `SidecarEntryFormDescriptor` (`C12MpAssetKmac256`, `BonehBoyenBls12_381AssetKmac256`, `BonehBoyenBls12_381AssetBlake3Keyed`, `BonehBoyenBls12_381EntitlementKmac256`, `BonehBoyenBls12_381EntitlementBlake3Keyed`, `BonehBoyenBn254AssetKmac256`, `BonehBoyenBn254AssetBlake3Keyed`, `BonehBoyenBn254EntitlementKmac256`, `BonehBoyenBn254EntitlementBlake3Keyed`, `AlternativeDDualEntitlementKmac256`, spellings `"sidecar_entry_*"`, wire codes `1_u8..=10_u8`):
+//!   - `EncapsulatedKeyFormDescriptor` (`C12MpAsset`, `BonehBoyenBls12_381Asset`, `BonehBoyenBls12_381Entitlement`, `BonehBoyenBn254Asset`, `BonehBoyenBn254Entitlement`, `AlternativeDDualEntitlement`, spellings `"encapsulated_key_*"`, wire codes `1_u8..=6_u8`, admission return `EncapsulatedKeyFormDescriptorAdmissionReturn`):
+//!     - Exposes `const fn from_credential_form(credential_form: CredentialForm) -> Self`, `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, and `const fn key_byte_length(self) -> usize`.
+//!     - Frames `[Uint8, Uint8, Bytes64, Bytes64]` (`BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES`, `192` B) for `C12MpAsset` and `AlternativeDDualEntitlement`, `[Uint8, Uint8, Bytes64, Bytes(576..=576)]` (`BLS12_381_ENCAPSULATED_KEY_ENCODED_BYTES`, `768` B) for `BonehBoyenBls12_381*`, and `[Uint8, Uint8, Bytes64, Bytes(384..=384)]` (`BN254_ENCAPSULATED_KEY_ENCODED_BYTES`, `576` B) for `BonehBoyenBn254*`.
+//!   - `PieceGroupKeyFormDescriptor` (`Aes256Ctr64Iv64Block`, `Aes256Ctr96Iv32Block`, spellings `"piece_group_key_aes256_ctr_64_iv_64_block"` and `"piece_group_key_aes256_ctr_96_iv_32_block"`, wire codes `1_u8` and `2_u8`, admission return `PieceGroupKeyFormDescriptorAdmissionReturn`, `const fn from_counter_layout(counter_layout: CounterLayout) -> Self`, `const fn counter_layout(self) -> CounterLayout`, `const fn key_byte_length(self) -> usize` returning `AES_256_PIECE_GROUP_KEY_BYTES`): `[Uint8 (counter_layout), Bytes64 (deployment_id), Uint64 (group_index), Bytes32 (key_bytes)]` (`PIECE_GROUP_KEY_ENCODED_BYTES`).
+//!   - `WrappedPieceGroupKeyFormDescriptor` (`Kmac256Aes256Ctr64Iv64Block`, `Kmac256Aes256Ctr96Iv32Block`, `Blake3KeyedAes256Ctr64Iv64Block`, `Blake3KeyedAes256Ctr96Iv32Block`, spellings `"wrapped_piece_group_key_*"`, wire codes `1_u8..=4_u8`, admission return `WrappedPieceGroupKeyFormDescriptorAdmissionReturn`, `const fn resolve(wrap_suite: SidecarWrapSuiteIdentifier, counter_layout: CounterLayout) -> Self`, `const fn wrap_suite(self) -> SidecarWrapSuiteIdentifier`, `const fn counter_layout(self) -> CounterLayout`): `[Uint8 (wrap_suite), Uint8 (counter_layout), Bytes64 (deployment_id), Bytes64 (parameter_set_digest), Uint64 (group_index), Bytes32 (wrapped_key_bytes)]` (`WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES`).
+//!   - `SidecarEntryFormDescriptor` (`C12MpAssetKmac256`, `BonehBoyenBls12_381AssetKmac256`, `BonehBoyenBls12_381AssetBlake3Keyed`, `BonehBoyenBls12_381EntitlementKmac256`, `BonehBoyenBls12_381EntitlementBlake3Keyed`, `BonehBoyenBn254AssetKmac256`, `BonehBoyenBn254AssetBlake3Keyed`, `BonehBoyenBn254EntitlementKmac256`, `BonehBoyenBn254EntitlementBlake3Keyed`, `AlternativeDDualEntitlementKmac256`, spellings `"sidecar_entry_*"`, wire codes `1_u8..=10_u8`, admission return `SidecarEntryFormDescriptorAdmissionReturn`):
 //!     - Exposes `const fn credential_form(self) -> CredentialForm`, `const fn capability_choice(self) -> AlgebraicCapabilityChoice`, `const fn identity_scope(self) -> IdentityScope`, `const fn wrap_suite(self) -> SidecarWrapSuiteIdentifier`, `const fn capsule_form(self) -> CapsuleFormDescriptor`, and `resolve(credential_form: CredentialForm, wrap_suite: SidecarWrapSuiteIdentifier) -> SidecarEntryFormResolveReturn` refusing lattice-bearing forms paired with `Blake3KeyedClassical`.
 //!     - Frames `[Uint8 (credential_form), Uint8 (identity_scope), Uint8 (wrap_suite), Uint8 (counter_layout), Bytes64 (deployment_id), Bytes64 (parameter_set_digest), Uint64 (group_index), Bytes32 (wrapped_key_bytes), ...]` followed by the capsule material fields of `self.capsule_form()`.
 //! - Typed views and owned boundary product wrappers:
-//!   - Public capsule material: `C12MpCapsuleMaterialView`, `BonehBoyenBls12_381CapsuleMaterialView`, `BonehBoyenBn254CapsuleMaterialView`, `AlternativeDCapsuleMaterialView`, `CapsuleView` (exposing `form_descriptor`, `credential_form`, `capability_choice`, `identity_scope`, `parameter_set_digest`), and `CapsuleProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: CapsulePublicKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn` over `CapsulePublicKeyedDigestParams<'a> { pub secret: &'a SecretWrapper, pub digest_key: &'a [u8], pub context: &'a [u8] }`).
+//!   - Public capsule material:
+//!     - Views: `C12MpCapsuleMaterialView`, `BonehBoyenBls12_381CapsuleMaterialView`, `BonehBoyenBn254CapsuleMaterialView`, `AlternativeDCapsuleMaterialView`, and `CapsuleView` (exposing `form_descriptor`, `credential_form`, `capability_choice`, `identity_scope`, `parameter_set_digest`).
+//!     - Wrapper: `CapsuleProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`), exposing `try_new` (`CapsuleProductConstructorParams` -> `CapsuleProductTryNewReturn`), `form_descriptor`, `decode_receipt` (`CapsuleProductReceiptParams` -> `CapsuleProductDecodeReceiptReturn`), and `keyed_digest(&self, params: CapsulePublicKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn` over `CapsulePublicKeyedDigestParams<'a> { pub secret: &'a SecretWrapper, pub digest_key: &'a [u8], pub context: &'a [u8] }`.
 //!   - Memory-only secret encapsulated key and move-only single-use encapsulated-key handle (`SecretMaterialKind::DerivedKeyMaterial`, `SecretCustodyClass::MemoryOnly`):
 //!     - View: `EncapsulatedKeyView { pub form_descriptor: EncapsulatedKeyFormDescriptor, pub parameter_set_digest: ParameterSetDigest, pub key_material: SecretWrapper }` (exposing `credential_form`, `capability_choice`, `identity_scope`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`).
-//!     - Multi-use in-memory wrapper: `EncapsulatedKeyProduct` (`Clone` with independent zeroizing allocation, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, `keyed_digest(&self, params: CapsuleSecretKeyedDigestParams<'_>)`, `into_single_use(self) -> SingleUseEncapsulatedKeyProduct`, and test-only `ConstantTimeEq`, `PartialEq`, `Eq`).
-//!     - Move-only single-use wrapper: `!Clone` `SingleUseEncapsulatedKeyProduct` (private `form_descriptor` and `encoding: SingleUseWrapper` scoped to `form_descriptor.identity_scope().to_single_use_scope()`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `from_encapsulated_key`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, `keyed_digest`, consuming `commit` returning `SingleUseEncapsulatedKeyCommitError` with `into_unconsumed(self) -> SingleUseEncapsulatedKeyProduct` on refusal, and test-only `ConstantTimeEq`, `PartialEq`, `Eq`).
+//!     - Multi-use in-memory wrapper: `EncapsulatedKeyProduct` (`Clone` with independent zeroizing allocation, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, test-only `ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`EncapsulatedKeyProductConstructorParams` -> `EncapsulatedKeyProductTryNewReturn`), `form_descriptor`, and borrow-decoding `decode_receipt` (`EncapsulatedKeyProductReceiptParams` -> `EncapsulatedKeyProductDecodeReceiptReturn`).
+//!     - Multi-use encapsulated-key custody, digest, and single-use transition: `EncapsulatedKeyProduct` also exposes custody-refusing `expose_for_custody` returning `CapsuleCustodyBytesReturn` (`Result<&[u8], CapsuleAndKeyFormsError>`), `keyed_digest(&self, params: CapsuleSecretKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn` over `CapsuleSecretKeyedDigestParams<'a> { pub digest_key: &'a [u8], pub context: &'a [u8] }`, and `into_single_use(self) -> SingleUseEncapsulatedKeyProduct`.
+//!     - Move-only single-use wrapper: `!Clone` `SingleUseEncapsulatedKeyProduct` (private `form_descriptor` and `encoding: SingleUseWrapper` scoped to `form_descriptor.identity_scope().to_single_use_scope()`, form-descriptor-only `Debug`/`Display`, test-only `ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`SingleUseEncapsulatedKeyProductConstructorParams` -> `SingleUseEncapsulatedKeyProductTryNewReturn`), `from_encapsulated_key`, `form_descriptor`, and borrow-decoding `decode_receipt` (`SingleUseEncapsulatedKeyProductReceiptParams` -> `SingleUseEncapsulatedKeyProductDecodeReceiptReturn`).
+//!     - Single-use encapsulated-key custody, digest, and commit: `SingleUseEncapsulatedKeyProduct` also exposes custody-refusing `expose_for_custody` returning `CapsuleCustodyBytesReturn`, `keyed_digest(&self, params: CapsuleSecretKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn`, and consuming `commit` returning `SingleUseEncapsulatedKeyCommitReturn` (`Result<SingleUseCommitReceipt, SingleUseEncapsulatedKeyCommitError>`, with `into_unconsumed(self) -> SingleUseEncapsulatedKeyProduct` on refusal).
 //!   - Memory-only secret piece-group key, move-only single-use piece-group key handle (`SecretMaterialKind::PieceGroupKey`, `SecretCustodyClass::MemoryOnly`), and public XOR-wrapped piece-group key:
 //!     - Secret view: `PieceGroupKeyView { pub deployment_id: DeploymentId, pub group_index: GroupIndex, pub counter_layout: CounterLayout, pub key_material: SecretWrapper }` (exposing `form_descriptor` and test-only `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`).
-//!     - Multi-use in-memory wrapper: `PieceGroupKeyProduct` (`Clone` with independent zeroizing allocation for multi-parameter-set encryption and sidecar wrapping, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, `keyed_digest(&self, params: CapsuleSecretKeyedDigestParams<'_>)`, `into_single_use(self) -> SingleUsePieceGroupKeyProduct`, and test-only `ConstantTimeEq`, `PartialEq`, `Eq`).
-//!     - Move-only single-use wrapper: `!Clone` `SingleUsePieceGroupKeyProduct` (private `form_descriptor` and `encoding: SingleUseWrapper` scoped to `SingleUseScope::Unscoped`, form-descriptor-only `Debug`/`Display`, exposing `try_new`, `from_piece_group_key`, `form_descriptor`, borrow-decoding `decode_receipt`, custody-refusing `expose_for_custody`, `keyed_digest`, consuming `commit` returning `SingleUsePieceGroupKeyCommitError` with `into_unconsumed(self) -> SingleUsePieceGroupKeyProduct` on refusal, and test-only `ConstantTimeEq`, `PartialEq`, `Eq`).
-//!     - Public wrapped view and wrapper: `WrappedPieceGroupKeyView { pub wrap_suite: SidecarWrapSuiteIdentifier, pub counter_layout: CounterLayout, pub deployment_id: DeploymentId, pub parameter_set_digest: ParameterSetDigest, pub group_index: GroupIndex, pub wrapped_key_bytes: [u8; AES_256_PIECE_GROUP_KEY_BYTES] }` (exposing `form_descriptor`) and `WrappedPieceGroupKeyProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: CapsulePublicKeyedDigestParams<'_>)`).
-//!   - Public per-group header-sidecar entry: `SidecarEntryView { pub wrap_suite: SidecarWrapSuiteIdentifier, pub counter_layout: CounterLayout, pub deployment_id: DeploymentId, pub group_index: GroupIndex, pub capsule: CapsuleView, pub wrapped_key_bytes: [u8; AES_256_PIECE_GROUP_KEY_BYTES] }` (exposing `form_descriptor(&self) -> SidecarEntryFormResolveReturn`, `credential_form`, `capability_choice`, `identity_scope`, `parameter_set_digest`, `extract_capsule(&self) -> CapsuleProductTryNewReturn`, and `extract_wrapped_piece_group_key(&self) -> WrappedPieceGroupKeyProductTryNewReturn`) and `SidecarEntryProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`, exposing `try_new`, `form_descriptor`, `decode_receipt`, and `keyed_digest(&self, params: CapsulePublicKeyedDigestParams<'_>)`).
+//!     - Multi-use in-memory wrapper: `PieceGroupKeyProduct` (`Clone` with independent zeroizing allocation for multi-parameter-set encryption and sidecar wrapping, private `form_descriptor` and `encoding: SecretWrapper`, form-descriptor-only `Debug`/`Display`, test-only `ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`PieceGroupKeyProductConstructorParams` -> `PieceGroupKeyProductTryNewReturn`), `form_descriptor`, and borrow-decoding `decode_receipt` (`PieceGroupKeyProductReceiptParams` -> `PieceGroupKeyProductDecodeReceiptReturn`).
+//!     - Multi-use piece-group key custody, digest, and single-use transition: `PieceGroupKeyProduct` also exposes custody-refusing `expose_for_custody` returning `CapsuleCustodyBytesReturn`, `keyed_digest(&self, params: CapsuleSecretKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn`, and `into_single_use(self) -> SingleUsePieceGroupKeyProduct`.
+//!     - Move-only single-use wrapper: `!Clone` `SingleUsePieceGroupKeyProduct` (private `form_descriptor` and `encoding: SingleUseWrapper` scoped to `SingleUseScope::Unscoped`, form-descriptor-only `Debug`/`Display`, test-only `ConstantTimeEq`, `PartialEq`, `Eq`), exposing `try_new` (`SingleUsePieceGroupKeyProductConstructorParams` -> `SingleUsePieceGroupKeyProductTryNewReturn`), `from_piece_group_key`, `form_descriptor`, and borrow-decoding `decode_receipt` (`SingleUsePieceGroupKeyProductReceiptParams` -> `SingleUsePieceGroupKeyProductDecodeReceiptReturn`).
+//!     - Single-use piece-group key custody, digest, and commit: `SingleUsePieceGroupKeyProduct` also exposes custody-refusing `expose_for_custody` returning `CapsuleCustodyBytesReturn`, `keyed_digest(&self, params: CapsuleSecretKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn`, and consuming `commit` returning `SingleUsePieceGroupKeyCommitReturn` (`Result<SingleUseCommitReceipt, SingleUsePieceGroupKeyCommitError>`, with `into_unconsumed(self) -> SingleUsePieceGroupKeyProduct` on refusal).
+//!     - Public wrapped view: `WrappedPieceGroupKeyView { pub wrap_suite: SidecarWrapSuiteIdentifier, pub counter_layout: CounterLayout, pub deployment_id: DeploymentId, pub parameter_set_digest: ParameterSetDigest, pub group_index: GroupIndex, pub wrapped_key_bytes: [u8; AES_256_PIECE_GROUP_KEY_BYTES] }` (exposing `form_descriptor`).
+//!     - Public wrapped wrapper: `WrappedPieceGroupKeyProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`), exposing `try_new` (`WrappedPieceGroupKeyProductConstructorParams` -> `WrappedPieceGroupKeyProductTryNewReturn`), `form_descriptor`, `decode_receipt` (`WrappedPieceGroupKeyProductReceiptParams` -> `WrappedPieceGroupKeyProductDecodeReceiptReturn`), and `keyed_digest(&self, params: CapsulePublicKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn`.
+//!   - Public per-group header-sidecar entry:
+//!     - View: `SidecarEntryView { pub wrap_suite: SidecarWrapSuiteIdentifier, pub counter_layout: CounterLayout, pub deployment_id: DeploymentId, pub group_index: GroupIndex, pub capsule: CapsuleView, pub wrapped_key_bytes: [u8; AES_256_PIECE_GROUP_KEY_BYTES] }` (exposing `form_descriptor(&self) -> SidecarEntryFormResolveReturn`, `credential_form`, `capability_choice`, `identity_scope`, `parameter_set_digest`, `extract_capsule(&self) -> CapsuleProductTryNewReturn`, and `extract_wrapped_piece_group_key(&self) -> WrappedPieceGroupKeyProductTryNewReturn`).
+//!     - Wrapper: `SidecarEntryProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private `form_descriptor` and `encoding: Vec<u8>`), exposing `try_new` (`SidecarEntryProductConstructorParams` -> `SidecarEntryProductTryNewReturn`), `form_descriptor`, `decode_receipt` (`SidecarEntryProductReceiptParams` -> `SidecarEntryProductDecodeReceiptReturn`), and `keyed_digest(&self, params: CapsulePublicKeyedDigestParams<'_>) -> CapsuleKeyedDigestReturn`.
 //! - Uniquely owned secret-free thread-safe error `CapsuleAndKeyFormsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
 //!   - Callee-error and boundary-identifier variants: `CanonicalCodec(CanonicalCodecError)`, `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `DeploymentIdentity(DeploymentIdentityError)`, `PieceGeometry(PieceGeometryError)`, `CredentialForms(CredentialFormsError)`, `UnknownIdentifierName { domain: CapsuleAndKeyFormsDomain, unrecognized_name: String }`, `UnknownWireCode { domain: CapsuleAndKeyFormsDomain, wire_code: u8 }`, `UnsupportedCredentialWrapSuiteCombination { credential_form: CredentialForm, wrap_suite: SidecarWrapSuiteIdentifier }`, and `DigestContextExceedsMaximum { actual_bytes: usize, max_bytes: usize }`.
 //!   - Product form-descriptor mismatch variants: `CapsuleFormMismatch { expected_form: CapsuleFormDescriptor, actual_form: CapsuleFormDescriptor }`, `EncapsulatedKeyFormMismatch { expected_form: EncapsulatedKeyFormDescriptor, actual_form: EncapsulatedKeyFormDescriptor }`, `PieceGroupKeyFormMismatch { expected_form: PieceGroupKeyFormDescriptor, actual_form: PieceGroupKeyFormDescriptor }`, `WrappedPieceGroupKeyFormMismatch { expected_form: WrappedPieceGroupKeyFormDescriptor, actual_form: WrappedPieceGroupKeyFormDescriptor }`, and `SidecarEntryFormMismatch { expected_form: SidecarEntryFormDescriptor, actual_form: SidecarEntryFormDescriptor }`.
@@ -52,7 +63,10 @@
 //!   - Owned-object `Overrides` and `build_*` builders for every view struct, `*ConstructorParams`, `*ReceiptParams`, `CapsulePublicKeyedDigestParams` (taking handed borrows `secret`, `digest_key`, and `context`), `CapsuleSecretKeyedDigestParams` (taking handed borrows `digest_key` and `context`), `SingleUseEncapsulatedKeyCommitError`, `SingleUsePieceGroupKeyCommitError`, and real product instances (`build_capsule_product`, `build_encapsulated_key_product`, `build_single_use_encapsulated_key_product`, `build_piece_group_key_product`, `build_single_use_piece_group_key_product`, `build_wrapped_piece_group_key_product`, `build_sidecar_entry_product`).
 //!   - Multi-sample seeded `proptest` form builders covering every closed `*FormDescriptor` variant, exact parameter/payload boundary extreme, and seeded interior range (`arb_capsule_product_for_form`, `arb_capsule_product`, `arb_encapsulated_key_product_for_form`, `arb_encapsulated_key_product`, `arb_single_use_encapsulated_key_product_for_form`, `arb_single_use_encapsulated_key_product`, `arb_piece_group_key_product_for_form`, `arb_piece_group_key_product`, `arb_single_use_piece_group_key_product_for_form`, `arb_single_use_piece_group_key_product`, `arb_wrapped_piece_group_key_product_for_form`, `arb_wrapped_piece_group_key_product`, `arb_sidecar_entry_product_for_form`, `arb_sidecar_entry_product`).
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_capsule_product`, `arb_malformed_encapsulated_key_product`, `arb_malformed_single_use_encapsulated_key_product`, `arb_malformed_piece_group_key_product`, `arb_malformed_single_use_piece_group_key_product`, `arb_malformed_wrapped_piece_group_key_product`, `arb_malformed_sidecar_entry_product`) composing `arb_malformed_evm_abi_bytes` from [`canonical_codec::evm_abi`] (bounded to non-empty `>= MIN_SECRET_BYTE_LENGTH` slices inside `SecretWrapper` and `SingleUseWrapper`) with domain-invariant corruptions wrapped under valid form descriptors.
-//!   - Reusable four-slot form conformance runner `run_capsule_and_key_forms_conformance(deps: &CapsuleAndKeyFormsConformanceDeps, params: CapsuleAndKeyFormsConformanceParams, payload: CapsuleAndKeyFormsConformancePayload) -> CapsuleAndKeyFormsConformanceReturn` (`Result<CapsuleAndKeyFormsConformanceSuccessReturn, CapsuleAndKeyFormsConformanceError>`) with persisted regression replay (`CapsuleAndKeyFormsRegressionCase`, closed `CapsuleAndKeyFormsConformanceCheck` with `ALL` and `name`, `Overrides` plus `build_*` builders for all conformance structs, and `mock_run_capsule_and_key_forms_conformance`).
+//!   - Reusable four-slot form conformance runner `run_capsule_and_key_forms_conformance(deps: &CapsuleAndKeyFormsConformanceDeps, params: CapsuleAndKeyFormsConformanceParams, payload: CapsuleAndKeyFormsConformancePayload) -> CapsuleAndKeyFormsConformanceReturn` (`Result<CapsuleAndKeyFormsConformanceSuccessReturn, CapsuleAndKeyFormsConformanceError>`, function signature alias `CapsuleAndKeyFormsConformanceFn`, mock `mock_run_capsule_and_key_forms_conformance`):
+//!     - Product samples and persisted regression cases: `CapsuleAndKeyFormsProductSample` (`Capsule`, `EncapsulatedKey`, `SingleUseEncapsulatedKey`, `PieceGroupKey`, `SingleUsePieceGroupKey`, `WrappedPieceGroupKey`, `SidecarEntry`) and `CapsuleAndKeyFormsRegressionCase` (built via `CapsuleAndKeyFormsRegressionCaseOverrides` and `build_capsule_and_key_forms_regression_case`), alongside `Overrides` and `build_*` builders for `CapsuleAndKeyFormsConformanceDeps`, `CapsuleAndKeyFormsConformanceParams`, `CapsuleAndKeyFormsConformancePayload`, and `CapsuleAndKeyFormsConformanceSuccessReturn`.
+//!     - Closed conformance checks: `CapsuleAndKeyFormsConformanceCheck` (`CapsuleValidRoundTrip`, `CapsuleMalformedRefusal`, `EncapsulatedKeyValidRoundTrip`, `EncapsulatedKeyMalformedRefusal`, `SingleUseEncapsulatedKeyValidRoundTrip`, `SingleUseEncapsulatedKeyMalformedRefusal`, `PieceGroupKeyValidRoundTrip`, `PieceGroupKeyMalformedRefusal`, `SingleUsePieceGroupKeyValidRoundTrip`, `SingleUsePieceGroupKeyMalformedRefusal`, `WrappedPieceGroupKeyValidRoundTrip`, `WrappedPieceGroupKeyMalformedRefusal`, `SidecarEntryValidRoundTrip`, `SidecarEntryMalformedRefusal`, exposing `ALL` and `name`).
+//!     - Conformance failure variants: `CapsuleAndKeyFormsConformanceError` (`ValidSampleDecodeFailed`, `NonDeterministicReencode`, `CustodyClassViolation`, `SingleUseRecoveryViolation`, `MalformedSampleAccepted`, each carrying `check: CapsuleAndKeyFormsConformanceCheck` and `minimized_regression: Box<CapsuleAndKeyFormsRegressionCase>`).
 //!
 //! Branches (`CapsuleAndKeyFormsDomain::name`, `SidecarWrapSuiteIdentifier::name`):
 //! - `BRANCH-DOMAIN-IDENTIFIER-SPELLING`: Condition: any closed variant of `CapsuleAndKeyFormsDomain` or `SidecarWrapSuiteIdentifier` is queried via `name(self)`. Decision: exhaustive `match` maps each closed variant to its distinct canonical lowercase snake-case `&'static str` spelling. Dependency: none. Outcome: returns the variant's distinct static spelling.
@@ -219,3 +233,192 @@
 //!   Outcome: returns `BoxedStrategy<<Product>>` emitting shrinking malformed instances refused by `decode_receipt`.
 //! - `BRANCH-FORM-CONFORMANCE-VIOLATION`: Condition: persisted regression replay or seeded `proptest` execution in `run_capsule_and_key_forms_conformance` encounters a valid-form sample rejected by `decode_receipt`, a non-deterministic re-encoding, a memory-only custody-class or single-use recovery violation (`DerivedKeyMaterial` or `PieceGroupKey` admitted to persistent custody, or refused `commit` failing to preserve the unconsumed single-use wrapper), or a malformed-encoding sample accepted by `decode_receipt`. Decision: shrinks and persists the minimal failing case inside the package ahead of returning a typed conformance error naming the violated `CapsuleAndKeyFormsConformanceCheck`. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Err(CapsuleAndKeyFormsConformanceError)`.
 //! - `BRANCH-FORM-CONFORMANCE-SUCCESS`: Condition: every replayed regression fixture, boundary fixture, and seeded `proptest` sample across every closed `*FormDescriptor` variant of all seven product wrappers passes `decode_receipt` round-trip, memory-only custody-class, single-use pre-effect recovery, and sidecar component-extraction conformance and every shrinking malformed-encoding sample fails `decode_receipt`. Decision: records total verified cases across all product forms. Dependency: `<Product>::try_new`, `<Product>::decode_receipt`, `arb_*`, and `arb_malformed_*`. Outcome: returns `Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod ct_equality;
+mod descriptors;
+mod descriptors_sidecar_and_views;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_keys_and_error;
+mod interface_products;
+mod keyed_digest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_verifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_keys_and_sidecar;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_keys_and_sidecar;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_keys_and_sidecar;
+mod products_capsule;
+mod products_encapsulated_key;
+mod products_piece_group_key;
+mod products_wrapped_and_sidecar;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_capsule;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_ct_equality;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_encapsulated_key;
+#[cfg(test)]
+mod test_form_schemas;
+#[cfg(test)]
+mod test_piece_group_key;
+#[cfg(test)]
+mod test_sidecar_entry;
+#[cfg(test)]
+mod test_wrapped_key;
+
+pub use self::interface::{
+    AES_256_PIECE_GROUP_KEY_BYTES, ALTERNATIVE_D_ENCAPSULATED_KEY_BYTES,
+    BLS12_381_CAPSULE_ENCODED_BYTES, BLS12_381_ENCAPSULATED_KEY_ENCODED_BYTES,
+    BLS12_381_GT_ENCAPSULATED_KEY_BYTES, BLS12_381_SIDECAR_ENTRY_ENCODED_BYTES,
+    BN254_CAPSULE_ENCODED_BYTES, BN254_ENCAPSULATED_KEY_ENCODED_BYTES,
+    BN254_GT_ENCAPSULATED_KEY_BYTES, BN254_SIDECAR_ENTRY_ENCODED_BYTES,
+    BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES, C12_MP_ENCAPSULATED_KEY_BYTES,
+    CAPSULE_AND_KEY_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION,
+    CAPSULE_AND_KEY_FORMS_KEYED_DIGEST_CUSTOMIZATION, CapsuleAndKeyFormsDomain,
+    CapsuleAndKeyFormsDomainAdmissionReturn, CapsuleFormDescriptor,
+    CapsuleFormDescriptorAdmissionReturn, EncapsulatedKeyFormDescriptor,
+    EncapsulatedKeyFormDescriptorAdmissionReturn, FormDescriptorSchemaReturn,
+    MAX_ALTERNATIVE_D_CAPSULE_ENCODED_BYTES, MAX_ALTERNATIVE_D_SIDECAR_ENTRY_ENCODED_BYTES,
+    MAX_C12_MP_CAPSULE_C_A_BYTES, MAX_C12_MP_CAPSULE_C_U_BYTES, MAX_C12_MP_CAPSULE_ENCODED_BYTES,
+    MAX_C12_MP_SIDECAR_ENTRY_ENCODED_BYTES, MAX_CAPSULE_AND_KEY_FORMS_DIGEST_CONTEXT_BYTES,
+    MIN_C12_MP_CAPSULE_C_A_BYTES, MIN_C12_MP_CAPSULE_C_U_BYTES, PIECE_GROUP_KEY_ENCODED_BYTES,
+    PieceGroupKeyFormDescriptor, PieceGroupKeyFormDescriptorAdmissionReturn,
+    SidecarEntryFormDescriptor, SidecarEntryFormDescriptorAdmissionReturn,
+    SidecarEntryFormResolveReturn, SidecarWrapSuiteIdentifier,
+    SidecarWrapSuiteIdentifierAdmissionReturn, WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES,
+    WrappedPieceGroupKeyFormDescriptor, WrappedPieceGroupKeyFormDescriptorAdmissionReturn,
+};
+pub use self::interface_error::CapsuleAndKeyFormsError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    CapsuleAndKeyFormsConformanceCheck, CapsuleAndKeyFormsConformanceDeps,
+    CapsuleAndKeyFormsConformanceError, CapsuleAndKeyFormsConformanceFn,
+    CapsuleAndKeyFormsConformanceParams, CapsuleAndKeyFormsConformancePayload,
+    CapsuleAndKeyFormsConformanceReturn, CapsuleAndKeyFormsConformanceSuccessReturn,
+    CapsuleAndKeyFormsProductSample, CapsuleAndKeyFormsRegressionCase,
+};
+pub use self::interface_keys_and_error::{
+    PieceGroupKeyProduct, PieceGroupKeyProductConstructorParams,
+    PieceGroupKeyProductDecodeReceiptReturn, PieceGroupKeyProductReceiptParams,
+    PieceGroupKeyProductTryNewReturn, PieceGroupKeyView, SidecarEntryProduct,
+    SidecarEntryProductConstructorParams, SidecarEntryProductDecodeReceiptReturn,
+    SidecarEntryProductReceiptParams, SidecarEntryProductTryNewReturn, SidecarEntryView,
+    SingleUsePieceGroupKeyCommitError, SingleUsePieceGroupKeyCommitReturn,
+    SingleUsePieceGroupKeyProduct, SingleUsePieceGroupKeyProductConstructorParams,
+    SingleUsePieceGroupKeyProductDecodeReceiptReturn, SingleUsePieceGroupKeyProductReceiptParams,
+    SingleUsePieceGroupKeyProductTryNewReturn, WrappedPieceGroupKeyProduct,
+    WrappedPieceGroupKeyProductConstructorParams, WrappedPieceGroupKeyProductDecodeReceiptReturn,
+    WrappedPieceGroupKeyProductReceiptParams, WrappedPieceGroupKeyProductTryNewReturn,
+    WrappedPieceGroupKeyView,
+};
+pub use self::interface_products::{
+    AlternativeDCapsuleMaterialView, BonehBoyenBls12_381CapsuleMaterialView,
+    BonehBoyenBn254CapsuleMaterialView, C12MpCapsuleMaterialView, CapsuleCustodyBytesReturn,
+    CapsuleKeyedDigestReturn, CapsuleProduct, CapsuleProductConstructorParams,
+    CapsuleProductDecodeReceiptReturn, CapsuleProductReceiptParams, CapsuleProductTryNewReturn,
+    CapsulePublicKeyedDigestParams, CapsuleSecretKeyedDigestParams, CapsuleView,
+    EncapsulatedKeyProduct, EncapsulatedKeyProductConstructorParams,
+    EncapsulatedKeyProductDecodeReceiptReturn, EncapsulatedKeyProductReceiptParams,
+    EncapsulatedKeyProductTryNewReturn, EncapsulatedKeyView, SingleUseEncapsulatedKeyCommitError,
+    SingleUseEncapsulatedKeyCommitReturn, SingleUseEncapsulatedKeyProduct,
+    SingleUseEncapsulatedKeyProductConstructorParams,
+    SingleUseEncapsulatedKeyProductDecodeReceiptReturn,
+    SingleUseEncapsulatedKeyProductReceiptParams, SingleUseEncapsulatedKeyProductTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlternativeDCapsuleMaterialViewOverrides, BonehBoyenBls12_381CapsuleMaterialViewOverrides,
+    BonehBoyenBn254CapsuleMaterialViewOverrides, C12MpCapsuleMaterialViewOverrides,
+    CapsuleProductConstructorParamsOverrides, CapsuleProductReceiptParamsOverrides,
+    CapsulePublicKeyedDigestParamsOverrides, CapsuleSecretKeyedDigestParamsOverrides,
+    EncapsulatedKeyProductConstructorParamsOverrides, EncapsulatedKeyProductReceiptParamsOverrides,
+    EncapsulatedKeyViewOverrides, SingleUseEncapsulatedKeyCommitErrorOverrides,
+    SingleUseEncapsulatedKeyProductConstructorParamsOverrides,
+    SingleUseEncapsulatedKeyProductReceiptParamsOverrides,
+    build_alternative_d_capsule_material_view, build_boneh_boyen_bls12_381_capsule_material_view,
+    build_boneh_boyen_bn254_capsule_material_view, build_c12_mp_capsule_material_view,
+    build_capsule_product, build_capsule_product_constructor_params,
+    build_capsule_product_receipt_params, build_capsule_public_keyed_digest_params,
+    build_capsule_secret_keyed_digest_params, build_encapsulated_key_product,
+    build_encapsulated_key_product_constructor_params,
+    build_encapsulated_key_product_receipt_params, build_encapsulated_key_view,
+    build_single_use_encapsulated_key_commit_error, build_single_use_encapsulated_key_product,
+    build_single_use_encapsulated_key_product_constructor_params,
+    build_single_use_encapsulated_key_product_receipt_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_capsule_and_key_forms_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_keys_and_sidecar::{
+    CapsuleAndKeyFormsConformanceDepsOverrides, CapsuleAndKeyFormsConformanceParamsOverrides,
+    CapsuleAndKeyFormsConformancePayloadOverrides,
+    CapsuleAndKeyFormsConformanceSuccessReturnOverrides, CapsuleAndKeyFormsRegressionCaseOverrides,
+    PieceGroupKeyProductConstructorParamsOverrides, PieceGroupKeyProductReceiptParamsOverrides,
+    PieceGroupKeyViewOverrides, SidecarEntryProductConstructorParamsOverrides,
+    SidecarEntryProductReceiptParamsOverrides, SidecarEntryViewOverrides,
+    SingleUsePieceGroupKeyCommitErrorOverrides,
+    SingleUsePieceGroupKeyProductConstructorParamsOverrides,
+    SingleUsePieceGroupKeyProductReceiptParamsOverrides,
+    WrappedPieceGroupKeyProductConstructorParamsOverrides,
+    WrappedPieceGroupKeyProductReceiptParamsOverrides, WrappedPieceGroupKeyViewOverrides,
+    build_capsule_and_key_forms_conformance_deps, build_capsule_and_key_forms_conformance_params,
+    build_capsule_and_key_forms_conformance_payload,
+    build_capsule_and_key_forms_conformance_success_return,
+    build_capsule_and_key_forms_regression_case, build_piece_group_key_product,
+    build_piece_group_key_product_constructor_params, build_piece_group_key_product_receipt_params,
+    build_piece_group_key_view, build_sidecar_entry_product,
+    build_sidecar_entry_product_constructor_params, build_sidecar_entry_product_receipt_params,
+    build_sidecar_entry_view, build_single_use_piece_group_key_commit_error,
+    build_single_use_piece_group_key_product,
+    build_single_use_piece_group_key_product_constructor_params,
+    build_single_use_piece_group_key_product_receipt_params, build_wrapped_piece_group_key_product,
+    build_wrapped_piece_group_key_product_constructor_params,
+    build_wrapped_piece_group_key_product_receipt_params, build_wrapped_piece_group_key_view,
+    mock_run_capsule_and_key_forms_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_capsule_product, arb_malformed_encapsulated_key_product,
+    arb_malformed_single_use_encapsulated_key_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_keys_and_sidecar::{
+    arb_malformed_piece_group_key_product, arb_malformed_sidecar_entry_product,
+    arb_malformed_single_use_piece_group_key_product,
+    arb_malformed_wrapped_piece_group_key_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_capsule_product, arb_capsule_product_for_form, arb_encapsulated_key_product,
+    arb_encapsulated_key_product_for_form, arb_single_use_encapsulated_key_product,
+    arb_single_use_encapsulated_key_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_keys_and_sidecar::{
+    arb_piece_group_key_product, arb_piece_group_key_product_for_form, arb_sidecar_entry_product,
+    arb_sidecar_entry_product_for_form, arb_single_use_piece_group_key_product,
+    arb_single_use_piece_group_key_product_for_form, arb_wrapped_piece_group_key_product,
+    arb_wrapped_piece_group_key_product_for_form,
+};
