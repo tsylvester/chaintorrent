@@ -1,35 +1,125 @@
-warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
-help: Check that the patched package version and available features are compatible
-      with the dependency requirements. If the patch has a different version from
-      what is locked in the Cargo.lock file, run `cargo update` to use the new
-      version. This may also occur with an optional dependency that is not enabled.
    Compiling cfg-if v1.0.5
-   Compiling bitflags v2.13.2
-   Compiling subtle v2.6.1
-   Compiling unarray v0.1.4
+   Compiling typenum v1.20.1
+   Compiling rand_core v0.6.4
+   Compiling cpufeatures v0.2.17
+   Compiling allocator-api2 v0.2.22
+   Compiling either v1.18.0
+   Compiling foldhash v0.2.0
+   Compiling tap v1.0.1
+   Compiling itoa v1.0.18
    Compiling regex-syntax v0.8.11
-   Compiling zerocopy v0.8.59
-   Compiling crunchy v0.2.4
+   Compiling funty v2.0.0
+   Compiling subtle v2.6.1
+   Compiling once_cell v1.21.4
+   Compiling radium v0.7.0
+   Compiling serde_core v1.0.230
+   Compiling crossbeam-utils v0.8.23
+   Compiling windows-link v0.2.1
+   Compiling ruint v1.21.1
    Compiling num-traits v0.2.19
+   Compiling bytes v1.12.1
+   Compiling zerocopy v0.8.59
    Compiling zeroize v1.9.0
+   Compiling derive_more v2.1.1
+   Compiling zmij v1.0.23
+   Compiling crunchy v0.2.4
+   Compiling unarray v0.1.4
+   Compiling spin v0.9.9
+   Compiling anstyle v1.0.15
+   Compiling ciborium-io v0.2.2
+   Compiling bitflags v2.13.2
+   Compiling memchr v2.8.3
+   Compiling plotters-backend v0.3.7
    Compiling getrandom v0.3.4
+   Compiling keccak v0.2.2
+   Compiling wyz v0.5.1
+   Compiling const-hex v1.19.3
+   Compiling itertools v0.14.0
+   Compiling windows-sys v0.61.2
+   Compiling clap_lex v1.1.2
+   Compiling itertools v0.13.0
+   Compiling libm v0.2.16
+   Compiling hashbrown v0.17.1
    Compiling tiny-keccak v2.0.2
+   Compiling winapi v0.3.9
+   Compiling lazy_static v1.5.1
+   Compiling static_assertions v1.1.0
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-entropy-port\packages\boundary-wrappers)
+   Compiling plonky2_maybe_rayon v1.0.0
+   Compiling cast v0.3.0
+   Compiling alloca v0.4.0
+   Compiling plotters-svg v0.3.7
+   Compiling clap_builder v4.6.10
+   Compiling bitvec v1.1.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling alloy-sol-macro-input v1.7.3
    Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-capability\packages\boundary-wrappers)
+   Compiling anes v0.1.6
+   Compiling oorandom v11.1.5
+   Compiling crossbeam-deque v0.8.8
+   Compiling generic-array v0.14.7
+   Compiling hybrid-array v0.4.15
+   Compiling rayon-core v1.13.0
+   Compiling num-integer v0.1.47
+   Compiling plotters v0.3.7
+   Compiling num-bigint v0.4.8
+   Compiling rayon v1.12.0
+   Compiling page_size v0.6.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling winapi-util v0.1.11
+   Compiling digest v0.10.7
+   Compiling same-file v1.0.6
+   Compiling criterion-plot v0.8.2
+   Compiling sha2 v0.10.9
+   Compiling walkdir v2.5.1
+   Compiling regex-automata v0.4.18
+   Compiling digest v0.11.3
+   Compiling sha3 v0.11.0
+   Compiling ff v0.13.1
+   Compiling group v0.13.0
+   Compiling clap v4.6.10
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling pairing v0.23.0
+   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
+   Compiling alloy-sol-macro-expander v1.7.3
+   Compiling alloy-primitives v1.7.3
+   Compiling tinytemplate v1.2.1
+   Compiling regex v1.13.1
    Compiling ppv-lite86 v0.2.21
+   Compiling ahash v0.8.17
+   Compiling half v2.7.1
+   Compiling ciborium-ll v0.2.2
+   Compiling rand_chacha v0.3.1
    Compiling rand_chacha v0.9.0
+   Compiling alloy-sol-macro v1.7.3
+   Compiling ciborium v0.2.2
+   Compiling rand v0.8.8
    Compiling proptest v1.11.0
-   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-entropy-port\packages\entropy-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.81s
-     Running unittests src\lib.rs (.agent\worktrees\frame-entropy-port\target\debug\deps\entropy_port-29cb9a832169c94b.exe)
+   Compiling criterion v0.8.2
+   Compiling ark-std v0.6.0
+   Compiling ark-serialize v0.6.0
+   Compiling alloy-sol-types v1.7.3
+   Compiling ark-ff v0.6.0
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-capability\packages\canonical-codec)
+   Compiling ark-poly v0.6.0
+   Compiling ark-ec v0.6.0
+   Compiling ark-bn254 v0.6.0
+   Compiling ark-bls12-381 v0.6.0
+   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-pairing-capability\packages\pairing-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.50s
+     Running unittests src\lib.rs (.agent\worktrees\frame-pairing-capability\target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests entropy_port
+   Doc-tests pairing_capability
 
 running 0 tests
 

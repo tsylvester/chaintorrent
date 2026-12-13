@@ -1,0 +1,36 @@
+[package]
+name = "pairing-capability"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "canonical-codec/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+ark-bls12-381 = "0.6"
+ark-bn254 = "0.6"
+ark-ec = "0.6"
+ark-ff = "0.6"
+boundary-wrappers = { path = "../boundary-wrappers" }
+canonical-codec = { path = "../canonical-codec" }
+halo2curves = "0.10"
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+subtle = "2.6"
+zeroize = { version = "1.9", features = ["derive"] }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
+criterion = "0.8"
+num-bigint = "0.4"
+proptest = { version = "1.11", default-features = false, features = ["std"] }

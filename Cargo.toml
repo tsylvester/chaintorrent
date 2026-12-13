@@ -5,6 +5,7 @@ members = [
     "packages/canonical-codec",
     "packages/entropy-port",
     "packages/lattice-capability",
+    "packages/pairing-capability",
     "packages/protocol-products",
 ]
 
