@@ -1,0 +1,1 @@
+//! `ABDLOP` module commitment, binary-decomposition exact norm gadget, and `cSHAKE256-512` round-chained QROM Fiat–Shamir algebraic capability over [`boundary_wrappers::secret_wrapper`], [`canonical_codec::field_frame`], [`crate::ntt_ring`], and [`crate::discrete_gaussian`].

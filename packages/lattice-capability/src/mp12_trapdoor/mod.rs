@@ -1,0 +1,1 @@
+//! `[MP12]` gadget-trapdoor generation, perturbation sampling, and planted-Bézout hint-column algebraic capability over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`crate::ntt_ring`], and [`crate::discrete_gaussian`].

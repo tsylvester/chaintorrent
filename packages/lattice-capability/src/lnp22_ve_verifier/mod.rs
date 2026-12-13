@@ -1,0 +1,1 @@
+//! Unchained `LNP22` exact linear verifiable-encryption reference verifier algebraic capability over [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`crate::ntt_ring`], [`crate::abdlop_commitment`], and [`crate::lnp22_ve_prover`].

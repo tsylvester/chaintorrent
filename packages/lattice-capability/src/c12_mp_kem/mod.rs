@@ -1,0 +1,1 @@
+//! Reusable `[MP12]` `C12-MP` credential KEM algebraic capability over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`crate::ntt_ring`], [`crate::discrete_gaussian`], and [`crate::mp12_trapdoor`].

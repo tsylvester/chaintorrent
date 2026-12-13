@@ -29,3 +29,21 @@ boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"]
 canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
 criterion = "0.8"
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
+
+[[bench]]
+name = "ntt_ring"
+path = "src/ntt_ring/bench.rs"
+harness = false
+required-features = ["test-support"]
+
+[[bench]]
+name = "discrete_gaussian"
+path = "src/discrete_gaussian/bench.rs"
+harness = false
+required-features = ["test-support"]
+
+[[bench]]
+name = "mp12_trapdoor"
+path = "src/mp12_trapdoor/bench.rs"
+harness = false
+required-features = ["test-support"]

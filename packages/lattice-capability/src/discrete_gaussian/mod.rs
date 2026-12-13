@@ -1,0 +1,1 @@
+//! Deterministic `SHAKE256`-seeded constant-time discrete Gaussian, integer coset, centered binomial, and ternary sampling algebraic capability over [`boundary_wrappers::secret_wrapper`] and [`crate::ntt_ring`].
