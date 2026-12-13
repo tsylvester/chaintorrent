@@ -34,3 +34,27 @@ canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
 criterion = "0.8"
 num-bigint = "0.4"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "bn254_arkworks"
+path = "src/bn254_arkworks/bench.rs"
+harness = false
+required-features = ["test-support"]
+
+[[bench]]
+name = "bn254_halo2curves"
+path = "src/bn254_halo2curves/bench.rs"
+harness = false
+required-features = ["test-support"]
+
+[[bench]]
+name = "bls12_381_arkworks"
+path = "src/bls12_381_arkworks/bench.rs"
+harness = false
+required-features = ["test-support"]
+
+[[bench]]
+name = "bls12_381_halo2curves"
+path = "src/bls12_381_halo2curves/bench.rs"
+harness = false
+required-features = ["test-support"]
