@@ -4,8 +4,10 @@ help: Check that the patched package version and available features are compatib
       with the dependency requirements. If the patch has a different version from
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-lattice-capability\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-lattice-capability\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-lattice-capability\packages\protocol-products)
-    Checking lattice-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-lattice-capability\packages\lattice-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.55s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-intent_and_voucher_forms-doc\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-intent_and_voucher_forms-doc\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\protocol-products-intent_and_voucher_forms-doc\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 17.27s
