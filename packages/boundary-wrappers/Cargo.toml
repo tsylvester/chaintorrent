@@ -15,7 +15,7 @@ test-support = ["dep:subtle"]
 [dependencies]
 subtle = { version = "2.6", optional = true }
 tiny-keccak = { version = "2.0", features = ["kmac"] }
-zeroize = { version = "1.9", features = ["derive"] }
+zeroize = version = "1.9"
 
 [dev-dependencies]
 subtle = "2.6"
