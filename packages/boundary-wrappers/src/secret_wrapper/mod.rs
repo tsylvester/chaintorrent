@@ -91,6 +91,8 @@ mod mock;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
+mod test_construction_and_custody;
+#[cfg(test)]
 mod test_digest_and_lifecycle;
 
 use tiny_keccak::{Hasher, Kmac};

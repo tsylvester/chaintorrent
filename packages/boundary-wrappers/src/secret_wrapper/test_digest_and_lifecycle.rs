@@ -16,137 +16,84 @@ use super::mock::{
 };
 use super::test::{clear_scrubbed_snapshots, take_scrubbed_snapshots};
 
-/// Covers: IW-04, BRANCH-KEYED-DIGEST-EMPTY-KEY
-/// Contract: SecretWrapper::keyed_digest refuses an empty digest_key with Err(EmptyDigestKey).
-/// Arrange: built SecretWrapper and KeyedDigestParams overridden with empty digest_key.
-/// Act: call SecretWrapper::keyed_digest.
-/// Assert: returns Err(SecretWrapperError::EmptyDigestKey).
+/// Covers: IW-04, BRANCH-KEYED-DIGEST-EMPTY-KEY, BRANCH-KEYED-DIGEST-KEY-EXCEEDS-MAXIMUM, BRANCH-KEYED-DIGEST-EMPTY-CUSTOMIZATION, BRANCH-KEYED-DIGEST-CUSTOMIZATION-EXCEEDS-MAXIMUM, BRANCH-KEYED-DIGEST-CONTEXT-EXCEEDS-MAXIMUM
+/// Contract: SecretWrapper::keyed_digest refuses empty or oversized digest_key, empty or oversized customization, and oversized context before sponge initialization.
+/// Arrange: built SecretWrapper and a 5-row table of KeyedDigestParams each overriding one bound-violating slice.
+/// Act: call SecretWrapper::keyed_digest on each invalid KeyedDigestParams row.
+/// Assert: each row returns its exact typed SecretWrapperError bound-violation variant.
 #[test]
-fn keyed_digest_refuses_empty_digest_key() {
-    // Arrange
-    let wrapper = build_secret_wrapper(Default::default());
-    let params = build_keyed_digest_params(KeyedDigestParamsOverrides {
-        digest_key: Some(&[]),
-        ..Default::default()
-    });
-
-    // Act
-    let result = wrapper.keyed_digest(params);
-
-    // Assert
-    assert_eq!(result, Err(SecretWrapperError::EmptyDigestKey));
-} // keyed_digest_refuses_empty_digest_key
-
-/// Covers: IW-04, BRANCH-KEYED-DIGEST-KEY-EXCEEDS-MAXIMUM
-/// Contract: SecretWrapper::keyed_digest refuses digest_key longer than MAX_DIGEST_KEY_BYTE_LENGTH.
-/// Arrange: built SecretWrapper and KeyedDigestParams overridden with digest_key of length MAX_DIGEST_KEY_BYTE_LENGTH + 1.
-/// Act: call SecretWrapper::keyed_digest.
-/// Assert: returns Err(DigestKeyExceedsMaximum) naming actual and maximum byte lengths.
-#[test]
-fn keyed_digest_refuses_oversized_digest_key() {
+fn keyed_digest_refuses_invalid_parameter_bounds() {
     // Arrange
     let wrapper = build_secret_wrapper(Default::default());
     let oversized_key = vec![0x41_u8; MAX_DIGEST_KEY_BYTE_LENGTH + 1];
-    let params = build_keyed_digest_params(KeyedDigestParamsOverrides {
-        digest_key: Some(&oversized_key),
-        ..Default::default()
-    });
-
-    // Act
-    let result = wrapper.keyed_digest(params);
-
-    // Assert
-    assert_eq!(
-        result,
-        Err(SecretWrapperError::DigestKeyExceedsMaximum {
-            actual_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH + 1,
-            max_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH,
-        })
-    );
-} // keyed_digest_refuses_oversized_digest_key
-
-/// Covers: IW-04, BRANCH-KEYED-DIGEST-EMPTY-CUSTOMIZATION
-/// Contract: SecretWrapper::keyed_digest refuses an empty customization tag when digest_key is valid.
-/// Arrange: built SecretWrapper and KeyedDigestParams overridden with empty customization.
-/// Act: call SecretWrapper::keyed_digest.
-/// Assert: returns Err(SecretWrapperError::EmptyDigestCustomization).
-#[test]
-fn keyed_digest_refuses_empty_customization() {
-    // Arrange
-    let wrapper = build_secret_wrapper(Default::default());
-    let params = build_keyed_digest_params(KeyedDigestParamsOverrides {
-        customization: Some(&[]),
-        ..Default::default()
-    });
-
-    // Act
-    let result = wrapper.keyed_digest(params);
-
-    // Assert
-    assert_eq!(result, Err(SecretWrapperError::EmptyDigestCustomization));
-} // keyed_digest_refuses_empty_customization
-
-/// Covers: IW-04, BRANCH-KEYED-DIGEST-CUSTOMIZATION-EXCEEDS-MAXIMUM
-/// Contract: SecretWrapper::keyed_digest refuses customization longer than MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH.
-/// Arrange: built SecretWrapper and KeyedDigestParams overridden with customization of length MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH + 1.
-/// Act: call SecretWrapper::keyed_digest.
-/// Assert: returns Err(DigestCustomizationExceedsMaximum) naming actual and maximum byte lengths.
-#[test]
-fn keyed_digest_refuses_oversized_customization() {
-    // Arrange
-    let wrapper = build_secret_wrapper(Default::default());
     let oversized_customization = vec![0x42_u8; MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH + 1];
-    let params = build_keyed_digest_params(KeyedDigestParamsOverrides {
-        customization: Some(&oversized_customization),
-        ..Default::default()
-    });
-
-    // Act
-    let result = wrapper.keyed_digest(params);
-
-    // Assert
-    assert_eq!(
-        result,
-        Err(SecretWrapperError::DigestCustomizationExceedsMaximum {
-            actual_byte_length: MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH + 1,
-            max_byte_length: MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH,
-        })
-    );
-} // keyed_digest_refuses_oversized_customization
-
-/// Covers: IW-04, BRANCH-KEYED-DIGEST-CONTEXT-EXCEEDS-MAXIMUM
-/// Contract: SecretWrapper::keyed_digest refuses context longer than MAX_DIGEST_CONTEXT_BYTE_LENGTH.
-/// Arrange: built SecretWrapper and KeyedDigestParams overridden with context of length MAX_DIGEST_CONTEXT_BYTE_LENGTH + 1.
-/// Act: call SecretWrapper::keyed_digest.
-/// Assert: returns Err(DigestContextExceedsMaximum) naming actual and maximum byte lengths.
-#[test]
-fn keyed_digest_refuses_oversized_context() {
-    // Arrange
-    let wrapper = build_secret_wrapper(Default::default());
     let oversized_context = vec![0x43_u8; MAX_DIGEST_CONTEXT_BYTE_LENGTH + 1];
-    let params = build_keyed_digest_params(KeyedDigestParamsOverrides {
-        context: Some(&oversized_context),
-        ..Default::default()
-    });
+    let cases = [
+        (
+            "BRANCH-KEYED-DIGEST-EMPTY-KEY",
+            build_keyed_digest_params(KeyedDigestParamsOverrides {
+                digest_key: Some(&[]),
+                ..Default::default()
+            }),
+            SecretWrapperError::EmptyDigestKey,
+        ),
+        (
+            "BRANCH-KEYED-DIGEST-KEY-EXCEEDS-MAXIMUM",
+            build_keyed_digest_params(KeyedDigestParamsOverrides {
+                digest_key: Some(&oversized_key),
+                ..Default::default()
+            }),
+            SecretWrapperError::DigestKeyExceedsMaximum {
+                actual_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH + 1,
+                max_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH,
+            },
+        ),
+        (
+            "BRANCH-KEYED-DIGEST-EMPTY-CUSTOMIZATION",
+            build_keyed_digest_params(KeyedDigestParamsOverrides {
+                customization: Some(&[]),
+                ..Default::default()
+            }),
+            SecretWrapperError::EmptyDigestCustomization,
+        ),
+        (
+            "BRANCH-KEYED-DIGEST-CUSTOMIZATION-EXCEEDS-MAXIMUM",
+            build_keyed_digest_params(KeyedDigestParamsOverrides {
+                customization: Some(&oversized_customization),
+                ..Default::default()
+            }),
+            SecretWrapperError::DigestCustomizationExceedsMaximum {
+                actual_byte_length: MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH + 1,
+                max_byte_length: MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH,
+            },
+        ),
+        (
+            "BRANCH-KEYED-DIGEST-CONTEXT-EXCEEDS-MAXIMUM",
+            build_keyed_digest_params(KeyedDigestParamsOverrides {
+                context: Some(&oversized_context),
+                ..Default::default()
+            }),
+            SecretWrapperError::DigestContextExceedsMaximum {
+                actual_byte_length: MAX_DIGEST_CONTEXT_BYTE_LENGTH + 1,
+                max_byte_length: MAX_DIGEST_CONTEXT_BYTE_LENGTH,
+            },
+        ),
+    ];
 
-    // Act
-    let result = wrapper.keyed_digest(params);
+    for (case_name, params, expected_error) in cases {
+        // Act
+        let result = wrapper.keyed_digest(params);
 
-    // Assert
-    assert_eq!(
-        result,
-        Err(SecretWrapperError::DigestContextExceedsMaximum {
-            actual_byte_length: MAX_DIGEST_CONTEXT_BYTE_LENGTH + 1,
-            max_byte_length: MAX_DIGEST_CONTEXT_BYTE_LENGTH,
-        })
-    );
-} // keyed_digest_refuses_oversized_context
+        // Assert
+        assert_eq!(result, Err(expected_error), "{case_name}");
+    }
+} // keyed_digest_refuses_invalid_parameter_bounds
 
 /// Covers: CR-07, IW-04, BRANCH-KEYED-DIGEST-SUCCESS
 /// Contract: SecretWrapper::keyed_digest computes a 64-byte KMAC256 digest over injective framing [kind_tag, custody_tag, declared_len_u32_le, context_len_u32_le, context, secret_bytes].
-/// Arrange: IssuanceSecret (tag 4, custody tag 1, len 3) with bytes [0xAA, 0xBB, 0xCC], context [0x10, 0x20], counterfactual boundary-shifted wrapper/context, and upper-bound parameter slices.
-/// Act: compute keyed_digest on the primary wrapper, boundary-shifted counterfactual, different-kind counterfactual, and maximum-bound parameters.
-/// Assert: primary digest equals independent flat-frame KMAC256 reference, boundary-shifted and different-kind digests differ, and upper-bound/empty-context calls succeed.
+/// Arrange: IssuanceSecret (tag 4, custody tag 1, len 3) with bytes [0xAA, 0xBB, 0xCC], context [0x10, 0x20], default built KeyedDigest, counterfactual boundary-shifted and different-kind wrappers, and maximum-bound plus empty-context parameter slices.
+/// Act: compute keyed_digest on the primary wrapper, boundary-shifted counterfactual, different-kind counterfactual, maximum-bound parameters, and empty-context parameters.
+/// Assert: primary digest equals independent flat-frame KMAC256 reference and differs from the default built digest, boundary-shifted digest, and different-kind digest, and maximum-bound and empty-context digests both succeed and differ.
 #[test]
 fn keyed_digest_produces_injective_domain_separated_kmac256_output() {
     // Arrange
@@ -366,7 +313,7 @@ fn drop_zeroizes_private_secret_bytes_on_replacement_and_scope_exit() {
 /// Contract: Display on every SecretWrapperError variant writes a non-empty secret-free diagnostic message and implements Send + Sync + Error.
 /// Arrange: all 9 SecretWrapperError variants.
 /// Act: format each variant via Display and query std::error::Error::source.
-/// Assert: each formatted string contains its expected bound or material-kind spelling, source() is None, and SecretWrapperError is Send + Sync + 'static.
+/// Assert: each formatted string equals its exact secret-free diagnostic message, source() is None, and SecretWrapperError is Send + Sync + 'static.
 #[test]
 fn error_display_formats_all_variants_without_secret_material() {
     fn assert_thread_safe_error<T: Error + Send + Sync + 'static>() {}
@@ -374,49 +321,58 @@ fn error_display_formats_all_variants_without_secret_material() {
     // Arrange
     assert_thread_safe_error::<SecretWrapperError>();
     let cases = [
-        (SecretWrapperError::ZeroDeclaredByteLength, "1"),
+        (
+            SecretWrapperError::ZeroDeclaredByteLength,
+            "secret form descriptor declared byte length must be at least 1",
+        ),
         (
             SecretWrapperError::DeclaredByteLengthExceedsMaximum {
                 declared_byte_length: 9_000_000,
                 max_byte_length: MAX_SECRET_BYTE_LENGTH,
             },
-            "9000000",
+            "secret form descriptor declared byte length 9000000 exceeds maximum 8388608",
         ),
         (
             SecretWrapperError::ByteLengthMismatch {
                 declared_byte_length: 32,
                 actual_byte_length: 16,
             },
-            "16",
+            "secret byte length 16 does not match declared byte length 32",
         ),
         (
             SecretWrapperError::MemoryOnlySecretPersistenceRefused {
                 material_kind: SecretMaterialKind::DecryptedCredential,
             },
-            "decrypted_credential",
+            "memory-only secret material kind decrypted_credential cannot be exposed for persistent custody",
         ),
-        (SecretWrapperError::EmptyDigestKey, "empty"),
+        (
+            SecretWrapperError::EmptyDigestKey,
+            "keyed digest key must not be empty",
+        ),
         (
             SecretWrapperError::DigestKeyExceedsMaximum {
                 actual_byte_length: 1025,
                 max_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH,
             },
-            "1025",
+            "keyed digest key byte length 1025 exceeds maximum 1024",
         ),
-        (SecretWrapperError::EmptyDigestCustomization, "empty"),
+        (
+            SecretWrapperError::EmptyDigestCustomization,
+            "keyed digest customization domain tag must not be empty",
+        ),
         (
             SecretWrapperError::DigestCustomizationExceedsMaximum {
                 actual_byte_length: 257,
                 max_byte_length: MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH,
             },
-            "257",
+            "keyed digest customization byte length 257 exceeds maximum 256",
         ),
         (
             SecretWrapperError::DigestContextExceedsMaximum {
                 actual_byte_length: 65_537,
                 max_byte_length: MAX_DIGEST_CONTEXT_BYTE_LENGTH,
             },
-            "65537",
+            "keyed digest context byte length 65537 exceeds maximum 65536",
         ),
     ];
 
@@ -427,8 +383,8 @@ fn error_display_formats_all_variants_without_secret_material() {
         .collect();
 
     // Assert
-    for ((_, expected_token), (message, has_no_source)) in cases.iter().zip(rendered) {
-        assert!(message.contains(expected_token));
+    for ((_, expected_message), (message, has_no_source)) in cases.iter().zip(rendered) {
+        assert_eq!(message, *expected_message);
         assert!(has_no_source);
     }
 } // error_display_formats_all_variants_without_secret_material

@@ -415,7 +415,7 @@ pub struct KeyedDigest {
 /// // Contract: Display on SecretWrapperError renders non-secret bound and material-kind diagnostics alone.
 /// // Arrange: SecretWrapperError::MemoryOnlySecretPersistenceRefused for PieceGroupKey.
 /// // Act: render the error through std::fmt::Display.
-/// // Assert: message names "piece_group_key" and exposes zero secret bytes.
+/// // Assert: formatted message equals the exact secret-free persistence-refusal text naming "piece_group_key".
 /// use boundary_wrappers::secret_wrapper::{SecretMaterialKind, SecretWrapperError};
 ///
 /// // Arrange
@@ -427,7 +427,10 @@ pub struct KeyedDigest {
 /// let message = error.to_string();
 ///
 /// // Assert
-/// assert!(message.contains("piece_group_key"));
+/// assert_eq!(
+///     message,
+///     "memory-only secret material kind piece_group_key cannot be exposed for persistent custody"
+/// );
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SecretWrapperError {
