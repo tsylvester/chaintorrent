@@ -3,6 +3,20 @@
 version = 4
 
 [[package]]
+name = "adapter-entropy-os"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "entropy-port",
+ "getrandom 0.4.4",
+ "proptest",
+ "rand_core 0.10.1",
+ "serde_json",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"

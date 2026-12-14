@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "packages/adapter-entropy-os",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",
     "packages/canonical-codec",

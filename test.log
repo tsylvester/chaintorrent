@@ -1,54 +1,45 @@
-   Compiling clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-cp-declaration\packages\clock-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.81s
-     Running unittests src\lib.rs (.agent\worktrees\impl-cp-declaration\target\debug\deps\clock_port-f3f83b097d1747ff.exe)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cfg-if v1.0.5
+   Compiling bitflags v2.13.2
+   Compiling regex-syntax v0.8.11
+   Compiling subtle v2.6.1
+   Compiling unarray v0.1.4
+   Compiling tracing-core v0.1.37
+   Compiling pin-project-lite v0.2.19
+   Compiling rand_core v0.10.1
+   Compiling itoa v1.0.18
+   Compiling memchr v2.8.3
+   Compiling zerocopy v0.8.59
+   Compiling crunchy v0.2.4
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling num-traits v0.2.19
+   Compiling zeroize v1.9.0
+   Compiling getrandom v0.3.4
+   Compiling tiny-keccak v2.0.2
+   Compiling getrandom v0.4.4
+   Compiling rand_core v0.9.5
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-adapter_entropy_os\packages\boundary-wrappers)
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling tracing v0.1.44
+   Compiling serde_json v1.0.157
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling proptest v1.11.0
+   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-adapter_entropy_os\packages\entropy-port)
+   Compiling adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-adapter_entropy_os\packages\adapter-entropy-os)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.99s
+     Running unittests src\lib.rs (.agent\worktrees\frame-adapter_entropy_os\target\debug\deps\adapter_entropy_os-6249c2f2ac0160e5.exe)
 
-running 32 tests
-test declaration::test::authority_scope_from_name_refuses_unrecognized_spellings ... ok
-test declaration::test::authority_scope_permits_scope_enforces_partial_order_containment ... ok
-test declaration::test::authority_scope_permits_operation_enforces_exact_least_authority_matrix ... ok
-test declaration::test::clock_identifier_from_name_refuses_unrecognized_spellings ... ok
-test declaration::test::encoding_version_name_tag_and_from_tag_round_trip_v1 ... ok
-test declaration::test::operation_kind_from_tag_refuses_zero_and_out_of_range_tags ... ok
-test declaration::test::encoding_version_from_tag_refuses_zero_and_unretained_tags ... ok
-test declaration::test::clock_identifier_name_and_from_name_round_trip_os_clock_and_anchor_constants ... ok
-test declaration::test::freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags ... ok
-test declaration::test::authority_scope_name_and_from_name_round_trip_all_variants ... ok
-test declaration::test::freshness_verdict_name_tag_and_from_tag_round_trip_all_variants ... ok
-test declaration::test::operation_kind_name_tag_and_from_tag_round_trip_all_variants ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_admits_valid_windows_and_selects_effective_cap ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_classifies_fresh_stale_and_regressed_readings ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_compute_expiry_deadline_checks_bounds_and_overflow ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_refuses_zero_unix_and_oversized_timestamps ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_try_new_refuses_invalid_windows_and_caps ... ok
-test declaration::test_bounds_and_declaration::retry_backoff_bounds_admits_valid_delays_and_exposes_accessors ... ok
-test declaration::test_bounds_and_declaration::retry_backoff_bounds_compute_backoff_delay_handles_uncapped_clamped_and_refused_cases ... ok
-test declaration::test_bounds_and_declaration::retry_backoff_bounds_try_new_refuses_invalid_delays_and_attempts ... ok
-test declaration::test_forms_and_declaration::clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_bounds ... ok
-test declaration::test_forms_and_declaration::clock_declaration_try_new_refuses_invalid_form_lists_scopes_and_flags ... ok
-test declaration::test_forms_and_declaration::clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates ... ok
-test declaration::test_request_product::clock_request_product_encode_refuses_mismatched_operations_and_invalid_payloads ... ok
-test declaration::test_request_product::clock_request_product_decode_receipt_refuses_all_malformed_and_mismatched_frames ... ok
-test declaration::test_request_product::clock_request_product_encodes_exact_v1_frames_and_decodes_all_variants ... ok
-test declaration::test_generators_and_errors::clock_declaration_error_display_and_source_cover_all_variants_with_canonical_names ... ok
-test declaration::test_timestamp_product::clock_timestamp_product_encode_refuses_invalid_timestamps_freshness_and_retry_completions ... ok
-test declaration::test_timestamp_decode::clock_timestamp_product_decode_receipt_refuses_all_malformed_and_mismatched_frames ... ok
-test declaration::test_timestamp_product::clock_timestamp_product_encodes_exact_v1_frames_and_decodes_all_variants ... ok
-test declaration::test_generators_and_errors::malformed_clock_product_generators_fail_receipt_decoders ... ok
-test declaration::test_generators_and_errors::valid_clock_product_generators_cover_all_forms_and_pass_receipt_decoders ... ok
+running 0 tests
 
-test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests clock_port
+   Doc-tests adapter_entropy_os
 
-running 7 tests
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::RetryBackoffBounds (line 255) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockTimestampProduct (line 533) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockIdentifier (line 51) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockAuthorityScope (line 94) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockDeclaration (line 356) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockRequestProduct (line 443) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::FreshnessWindowBounds (line 164) ... ok
+running 0 tests
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-all doctests ran in 0.82s; merged doctests compilation took 0.73s
