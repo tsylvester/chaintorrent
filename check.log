@@ -1,6 +1,5 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.41s
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-pairing_trait\packages\canonical-codec)
+    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-pairing_trait\packages\pairing-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 33.94s

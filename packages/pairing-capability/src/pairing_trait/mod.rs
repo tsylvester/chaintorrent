@@ -15,7 +15,10 @@
 //! Architectural surface — constants, closed identifiers, declaration, admission, and error contract:
 //! - Word-aligned width, modulus, and arity constants anchored to `EVM_ABI_WORD_BYTES` (`32`) from
 //!   [`canonical_codec::evm_abi`]: `SCALAR_CANONICAL_BYTES` (`32`), `WIDE_SCALAR_REDUCTION_BYTES` (`64`), `MAX_MSM_TERMS`
-//!   (`64`), `MAX_PAIRING_PRODUCT_PAIRS` (`32`), `BN254_BASE_FIELD_BYTES` (`32`), `BN254_G1_COMPRESSED_BYTES` (`32`),
+//!   (`64`, accommodating batched classical KEM, ElGamal, and 16-term Schnorr delivery-proof scalar equations while
+//!   bounding per-call in-memory MSM scratch allocation), `MAX_PAIRING_PRODUCT_PAIRS` (`32`, accommodating Boneh-Boyen and
+//!   8-to-10-pair weighted `BN254` Schnorr verification checks while bounding per-call Miller-loop evaluation),
+//!   `BN254_BASE_FIELD_BYTES` (`32`), `BN254_G1_COMPRESSED_BYTES` (`32`),
 //!   `BN254_G2_COMPRESSED_BYTES` (`64`), `BN254_G1_EVM_BYTES` (`64`), `BN254_G2_EVM_BYTES` (`128`),
 //!   `BN254_TARGET_GROUP_BYTES` (`384`), `BN254_SCALAR_MODULUS_BE` (`[u8; 32]` big-endian prime subgroup order
 //!   `0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001`), `BLS12_381_BASE_FIELD_BYTES` (`48`),
@@ -33,23 +36,23 @@
 //!     `g1_encoded_byte_length`, `g2_encoded_byte_length`, `target_group_byte_length`, `ephemeral_scalar_secret_form`, and
 //!     `ephemeral_target_group_secret_form` (returning `SecretFormDescriptor::EphemeralPairingSecret` from
 //!     [`boundary_wrappers::secret_wrapper`]).
-//!   - `PairingVerifierFormIdentifier` (`G1ArithmeticAndPairingProduct` `"g1_arithmetic_and_pairing_product"` tag `1_u8`
+//!   - `PairingVerifierFormIdentifier` (`G1ArithmeticOnly` `"g1_arithmetic_and_pairing_product"` tag `1_u8`
 //!     declaring `supports_verifier_g2_arithmetic() == false` for `BN254` `EIP-196`/`EIP-197`;
-//!     `G1AndG2MsmWithPairingProduct` `"g1_and_g2_msm_with_pairing_product"` tag `2_u8` declaring
+//!     `BothSourceGroupsMsm` `"g1_and_g2_msm_with_pairing_product"` tag `2_u8` declaring
 //!     `supports_verifier_g2_arithmetic() == true` for `BLS12-381` `EIP-2537`) with `name`, `from_name`, `tag`, and
 //!     `supports_verifier_g2_arithmetic`.
-//!   - `TargetGroupEncodingIdentifier` (`Bn254Eip197OptimalAteExact` `"bn254_eip197_optimal_ate_exact"` tag `1_u8` over
+//!   - `TargetGroupEncodingIdentifier` (`Bn254Eip197` `"bn254_eip197_optimal_ate_exact"` tag `1_u8` over
 //!     `EIP-197` optimal ate pairing and generators on tower `Fp2 = Fp[u]/(u^2 + 1)`, `Fp6 = Fp2[v]/(v^3 - (u + 9))`,
 //!     `Fp12 = Fp6[w]/(w^2 - v)` raised to exact `(p^12 - 1) / r` as `12` unpadded `32`-byte big-endian `Fp` coefficients in
-//!     order `c0.c0.c0 .. c1.c2.c1` = `384` bytes; `Bls12_381CfrgOptimalAteExact` `"bls12_381_cfrg_optimal_ate_exact"` tag
+//!     order `c0.c0.c0 .. c1.c2.c1` = `384` bytes; `Bls12_381Cfrg` `"bls12_381_cfrg_optimal_ate_exact"` tag
 //!     `2_u8` over CFRG optimal ate pairing and `EIP-2537` generators on tower `Fp2 = Fp[u]/(u^2 + 1)`,
 //!     `Fp6 = Fp2[v]/(v^3 - (u + 1))`, `Fp12 = Fp6[w]/(w^2 - v)` raised to exact `(p^12 - 1) / r` as `12` unpadded
 //!     `48`-byte big-endian `Fp` coefficients in order `c0.c0.c0 .. c1.c2.c1` = `576` bytes) with `name`, `from_name`,
 //!     `tag`, `curve`, and `encoded_byte_length`.
 //!   - `SourceGroupEncodingFormat` (`EvmPrecompile` `"evm_precompile"` tag `1_u8`; `Compressed` `"compressed"` tag `2_u8`),
-//!     `PairingGroupIdentifier` (`G1` `"g1"` tag `1_u8`; `G2` `"g2"` tag `2_u8`), `ScalarZeroPolicy` (`AllowZero`
-//!     `"allow_zero"` tag `1_u8`; `RequireNonZero` `"require_non_zero"` tag `2_u8`), and `IdentityPointPolicy`
-//!     (`AllowIdentity` `"allow_identity"` tag `1_u8`; `RejectIdentity` `"reject_identity"` tag `2_u8`), each with `name`,
+//!     `PairingGroupIdentifier` (`G1` `"g1"` tag `1_u8`; `G2` `"g2"` tag `2_u8`), `ScalarZeroPolicy` (`Allow`
+//!     `"allow_zero"` tag `1_u8`; `Reject` `"require_non_zero"` tag `2_u8`), and `IdentityPointPolicy`
+//!     (`Allow` `"allow_identity"` tag `1_u8`; `Reject` `"reject_identity"` tag `2_u8`), each with `name`,
 //!     `from_name`, and `tag`.
 //! - Validated capability descriptor `PairingCapabilityDeclaration` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`)
 //!   constructed exclusively via
@@ -75,7 +78,7 @@
 //!   `PointNotOnCurve { curve, group }`, `PointOutsidePrimeSubgroup { curve, group }`,
 //!   `IdentityPointDisallowed { curve, group }`, `EmptyMsmTerms { group }`,
 //!   `MsmTermsExceedMaximum { group, actual_terms, max_terms }`, `EmptyPairingTerms`,
-//!   `PairingTermsExceedMaximum { actual_pairs, max_pairs }`, and `SecretMaterialCustodyFailure { source }` (carrying
+//!   `PairingTermsExceedMaximum { actual_pairs, max_pairs }`, and `SecretWrapper { source }` (carrying
 //!   `SecretWrapperError` from [`boundary_wrappers::secret_wrapper`] unchanged).
 //!
 //! Architectural surface — `IPairingCapability` generic trait, encoding rules, and `test-support` runners:
@@ -175,9 +178,9 @@
 //! - `BRANCH-CURVE-GEOMETRY-AND-SECRET-DESCRIPTORS`: Condition: caller queries `scalar_modulus_be`, `verifier_form`,
 //!   `canonical_target_group_encoding`, `g1_encoded_byte_length(format)`, `g2_encoded_byte_length(format)`,
 //!   `target_group_byte_length`, `ephemeral_scalar_secret_form`, or `ephemeral_target_group_secret_form` on `self`.
-//!   Decision: exhaustive `match` resolves `Bn254` to `(BN254_SCALAR_MODULUS_BE, G1ArithmeticAndPairingProduct,
-//!   Bn254Eip197OptimalAteExact, 64/32, 128/64, 384)` and `Bls12_381` to `(BLS12_381_SCALAR_MODULUS_BE,
-//!   G1AndG2MsmWithPairingProduct, Bls12_381CfrgOptimalAteExact, 128/48, 256/96, 576)` (with `EvmPrecompile` byte lengths
+//!   Decision: exhaustive `match` resolves `Bn254` to `(BN254_SCALAR_MODULUS_BE, G1ArithmeticOnly,
+//!   Bn254Eip197, 64/32, 128/64, 384)` and `Bls12_381` to `(BLS12_381_SCALAR_MODULUS_BE,
+//!   BothSourceGroupsMsm, Bls12_381Cfrg, 128/48, 256/96, 576)` (with `EvmPrecompile` byte lengths
 //!   exact multiples of `EVM_ABI_WORD_BYTES`), and builds `SecretFormDescriptor::EphemeralPairingSecret` for
 //!   `SCALAR_CANONICAL_BYTES` (`32`) or `self.target_group_byte_length()`.
 //!   Dependency: `EVM_ABI_WORD_BYTES` from [`canonical_codec::evm_abi`] and `SecretFormDescriptor` from
@@ -185,10 +188,10 @@
 //!   Outcome: returns the deterministic modulus, paired identifier, exact byte length, or closed `SecretFormDescriptor`.
 //!
 //! Branches (`PairingVerifierFormIdentifier` methods):
-//! - `BRANCH-VERIFIER-FORM-SPELLING-TAG-AND-G2-SUPPORT`: Condition: `self` is `G1ArithmeticAndPairingProduct` or
-//!   `G1AndG2MsmWithPairingProduct`.
-//!   Decision: exhaustive `match` maps `G1ArithmeticAndPairingProduct` to `("g1_arithmetic_and_pairing_product", 1_u8, false)`
-//!   and `G1AndG2MsmWithPairingProduct` to `("g1_and_g2_msm_with_pairing_product", 2_u8, true)`.
+//! - `BRANCH-VERIFIER-FORM-SPELLING-TAG-AND-G2-SUPPORT`: Condition: `self` is `G1ArithmeticOnly` or
+//!   `BothSourceGroupsMsm`.
+//!   Decision: exhaustive `match` maps `G1ArithmeticOnly` to `("g1_arithmetic_and_pairing_product", 1_u8, false)`
+//!   and `BothSourceGroupsMsm` to `("g1_and_g2_msm_with_pairing_product", 2_u8, true)`.
 //!   Dependency: none.
 //!   Outcome: returns the canonical `&'static str` spelling, nonzero `u8` tag, or `bool` second-group verifier capability.
 //! - `BRANCH-VERIFIER-FORM-FROM-NAME-ADMITTED`: Condition: `name` equals `"g1_arithmetic_and_pairing_product"` or
@@ -202,10 +205,10 @@
 //!   Outcome: returns `Err(PairingCapabilityError::UnrecognizedIdentifier { domain: PairingIdentifierDomain::VerifierForm })`.
 //!
 //! Branches (`TargetGroupEncodingIdentifier` methods):
-//! - `BRANCH-TARGET-ENCODING-SPELLING-TAG-CURVE-AND-WIDTH`: Condition: `self` is `Bn254Eip197OptimalAteExact` or
-//!   `Bls12_381CfrgOptimalAteExact`.
-//!   Decision: exhaustive `match` maps `Bn254Eip197OptimalAteExact` to `("bn254_eip197_optimal_ate_exact", 1_u8,
-//!   PairingCurveIdentifier::Bn254, 384)` and `Bls12_381CfrgOptimalAteExact` to `("bls12_381_cfrg_optimal_ate_exact", 2_u8,
+//! - `BRANCH-TARGET-ENCODING-SPELLING-TAG-CURVE-AND-WIDTH`: Condition: `self` is `Bn254Eip197` or
+//!   `Bls12_381Cfrg`.
+//!   Decision: exhaustive `match` maps `Bn254Eip197` to `("bn254_eip197_optimal_ate_exact", 1_u8,
+//!   PairingCurveIdentifier::Bn254, 384)` and `Bls12_381Cfrg` to `("bls12_381_cfrg_optimal_ate_exact", 2_u8,
 //!   PairingCurveIdentifier::Bls12_381, 576)`.
 //!   Dependency: none.
 //!   Outcome: returns the canonical `&'static str` spelling, nonzero `u8` tag, owning `PairingCurveIdentifier`, or unpadded
@@ -246,12 +249,12 @@
 //!   Dependency: identifier `name` methods, `SecretWrapperError::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
 //! - `BRANCH-ERROR-SOURCE-CUSTODY-DELEGATION`: Condition: `std::error::Error::source` called on
-//!   `PairingCapabilityError::SecretMaterialCustodyFailure { source }`.
+//!   `PairingCapabilityError::SecretWrapper { source }`.
 //!   Decision: exposes the inner `SecretWrapperError` by shared reference for typed error-chain inspection.
 //!   Dependency: none.
 //!   Outcome: returns `Some(source)` as `&dyn std::error::Error`.
 //! - `BRANCH-ERROR-SOURCE-LEAF`: Condition: `std::error::Error::source` called on any `PairingCapabilityError` variant other
-//!   than `SecretMaterialCustodyFailure`.
+//!   than `SecretWrapper`.
 //!   Decision: classifies the error as a leaf algebraic or admission refusal originating in `pairing-capability`.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
