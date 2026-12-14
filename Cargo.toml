@@ -18,6 +18,7 @@ members = [
     "packages/operator-escalation-port",
     "packages/pairing-capability",
     "packages/pairing-protocol-capability",
+    "packages/proof-port",
     "packages/protocol-products",
     "packages/signature-port",
 ]

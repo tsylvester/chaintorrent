@@ -1,7 +1,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ep-call\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ep-call\packages\entropy-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.23s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.53s
