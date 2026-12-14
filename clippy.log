@@ -1,1 +1,3 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.32s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-cp-port\packages\boundary-wrappers)
+    Checking clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-cp-port\packages\clock-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.08s

@@ -35,3 +35,23 @@
 //! Requirements:
 //! - `XA-06`
 //! - `XA-10`
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_failures;
+
+pub use self::interface::{
+    ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, ClockPortReturn,
+    IClockPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ClockPortParamsOverrides, ClockPortPayloadOverrides, build_clock_port_params,
+    build_clock_port_payload,
+};
