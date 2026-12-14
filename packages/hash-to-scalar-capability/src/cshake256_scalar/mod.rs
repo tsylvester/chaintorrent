@@ -59,3 +59,126 @@
 //!   Decision: validates and frames `(DOMAIN_PAYLOAD_MODE_STRUCTURED_FRAME, params.domain_tag, payload.schema, payload.frame)` injectively via `encode_domain_tagged_payload`, squeezes the `64`-byte `cSHAKE256-512` (`0x04`-padded) wide digest over `framed_bytes` via `tiny_keccak::CShake::v256(CSHAKE256_FUNCTION_NAME, CSHAKE256_SCALAR_CUSTOMIZATION)`, reduces the big-endian `512`-bit digest modulo the zero-extended `params.modulus_id.modulus_be_bytes()` in constant time via `crypto_bigint::U512`, and constructs the canonical reduced `ScalarFieldElement` scoped to `params.modulus_id`.
 //!   Dependency: `encode_domain_tagged_payload`, `tiny_keccak::CShake::v256`, `tiny_keccak::Hasher`, `ScalarFieldModulusId::modulus_be_bytes`, `crypto_bigint::U512`, `ScalarFieldElement::try_new`.
 //!   Outcome: returns `Ok(HashFrameToScalarSuccessReturn { scalar })` in `HashFrameToScalarReturn` carrying the reduced `ScalarFieldElement` with `scalar.modulus_id() == params.modulus_id` and `scalar.as_be_bytes() < &params.modulus_id.modulus_be_bytes()`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+
+use crypto_bigint::{Encoding, NonZero, U512};
+use tiny_keccak::{CShake, Hasher};
+
+use crate::scalar_hash_trait::{
+    AlgorithmIdParams, AlgorithmIdPayload, EncodeDomainTaggedPayload,
+    EncodeDomainTaggedPayloadDeps, EncodeDomainTaggedPayloadParams, HashBytesToScalarParams,
+    HashBytesToScalarPayload, HashBytesToScalarReturn, HashBytesToScalarSuccessReturn,
+    HashFrameToScalarParams, HashFrameToScalarPayload, HashFrameToScalarReturn,
+    HashFrameToScalarSuccessReturn, HashToScalarAlgorithmId, IHashToScalarCapability,
+    RawBytesDomainPayload, SCALAR_FIELD_BYTE_LENGTH, ScalarFieldElement,
+    ScalarFieldElementConstructorParams, ScalarFieldElementTryNewReturn, ScalarFieldModulusId,
+    ScalarHashError, StructuredFrameDomainPayload, encode_domain_tagged_payload,
+};
+
+pub use self::interface::{
+    CSHAKE256_FUNCTION_NAME, CSHAKE256_SCALAR_CUSTOMIZATION, CSHAKE256_WIDE_DIGEST_BYTE_LENGTH,
+    CShake256ScalarHasher, CShake256ScalarHasherConstructorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CShake256ScalarHasherConstructorParamsOverrides, build_cshake256_scalar_hasher,
+    build_cshake256_scalar_hasher_constructor_params,
+};
+
+impl CShake256ScalarHasher {
+    /// Constructs a stateless deterministic `NIST SP 800-185` `cSHAKE256-512` and constant-time `U512` wide
+    /// modular-reduction implementation of [`IHashToScalarCapability`].
+    #[must_use]
+    pub const fn new(_params: CShake256ScalarHasherConstructorParams) -> Self {
+        Self { _private: () }
+    }
+}
+
+fn reduce_framed_bytes_cshake256_wide(
+    modulus_id: ScalarFieldModulusId,
+    framed_bytes: &[u8],
+) -> ScalarFieldElementTryNewReturn {
+    let mut cshake = CShake::v256(CSHAKE256_FUNCTION_NAME, CSHAKE256_SCALAR_CUSTOMIZATION);
+    cshake.update(framed_bytes);
+    let mut wide_digest = [0_u8; CSHAKE256_WIDE_DIGEST_BYTE_LENGTH];
+    cshake.finalize(&mut wide_digest);
+
+    let mut modulus_be_64 = [0_u8; CSHAKE256_WIDE_DIGEST_BYTE_LENGTH];
+    if let Some((_, low_modulus_chunk)) =
+        modulus_be_64.split_last_chunk_mut::<SCALAR_FIELD_BYTE_LENGTH>()
+    {
+        *low_modulus_chunk = modulus_id.modulus_be_bytes();
+    }
+
+    let digest_u512 = U512::from_be_bytes(wide_digest.into());
+    let modulus_u512 = U512::from_be_bytes(modulus_be_64.into());
+    let Some(nonzero_modulus) = NonZero::new(modulus_u512).into_option() else {
+        return Err(ScalarHashError::ScalarBytesNotReduced { modulus_id });
+    };
+    let remainder_u512 = digest_u512.rem(&nonzero_modulus);
+    let remainder_be_64 = remainder_u512.to_be_bytes();
+    let Some((_, &canonical_be_bytes)) =
+        remainder_be_64.split_last_chunk::<SCALAR_FIELD_BYTE_LENGTH>()
+    else {
+        return Err(ScalarHashError::ScalarBytesNotReduced { modulus_id });
+    };
+
+    ScalarFieldElement::try_new(ScalarFieldElementConstructorParams {
+        modulus_id,
+        canonical_be_bytes,
+    })
+}
+
+impl IHashToScalarCapability for CShake256ScalarHasher {
+    fn algorithm_id(
+        &self,
+        _params: AlgorithmIdParams,
+        _payload: AlgorithmIdPayload,
+    ) -> HashToScalarAlgorithmId {
+        HashToScalarAlgorithmId::CShake256Wide
+    }
+
+    fn hash_bytes_to_scalar(
+        &self,
+        params: HashBytesToScalarParams,
+        payload: HashBytesToScalarPayload<'_>,
+    ) -> HashBytesToScalarReturn {
+        let framed = encode_domain_tagged_payload(
+            &EncodeDomainTaggedPayloadDeps,
+            EncodeDomainTaggedPayloadParams {
+                domain_tag: params.domain_tag,
+            },
+            EncodeDomainTaggedPayload::RawBytes(RawBytesDomainPayload {
+                bytes: payload.bytes,
+            }),
+        )?;
+        let scalar = reduce_framed_bytes_cshake256_wide(params.modulus_id, &framed.framed_bytes)?;
+        Ok(HashBytesToScalarSuccessReturn { scalar })
+    }
+
+    fn hash_frame_to_scalar(
+        &self,
+        params: HashFrameToScalarParams,
+        payload: HashFrameToScalarPayload<'_>,
+    ) -> HashFrameToScalarReturn {
+        let framed = encode_domain_tagged_payload(
+            &EncodeDomainTaggedPayloadDeps,
+            EncodeDomainTaggedPayloadParams {
+                domain_tag: params.domain_tag,
+            },
+            EncodeDomainTaggedPayload::StructuredFrame(StructuredFrameDomainPayload {
+                schema: payload.schema,
+                frame: payload.frame,
+            }),
+        )?;
+        let scalar = reduce_framed_bytes_cshake256_wide(params.modulus_id, &framed.framed_bytes)?;
+        Ok(HashFrameToScalarSuccessReturn { scalar })
+    }
+}

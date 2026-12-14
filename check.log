@@ -1,18 +1,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-warning: associated functions `kernel_csprng_from_getrandom` and `package_getrandom_failure` are never used
-   --> packages\adapter-entropy-os\src\error\mod.rs:187:25
-    |
-158 | impl OsEntropyError {
-    | ------------------- associated functions in this implementation
-...
-187 |     pub(crate) const fn kernel_csprng_from_getrandom(params: OsCsprngFailureParams) -> Self {
-    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-...
-203 |     pub(crate) fn package_getrandom_failure(params: OsCsprngFailureParams) -> EntropyError {
-    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
-    |
-    = note: requested on the command line with `-W dead-code`
-
-warning: `adapter-entropy-os` (lib) generated 1 warning
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.29s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.76s
