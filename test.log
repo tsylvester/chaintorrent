@@ -1,41 +1,33 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling cfg-if v1.0.5
-   Compiling bitflags v2.13.2
-   Compiling subtle v2.6.1
    Compiling regex-syntax v0.8.11
+   Compiling subtle v2.6.1
+   Compiling bitflags v2.13.2
    Compiling unarray v0.1.4
-   Compiling itoa v1.0.18
-   Compiling rand_core v0.10.1
-   Compiling tracing-core v0.1.37
-   Compiling memchr v2.8.3
-   Compiling pin-project-lite v0.2.19
    Compiling zerocopy v0.8.59
    Compiling crunchy v0.2.4
-   Compiling zmij v1.0.23
-   Compiling serde_core v1.0.230
    Compiling num-traits v0.2.19
    Compiling zeroize v1.9.0
    Compiling getrandom v0.3.4
    Compiling tiny-keccak v2.0.2
-   Compiling getrandom v0.4.4
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-adapter_entropy_os\packages\boundary-wrappers)
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cp-call\packages\boundary-wrappers)
    Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
-   Compiling tracing v0.1.44
-   Compiling serde_json v1.0.157
    Compiling ppv-lite86 v0.2.21
    Compiling rand_chacha v0.9.0
    Compiling proptest v1.11.0
-   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-adapter_entropy_os\packages\entropy-port)
-   Compiling adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-adapter_entropy_os\packages\adapter-entropy-os)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.17s
-     Running unittests src\lib.rs (.agent\worktrees\plan-adapter_entropy_os\target\debug\deps\adapter_entropy_os-6249c2f2ac0160e5.exe)
+   Compiling clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cp-call\packages\clock-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.37s
+     Running unittests src\lib.rs (.agent\worktrees\gen-cp-call\target\debug\deps\clock_port-f3f83b097d1747ff.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests adapter_entropy_os
+   Doc-tests clock_port
 
 running 0 tests
 
