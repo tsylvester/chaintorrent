@@ -28,6 +28,12 @@ criterion = "0.8"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 
 [[bench]]
+name = "cshake256_scalar"
+path = "src/cshake256_scalar/bench.rs"
+harness = false
+required-features = ["test-support"]
+
+[[bench]]
 name = "keccak256_scalar"
 path = "src/keccak256_scalar/bench.rs"
 harness = false
