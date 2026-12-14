@@ -13,8 +13,8 @@ use super::interface::{
     ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind, OutputSlotCustodyMode,
     STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SecretInputFingerprintParams, SettledOutputSlot,
     SettledOutputSlotConstructorParams, SettlementOutcomeEnvelope,
-    SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomePayload, StageIdempotencyKey,
-    StageIdempotencyKeyConstructorParams,
+    SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomePayload,
+    SettlementOutcomeRecordVersion, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
 };
 
 const DEFAULT_CORRELATION_ID_FILL_BYTE: u8 = 0x11;
@@ -308,6 +308,8 @@ pub fn build_observed_service_settlement(
 /// Optional field overrides for [`build_settlement_outcome_envelope_constructor_params`] and [`build_settlement_outcome_envelope`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SettlementOutcomeEnvelopeConstructorParamsOverrides {
+    /// Optional replacement [`SettlementOutcomeRecordVersion`].
+    pub record_version: Option<SettlementOutcomeRecordVersion>,
     /// Optional replacement authoritative [`FencingToken`].
     pub fencing_token: Option<FencingToken>,
     /// Optional replacement settlement Unix timestamp in milliseconds.
@@ -322,6 +324,9 @@ pub fn build_settlement_outcome_envelope_constructor_params(
     overrides: SettlementOutcomeEnvelopeConstructorParamsOverrides,
 ) -> SettlementOutcomeEnvelopeConstructorParams {
     SettlementOutcomeEnvelopeConstructorParams {
+        record_version: overrides
+            .record_version
+            .unwrap_or(SettlementOutcomeRecordVersion::V1),
         fencing_token: overrides
             .fencing_token
             .unwrap_or_else(|| build_fencing_token(Default::default())),

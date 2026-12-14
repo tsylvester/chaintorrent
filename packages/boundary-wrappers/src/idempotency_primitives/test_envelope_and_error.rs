@@ -7,8 +7,8 @@ use std::error::Error;
 use crate::secret_wrapper::{SecretMaterialKind, SecretWrapperError};
 
 use super::interface::{
-    IdempotencyPrimitiveError, IdempotencyScopeKind, MAX_SETTLED_OUTPUT_SLOTS,
-    SettlementOutcomeEnvelope, SettlementOutcomeKind, SettlementOutcomePayload,
+    IdempotencyPrimitiveError, IdempotencyScopeKind, SettlementOutcomeEnvelope,
+    SettlementOutcomeKind, SettlementOutcomePayload, SettlementOutcomeRecordVersion,
 };
 use super::mock::{
     FencingTokenConstructorParamsOverrides, ObservedServiceSettlementConstructorParamsOverrides,
@@ -20,7 +20,7 @@ use super::mock::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03, BRANCH-ENVELOPE-TRY-NEW-ZERO-TIMESTAMP, BRANCH-ENVELOPE-TRY-NEW-EMPTY-SLOTS, BRANCH-ENVELOPE-TRY-NEW-SLOTS-EXCEED-MAXIMUM, BRANCH-ENVELOPE-TRY-NEW-NON-ASCENDING-SLOTS, BRANCH-ENVELOPE-TRY-NEW-PRECEDES-OBSERVATION
+/// Covers: XA-03@v2, BRANCH-ENVELOPE-TRY-NEW-ZERO-TIMESTAMP, BRANCH-ENVELOPE-TRY-NEW-EMPTY-SLOTS, BRANCH-ENVELOPE-TRY-NEW-SLOTS-EXCEED-MAXIMUM, BRANCH-ENVELOPE-TRY-NEW-NON-ASCENDING-SLOTS, BRANCH-ENVELOPE-TRY-NEW-PRECEDES-OBSERVATION
 /// Contract: SettlementOutcomeEnvelope::try_new refuses zero timestamps, empty or oversized slot lists, duplicate/descending slot indices, and settlement timestamps preceding observation.
 /// Arrange: six invalid SettlementOutcomeEnvelopeConstructorParams cases covering zero timestamp, empty slots, 17 slots, duplicate slots [2, 2], descending slots [4, 1], and settled_at < observed_at.
 /// Act: invoke SettlementOutcomeEnvelope::try_new on each invalid case.
@@ -94,8 +94,8 @@ fn settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invar
                 },
             ),
             IdempotencyPrimitiveError::OutputSlotCountExceedsMaximum {
-                actual_count: MAX_SETTLED_OUTPUT_SLOTS + 1,
-                max_count: MAX_SETTLED_OUTPUT_SLOTS,
+                actual_count: 17,
+                max_count: 16,
             },
         ),
         (
@@ -146,7 +146,6 @@ fn settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invar
         ),
     ];
 
-    // Act / Assert
     for (case_name, params, expected_error) in cases {
         // Act
         let outcome = SettlementOutcomeEnvelope::try_new(params);
@@ -156,11 +155,11 @@ fn settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invar
     }
 } // settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invariants
 
-/// Covers: XA-03, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS, BRANCH-ENVELOPE-INSPECT-FENCING-TOKEN, BRANCH-ENVELOPE-INSPECT-SETTLED-AT, BRANCH-ENVELOPE-INSPECT-PAYLOAD
-/// Contract: SettlementOutcomeEnvelope::try_new admits strictly ascending output slots and exposes outcome_kind, fencing_token, settled_at_unix_millis, and payload.
-/// Arrange: FencingToken at sequence 12_u64, settled_at_unix_millis 20_000_u64, and ascending output slots [0, 3], plus default builder check.
-/// Act: construct SettlementOutcomeEnvelope via try_new and inspect all four accessors.
-/// Assert: outcome_kind equals OutputProducts, fencing_token sequence equals 12_u64, settled_at_unix_millis equals 20_000_u64, and payload matches the ascending slots.
+/// Covers: XA-03@v2, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS, BRANCH-ENVELOPE-INSPECT-FENCING-TOKEN, BRANCH-ENVELOPE-INSPECT-SETTLED-AT, BRANCH-ENVELOPE-INSPECT-PAYLOAD
+/// Contract: SettlementOutcomeEnvelope::try_new admits explicit record_version and strictly ascending output slots and exposes record_version, outcome_kind, fencing_token, settled_at_unix_millis, and payload.
+/// Arrange: SettlementOutcomeRecordVersion::V1, FencingToken at sequence 12_u64, settled_at_unix_millis 20_000_u64, and ascending output slots [0, 3], plus default builder envelope.
+/// Act: construct SettlementOutcomeEnvelope via try_new and inspect all five accessors.
+/// Assert: default builder and constructed envelope carry record_version V1 and outcome_kind OutputProducts, fencing_token equals token 12_u64, settled_at_unix_millis equals 20_000_u64, and payload matches the ascending slots.
 #[test]
 fn settlement_outcome_envelope_admits_output_products_and_exposes_accessors() {
     // Arrange
@@ -180,6 +179,7 @@ fn settlement_outcome_envelope_admits_output_products_and_exposes_accessors() {
     };
     let params = build_settlement_outcome_envelope_constructor_params(
         SettlementOutcomeEnvelopeConstructorParamsOverrides {
+            record_version: Some(SettlementOutcomeRecordVersion::V1),
             fencing_token: Some(token),
             settled_at_unix_millis: Some(20_000_u64),
             payload: Some(SettlementOutcomePayload::OutputProducts {
@@ -195,8 +195,16 @@ fn settlement_outcome_envelope_admits_output_products_and_exposes_accessors() {
 
     // Assert
     assert_eq!(
+        built_default.record_version(),
+        SettlementOutcomeRecordVersion::V1
+    );
+    assert_eq!(
         built_default.outcome_kind(),
         SettlementOutcomeKind::OutputProducts
+    );
+    assert_eq!(
+        envelope.record_version(),
+        SettlementOutcomeRecordVersion::V1
     );
     assert_eq!(
         envelope.outcome_kind(),
@@ -207,11 +215,11 @@ fn settlement_outcome_envelope_admits_output_products_and_exposes_accessors() {
     assert_eq!(envelope.payload(), &expected_payload);
 } // settlement_outcome_envelope_admits_output_products_and_exposes_accessors
 
-/// Covers: XA-03, BRANCH-ENVELOPE-TRY-NEW-OBSERVED-SETTLEMENT-VALID, BRANCH-ENVELOPE-KIND-OBSERVED-SETTLEMENT
-/// Contract: SettlementOutcomeEnvelope::try_new admits ObservedSettlement when settled_at_unix_millis >= observed_at_unix_millis and classifies outcome_kind as ObservedServiceSettlement.
-/// Arrange: ObservedServiceSettlement at 15_000_u64 and envelope params at settled_at_unix_millis 15_000_u64.
-/// Act: construct SettlementOutcomeEnvelope via try_new and inspect outcome_kind() and payload().
-/// Assert: try_new succeeds, outcome_kind() equals SettlementOutcomeKind::ObservedServiceSettlement, and payload() matches the admitted ObservedSettlement.
+/// Covers: XA-03@v2, BRANCH-ENVELOPE-TRY-NEW-OBSERVED-SETTLEMENT-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OBSERVED-SETTLEMENT
+/// Contract: SettlementOutcomeEnvelope::try_new admits explicit record_version and ObservedSettlement when settled_at_unix_millis >= observed_at_unix_millis and classifies outcome_kind as ObservedServiceSettlement.
+/// Arrange: SettlementOutcomeRecordVersion::V1, ObservedServiceSettlement at 15_000_u64, and envelope params at settled_at_unix_millis 15_000_u64.
+/// Act: construct SettlementOutcomeEnvelope via try_new and inspect record_version(), outcome_kind(), and payload().
+/// Assert: try_new succeeds, record_version() equals V1, outcome_kind() equals SettlementOutcomeKind::ObservedServiceSettlement, and payload() matches the admitted ObservedSettlement.
 #[test]
 fn settlement_outcome_envelope_admits_observed_settlement_and_classifies_kind() {
     // Arrange
@@ -223,6 +231,7 @@ fn settlement_outcome_envelope_admits_observed_settlement_and_classifies_kind() 
     let expected_payload = SettlementOutcomePayload::ObservedSettlement(observed.clone());
     let params = build_settlement_outcome_envelope_constructor_params(
         SettlementOutcomeEnvelopeConstructorParamsOverrides {
+            record_version: Some(SettlementOutcomeRecordVersion::V1),
             settled_at_unix_millis: Some(15_000_u64),
             payload: Some(SettlementOutcomePayload::ObservedSettlement(observed)),
             ..Default::default()
@@ -235,15 +244,19 @@ fn settlement_outcome_envelope_admits_observed_settlement_and_classifies_kind() 
 
     // Assert
     assert_eq!(
+        envelope.record_version(),
+        SettlementOutcomeRecordVersion::V1
+    );
+    assert_eq!(
         envelope.outcome_kind(),
         SettlementOutcomeKind::ObservedServiceSettlement
     );
     assert_eq!(envelope.payload(), &expected_payload);
 } // settlement_outcome_envelope_admits_observed_settlement_and_classifies_kind
 
-/// Covers: XA-03, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-SECRET-WRAPPER, BRANCH-ERROR-SOURCE-LOCAL
-/// Contract: IdempotencyPrimitiveError formats secret-free Display text across all 34 variants, returns None from Error::source on all 33 local variants, and downcasts Error::source to SecretWrapperError on SecretWrapper.
-/// Arrange: all 33 local IdempotencyPrimitiveError variants with expected diagnostic substrings plus one SecretWrapper(SecretWrapperError) variant.
+/// Covers: XA-03@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-SECRET-WRAPPER, BRANCH-ERROR-SOURCE-LOCAL@v2
+/// Contract: IdempotencyPrimitiveError formats secret-free Display text across all 35 variants, returns None from Error::source on all 34 local variants, and downcasts Error::source to SecretWrapperError on SecretWrapper.
+/// Arrange: all 34 local IdempotencyPrimitiveError variants with expected diagnostic substrings plus one SecretWrapper(SecretWrapperError) variant.
 /// Act: format Display text and query Error::source() across every variant, downcasting the wrapped SecretWrapperError by reference.
 /// Assert: Send + Sync + 'static holds, every local variant renders its expected diagnostic token with source() == None, and SecretWrapper delegates Display and downcasts Error::source() to the exact inner SecretWrapperError.
 #[test]
@@ -256,7 +269,7 @@ fn idempotency_primitive_error_display_and_source_cover_all_variants_secret_free
     let token_two = build_fencing_token(FencingTokenConstructorParamsOverrides {
         sequence: Some(2_u64),
     });
-    let local_cases: [(IdempotencyPrimitiveError, &str); 33] = [
+    let local_cases: [(IdempotencyPrimitiveError, &str); 34] = [
         (
             IdempotencyPrimitiveError::UnknownScopeKindTag { tag: 9 },
             "9",
@@ -344,6 +357,10 @@ fn idempotency_primitive_error_display_and_source_cover_all_variants_secret_free
             "mismatch",
         ),
         (
+            IdempotencyPrimitiveError::UnknownSettlementOutcomeRecordVersionTag { tag: 6 },
+            "record version framing tag 6",
+        ),
+        (
             IdempotencyPrimitiveError::UnknownSettlementOutcomeKindTag { tag: 7 },
             "7",
         ),
@@ -406,7 +423,6 @@ fn idempotency_primitive_error_display_and_source_cover_all_variants_secret_free
     };
     let wrapped_secret_error = IdempotencyPrimitiveError::SecretWrapper(inner_secret_error);
 
-    // Act / Assert
     for (variant, expected_substring) in local_cases {
         // Act
         let message = variant.to_string();

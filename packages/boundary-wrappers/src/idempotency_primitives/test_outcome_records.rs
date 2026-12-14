@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use super::interface::{
     IdempotencyPrimitiveError, MAX_OBSERVED_FACT_BYTE_LENGTH, MAX_OUTCOME_PAYLOAD_BYTE_LENGTH,
     ObservedServiceSettlement, ObservedSettlementFactKind, OutputSlotCustodyMode,
-    SettledOutputSlot, SettlementOutcomeKind,
+    SettledOutputSlot, SettlementOutcomeKind, SettlementOutcomeRecordVersion,
 };
 use super::mock::{
     ObservedServiceSettlementConstructorParamsOverrides,
@@ -16,7 +16,7 @@ use super::mock::{
     build_settled_output_slot_constructor_params,
 };
 
-/// Covers: XA-03, BRANCH-OUTCOME-KIND-SPELLING, BRANCH-OUTCOME-KIND-TAG, BRANCH-OUTCOME-KIND-FROM-TAG-VALID, BRANCH-OUTCOME-KIND-FROM-TAG-UNKNOWN
+/// Covers: XA-03@v2, BRANCH-OUTCOME-KIND-SPELLING, BRANCH-OUTCOME-KIND-TAG, BRANCH-OUTCOME-KIND-FROM-TAG-VALID, BRANCH-OUTCOME-KIND-FROM-TAG-UNKNOWN
 /// Contract: SettlementOutcomeKind maps its two closed variants to canonical spellings and tags 1..=2 and refuses unknown tags.
 /// Arrange: OutputProducts and ObservedServiceSettlement plus out-of-range tags 0_u8, 3_u8, and u8::MAX.
 /// Act: evaluate name(), tag(), valid from_tag(), and invalid from_tag().
@@ -34,13 +34,18 @@ fn settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches() {
     let spellings = variants.map(SettlementOutcomeKind::name);
     let tags = variants.map(SettlementOutcomeKind::tag);
     let decoded = tags.map(SettlementOutcomeKind::from_tag);
+    let invalid_outcomes = invalid_tags.map(SettlementOutcomeKind::from_tag);
 
     // Assert
     assert_eq!(
         spellings,
         ["output_products", "observed_service_settlement"]
     );
+    let unique_spellings: BTreeSet<&'static str> = spellings.into_iter().collect();
+    assert_eq!(unique_spellings.len(), 2);
     assert_eq!(tags, [1_u8, 2_u8]);
+    let unique_tags: BTreeSet<u8> = tags.into_iter().collect();
+    assert_eq!(unique_tags.len(), 2);
     assert_eq!(
         decoded,
         [
@@ -48,19 +53,21 @@ fn settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches() {
             Ok(SettlementOutcomeKind::ObservedServiceSettlement),
         ]
     );
-    for tag in invalid_tags {
-        assert_eq!(
-            SettlementOutcomeKind::from_tag(tag),
-            Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeKindTag { tag })
-        );
-    }
+    assert_eq!(
+        invalid_outcomes,
+        [
+            Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeKindTag { tag: 0_u8 }),
+            Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeKindTag { tag: 3_u8 }),
+            Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeKindTag { tag: 255_u8 }),
+        ]
+    );
 } // settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches
 
-/// Covers: XA-03, BRANCH-CUSTODY-MODE-SPELLING, BRANCH-CUSTODY-MODE-TAG, BRANCH-CUSTODY-MODE-FROM-TAG-VALID, BRANCH-CUSTODY-MODE-FROM-TAG-UNKNOWN, BRANCH-CUSTODY-MODE-SINGLE-USE-TRUE, BRANCH-CUSTODY-MODE-SINGLE-USE-FALSE, BRANCH-CUSTODY-MODE-ENCRYPTED-TRUE, BRANCH-CUSTODY-MODE-ENCRYPTED-FALSE
+/// Covers: XA-03@v2, BRANCH-CUSTODY-MODE-SPELLING, BRANCH-CUSTODY-MODE-TAG, BRANCH-CUSTODY-MODE-FROM-TAG-VALID, BRANCH-CUSTODY-MODE-FROM-TAG-UNKNOWN, BRANCH-CUSTODY-MODE-SINGLE-USE-TRUE, BRANCH-CUSTODY-MODE-SINGLE-USE-FALSE, BRANCH-CUSTODY-MODE-ENCRYPTED-TRUE, BRANCH-CUSTODY-MODE-ENCRYPTED-FALSE
 /// Contract: OutputSlotCustodyMode maps its four variants to canonical spellings, tags 1..=4, single-use flags, and at-rest encryption flags, refusing unknown tags.
 /// Arrange: all four closed OutputSlotCustodyMode variants and invalid tags 0_u8, 5_u8, and u8::MAX.
 /// Act: evaluate name(), tag(), from_tag(), is_single_use(), and is_encrypted_at_rest().
-/// Assert: spellings/tags are distinct, round-trips match, boolean classifiers match exact custody semantics, and unknown tags fail with UnknownOutputSlotCustodyModeTag.
+/// Assert: spellings and tags are distinct, round-trips match, boolean classifiers match exact custody semantics, and unknown tags fail with UnknownOutputSlotCustodyModeTag.
 #[test]
 fn output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches() {
     // Arrange
@@ -78,6 +85,7 @@ fn output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches
     let decoded = tags.map(OutputSlotCustodyMode::from_tag);
     let single_use_flags = variants.map(OutputSlotCustodyMode::is_single_use);
     let encrypted_flags = variants.map(OutputSlotCustodyMode::is_encrypted_at_rest);
+    let invalid_outcomes = invalid_tags.map(OutputSlotCustodyMode::from_tag);
 
     // Assert
     assert_eq!(
@@ -92,6 +100,8 @@ fn output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches
     let unique_spellings: BTreeSet<&'static str> = spellings.into_iter().collect();
     assert_eq!(unique_spellings.len(), 4);
     assert_eq!(tags, [1_u8, 2_u8, 3_u8, 4_u8]);
+    let unique_tags: BTreeSet<u8> = tags.into_iter().collect();
+    assert_eq!(unique_tags.len(), 4);
     assert_eq!(
         decoded,
         [
@@ -103,15 +113,17 @@ fn output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches
     );
     assert_eq!(single_use_flags, [false, false, true, true]);
     assert_eq!(encrypted_flags, [false, true, false, true]);
-    for tag in invalid_tags {
-        assert_eq!(
-            OutputSlotCustodyMode::from_tag(tag),
-            Err(IdempotencyPrimitiveError::UnknownOutputSlotCustodyModeTag { tag })
-        );
-    }
+    assert_eq!(
+        invalid_outcomes,
+        [
+            Err(IdempotencyPrimitiveError::UnknownOutputSlotCustodyModeTag { tag: 0_u8 }),
+            Err(IdempotencyPrimitiveError::UnknownOutputSlotCustodyModeTag { tag: 5_u8 }),
+            Err(IdempotencyPrimitiveError::UnknownOutputSlotCustodyModeTag { tag: 255_u8 }),
+        ]
+    );
 } // output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches
 
-/// Covers: XA-03, BRANCH-OBSERVED-FACT-KIND-SPELLING, BRANCH-OBSERVED-FACT-KIND-TAG, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-VALID, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-UNKNOWN
+/// Covers: XA-03@v2, BRANCH-OBSERVED-FACT-KIND-SPELLING, BRANCH-OBSERVED-FACT-KIND-TAG, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-VALID, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-UNKNOWN
 /// Contract: ObservedSettlementFactKind maps its four closed variants to canonical spellings and tags 1..=4 and refuses unknown tags.
 /// Arrange: all four ObservedSettlementFactKind variants and invalid tags 0_u8, 5_u8, and u8::MAX.
 /// Act: evaluate name(), tag(), valid from_tag(), and invalid from_tag().
@@ -131,6 +143,7 @@ fn observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches() {
     let spellings = variants.map(ObservedSettlementFactKind::name);
     let tags = variants.map(ObservedSettlementFactKind::tag);
     let decoded = tags.map(ObservedSettlementFactKind::from_tag);
+    let invalid_outcomes = invalid_tags.map(ObservedSettlementFactKind::from_tag);
 
     // Assert
     assert_eq!(
@@ -145,6 +158,8 @@ fn observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches() {
     let unique_spellings: BTreeSet<&'static str> = spellings.into_iter().collect();
     assert_eq!(unique_spellings.len(), 4);
     assert_eq!(tags, [1_u8, 2_u8, 3_u8, 4_u8]);
+    let unique_tags: BTreeSet<u8> = tags.into_iter().collect();
+    assert_eq!(unique_tags.len(), 4);
     assert_eq!(
         decoded,
         [
@@ -154,15 +169,17 @@ fn observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches() {
             Ok(ObservedSettlementFactKind::RevertedOnServiceState),
         ]
     );
-    for tag in invalid_tags {
-        assert_eq!(
-            ObservedSettlementFactKind::from_tag(tag),
-            Err(IdempotencyPrimitiveError::UnknownObservedSettlementFactKindTag { tag })
-        );
-    }
+    assert_eq!(
+        invalid_outcomes,
+        [
+            Err(IdempotencyPrimitiveError::UnknownObservedSettlementFactKindTag { tag: 0_u8 }),
+            Err(IdempotencyPrimitiveError::UnknownObservedSettlementFactKindTag { tag: 5_u8 }),
+            Err(IdempotencyPrimitiveError::UnknownObservedSettlementFactKindTag { tag: 255_u8 }),
+        ]
+    );
 } // observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches
 
-/// Covers: XA-03, BRANCH-OUTPUT-SLOT-TRY-NEW-EMPTY, BRANCH-OUTPUT-SLOT-TRY-NEW-EXCEEDS-MAXIMUM
+/// Covers: XA-03@v2, BRANCH-OUTPUT-SLOT-TRY-NEW-EMPTY, BRANCH-OUTPUT-SLOT-TRY-NEW-EXCEEDS-MAXIMUM
 /// Contract: SettledOutputSlot::try_new refuses empty payloads and payloads exceeding MAX_OUTCOME_PAYLOAD_BYTE_LENGTH.
 /// Arrange: one SettledOutputSlotConstructorParams with empty encoded_bytes and one with MAX_OUTCOME_PAYLOAD_BYTE_LENGTH + 1 bytes.
 /// Act: invoke SettledOutputSlot::try_new on both parameter structs.
@@ -193,13 +210,13 @@ fn settled_output_slot_try_new_refuses_empty_and_oversized_payloads() {
     assert_eq!(
         oversized_outcome,
         Err(IdempotencyPrimitiveError::OutcomePayloadExceedsMaximum {
-            actual_byte_length: MAX_OUTCOME_PAYLOAD_BYTE_LENGTH + 1,
-            max_byte_length: MAX_OUTCOME_PAYLOAD_BYTE_LENGTH,
+            actual_byte_length: 16_777_217,
+            max_byte_length: 16_777_216,
         })
     );
 } // settled_output_slot_try_new_refuses_empty_and_oversized_payloads
 
-/// Covers: XA-03, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-OUTPUT-SLOT-INSPECT-INDEX, BRANCH-OUTPUT-SLOT-INSPECT-CUSTODY-MODE, BRANCH-OUTPUT-SLOT-INSPECT-BYTES
+/// Covers: XA-03@v2, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-OUTPUT-SLOT-INSPECT-INDEX, BRANCH-OUTPUT-SLOT-INSPECT-CUSTODY-MODE, BRANCH-OUTPUT-SLOT-INSPECT-BYTES
 /// Contract: SettledOutputSlot::try_new moves valid bounded payload bytes into SettledOutputSlot and exposes slot_index, custody_mode, and encoded_bytes.
 /// Arrange: SettledOutputSlotConstructorParams at slot_index 3, EncryptedSingleUseClaimOnce, and ciphertext bytes b"ciphertext-slot-3".
 /// Act: construct SettledOutputSlot via try_new and inspect all three accessors.
@@ -226,7 +243,7 @@ fn settled_output_slot_try_new_admits_bounded_payload_and_exposes_accessors() {
     assert_eq!(slot.encoded_bytes(), b"ciphertext-slot-3");
 } // settled_output_slot_try_new_admits_bounded_payload_and_exposes_accessors
 
-/// Covers: XA-03, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-ZERO-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-EXCEEDS-MAXIMUM
+/// Covers: XA-03@v2, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-ZERO-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-EXCEEDS-MAXIMUM
 /// Contract: ObservedServiceSettlement::try_new refuses zero observation timestamps and fact slices exceeding MAX_OBSERVED_FACT_BYTE_LENGTH.
 /// Arrange: one ObservedServiceSettlementConstructorParams with observed_at_unix_millis 0 and one with MAX_OBSERVED_FACT_BYTE_LENGTH + 1 bytes.
 /// Act: invoke ObservedServiceSettlement::try_new on both parameter structs.
@@ -259,13 +276,13 @@ fn observed_service_settlement_try_new_refuses_zero_timestamp_and_oversized_fact
     assert_eq!(
         oversized_outcome,
         Err(IdempotencyPrimitiveError::ObservedFactExceedsMaximum {
-            actual_byte_length: MAX_OBSERVED_FACT_BYTE_LENGTH + 1,
-            max_byte_length: MAX_OBSERVED_FACT_BYTE_LENGTH,
+            actual_byte_length: 65_537,
+            max_byte_length: 65_536,
         })
     );
 } // observed_service_settlement_try_new_refuses_zero_timestamp_and_oversized_fact
 
-/// Covers: XA-03, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-SETTLEMENT-INSPECT-FACT-KIND, BRANCH-OBSERVED-SETTLEMENT-INSPECT-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-INSPECT-BYTES
+/// Covers: XA-03@v2, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-SETTLEMENT-INSPECT-FACT-KIND, BRANCH-OBSERVED-SETTLEMENT-INSPECT-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-INSPECT-BYTES
 /// Contract: ObservedServiceSettlement::try_new admits empty and bounded non-secret fact bytes and exposes fact_kind, observed_at_unix_millis, and observed_fact_bytes.
 /// Arrange: one empty-bytes observation and one CounterpartyStateOccupied observation at 9_500 ms with b"remote-slot-occupied".
 /// Act: construct both ObservedServiceSettlement records via try_new and inspect all accessors.
@@ -305,3 +322,36 @@ fn observed_service_settlement_try_new_admits_empty_and_bounded_fact_and_exposes
         b"remote-slot-occupied"
     );
 } // observed_service_settlement_try_new_admits_empty_and_bounded_fact_and_exposes_accessors
+
+/// Covers: XA-03@v2, BRANCH-OUTCOME-VERSION-SPELLING, BRANCH-OUTCOME-VERSION-TAG, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTCOME-VERSION-FROM-TAG-UNKNOWN
+/// Contract: SettlementOutcomeRecordVersion maps retained V1 to canonical spelling "v1" and framing tag 1_u8, admits tag 1_u8 via from_tag, and refuses unrecognized tags fail-closed.
+/// Arrange: closed variant SettlementOutcomeRecordVersion::V1 and unrecognized framing tags 0_u8, 2_u8, and u8::MAX.
+/// Act: evaluate name(), tag(), valid from_tag(1_u8), and invalid from_tag() across the unrecognized tags.
+/// Assert: V1 name equals "v1", tag equals 1_u8, from_tag(1_u8) returns Ok(V1), and unrecognized tags return Err(UnknownSettlementOutcomeRecordVersionTag).
+#[test]
+fn settlement_outcome_record_version_name_tag_and_from_tag_cover_all_branches() {
+    // Arrange
+    let variants = [SettlementOutcomeRecordVersion::V1];
+    let invalid_tags = [0_u8, 2_u8, u8::MAX];
+
+    // Act
+    let spellings = variants.map(SettlementOutcomeRecordVersion::name);
+    let tags = variants.map(SettlementOutcomeRecordVersion::tag);
+    let decoded = tags.map(SettlementOutcomeRecordVersion::from_tag);
+    let invalid_outcomes = invalid_tags.map(SettlementOutcomeRecordVersion::from_tag);
+
+    // Assert
+    assert_eq!(spellings, ["v1"]);
+    assert_eq!(tags, [1_u8]);
+    assert_eq!(decoded, [Ok(SettlementOutcomeRecordVersion::V1)]);
+    assert_eq!(
+        invalid_outcomes,
+        [
+            Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeRecordVersionTag { tag: 0_u8 }),
+            Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeRecordVersionTag { tag: 2_u8 }),
+            Err(
+                IdempotencyPrimitiveError::UnknownSettlementOutcomeRecordVersionTag { tag: 255_u8 }
+            ),
+        ]
+    );
+} // settlement_outcome_record_version_name_tag_and_from_tag_cover_all_branches

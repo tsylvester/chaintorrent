@@ -244,6 +244,7 @@
 //! - `BRANCH-ERROR-SOURCE-SECRET-WRAPPER`: Condition: `self` matches `IdempotencyPrimitiveError::SecretWrapper(error)`. Decision: exposes the wrapped `SecretWrapperError` reference as the underlying error cause. Dependency: none. Outcome: returns `Some(error)` as `Option<&(dyn std::error::Error + 'static)>`.
 //! - `BRANCH-ERROR-SOURCE-LOCAL@v2`: Condition: `self` matches any local validation, record-version or framing tag, ordering, overflow, or mismatch variant of `IdempotencyPrimitiveError`. Decision: reports no nested error cause. Dependency: none. Outcome: returns `None`.
 
+mod error;
 mod fingerprint;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
@@ -277,8 +278,8 @@ pub use self::interface::{
     SecretInputFingerprintParams, SettledOutputSlot, SettledOutputSlotConstructorParams,
     SettledOutputSlotReturn, SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
     SettlementOutcomeEnvelopeReturn, SettlementOutcomeKind, SettlementOutcomeKindReturn,
-    SettlementOutcomePayload, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
-    StageIdempotencyKeyReturn,
+    SettlementOutcomePayload, SettlementOutcomeRecordVersion, SettlementOutcomeRecordVersionReturn,
+    StageIdempotencyKey, StageIdempotencyKeyConstructorParams, StageIdempotencyKeyReturn,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
@@ -360,11 +361,11 @@ impl StageIdempotencyKey {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-DERIVE-CHILD-SUCCESS
+    /// // Covers: XA-03@v2, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-DERIVE-CHILD-SUCCESS
     /// // Contract: StageIdempotencyKey::try_new admits non-zero identities and derive_child binds a distinct child digest to the parent correlation_id.
     /// // Arrange: construct a StageExecution parent key and InnerFamilyCall ChildIdempotencyKeyParams.
     /// // Act: derive a child key via StageIdempotencyKey::derive_child.
-    /// // Assert: child key preserves correlation_id, updates scope_kind and timestamp, and derives a distinct stage_identity_digest.
+    /// // Assert: child key preserves the 32-byte correlation_id, updates scope_kind and timestamp, and derives a distinct stage_identity_digest.
     /// use boundary_wrappers::idempotency_primitives::{
     ///     CORRELATION_ID_BYTE_LENGTH, ChildIdempotencyKeyParams, IdempotencyPrimitiveError,
     ///     IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey,
@@ -389,7 +390,7 @@ impl StageIdempotencyKey {
     ///
     /// // Assert
     /// assert_eq!(child.scope_kind(), IdempotencyScopeKind::InnerFamilyCall);
-    /// assert_eq!(child.correlation_id(), parent.correlation_id());
+    /// assert_eq!(child.correlation_id(), &[0x41_u8; CORRELATION_ID_BYTE_LENGTH]);
     /// assert_ne!(child.stage_identity_digest(), parent.stage_identity_digest());
     /// assert_eq!(child.issued_at_unix_millis(), 1_700_000_000_250);
     /// Ok::<(), IdempotencyPrimitiveError>(())

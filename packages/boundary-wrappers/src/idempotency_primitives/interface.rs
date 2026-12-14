@@ -40,7 +40,7 @@ pub const MAX_SETTLED_OUTPUT_SLOTS: usize = 16;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SCOPE-KIND-SPELLING, BRANCH-SCOPE-KIND-FROM-TAG-VALID
+/// // Covers: XA-03@v2, BRANCH-SCOPE-KIND-SPELLING, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
 /// // Contract: IdempotencyScopeKind maps each closed variant to a canonical spelling and round-trips its nonzero framing tag.
 /// // Arrange: IdempotencyScopeKind::StageExecution.
 /// // Act: read name(), read tag(), and decode via IdempotencyScopeKind::from_tag.
@@ -133,11 +133,11 @@ pub struct FencingTokenConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED
+/// // Covers: XA-03@v2, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-VERIFY-ACTIVE, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED, BRANCH-FENCING-TOKEN-SEQUENCE
 /// // Contract: advancing a FencingToken supersedes prior lease holders and verify_active_grant refuses superseded tokens.
 /// // Arrange: create an initial FencingToken and advance it once to represent a newer lease grant.
-/// // Act: verify both the current grant and the superseded initial token against the newer grant.
-/// // Assert: active grant verification succeeds while the stale token fails with SupersededFencingToken.
+/// // Act: verify both the current grant and the superseded initial token against the newer grant, and read active_check.sequence().
+/// // Assert: active_check.sequence() equals 2_u64 while stale_check fails with SupersededFencingToken.
 /// use boundary_wrappers::idempotency_primitives::{
 ///     FencingToken, IdempotencyPrimitiveError,
 /// };
@@ -204,6 +204,13 @@ pub struct CompositeInputFingerprintParams<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct InputFingerprint {
     pub(super) digest: KeyedDigest,
+}
+
+/// Closed additive record-version identifier for [`SettlementOutcomeEnvelope`] durable schema evolution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SettlementOutcomeRecordVersion {
+    /// Initial retained settlement outcome-record schema (`"v1"`, tag `1_u8`).
+    V1,
 }
 
 /// Closed identifier classifying the two data-only arms of [`SettlementOutcomePayload`].
@@ -294,6 +301,8 @@ pub enum SettlementOutcomePayload {
 /// Constructor parameters for [`SettlementOutcomeEnvelope::try_new`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettlementOutcomeEnvelopeConstructorParams {
+    /// Explicit additive [`SettlementOutcomeRecordVersion`] governing durable outcome-record decoding.
+    pub record_version: SettlementOutcomeRecordVersion,
     /// Authoritative [`FencingToken`] under which the lease holder settled the record.
     pub fencing_token: FencingToken,
     /// Unix timestamp in milliseconds when the outcome envelope settled (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
@@ -302,9 +311,10 @@ pub struct SettlementOutcomeEnvelopeConstructorParams {
     pub payload: SettlementOutcomePayload,
 }
 
-/// Lease-fenced, strictly data-only durable settlement outcome envelope.
+/// Lease-fenced, additive-versioned, strictly data-only durable settlement outcome envelope.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettlementOutcomeEnvelope {
+    pub(super) record_version: SettlementOutcomeRecordVersion,
     pub(super) fencing_token: FencingToken,
     pub(super) settled_at_unix_millis: u64,
     pub(super) payload: SettlementOutcomePayload,
@@ -315,11 +325,11 @@ pub struct SettlementOutcomeEnvelope {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-SECRET-WRAPPER
+/// // Covers: XA-03@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-SECRET-WRAPPER
 /// // Contract: IdempotencyPrimitiveError::SecretWrapper renders secret-free diagnostics and exposes SecretWrapperError via Error::source.
 /// // Arrange: wrap SecretWrapperError::EmptyDigestKey in IdempotencyPrimitiveError::SecretWrapper.
 /// // Act: format Display text and downcast std::error::Error::source.
-/// // Assert: Display text is non-empty and Error::source downcasts to &SecretWrapperError::EmptyDigestKey.
+/// // Assert: Display text contains "empty" and Error::source downcasts to Some(&SecretWrapperError::EmptyDigestKey).
 /// use std::error::Error;
 /// use boundary_wrappers::idempotency_primitives::IdempotencyPrimitiveError;
 /// use boundary_wrappers::secret_wrapper::SecretWrapperError;
@@ -429,6 +439,11 @@ pub enum IdempotencyPrimitiveError {
     InputFingerprintMismatch,
     /// Underlying [`SecretWrapper::keyed_digest`] validation error carried unchanged.
     SecretWrapper(SecretWrapperError),
+    /// Unrecognized or unretained [`SettlementOutcomeRecordVersion`] framing tag.
+    UnknownSettlementOutcomeRecordVersionTag {
+        /// Rejected record-version framing tag byte.
+        tag: u8,
+    },
     /// Unrecognized [`SettlementOutcomeKind`] framing tag outside `1_u8..=2_u8`.
     UnknownSettlementOutcomeKindTag {
         /// Rejected framing tag byte.
@@ -500,6 +515,10 @@ pub type FencingTokenReturn = Result<FencingToken, IdempotencyPrimitiveError>;
 
 /// Two-arm outcome returned by [`InputFingerprint`] constructors and [`InputFingerprint::verify_matches`].
 pub type InputFingerprintReturn = Result<InputFingerprint, IdempotencyPrimitiveError>;
+
+/// Two-arm outcome returned by [`SettlementOutcomeRecordVersion::from_tag`].
+pub type SettlementOutcomeRecordVersionReturn =
+    Result<SettlementOutcomeRecordVersion, IdempotencyPrimitiveError>;
 
 /// Two-arm outcome returned by [`SettlementOutcomeKind::from_tag`].
 pub type SettlementOutcomeKindReturn = Result<SettlementOutcomeKind, IdempotencyPrimitiveError>;

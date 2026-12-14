@@ -23,7 +23,7 @@ const ALL_SCOPE_KINDS: [IdempotencyScopeKind; 5] = [
     IdempotencyScopeKind::SagaFinalizer,
 ];
 
-/// Covers: XA-03, BRANCH-SCOPE-KIND-SPELLING
+/// Covers: XA-03@v2, BRANCH-SCOPE-KIND-SPELLING
 /// Contract: IdempotencyScopeKind::name maps all five closed variants to distinct canonical snake-case spellings.
 /// Arrange: all five closed IdempotencyScopeKind variants in declaration order.
 /// Act: evaluate IdempotencyScopeKind::name across every variant.
@@ -51,11 +51,11 @@ fn scope_kind_name_maps_every_variant_to_distinct_canonical_spelling() {
     assert_eq!(unique.len(), 5);
 } // scope_kind_name_maps_every_variant_to_distinct_canonical_spelling
 
-/// Covers: XA-03, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
+/// Covers: XA-03@v2, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
 /// Contract: IdempotencyScopeKind::tag maps each variant to 1_u8..=5_u8 and IdempotencyScopeKind::from_tag round-trips each tag.
 /// Arrange: all five closed IdempotencyScopeKind variants.
 /// Act: read tag() for every variant and pass each tag into IdempotencyScopeKind::from_tag.
-/// Assert: tags equal [1_u8, 2_u8, 3_u8, 4_u8, 5_u8] and every valid tag decodes back to its originating variant.
+/// Assert: tags equal [1_u8, 2_u8, 3_u8, 4_u8, 5_u8], are pairwise distinct, and every valid tag decodes back to its originating variant.
 #[test]
 fn scope_kind_tag_and_from_tag_round_trip_all_closed_variants() {
     // Arrange
@@ -81,35 +81,42 @@ fn scope_kind_tag_and_from_tag_round_trip_all_closed_variants() {
     );
 } // scope_kind_tag_and_from_tag_round_trip_all_closed_variants
 
-/// Covers: XA-03, BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN
+/// Covers: XA-03@v2, BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN
 /// Contract: IdempotencyScopeKind::from_tag refuses zero and out-of-range framing tags with UnknownScopeKindTag.
-/// Arrange: unrecognized tag bytes 0_u8, 6_u8, and u8::MAX.
+/// Arrange: unrecognized tag bytes 0_u8, 6_u8, and 255_u8 paired with their expected UnknownScopeKindTag errors.
 /// Act: call IdempotencyScopeKind::from_tag on each unrecognized tag byte.
-/// Assert: each call returns Err(IdempotencyPrimitiveError::UnknownScopeKindTag { tag }).
+/// Assert: each call returns Err(IdempotencyPrimitiveError::UnknownScopeKindTag) carrying that rejected tag byte.
 #[test]
 fn scope_kind_from_tag_refuses_zero_and_out_of_range_tags() {
     // Arrange
     let invalid_tags = [
-        ("BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN: zero tag", 0_u8),
-        ("BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN: just above max", 6_u8),
-        ("BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN: u8 max", u8::MAX),
+        (
+            "BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN: zero tag",
+            0_u8,
+            IdempotencyPrimitiveError::UnknownScopeKindTag { tag: 0_u8 },
+        ),
+        (
+            "BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN: just above max",
+            6_u8,
+            IdempotencyPrimitiveError::UnknownScopeKindTag { tag: 6_u8 },
+        ),
+        (
+            "BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN: u8 max",
+            u8::MAX,
+            IdempotencyPrimitiveError::UnknownScopeKindTag { tag: 255_u8 },
+        ),
     ];
 
-    // Act / Assert
-    for (case_name, tag) in invalid_tags {
+    for (case_name, tag, expected_error) in invalid_tags {
         // Act
         let outcome = IdempotencyScopeKind::from_tag(tag);
 
         // Assert
-        assert_eq!(
-            outcome,
-            Err(IdempotencyPrimitiveError::UnknownScopeKindTag { tag }),
-            "{case_name}"
-        );
+        assert_eq!(outcome, Err(expected_error), "{case_name}");
     }
 } // scope_kind_from_tag_refuses_zero_and_out_of_range_tags
 
-/// Covers: XA-03, BRANCH-KEY-TRY-NEW-ZERO-CORRELATION-ID, BRANCH-KEY-TRY-NEW-ZERO-STAGE-DIGEST, BRANCH-KEY-TRY-NEW-ZERO-ISSUE-TIMESTAMP
+/// Covers: XA-03@v2, BRANCH-KEY-TRY-NEW-ZERO-CORRELATION-ID, BRANCH-KEY-TRY-NEW-ZERO-STAGE-DIGEST, BRANCH-KEY-TRY-NEW-ZERO-ISSUE-TIMESTAMP
 /// Contract: StageIdempotencyKey::try_new refuses all-zero correlation_id, all-zero stage_identity_digest, and zero issue timestamp.
 /// Arrange: table of constructor params overriding correlation_id to all zeros, stage_identity_digest to all zeros, and issued_at_unix_millis to 0.
 /// Act: call StageIdempotencyKey::try_new on each invalid parameter case.
@@ -150,7 +157,6 @@ fn stage_idempotency_key_try_new_refuses_invalid_inputs() {
         ),
     ];
 
-    // Act / Assert
     for (case_name, params, expected_error) in cases {
         // Act
         let outcome = StageIdempotencyKey::try_new(params);
@@ -160,7 +166,7 @@ fn stage_idempotency_key_try_new_refuses_invalid_inputs() {
     }
 } // stage_idempotency_key_try_new_refuses_invalid_inputs
 
-/// Covers: XA-03, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-INSPECT-SCOPE-KIND, BRANCH-KEY-INSPECT-CORRELATION-ID, BRANCH-KEY-INSPECT-STAGE-DIGEST, BRANCH-KEY-INSPECT-ISSUED-AT
+/// Covers: XA-03@v2, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-INSPECT-SCOPE-KIND, BRANCH-KEY-INSPECT-CORRELATION-ID, BRANCH-KEY-INSPECT-STAGE-DIGEST, BRANCH-KEY-INSPECT-ISSUED-AT
 /// Contract: StageIdempotencyKey::try_new admits valid boundaries and exposes scope_kind, correlation_id, stage_identity_digest, and issued_at_unix_millis.
 /// Arrange: valid constructor params at SagaRun, distinct non-zero byte arrays, and MIN_ISSUED_AT_UNIX_MILLIS.
 /// Act: construct StageIdempotencyKey via try_new and inspect all four accessor methods.
@@ -192,7 +198,7 @@ fn stage_idempotency_key_try_new_admits_valid_params_and_exposes_fields() {
     assert_eq!(key.issued_at_unix_millis(), 1_u64);
 } // stage_idempotency_key_try_new_admits_valid_params_and_exposes_fields
 
-/// Covers: XA-03, BRANCH-KEY-DERIVE-CHILD-INVALID-SCOPE, BRANCH-KEY-DERIVE-CHILD-EMPTY-LABEL, BRANCH-KEY-DERIVE-CHILD-LABEL-EXCEEDS-MAXIMUM, BRANCH-KEY-DERIVE-CHILD-ZERO-TIMESTAMP, BRANCH-KEY-DERIVE-CHILD-TIMESTAMP-PRECEDES-PARENT
+/// Covers: XA-03@v2, BRANCH-KEY-DERIVE-CHILD-INVALID-SCOPE, BRANCH-KEY-DERIVE-CHILD-EMPTY-LABEL, BRANCH-KEY-DERIVE-CHILD-LABEL-EXCEEDS-MAXIMUM, BRANCH-KEY-DERIVE-CHILD-ZERO-TIMESTAMP, BRANCH-KEY-DERIVE-CHILD-TIMESTAMP-PRECEDES-PARENT
 /// Contract: StageIdempotencyKey::derive_child refuses SagaRun child scope, empty or oversized labels, zero timestamps, and timestamps preceding the parent.
 /// Arrange: parent key issued at 5_000 ms and five invalid ChildIdempotencyKeyParams cases covering each precondition failure.
 /// Act: call parent.derive_child on each invalid parameter case.
@@ -231,8 +237,8 @@ fn stage_idempotency_key_derive_child_refuses_invalid_parameters() {
                 ..Default::default()
             }),
             IdempotencyPrimitiveError::ChildIdentityLabelExceedsMaximum {
-                actual_byte_length: MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH + 1,
-                max_byte_length: MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH,
+                actual_byte_length: 257,
+                max_byte_length: 256,
             },
         ),
         (
@@ -256,7 +262,6 @@ fn stage_idempotency_key_derive_child_refuses_invalid_parameters() {
         ),
     ];
 
-    // Act / Assert
     for (case_name, params, expected_error) in cases {
         // Act
         let outcome = parent.derive_child(params);
@@ -266,7 +271,7 @@ fn stage_idempotency_key_derive_child_refuses_invalid_parameters() {
     }
 } // stage_idempotency_key_derive_child_refuses_invalid_parameters
 
-/// Covers: XA-03, BRANCH-KEY-DERIVE-CHILD-SUCCESS
+/// Covers: XA-03@v2, BRANCH-KEY-DERIVE-CHILD-SUCCESS
 /// Contract: StageIdempotencyKey::derive_child derives a deterministic KMAC256 child key bound to parent identity, scope, timestamp, child scope, and label.
 /// Arrange: base parent key and counterparty parent keys varying scope_kind, stage_identity_digest, and issued_at_unix_millis, plus child params at boundary label length and varying child scope/label.
 /// Act: derive child keys across base, repeated, max-label, and perturbed parent/child inputs.

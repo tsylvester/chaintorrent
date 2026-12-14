@@ -1,16 +1,44 @@
-//! Data-only settlement outcome-record and secret-free error trait implementations for [`super`].
+//! Additive-versioned, data-only settlement outcome-record implementations for [`super`].
 
 use super::interface::{
-    FencingToken, INITIAL_FENCING_TOKEN_VALUE, IdempotencyPrimitiveError,
-    MAX_OBSERVED_FACT_BYTE_LENGTH, MAX_OUTCOME_PAYLOAD_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS,
-    MIN_ISSUED_AT_UNIX_MILLIS, ObservedServiceSettlement,
-    ObservedServiceSettlementConstructorParams, ObservedServiceSettlementReturn,
-    ObservedSettlementFactKind, ObservedSettlementFactKindReturn, OutputSlotCustodyMode,
-    OutputSlotCustodyModeReturn, SettledOutputSlot, SettledOutputSlotConstructorParams,
-    SettledOutputSlotReturn, SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
-    SettlementOutcomeEnvelopeReturn, SettlementOutcomeKind, SettlementOutcomeKindReturn,
-    SettlementOutcomePayload,
+    FencingToken, IdempotencyPrimitiveError, MAX_OBSERVED_FACT_BYTE_LENGTH,
+    MAX_OUTCOME_PAYLOAD_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS, MIN_ISSUED_AT_UNIX_MILLIS,
+    ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
+    ObservedServiceSettlementReturn, ObservedSettlementFactKind, ObservedSettlementFactKindReturn,
+    OutputSlotCustodyMode, OutputSlotCustodyModeReturn, SettledOutputSlot,
+    SettledOutputSlotConstructorParams, SettledOutputSlotReturn, SettlementOutcomeEnvelope,
+    SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomeEnvelopeReturn,
+    SettlementOutcomeKind, SettlementOutcomeKindReturn, SettlementOutcomePayload,
+    SettlementOutcomeRecordVersion, SettlementOutcomeRecordVersionReturn,
 };
+
+impl SettlementOutcomeRecordVersion {
+    /// Returns the total canonical snake-case spelling for this settlement outcome-record version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` framing tag for this settlement outcome-record version.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::V1 => 1_u8,
+        }
+    }
+
+    /// Admits every retained nonzero record-version framing tag into [`SettlementOutcomeRecordVersion`] at a decode boundary.
+    pub const fn from_tag(tag: u8) -> SettlementOutcomeRecordVersionReturn {
+        match tag {
+            1_u8 => Ok(Self::V1),
+            0_u8 | 2_u8..=u8::MAX => {
+                Err(IdempotencyPrimitiveError::UnknownSettlementOutcomeRecordVersionTag { tag })
+            }
+        }
+    }
+}
 
 impl SettlementOutcomeKind {
     /// Returns the total canonical snake-case spelling for this settlement outcome kind.
@@ -219,19 +247,20 @@ impl SettlementOutcomeEnvelope {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS
-    /// // Contract: SettlementOutcomeEnvelope::try_new admits non-empty strictly ascending output slots under a valid FencingToken.
-    /// // Arrange: construct one SettledOutputSlot at slot_index 0 and wrap it in SettlementOutcomePayload::OutputProducts.
-    /// // Act: construct SettlementOutcomeEnvelope via try_new and inspect outcome_kind().
-    /// // Assert: outcome_kind equals SettlementOutcomeKind::OutputProducts and settled_at_unix_millis matches input.
+    /// // Covers: XA-03@v2, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS
+    /// // Contract: SettlementOutcomeEnvelope::try_new admits explicit record_version and non-empty strictly ascending output slots under a valid FencingToken.
+    /// // Arrange: decode SettlementOutcomeRecordVersion::V1 from tag 1_u8 and construct one SettledOutputSlot at slot_index 0.
+    /// // Act: construct SettlementOutcomeEnvelope via try_new and inspect record_version(), outcome_kind(), and settled_at_unix_millis().
+    /// // Assert: record_version equals SettlementOutcomeRecordVersion::V1, outcome_kind equals SettlementOutcomeKind::OutputProducts, and settled_at_unix_millis matches 1_700_000_005_000.
     /// use boundary_wrappers::idempotency_primitives::{
     ///     FencingToken, IdempotencyPrimitiveError, OutputSlotCustodyMode, SettledOutputSlot,
     ///     SettledOutputSlotConstructorParams, SettlementOutcomeEnvelope,
     ///     SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomeKind,
-    ///     SettlementOutcomePayload,
+    ///     SettlementOutcomePayload, SettlementOutcomeRecordVersion,
     /// };
     ///
     /// // Arrange
+    /// let record_version = SettlementOutcomeRecordVersion::from_tag(1_u8)?;
     /// let slot = SettledOutputSlot::try_new(SettledOutputSlotConstructorParams {
     ///     slot_index: 0,
     ///     custody_mode: OutputSlotCustodyMode::PublicMultiUse,
@@ -241,6 +270,7 @@ impl SettlementOutcomeEnvelope {
     /// // Act
     /// let envelope = SettlementOutcomeEnvelope::try_new(
     ///     SettlementOutcomeEnvelopeConstructorParams {
+    ///         record_version,
     ///         fencing_token: FencingToken::initial(),
     ///         settled_at_unix_millis: 1_700_000_005_000,
     ///         payload: SettlementOutcomePayload::OutputProducts { slots: vec![slot] },
@@ -248,6 +278,7 @@ impl SettlementOutcomeEnvelope {
     /// )?;
     ///
     /// // Assert
+    /// assert_eq!(envelope.record_version(), SettlementOutcomeRecordVersion::V1);
     /// assert_eq!(envelope.outcome_kind(), SettlementOutcomeKind::OutputProducts);
     /// assert_eq!(envelope.settled_at_unix_millis(), 1_700_000_005_000);
     /// Ok::<(), IdempotencyPrimitiveError>(())
@@ -295,10 +326,17 @@ impl SettlementOutcomeEnvelope {
             }
         }
         Ok(Self {
+            record_version: params.record_version,
             fencing_token: params.fencing_token,
             settled_at_unix_millis: params.settled_at_unix_millis,
             payload: params.payload,
         })
+    }
+
+    /// Returns the explicit additive [`SettlementOutcomeRecordVersion`] under which this outcome settled.
+    #[must_use]
+    pub const fn record_version(&self) -> SettlementOutcomeRecordVersion {
+        self.record_version
     }
 
     /// Classifies which data-only arm this settlement outcome envelope carries.
@@ -330,228 +368,5 @@ impl SettlementOutcomeEnvelope {
     #[must_use]
     pub const fn payload(&self) -> &SettlementOutcomePayload {
         &self.payload
-    }
-}
-
-impl std::fmt::Display for IdempotencyPrimitiveError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UnknownScopeKindTag { tag } => {
-                write!(f, "unknown idempotency scope kind framing tag {tag}")
-            }
-            Self::ZeroCorrelationId => {
-                write!(
-                    f,
-                    "stage idempotency key correlation identifier must not be all zeros"
-                )
-            }
-            Self::ZeroStageIdentityDigest => {
-                write!(
-                    f,
-                    "stage idempotency key stage identity digest must not be all zeros"
-                )
-            }
-            Self::ZeroIssueTimestamp => write!(
-                f,
-                "stage idempotency key issue timestamp must be at least {MIN_ISSUED_AT_UNIX_MILLIS}"
-            ),
-            Self::InvalidChildScopeKind { scope_kind } => write!(
-                f,
-                "cannot derive child idempotency key with root scope kind {}",
-                scope_kind.name()
-            ),
-            Self::EmptyChildIdentityLabel => {
-                write!(f, "child idempotency key identity label must not be empty")
-            }
-            Self::ChildIdentityLabelExceedsMaximum {
-                actual_byte_length,
-                max_byte_length,
-            } => write!(
-                f,
-                "child idempotency key identity label byte length {actual_byte_length} exceeds maximum {max_byte_length}"
-            ),
-            Self::ChildTimestampPrecedesParent {
-                parent_issued_at_unix_millis,
-                child_issued_at_unix_millis,
-            } => write!(
-                f,
-                "child idempotency key timestamp {child_issued_at_unix_millis} precedes parent timestamp {parent_issued_at_unix_millis}"
-            ),
-            Self::ZeroFencingToken => write!(
-                f,
-                "fencing token sequence must be at least {INITIAL_FENCING_TOKEN_VALUE}"
-            ),
-            Self::FencingTokenOverflow => {
-                write!(f, "fencing token sequence overflowed u64::MAX")
-            }
-            Self::SupersededFencingToken {
-                presented,
-                current_grant,
-            } => write!(
-                f,
-                "presented {presented} is superseded by current grant {current_grant}"
-            ),
-            Self::UnissuedFencingToken {
-                presented,
-                current_grant,
-            } => write!(
-                f,
-                "presented {presented} exceeds highest issued current grant {current_grant}"
-            ),
-            Self::ZeroInputFingerprintDigest => {
-                write!(f, "input fingerprint digest must not be all zeros")
-            }
-            Self::EmptyFingerprintDigestKey => {
-                write!(
-                    f,
-                    "composite input fingerprint digest key must not be empty"
-                )
-            }
-            Self::FingerprintDigestKeyExceedsMaximum {
-                actual_byte_length,
-                max_byte_length,
-            } => write!(
-                f,
-                "composite input fingerprint digest key byte length {actual_byte_length} exceeds maximum {max_byte_length}"
-            ),
-            Self::EmptyFingerprintCustomization => write!(
-                f,
-                "composite input fingerprint customization domain tag must not be empty"
-            ),
-            Self::FingerprintCustomizationExceedsMaximum {
-                actual_byte_length,
-                max_byte_length,
-            } => write!(
-                f,
-                "composite input fingerprint customization byte length {actual_byte_length} exceeds maximum {max_byte_length}"
-            ),
-            Self::EmptyFingerprintInput => write!(
-                f,
-                "composite input fingerprint requires public input bytes or secret digests"
-            ),
-            Self::FingerprintPublicInputExceedsMaximum {
-                actual_byte_length,
-                max_byte_length,
-            } => write!(
-                f,
-                "composite input fingerprint public input byte length {actual_byte_length} exceeds maximum {max_byte_length}"
-            ),
-            Self::FingerprintSecretDigestCountExceedsMaximum {
-                actual_count,
-                max_count,
-            } => write!(
-                f,
-                "composite input fingerprint secret digest count {actual_count} exceeds maximum {max_count}"
-            ),
-            Self::InputFingerprintMismatch => {
-                write!(
-                    f,
-                    "candidate input fingerprint mismatch against recorded stage fingerprint"
-                )
-            }
-            Self::SecretWrapper(error) => write!(f, "{error}"),
-            Self::UnknownSettlementOutcomeKindTag { tag } => {
-                write!(f, "unknown settlement outcome kind framing tag {tag}")
-            }
-            Self::UnknownOutputSlotCustodyModeTag { tag } => {
-                write!(f, "unknown output slot custody mode framing tag {tag}")
-            }
-            Self::UnknownObservedSettlementFactKindTag { tag } => {
-                write!(f, "unknown observed settlement fact kind framing tag {tag}")
-            }
-            Self::EmptyOutcomePayload => {
-                write!(f, "settled output slot payload must not be empty")
-            }
-            Self::OutcomePayloadExceedsMaximum {
-                actual_byte_length,
-                max_byte_length,
-            } => write!(
-                f,
-                "settled output slot payload byte length {actual_byte_length} exceeds maximum {max_byte_length}"
-            ),
-            Self::ZeroObservationTimestamp => write!(
-                f,
-                "observed service settlement observation timestamp must be at least {MIN_ISSUED_AT_UNIX_MILLIS}"
-            ),
-            Self::ObservedFactExceedsMaximum {
-                actual_byte_length,
-                max_byte_length,
-            } => write!(
-                f,
-                "observed service settlement fact byte length {actual_byte_length} exceeds maximum {max_byte_length}"
-            ),
-            Self::ZeroSettlementTimestamp => write!(
-                f,
-                "settlement outcome envelope settlement timestamp must be at least {MIN_ISSUED_AT_UNIX_MILLIS}"
-            ),
-            Self::EmptyOutputSlotList => {
-                write!(
-                    f,
-                    "settlement outcome envelope output slot list must not be empty"
-                )
-            }
-            Self::OutputSlotCountExceedsMaximum {
-                actual_count,
-                max_count,
-            } => write!(
-                f,
-                "settlement outcome envelope output slot count {actual_count} exceeds maximum {max_count}"
-            ),
-            Self::NonAscendingOutputSlotOrder {
-                previous_slot_index,
-                offending_slot_index,
-            } => write!(
-                f,
-                "settled output slots must be strictly ascending: slot {previous_slot_index} followed by {offending_slot_index}"
-            ),
-            Self::SettlementTimestampPrecedesObservation {
-                observed_at_unix_millis,
-                settled_at_unix_millis,
-            } => write!(
-                f,
-                "settlement timestamp {settled_at_unix_millis} precedes service observation timestamp {observed_at_unix_millis}"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for IdempotencyPrimitiveError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::SecretWrapper(error) => Some(error),
-            Self::UnknownScopeKindTag { .. }
-            | Self::ZeroCorrelationId
-            | Self::ZeroStageIdentityDigest
-            | Self::ZeroIssueTimestamp
-            | Self::InvalidChildScopeKind { .. }
-            | Self::EmptyChildIdentityLabel
-            | Self::ChildIdentityLabelExceedsMaximum { .. }
-            | Self::ChildTimestampPrecedesParent { .. }
-            | Self::ZeroFencingToken
-            | Self::FencingTokenOverflow
-            | Self::SupersededFencingToken { .. }
-            | Self::UnissuedFencingToken { .. }
-            | Self::ZeroInputFingerprintDigest
-            | Self::EmptyFingerprintDigestKey
-            | Self::FingerprintDigestKeyExceedsMaximum { .. }
-            | Self::EmptyFingerprintCustomization
-            | Self::FingerprintCustomizationExceedsMaximum { .. }
-            | Self::EmptyFingerprintInput
-            | Self::FingerprintPublicInputExceedsMaximum { .. }
-            | Self::FingerprintSecretDigestCountExceedsMaximum { .. }
-            | Self::InputFingerprintMismatch
-            | Self::UnknownSettlementOutcomeKindTag { .. }
-            | Self::UnknownOutputSlotCustodyModeTag { .. }
-            | Self::UnknownObservedSettlementFactKindTag { .. }
-            | Self::EmptyOutcomePayload
-            | Self::OutcomePayloadExceedsMaximum { .. }
-            | Self::ZeroObservationTimestamp
-            | Self::ObservedFactExceedsMaximum { .. }
-            | Self::ZeroSettlementTimestamp
-            | Self::EmptyOutputSlotList
-            | Self::OutputSlotCountExceedsMaximum { .. }
-            | Self::NonAscendingOutputSlotOrder { .. }
-            | Self::SettlementTimestampPrecedesObservation { .. } => None,
-        }
     }
 }
