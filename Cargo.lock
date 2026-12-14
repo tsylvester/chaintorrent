@@ -1457,6 +1457,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hashing-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "proptest",
+ "protocol-products",
+ "subtle",
+]
+
+[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

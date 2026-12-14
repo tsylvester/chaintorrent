@@ -9,9 +9,9 @@
    Compiling foldhash v0.2.0
    Compiling bytes v1.12.1
    Compiling itoa v1.0.18
-   Compiling bitflags v2.13.2
-   Compiling unarray v0.1.4
    Compiling regex-syntax v0.8.11
+   Compiling unarray v0.1.4
+   Compiling bitflags v2.13.2
    Compiling subtle v2.6.1
    Compiling zerocopy v0.8.59
    Compiling ruint v1.21.1
@@ -23,9 +23,9 @@
    Compiling getrandom v0.3.4
    Compiling const-hex v1.19.3
    Compiling tiny-keccak v2.0.2
-   Compiling rand_core v0.9.5
    Compiling hashbrown v0.17.1
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-operator_escalation_port\packages\boundary-wrappers)
+   Compiling rand_core v0.9.5
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-hashing_port\packages\boundary-wrappers)
    Compiling rand_xorshift v0.4.0
    Compiling rand v0.9.5
    Compiling alloy-sol-macro-input v1.7.3
@@ -41,18 +41,17 @@
    Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-operator_escalation_port\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-operator_escalation_port\packages\protocol-products)
-   Compiling idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-operator_escalation_port\packages\idempotency-store-port)
-   Compiling operator-escalation-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-operator_escalation_port\packages\operator-escalation-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.34s
-     Running unittests src\lib.rs (.agent\worktrees\plan-operator_escalation_port\target\debug\deps\operator_escalation_port-f98a345f6846b8b6.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-hashing_port\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-hashing_port\packages\protocol-products)
+   Compiling hashing-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-hashing_port\packages\hashing-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.74s
+     Running unittests src\lib.rs (.agent\worktrees\frame-hashing_port\target\debug\deps\hashing_port-2009ced7d65a9e1a.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests operator_escalation_port
+   Doc-tests hashing_port
 
 running 0 tests
 

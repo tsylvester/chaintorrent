@@ -8,6 +8,7 @@ members = [
     "packages/entropy-port",
     "packages/filesystem-port",
     "packages/hash-to-scalar-capability",
+    "packages/hashing-port",
     "packages/idempotency-store-port",
     "packages/lattice-capability",
     "packages/operator-escalation-port",
