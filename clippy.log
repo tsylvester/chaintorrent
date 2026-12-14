@@ -1,4 +1,7 @@
     Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-ep-port\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-ep-port\packages\entropy-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.71s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-pc-pairing_trait\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-pc-pairing_trait\packages\canonical-codec)
+    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-pc-pairing_trait\packages\pairing-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.45s

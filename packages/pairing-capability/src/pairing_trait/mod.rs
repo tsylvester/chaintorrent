@@ -373,3 +373,139 @@
 //!   Dependency: `IPairingCapability` methods and `SecretWrapper::expose_secret_bytes` from
 //!   [`boundary_wrappers::secret_wrapper`].
 //!   Outcome: returns `Ok(CrossLibraryPairingParitySuccessReturn)`.
+
+mod declaration_and_admission;
+mod identifiers_and_error;
+mod interface;
+mod interface_capability;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_groups;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_pairing;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_scalars;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_groups;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_parity_runner;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance_and_parity;
+#[cfg(test)]
+mod test_declaration_and_admission;
+#[cfg(test)]
+mod test_policy_identifiers;
+#[cfg(test)]
+mod test_synthetic_alt;
+#[cfg(test)]
+mod test_synthetic_codec;
+#[cfg(test)]
+mod test_synthetic_model;
+
+pub use self::declaration_and_admission::admit_pairing_collaborator;
+pub use self::interface::{
+    AdmitPairingCollaboratorDeps, AdmitPairingCollaboratorFn, AdmitPairingCollaboratorParams,
+    AdmitPairingCollaboratorPayload, AdmitPairingCollaboratorReturn,
+    AdmitPairingCollaboratorSuccessReturn, BLS12_381_BASE_FIELD_BYTES,
+    BLS12_381_EVM_PADDED_FIELD_BYTES, BLS12_381_G1_COMPRESSED_BYTES, BLS12_381_G1_EVM_BYTES,
+    BLS12_381_G2_COMPRESSED_BYTES, BLS12_381_G2_EVM_BYTES, BLS12_381_SCALAR_MODULUS_BE,
+    BLS12_381_TARGET_GROUP_BYTES, BN254_BASE_FIELD_BYTES, BN254_G1_COMPRESSED_BYTES,
+    BN254_G1_EVM_BYTES, BN254_G2_COMPRESSED_BYTES, BN254_G2_EVM_BYTES, BN254_SCALAR_MODULUS_BE,
+    BN254_TARGET_GROUP_BYTES, IdentityPointPolicy, IdentityPointPolicyFromNameReturn,
+    MAX_MSM_TERMS, MAX_PAIRING_PRODUCT_PAIRS, PairingCapabilityDeclaration,
+    PairingCapabilityDeclarationConstructorParams, PairingCapabilityDeclarationReturn,
+    PairingCapabilityError, PairingCurveFromNameReturn, PairingCurveIdentifier,
+    PairingGroupFromNameReturn, PairingGroupIdentifier, PairingIdentifierDomain,
+    PairingVerifierFormFromNameReturn, PairingVerifierFormIdentifier, SCALAR_CANONICAL_BYTES,
+    ScalarZeroPolicy, ScalarZeroPolicyFromNameReturn, SourceGroupEncodingFormat,
+    SourceGroupEncodingFormatFromNameReturn, TargetGroupEncodingFromNameReturn,
+    TargetGroupEncodingIdentifier, WIDE_SCALAR_REDUCTION_BYTES,
+};
+pub use self::interface_capability::{
+    CheckSubgroupParams, CheckSubgroupReturn, CheckSubgroupSuccessReturn, DeclarationParams,
+    DeclarationPayload, DecodePointParams, DecodeScalarParams, DecodeScalarPayload,
+    DecodeSecretScalarPayload, EncodePairingProductParams, EncodePointParams, EncodeScalarParams,
+    EncodeSecretScalarParams, EncodedPoint, EncodedPointPayload, EncodedScalar, GroupBinaryParams,
+    GroupBinaryPayload, GroupConstantParams, GroupConstantPayload, GroupInspectParams,
+    GroupInspectPayload, GroupMsmParams, GroupMsmPayload, GroupScalarMulParams,
+    GroupScalarMulPayload, GroupUnaryParams, GroupUnaryPayload, GroupValueReturn,
+    IPairingCapability, MsmTerm, PairingProductCheckReturn, PairingProductParams,
+    PairingProductPayload, PairingTerm, ReduceSecretWideScalarPayload, ReduceWideScalarParams,
+    ReduceWideScalarPayload, ScalarBinaryParams, ScalarBinaryPayload, ScalarConstantParams,
+    ScalarConstantPayload, ScalarInspectParams, ScalarInspectPayload, ScalarInvertParams,
+    ScalarUnaryParams, ScalarUnaryPayload, ScalarValueReturn, SecretMaterialReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitPairingCollaboratorDepsOverrides, AdmitPairingCollaboratorParamsOverrides,
+    AdmitPairingCollaboratorPayloadOverrides, AdmitPairingCollaboratorSuccessReturnOverrides,
+    DeclarationParamsOverrides, DeclarationPayloadOverrides, DecodeScalarParamsOverrides,
+    DecodeScalarPayloadOverrides, DecodeSecretScalarPayloadOverrides, EncodeScalarParamsOverrides,
+    EncodeSecretScalarParamsOverrides, EncodedScalarOverrides,
+    PairingCapabilityDeclarationConstructorParamsOverrides, ReduceSecretWideScalarPayloadOverrides,
+    ReduceWideScalarParamsOverrides, ReduceWideScalarPayloadOverrides, ScalarBinaryParamsOverrides,
+    ScalarBinaryPayloadOverrides, ScalarConstantParamsOverrides, ScalarConstantPayloadOverrides,
+    ScalarInspectParamsOverrides, ScalarInspectPayloadOverrides, ScalarInvertParamsOverrides,
+    ScalarUnaryParamsOverrides, ScalarUnaryPayloadOverrides, build_admit_pairing_collaborator_deps,
+    build_admit_pairing_collaborator_params, build_admit_pairing_collaborator_payload,
+    build_admit_pairing_collaborator_success_return, build_declaration_params,
+    build_declaration_payload, build_decode_scalar_params, build_decode_scalar_payload,
+    build_decode_secret_scalar_payload, build_encode_scalar_params,
+    build_encode_secret_scalar_params, build_encoded_scalar, build_pairing_capability_declaration,
+    build_pairing_capability_declaration_constructor_params,
+    build_reduce_secret_wide_scalar_payload, build_reduce_wide_scalar_params,
+    build_reduce_wide_scalar_payload, build_scalar_binary_params, build_scalar_binary_payload,
+    build_scalar_constant_params, build_scalar_constant_payload, build_scalar_inspect_params,
+    build_scalar_inspect_payload, build_scalar_invert_params, build_scalar_unary_params,
+    build_scalar_unary_payload, mock_admit_pairing_collaborator,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    CrossLibraryPairingParityDeps, CrossLibraryPairingParityDepsOverrides,
+    CrossLibraryPairingParityParams, CrossLibraryPairingParityParamsOverrides,
+    CrossLibraryPairingParityPayload, CrossLibraryPairingParityPayloadOverrides,
+    CrossLibraryPairingParityReturn, CrossLibraryPairingParitySuccessReturn,
+    CrossLibraryPairingParitySuccessReturnOverrides, PairingConformanceCheck,
+    PairingConformanceDeps, PairingConformanceDepsOverrides, PairingConformanceError,
+    PairingConformanceFixtures, PairingConformanceFixturesOverrides, PairingConformanceParams,
+    PairingConformanceParamsOverrides, PairingConformanceReturn, PairingConformanceSuccessReturn,
+    PairingConformanceSuccessReturnOverrides, PairingKnownAnswerPair,
+    PairingKnownAnswerPairOverrides, PairingKnownAnswerVector, PairingKnownAnswerVectorOverrides,
+    PairingPointFixture, PairingPointFixtureOverrides, build_cross_library_pairing_parity_deps,
+    build_cross_library_pairing_parity_params, build_cross_library_pairing_parity_payload,
+    build_cross_library_pairing_parity_success_return, build_pairing_conformance_deps,
+    build_pairing_conformance_fixtures, build_pairing_conformance_params,
+    build_pairing_conformance_success_return, build_pairing_known_answer_pair,
+    build_pairing_known_answer_vector, build_pairing_point_fixture,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_pairing_capability_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_groups::{
+    CheckSubgroupParamsOverrides, CheckSubgroupSuccessReturnOverrides, DecodePointParamsOverrides,
+    EncodePairingProductParamsOverrides, EncodePointParamsOverrides, EncodedPointOverrides,
+    EncodedPointPayloadOverrides, GroupBinaryParamsOverrides, GroupBinaryPayloadOverrides,
+    GroupConstantParamsOverrides, GroupConstantPayloadOverrides, GroupElementBuilderOverrides,
+    GroupInspectParamsOverrides, GroupInspectPayloadOverrides, GroupMsmParamsOverrides,
+    GroupMsmPayloadOverrides, GroupScalarMulParamsOverrides, GroupScalarMulPayloadOverrides,
+    GroupUnaryParamsOverrides, GroupUnaryPayloadOverrides, MsmTermOverrides,
+    PairingProductParamsOverrides, PairingProductPayloadOverrides, PairingScalarBuilderOverrides,
+    PairingTermOverrides, build_check_subgroup_params, build_check_subgroup_success_return,
+    build_decode_point_params, build_encode_pairing_product_params, build_encode_point_params,
+    build_encoded_point, build_encoded_point_payload, build_g1_element, build_g1_msm_term,
+    build_g2_element, build_g2_msm_term, build_group_binary_params, build_group_binary_payload,
+    build_group_constant_params, build_group_constant_payload, build_group_inspect_params,
+    build_group_inspect_payload, build_group_msm_params, build_group_msm_payload,
+    build_group_scalar_mul_params, build_group_scalar_mul_payload, build_group_unary_params,
+    build_group_unary_payload, build_pairing_product_params, build_pairing_product_payload,
+    build_pairing_scalar, build_pairing_term,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_parity_runner::run_cross_library_pairing_parity;
