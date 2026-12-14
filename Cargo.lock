@@ -1703,6 +1703,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kdf-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "proptest",
+ "protocol-products",
+ "subtle",
+]
+
+[[package]]
 name = "keccak"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
