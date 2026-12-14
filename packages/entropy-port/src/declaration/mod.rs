@@ -159,3 +159,362 @@
 //! Branches (`EntropyDrawView`, `EncodeEntropyDrawParams`, `EntropyDrawProduct`, and `EntropyOutput` `ct_eq` and `eq`, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-TEST-DRAW-CT-EQ-MATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` carry identical underlying `SecretWrapper` descriptors and secret byte slices (and identical `EntropyDrawFormDescriptor` `draw_byte_length` values on `EncodeEntropyDrawParams`, `EntropyDrawProduct`, and `EntropyOutput`). Decision: delegates `EntropyDrawView::ct_eq` to `SecretWrapper::ct_eq`, combines constant-time `draw_byte_length` comparison with `EntropyDrawView::ct_eq` or `SecretWrapper::ct_eq` on `EncodeEntropyDrawParams` and `EntropyDrawProduct`, delegates `EntropyOutput::ct_eq` to `EntropyDrawProduct::ct_eq` without data-dependent early exit, and converts `subtle::Choice` via `bool::from` in `PartialEq::eq`. Dependency: `subtle::ConstantTimeEq::ct_eq`. Outcome: `ct_eq` returns `subtle::Choice` equal to `1_u8` and `PartialEq::eq` returns `true`.
 //! - `BRANCH-TEST-DRAW-CT-EQ-MISMATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` differ in any `SecretWrapper` descriptor field or secret byte (or in `EntropyDrawFormDescriptor` `draw_byte_length` on `EncodeEntropyDrawParams`, `EntropyDrawProduct`, or `EntropyOutput`). Decision: evaluates constant-time width (where carried) and `SecretWrapper::ct_eq` across both values without data-dependent early exit, yielding a zero `subtle::Choice`, and converts `subtle::Choice` via `bool::from` in `PartialEq::eq`. Dependency: `subtle::ConstantTimeEq::ct_eq`. Outcome: `ct_eq` returns `subtle::Choice` equal to `0_u8` and `PartialEq::eq` returns `false`.
+
+mod error_fmt;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod products;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration_and_errors;
+#[cfg(test)]
+mod test_draw_diagnostics_and_equality;
+#[cfg(test)]
+mod test_draw_product;
+#[cfg(test)]
+mod test_request_product;
+
+use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretFormDescriptor};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::DeclarationFuzzSeedCorpus;
+pub use self::interface::{
+    ENTROPY_DRAW_ENCODING_TAG, ENTROPY_DRAW_HEADER_BYTE_LENGTH, ENTROPY_ENCODING_VERSION_V1,
+    ENTROPY_REQUEST_ENCODING_BYTE_LENGTH, ENTROPY_REQUEST_ENCODING_TAG, EncodeEntropyDrawParams,
+    EncodeEntropyRequestParams, EntropyDeclaration, EntropyDeclarationConstructorParams,
+    EntropyDeclarationError, EntropyDeclarationOrigin, EntropyDeclarationReturn, EntropyDrawBounds,
+    EntropyDrawBoundsConstructorParams, EntropyDrawBoundsReturn, EntropyDrawDigestReturn,
+    EntropyDrawFormDescriptor, EntropyDrawProduct, EntropyDrawProductReturn, EntropyDrawView,
+    EntropyDrawViewReturn, EntropyEffectProfile, EntropyHandleScope,
+    EntropyHandleScopeConstructorParams, EntropyHandleScopeReturn, EntropyIdentifier,
+    EntropyIdentifierReturn, EntropyInnerSelections, EntropyInput, EntropyInputForms,
+    EntropyOutput, EntropyOutputForms, EntropyOutputInheritance, EntropyPlanParams,
+    EntropyPostAdmissionFailureCapability, EntropyRequestFormDescriptor, EntropyRequestProduct,
+    EntropyRequestProductReturn, EntropyRequestView, EntropyRequestViewReturn, EntropySlotRelation,
+    MAX_ENTROPY_DRAW_BYTE_LENGTH, MIN_ENTROPY_DRAW_BYTE_LENGTH, RANDOM_BYTES_SLOT_NAME,
+    REQUEST_SLOT_NAME,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EncodeEntropyDrawParamsOverrides, EncodeEntropyRequestParamsOverrides,
+    EntropyDeclarationConstructorParamsOverrides, EntropyDrawBoundsConstructorParamsOverrides,
+    EntropyDrawFormDescriptorOverrides, EntropyDrawViewOverrides,
+    EntropyHandleScopeConstructorParamsOverrides, EntropyInputFormsOverrides,
+    EntropyInputOverrides, EntropyOutputFormsOverrides, EntropyOutputOverrides,
+    EntropyPlanParamsOverrides, EntropyRequestFormDescriptorOverrides, EntropyRequestViewOverrides,
+    MalformedEntropyDrawCase, MalformedEntropyRequestCase, build_encode_entropy_draw_params,
+    build_encode_entropy_request_params, build_entropy_declaration,
+    build_entropy_declaration_constructor_params, build_entropy_draw_bounds,
+    build_entropy_draw_bounds_constructor_params, build_entropy_draw_form_descriptor,
+    build_entropy_draw_product, build_entropy_draw_view, build_entropy_handle_scope,
+    build_entropy_handle_scope_constructor_params, build_entropy_input, build_entropy_input_forms,
+    build_entropy_output, build_entropy_output_forms, build_entropy_plan_params,
+    build_entropy_request_form_descriptor, build_entropy_request_product,
+    build_entropy_request_view, build_seeded_entropy_draw_form_samples,
+    build_seeded_entropy_request_form_samples, declaration_fuzz_seed_corpus,
+    malformed_entropy_draw_product_strategy, malformed_entropy_request_product_strategy,
+    persisted_malformed_entropy_draw_regressions, persisted_malformed_entropy_request_regressions,
+    secret_form_descriptor_for_fuzz_selector, valid_entropy_draw_product_strategy,
+    valid_entropy_request_product_strategy, wrap_malformed_entropy_draw_product,
+    wrap_malformed_entropy_request_product,
+};
+
+const fn check_enclosed(
+    allowed_bounds: EntropyDrawBounds,
+    requested_bounds: EntropyDrawBounds,
+) -> EntropyDrawBoundsReturn {
+    if allowed_bounds.encloses(requested_bounds) {
+        Ok(requested_bounds)
+    } else {
+        Err(EntropyDeclarationError::HandleScopeExceedsBounds {
+            allowed_bounds,
+            requested_bounds,
+        })
+    }
+}
+
+impl EntropyIdentifier {
+    /// Closed list of every operating-system entropy family member identifier.
+    pub const ALL: [Self; 1] = [Self::Os];
+
+    /// Returns the total canonical snake-case boundary spelling for this identifier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Os => "os",
+        }
+    }
+
+    /// Admits canonical boundary text into its typed [`EntropyIdentifier`].
+    pub fn try_from_name(name: &str) -> EntropyIdentifierReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(EntropyDeclarationError::UnknownIdentifierSpelling)
+    }
+}
+
+impl TryFrom<&str> for EntropyIdentifier {
+    type Error = EntropyDeclarationError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::try_from_name(value)
+    }
+}
+
+impl std::fmt::Display for EntropyIdentifier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl EntropyDrawBounds {
+    /// Validates and constructs an inclusive draw-width interval within `[MIN_ENTROPY_DRAW_BYTE_LENGTH, MAX_ENTROPY_DRAW_BYTE_LENGTH]`.
+    pub const fn try_new(params: EntropyDrawBoundsConstructorParams) -> EntropyDrawBoundsReturn {
+        if params.min_draw_byte_length < MIN_ENTROPY_DRAW_BYTE_LENGTH {
+            return Err(EntropyDeclarationError::ZeroMinDrawByteLength);
+        }
+        if params.max_draw_byte_length > MAX_ENTROPY_DRAW_BYTE_LENGTH {
+            return Err(
+                EntropyDeclarationError::MaxDrawByteLengthExceedsFamilyCeiling {
+                    max_draw_byte_length: params.max_draw_byte_length,
+                    ceiling_byte_length: MAX_ENTROPY_DRAW_BYTE_LENGTH,
+                },
+            );
+        }
+        if params.min_draw_byte_length > params.max_draw_byte_length {
+            return Err(EntropyDeclarationError::InvertedDrawBounds {
+                min_draw_byte_length: params.min_draw_byte_length,
+                max_draw_byte_length: params.max_draw_byte_length,
+            });
+        }
+        Ok(Self {
+            min_draw_byte_length: params.min_draw_byte_length,
+            max_draw_byte_length: params.max_draw_byte_length,
+        })
+    }
+
+    /// Returns the inclusive lower draw byte width bound.
+    #[must_use]
+    pub const fn min_draw_byte_length(&self) -> usize {
+        self.min_draw_byte_length
+    }
+
+    /// Returns the inclusive upper draw byte width bound.
+    #[must_use]
+    pub const fn max_draw_byte_length(&self) -> usize {
+        self.max_draw_byte_length
+    }
+
+    /// Returns `true` when `draw_byte_length` lies inside `[min_draw_byte_length, max_draw_byte_length]`.
+    #[must_use]
+    pub const fn admits_draw_byte_length(&self, draw_byte_length: usize) -> bool {
+        draw_byte_length >= self.min_draw_byte_length()
+            && draw_byte_length <= self.max_draw_byte_length()
+    }
+
+    /// Returns `true` when `candidate` is a sub-interval of `self` without widening either bound.
+    #[must_use]
+    pub const fn encloses(&self, candidate: Self) -> bool {
+        candidate.min_draw_byte_length() >= self.min_draw_byte_length()
+            && candidate.max_draw_byte_length() <= self.max_draw_byte_length()
+    }
+}
+
+impl EntropyHandleScope {
+    /// Constructs a least-authority handle scope bounded strictly within `params.member_draw_bounds`.
+    pub const fn try_new(params: EntropyHandleScopeConstructorParams) -> EntropyHandleScopeReturn {
+        match check_enclosed(params.member_draw_bounds, params.holder_draw_bounds) {
+            Ok(allowed_draw_bounds) => Ok(Self {
+                allowed_draw_bounds,
+            }),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Returns this handle's admitted draw-width interval.
+    #[must_use]
+    pub const fn allowed_draw_bounds(&self) -> EntropyDrawBounds {
+        self.allowed_draw_bounds
+    }
+
+    /// Returns `true` when `draw_byte_length` lies within this handle's draw-width interval.
+    #[must_use]
+    pub const fn admits_draw_byte_length(&self, draw_byte_length: usize) -> bool {
+        self.allowed_draw_bounds
+            .admits_draw_byte_length(draw_byte_length)
+    }
+
+    /// Narrows this handle scope without permitting any widening beyond `self.allowed_draw_bounds`.
+    pub const fn try_narrow(
+        &self,
+        narrower_draw_bounds: EntropyDrawBounds,
+    ) -> EntropyHandleScopeReturn {
+        match check_enclosed(self.allowed_draw_bounds, narrower_draw_bounds) {
+            Ok(allowed_draw_bounds) => Ok(Self {
+                allowed_draw_bounds,
+            }),
+            Err(error) => Err(error),
+        }
+    }
+}
+
+impl EntropyRequestFormDescriptor {
+    /// Extracts the declared `draw_byte_length` from this closed request form descriptor.
+    #[must_use]
+    pub const fn draw_byte_length(self) -> usize {
+        match self {
+            Self::FreshDraw { draw_byte_length } => draw_byte_length,
+        }
+    }
+}
+
+impl std::fmt::Display for EntropyRequestFormDescriptor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "entropy_request:fresh_draw:{}B", self.draw_byte_length())
+    }
+}
+
+impl EntropyDrawFormDescriptor {
+    /// Extracts the declared `draw_byte_length` from this closed draw form descriptor.
+    #[must_use]
+    pub const fn draw_byte_length(self) -> usize {
+        match self {
+            Self::SecretRandomBytes { draw_byte_length } => draw_byte_length,
+        }
+    }
+
+    /// Maps this draw form descriptor to its underlying `SecretFormDescriptor::EntropyDraw`.
+    #[must_use]
+    pub const fn secret_form_descriptor(self) -> SecretFormDescriptor {
+        SecretFormDescriptor::EntropyDraw {
+            declared_byte_length: self.draw_byte_length(),
+        }
+    }
+
+    /// Returns the memory-only [`SecretCustodyClass`] governing this draw form descriptor.
+    #[must_use]
+    pub const fn custody_class(self) -> SecretCustodyClass {
+        self.secret_form_descriptor().custody_class()
+    }
+}
+
+impl std::fmt::Display for EntropyDrawFormDescriptor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "entropy_draw:secret_random_bytes:{}B",
+            self.draw_byte_length()
+        )
+    }
+}
+
+impl EntropyDeclaration {
+    /// Validates `params` draw bounds and constructs a member [`EntropyDeclaration`].
+    pub const fn try_new(params: EntropyDeclarationConstructorParams) -> EntropyDeclarationReturn {
+        let draw_bounds = match EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+            min_draw_byte_length: params.min_draw_byte_length,
+            max_draw_byte_length: params.max_draw_byte_length,
+        }) {
+            Ok(bounds) => bounds,
+            Err(error) => return Err(error),
+        };
+        Ok(Self {
+            identifier: params.identifier,
+            draw_bounds,
+            slot_relation: params.slot_relation,
+            output_inheritance: params.output_inheritance,
+            inner_selections: params.inner_selections,
+            effect_profile: params.effect_profile,
+            post_admission_failure: params.post_admission_failure,
+            origin: params.origin,
+        })
+    }
+
+    /// Returns this declaration's closed [`EntropyIdentifier`].
+    #[must_use]
+    pub const fn identifier(&self) -> EntropyIdentifier {
+        self.identifier
+    }
+
+    /// Returns this declaration's validated [`EntropyDrawBounds`].
+    #[must_use]
+    pub const fn draw_bounds(&self) -> EntropyDrawBounds {
+        self.draw_bounds
+    }
+
+    /// Returns this declaration's closed [`EntropySlotRelation`].
+    #[must_use]
+    pub const fn slot_relation(&self) -> EntropySlotRelation {
+        self.slot_relation
+    }
+
+    /// Returns this declaration's closed [`EntropyOutputInheritance`].
+    #[must_use]
+    pub const fn output_inheritance(&self) -> EntropyOutputInheritance {
+        self.output_inheritance
+    }
+
+    /// Returns this declaration's closed [`EntropyInnerSelections`].
+    #[must_use]
+    pub const fn inner_selections(&self) -> EntropyInnerSelections {
+        self.inner_selections
+    }
+
+    /// Returns this declaration's closed [`EntropyEffectProfile`].
+    #[must_use]
+    pub const fn effect_profile(&self) -> EntropyEffectProfile {
+        self.effect_profile
+    }
+
+    /// Returns this declaration's closed [`EntropyPostAdmissionFailureCapability`].
+    #[must_use]
+    pub const fn post_admission_failure(&self) -> EntropyPostAdmissionFailureCapability {
+        self.post_admission_failure
+    }
+
+    /// Returns this declaration's closed [`EntropyDeclarationOrigin`].
+    #[must_use]
+    pub const fn origin(&self) -> EntropyDeclarationOrigin {
+        self.origin
+    }
+
+    /// Evaluates whether this member performs an irreversible domain side effect (`false`).
+    #[must_use]
+    pub const fn performs_irreversible_effect(&self) -> bool {
+        match self.effect_profile() {
+            EntropyEffectProfile::NoIrreversibleEffect => false,
+        }
+    }
+
+    /// Evaluates whether this member can raise a failure or receipt refusal after plan admission (`true`).
+    #[must_use]
+    pub const fn can_fail_after_admission(&self) -> bool {
+        match self.post_admission_failure() {
+            EntropyPostAdmissionFailureCapability::MayFailPreEffectOrRefuseReceipt => true,
+        }
+    }
+
+    /// Narrows `draw_bounds` to `handle_scope.allowed_draw_bounds()` without permitting widening.
+    pub const fn try_with_handle_scope(
+        &self,
+        handle_scope: EntropyHandleScope,
+    ) -> EntropyDeclarationReturn {
+        match check_enclosed(self.draw_bounds(), handle_scope.allowed_draw_bounds()) {
+            Ok(draw_bounds) => Ok(Self {
+                draw_bounds,
+                ..*self
+            }),
+            Err(error) => Err(error),
+        }
+    }
+}

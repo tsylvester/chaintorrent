@@ -1,0 +1,23 @@
+[package]
+name = "entropy-port-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+boundary-wrappers = { path = "../../boundary-wrappers", features = ["test-support"] }
+entropy-port = { path = "..", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "declaration"
+path = "fuzz_targets/declaration.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
