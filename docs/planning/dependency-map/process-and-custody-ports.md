@@ -2,7 +2,8 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Family port packages for operating-system process boundaries (`entropy-port`, `clock-port`, `filesystem-port`) and irreversible-effect saga custody (`idempotency-store-port`, `at-rest-cipher-port`, `operator-escalation-port`), with zero concrete or adapter packages and zero telemetry adapter wrappers (instrumentation uses the direct workspace facade per [instrumentation.md](../../agents/standards/code/instrumentation.md)). Mapped at flat `<package>/<folder>` **source-unit** resolution ordered leaf-to-entry (`declaration` → `error` → `port` → `acceptance` → `call` → `reconcile` where irreversible → `port_substitute` gated behind `#[cfg(any(test, feature = "test-support"))] pub mod port_substitute;` in `src/lib.rs`).
+**Role & granularity.** Six of the thirteen injected OS, process-boundary, and platform-boundary family port packages — operating-system process boundaries (`entropy-port`, `clock-port`, `filesystem-port`) and irreversible-effect saga custody (`idempotency-store-port`, `at-rest-cipher-port`, `operator-escalation-port`; `storage-port` in [ledger-and-swarm-ports.md](./ledger-and-swarm-ports.md) and `{lifecycle,credential-store,firewall,platform-paths,artifact-verifier,ipc}-port` in [host-and-stage-ports.md](./host-and-stage-ports.md) complete all thirteen).
+Every port enforces holder-scoped least-authority handles ([least-authority.md](../../agents/standards/code/dependency-injection/least-authority.md)), zero concrete or adapter packages, and zero telemetry adapter wrappers (direct workspace facade per [instrumentation.md](../../agents/standards/code/instrumentation.md)), mapped at flat `<package>/<folder>` **source-unit** resolution (`declaration` → `error` → cohesive `dyn`-compatible `port` → `acceptance` → `call` → `reconcile` where irreversible → `test-support` `port_substitute`).
 
 ---
 
@@ -36,7 +37,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 | `clock-port/port_substitute` | Family (`test-support`): controllable advancing stateful `IClockPort` substitute plus port-contract test runner | `clock-port/declaration`, `clock-port/error`, `clock-port/port`, `clock-port/acceptance`, `clock-port/call`, [boundary-wrappers](#import-boundary-wrappers) | XA-06, XA-10 lease-expiry and `τ_soft` freshness verification without wall-clock sleeps |
 | `filesystem-port/declaration` | Family: `FilesystemIdentifier` (`name()`), path/permission/atomic-write form descriptors, and finality declaration (`compensable` / `resumable`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 declared filesystem and atomic-commit forms |
 | `filesystem-port/error` | Family: `FilesystemDisposition`, `FilesystemRefusalDetail`, and `FilesystemError` with single-use input recovery | `filesystem-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 filesystem failure dispositions |
-| `filesystem-port/port` | Family: `dyn`-compatible `IFilesystemPort` for principal-permissioned directories, reads, and atomic temp-then-rename writes | `filesystem-port/declaration`, `filesystem-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 dynamically dispatchable filesystem port |
+| `filesystem-port/port` | Family: `dyn`-compatible `IFilesystemPort` for holder-scoped least-authority directories, principal-permissioned reads, and atomic temp-then-rename writes | `filesystem-port/declaration`, `filesystem-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 dynamically dispatchable least-authority filesystem port |
 | `filesystem-port/acceptance` | Family: filesystem slot form and finality acceptance function | `filesystem-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | Pre-run and receipt filesystem form check |
 | `filesystem-port/call` | Family: single `filesystem-port` family call entrypoint supporting `Fresh` and `ResumeByKey` envelopes plus producer/consumer contract runners behind `test-support` | `filesystem-port/declaration`, `filesystem-port/error`, `filesystem-port/port`, `filesystem-port/acceptance`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 sole filesystem entrypoint |
 | `filesystem-port/reconcile` | Family: lapsed-lease filesystem reconciliation entrypoint over `idempotency-store-port/call` and `IFilesystemPort` staged temp paths and committed targets | `filesystem-port/declaration`, `filesystem-port/error`, `filesystem-port/port`, `idempotency-store-port/declaration`, `idempotency-store-port/error`, `idempotency-store-port/call`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-03 crash-safe atomic write reconciliation |
@@ -63,7 +64,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 #### idempotency-store-port/declaration ownership
 
-- Declares `IdempotencyStoreIdentifier` (`name()`), retention and lease-duration bounds, keyed-digest input fingerprint slots, encrypted single-use custody slots, and data-only settlement outcome records (holding output product encodings or observed service settlement facts, never stored errors or error codes per [errors-and-returns.md](../../agents/standards/code/errors-and-returns.md)).
+- Declares `IdempotencyStoreIdentifier` (`name()`), holder-scoped namespace settings ([least-authority.md](../../agents/standards/code/dependency-injection/least-authority.md)), retention and lease-duration bounds, keyed-digest input fingerprint slots, encrypted single-use custody slots, and additive-versioned data-only settlement outcome records (holding output product encodings or observed service settlement facts, never stored errors or error codes per [errors-and-returns.md](../../agents/standards/code/errors-and-returns.md)).
 
 ---
 
@@ -143,10 +144,17 @@ flowchart TB
     fs_c --> d_hcad
     ids_c --> d_hcad
     arc_c --> d_hcad
+    ent_c --> d_wf
+    clk_c --> d_wf
+    fs_c --> d_wf
     ids_c --> d_wf
     arc_c --> d_wf
     esc_c --> d_wf
+    ent_c --> d_shells
+    clk_c --> d_shells
+    fs_c --> d_shells
     ids_c --> d_shells
+    arc_c --> d_shells
     esc_c --> d_shells
 ```
 
