@@ -1,0 +1,3 @@
+//! Uniquely owned thread-safe operating-system entropy adapter error confining `getrandom` failures over [`crate::declaration`], [`entropy_port::declaration`], and [`entropy_port::error`].
+//!
+//! Owns the uniquely owned thread-safe member error `OsEntropyError` confining `getrandom` operating-system CSPRNG failures, malformed request-receipt decodes, and declaration-scope refusals with zero vendor type leakage and secret-free diagnostics, packaged into `EntropyError` (`EntropyDisposition::PreEffectFailure` or `EntropyDisposition::ValueRefusal`) via `EntropyError::from_member_source` and recoverable by reference via `EntropyError::downcast_member_source` over [`crate::declaration`], [`entropy_port::declaration`], and [`entropy_port::error`].

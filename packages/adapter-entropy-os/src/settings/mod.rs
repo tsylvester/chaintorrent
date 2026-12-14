@@ -1,0 +1,3 @@
+//! Strict zero-setting configuration admission and holder-scoped least-authority handle-scope intake for operating-system cryptographic randomness over [`entropy_port::declaration`].
+//!
+//! Owns pre-fold configuration admission for `EntropyIdentifier::Os` narrowing untrusted `serde_json::Value` configuration documents, refusing extra or unrecognized configuration keys as configuration refusals before the DAG fold, and admitting holder-scoped least-authority `EntropyHandleScope` draw-width intervals within `EntropyDrawBounds` (`MIN_ENTROPY_DRAW_BYTE_LENGTH..=MAX_ENTROPY_DRAW_BYTE_LENGTH`) over [`entropy_port::declaration`].
