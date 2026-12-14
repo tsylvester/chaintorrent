@@ -12,6 +12,7 @@ members = [
     "packages/hashing-port",
     "packages/idempotency-store-port",
     "packages/kdf-port",
+    "packages/kem-port",
     "packages/lattice-capability",
     "packages/operator-escalation-port",
     "packages/pairing-capability",

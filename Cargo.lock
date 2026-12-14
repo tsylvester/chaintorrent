@@ -1744,6 +1744,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kem-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "proptest",
+ "protocol-products",
+ "subtle",
+]
+
+[[package]]
 name = "konst"
 version = "0.2.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"

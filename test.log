@@ -1,15 +1,16 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling cfg-if v1.0.5
    Compiling typenum v1.20.1
    Compiling cpufeatures v0.2.17
    Compiling foldhash v0.2.0
-   Compiling itoa v1.0.18
    Compiling bytes v1.12.1
+   Compiling itoa v1.0.18
    Compiling bitflags v2.13.2
-   Compiling regex-syntax v0.8.11
    Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
    Compiling subtle v2.6.1
    Compiling zerocopy v0.8.59
    Compiling ruint v1.21.1
@@ -17,19 +18,19 @@
    Compiling num-traits v0.2.19
    Compiling derive_more v2.1.1
    Compiling zeroize v1.9.0
-   Compiling keccak v0.2.2
    Compiling getrandom v0.3.4
+   Compiling keccak v0.2.2
    Compiling const-hex v1.19.3
    Compiling tiny-keccak v2.0.2
    Compiling hashbrown v0.17.1
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_forms_port\packages\boundary-wrappers)
    Compiling rand_core v0.9.5
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-kem_port\packages\boundary-wrappers)
    Compiling alloy-sol-macro-input v1.7.3
    Compiling rand_xorshift v0.4.0
    Compiling rand v0.9.5
    Compiling hybrid-array v0.4.15
-   Compiling block-buffer v0.12.1
    Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
    Compiling digest v0.11.3
    Compiling sha3 v0.11.0
    Compiling alloy-sol-macro-expander v1.7.3
@@ -39,17 +40,17 @@
    Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_forms_port\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_forms_port\packages\protocol-products)
-   Compiling chain-forms-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_forms_port\packages\chain-forms-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.60s
-     Running unittests src\lib.rs (.agent\worktrees\plan-chain_forms_port\target\debug\deps\chain_forms_port-24f39415612e661d.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-kem_port\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-kem_port\packages\protocol-products)
+   Compiling kem-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-kem_port\packages\kem-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.47s
+     Running unittests src\lib.rs (.agent\worktrees\frame-kem_port\target\debug\deps\kem_port-564c9ddcb75c1600.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests chain_forms_port
+   Doc-tests kem_port
 
 running 0 tests
 
