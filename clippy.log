@@ -1,8 +1,1 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cp-port_substitute\packages\boundary-wrappers)
-    Checking clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cp-port_substitute\packages\clock-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.30s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.32s

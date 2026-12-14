@@ -75,3 +75,324 @@
 //! - `BRANCH-REFUSAL-DISPLAY-SECRET-FREE`: Condition: any `OsEntropyConfigurationRefusal` variant formatted via `std::fmt::Display`. Decision: exhaustive `match` with no wildcard arm formats non-secret JSON kind (`OsEntropyJsonValueKind::name`), lexicographically ordered unrecognized configuration key names, unknown JSON kind spelling refusal, or inner `EntropyDeclarationError` diagnostic facts without raw secret bytes. Dependency: `OsEntropyJsonValueKind::name`, `EntropyDeclarationError::fmt`, and `std::fmt::Formatter::write_fmt`. Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
 //! - `BRANCH-REFUSAL-SOURCE-DECLARATION`: Condition: `std::error::Error::source` called on `OsEntropyConfigurationRefusal::Declaration(inner)`. Decision: exposes a shared reference to the carried `EntropyDeclarationError` for typed reference downcasting. Dependency: none. Outcome: returns `Some(inner)`.
 //! - `BRANCH-REFUSAL-SOURCE-LOCAL`: Condition: `std::error::Error::source` called on any locally originated `OsEntropyConfigurationRefusal` variant (`NonObjectDocument`, `UnexpectedKeys`, or `UnknownJsonValueKindSpelling`). Decision: exhaustive `match` with no wildcard arm identifies no lower error source. Dependency: none. Outcome: returns `None`.
+
+mod interface;
+
+use std::collections::BTreeSet;
+
+use entropy_port::declaration::{
+    EntropyDrawBounds, EntropyDrawBoundsConstructorParams, EntropyHandleScope,
+    EntropyHandleScopeConstructorParams, EntropyIdentifier,
+};
+
+pub use self::interface::{
+    AdmitOsEntropySettingsDeps, AdmitOsEntropySettingsFn, AdmitOsEntropySettingsParams,
+    AdmitOsEntropySettingsPayload, AdmitOsEntropySettingsPayloadReturn,
+    AdmitOsEntropySettingsReturn, AdmitOsEntropySettingsSuccessReturn,
+    OS_ENTROPY_MAX_DRAW_BYTE_LENGTH, OS_ENTROPY_MIN_DRAW_BYTE_LENGTH,
+    OsEntropyConfigurationRefusal, OsEntropyJsonValueKind, OsEntropyJsonValueKindReturn,
+    OsEntropySettings, OsEntropySettingsConstructorParams, OsEntropySettingsReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitOsEntropySettingsDepsOverrides, AdmitOsEntropySettingsParamsOverrides,
+    AdmitOsEntropySettingsPayloadOverrides, AdmitOsEntropySettingsSuccessReturnOverrides,
+    DEFAULT_HOLDER_MAX_DRAW_BYTE_LENGTH, DEFAULT_HOLDER_MIN_DRAW_BYTE_LENGTH,
+    OsEntropySettingsConstructorParamsOverrides, OsEntropySettingsDocumentCorruptions,
+    OsEntropySettingsFuzzSeedCorpus, OsEntropySettingsFuzzSeedEntry,
+    arb_extra_keys_os_entropy_settings_json, arb_invalid_os_entropy_settings_params,
+    arb_malformed_os_entropy_settings_json, arb_non_object_os_entropy_settings_json,
+    arb_valid_os_entropy_settings_params, build_admit_os_entropy_settings_deps,
+    build_admit_os_entropy_settings_params, build_admit_os_entropy_settings_payload,
+    build_admit_os_entropy_settings_success_return, build_os_entropy_settings,
+    build_os_entropy_settings_constructor_params, build_os_entropy_settings_fuzz_seed_corpus,
+    build_valid_os_entropy_settings_json, invalidate_os_entropy_settings_document,
+    mock_admit_os_entropy_settings,
+};
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit_and_refusal;
+#[cfg(test)]
+mod test_settings;
+
+impl OsEntropyJsonValueKind {
+    /// Closed list of every non-object JSON value kind refused by [`AdmitOsEntropySettingsPayload::try_from_json`].
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+    ];
+
+    /// Returns the total canonical snake-case boundary spelling for this non-object JSON value kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "boolean",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+        }
+    }
+
+    /// Admits canonical boundary text into its typed [`OsEntropyJsonValueKind`].
+    pub fn try_from_name(name: &str) -> OsEntropyJsonValueKindReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(OsEntropyConfigurationRefusal::UnknownJsonValueKindSpelling)
+    }
+}
+
+impl TryFrom<&str> for OsEntropyJsonValueKind {
+    type Error = OsEntropyConfigurationRefusal;
+
+    fn try_from(value: &str) -> OsEntropyJsonValueKindReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl std::fmt::Display for OsEntropyJsonValueKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl std::fmt::Display for OsEntropyConfigurationRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NonObjectDocument { actual_kind } => write!(
+                f,
+                "OS entropy settings document must be an empty JSON object, received {}",
+                actual_kind.name()
+            ),
+            Self::UnexpectedKeys { unexpected_keys } => {
+                f.write_str(
+                    "OS entropy settings document declares zero keys; refused unexpected keys: ",
+                )?;
+                for (index, key) in unexpected_keys.iter().enumerate() {
+                    if index > 0 {
+                        f.write_str(", ")?;
+                    }
+                    f.write_str(key)?;
+                }
+                Ok(())
+            }
+            Self::UnknownJsonValueKindSpelling => {
+                f.write_str("unrecognized OS entropy non-object JSON value kind spelling")
+            }
+            Self::Declaration(inner) => {
+                write!(
+                    f,
+                    "OS entropy holder draw-width declaration refused: {inner}"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for OsEntropyConfigurationRefusal {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Declaration(inner) => Some(inner),
+            Self::NonObjectDocument { .. }
+            | Self::UnexpectedKeys { .. }
+            | Self::UnknownJsonValueKindSpelling => None,
+        }
+    }
+}
+
+impl AdmitOsEntropySettingsPayload {
+    /// Narrows an untrusted [`serde_json::Value`] configuration document into a verified zero-key [`AdmitOsEntropySettingsPayload`].
+    pub fn try_from_json(payload: serde_json::Value) -> AdmitOsEntropySettingsPayloadReturn {
+        match payload {
+            serde_json::Value::Null => Err(OsEntropyConfigurationRefusal::NonObjectDocument {
+                actual_kind: OsEntropyJsonValueKind::Null,
+            }),
+            serde_json::Value::Bool(_) => Err(OsEntropyConfigurationRefusal::NonObjectDocument {
+                actual_kind: OsEntropyJsonValueKind::Bool,
+            }),
+            serde_json::Value::Number(_) => Err(OsEntropyConfigurationRefusal::NonObjectDocument {
+                actual_kind: OsEntropyJsonValueKind::Number,
+            }),
+            serde_json::Value::String(_) => Err(OsEntropyConfigurationRefusal::NonObjectDocument {
+                actual_kind: OsEntropyJsonValueKind::String,
+            }),
+            serde_json::Value::Array(_) => Err(OsEntropyConfigurationRefusal::NonObjectDocument {
+                actual_kind: OsEntropyJsonValueKind::Array,
+            }),
+            serde_json::Value::Object(map) => {
+                if map.is_empty() {
+                    Ok(Self {})
+                } else {
+                    let unexpected_keys: BTreeSet<String> =
+                        map.into_iter().map(|(key, _)| key).collect();
+                    Err(OsEntropyConfigurationRefusal::UnexpectedKeys { unexpected_keys })
+                }
+            }
+        }
+    }
+}
+
+impl TryFrom<serde_json::Value> for AdmitOsEntropySettingsPayload {
+    type Error = OsEntropyConfigurationRefusal;
+
+    fn try_from(value: serde_json::Value) -> AdmitOsEntropySettingsPayloadReturn {
+        Self::try_from_json(value)
+    }
+}
+
+impl OsEntropySettings {
+    /// Validates `params` draw-width bounds inside `1..=4096` and binds a holder-scoped [`EntropyHandleScope`].
+    pub fn try_new(params: OsEntropySettingsConstructorParams) -> OsEntropySettingsReturn {
+        let member_draw_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+            min_draw_byte_length: OS_ENTROPY_MIN_DRAW_BYTE_LENGTH,
+            max_draw_byte_length: OS_ENTROPY_MAX_DRAW_BYTE_LENGTH,
+        })
+        .map_err(OsEntropyConfigurationRefusal::Declaration)?;
+        let holder_draw_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+            min_draw_byte_length: params.min_draw_byte_length,
+            max_draw_byte_length: params.max_draw_byte_length,
+        })
+        .map_err(OsEntropyConfigurationRefusal::Declaration)?;
+        let handle_scope = EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+            member_draw_bounds,
+            holder_draw_bounds,
+        })
+        .map_err(OsEntropyConfigurationRefusal::Declaration)?;
+        Ok(Self {
+            member_draw_bounds,
+            handle_scope,
+        })
+    }
+
+    /// Returns [`EntropyIdentifier::Os`], the closed member identifier for operating-system randomness.
+    #[must_use]
+    pub const fn identifier(&self) -> EntropyIdentifier {
+        EntropyIdentifier::Os
+    }
+
+    /// Returns the operating-system adapter's outer [`EntropyDrawBounds`] (`1..=4096`).
+    #[must_use]
+    pub const fn member_draw_bounds(&self) -> EntropyDrawBounds {
+        self.member_draw_bounds
+    }
+
+    /// Returns the holder-scoped least-authority [`EntropyHandleScope`] bound at construction.
+    #[must_use]
+    pub const fn handle_scope(&self) -> EntropyHandleScope {
+        self.handle_scope
+    }
+
+    /// Returns the holder's admitted [`EntropyDrawBounds`] sub-interval.
+    #[must_use]
+    pub const fn allowed_draw_bounds(&self) -> EntropyDrawBounds {
+        self.handle_scope.allowed_draw_bounds()
+    }
+
+    /// Returns `true` when `draw_byte_length` lies inside this handle's admitted holder draw-width interval.
+    #[must_use]
+    pub const fn admits_draw_byte_length(&self, draw_byte_length: usize) -> bool {
+        self.handle_scope.admits_draw_byte_length(draw_byte_length)
+    }
+
+    /// Monotonically narrows `handle_scope` to `narrower_draw_bounds` without permitting any lower or upper widening.
+    pub fn try_narrow_handle_scope(
+        &self,
+        narrower_draw_bounds: EntropyDrawBounds,
+    ) -> OsEntropySettingsReturn {
+        let narrowed_scope = self
+            .handle_scope
+            .try_narrow(narrower_draw_bounds)
+            .map_err(OsEntropyConfigurationRefusal::Declaration)?;
+        Ok(Self {
+            member_draw_bounds: self.member_draw_bounds,
+            handle_scope: narrowed_scope,
+        })
+    }
+}
+
+/// Validates an untrusted [`serde_json::Value`] configuration document for [`EntropyIdentifier::Os`] at entry and binds holder-scoped [`OsEntropySettings`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-05, BRANCH-ADMIT-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-ADMIT-REFUSE-UNEXPECTED-KEYS, BRANCH-ADMIT-REFUSE-INVALID-DRAW-BOUNDS, BRANCH-ADMIT-VALID-ZERO-SETTING-SCOPE
+/// // Contract: admit_os_entropy_settings refuses non-object JSON and extra keys before checking params, refuses invalid draw bounds on {}, and admits {} with valid holder bounds.
+/// // Arrange: fieldless deps, valid holder bounds 16..=64, invalid zero-min bounds 0..=64, {}, null, and {"seed": 7}.
+/// // Act: invoke admit_os_entropy_settings across valid {}, null with invalid bounds, {"seed": 7} with invalid bounds, and {} with zero-min bounds.
+/// // Assert: valid {} returns Ok scoped to 16..=64; null returns NonObjectDocument(Null); {"seed": 7} returns UnexpectedKeys({"seed"}); {} with 0..=64 returns Declaration(ZeroMinDrawByteLength).
+/// use std::collections::BTreeSet;
+/// use adapter_entropy_os::settings::{
+///     AdmitOsEntropySettingsDeps, AdmitOsEntropySettingsParams, OsEntropyConfigurationRefusal,
+///     OsEntropyJsonValueKind, admit_os_entropy_settings,
+/// };
+/// use entropy_port::declaration::{EntropyDeclarationError, EntropyIdentifier};
+///
+/// // Arrange
+/// let deps = AdmitOsEntropySettingsDeps {};
+/// let valid_params = AdmitOsEntropySettingsParams {
+///     min_draw_byte_length: 16,
+///     max_draw_byte_length: 64,
+/// };
+/// let invalid_params = AdmitOsEntropySettingsParams {
+///     min_draw_byte_length: 0,
+///     max_draw_byte_length: 64,
+/// };
+///
+/// // Act
+/// let admitted = admit_os_entropy_settings(&deps, valid_params, serde_json::json!({}))?;
+/// let refused_non_object =
+///     admit_os_entropy_settings(&deps, invalid_params, serde_json::Value::Null);
+/// let refused_extra_key =
+///     admit_os_entropy_settings(&deps, invalid_params, serde_json::json!({ "seed": 7 }));
+/// let refused_bounds =
+///     admit_os_entropy_settings(&deps, invalid_params, serde_json::json!({}));
+///
+/// // Assert
+/// assert_eq!(admitted.settings.identifier(), EntropyIdentifier::Os);
+/// assert!(admitted.settings.admits_draw_byte_length(32));
+/// assert!(!admitted.settings.admits_draw_byte_length(8));
+/// assert_eq!(
+///     refused_non_object,
+///     Err(OsEntropyConfigurationRefusal::NonObjectDocument {
+///         actual_kind: OsEntropyJsonValueKind::Null,
+///     })
+/// );
+/// assert_eq!(
+///     refused_extra_key,
+///     Err(OsEntropyConfigurationRefusal::UnexpectedKeys {
+///         unexpected_keys: BTreeSet::from([String::from("seed")]),
+///     })
+/// );
+/// assert_eq!(
+///     refused_bounds,
+///     Err(OsEntropyConfigurationRefusal::Declaration(
+///         EntropyDeclarationError::ZeroMinDrawByteLength
+///     ))
+/// );
+/// Ok::<(), OsEntropyConfigurationRefusal>(())
+/// ```
+pub fn admit_os_entropy_settings(
+    deps: &AdmitOsEntropySettingsDeps,
+    params: AdmitOsEntropySettingsParams,
+    payload: serde_json::Value,
+) -> AdmitOsEntropySettingsReturn {
+    let &AdmitOsEntropySettingsDeps {} = deps;
+    let AdmitOsEntropySettingsPayload {} = AdmitOsEntropySettingsPayload::try_from_json(payload)?;
+    let settings = OsEntropySettings::try_new(OsEntropySettingsConstructorParams {
+        min_draw_byte_length: params.min_draw_byte_length,
+        max_draw_byte_length: params.max_draw_byte_length,
+    })?;
+    Ok(AdmitOsEntropySettingsSuccessReturn { settings })
+}

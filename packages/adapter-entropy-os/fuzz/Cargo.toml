@@ -1,0 +1,24 @@
+[package]
+name = "adapter-entropy-os-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+adapter-entropy-os = { path = "..", features = ["test-support"] }
+entropy-port = { path = "../../entropy-port", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+serde_json = "1.0"
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
