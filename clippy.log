@@ -1,5 +1,7 @@
-    Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-settings\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-settings\packages\entropy-port)
-    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-settings\packages\adapter-entropy-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.48s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-hts-cshake256_scalar\packages\canonical-codec)
+    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-hts-cshake256_scalar\packages\hash-to-scalar-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.63s
