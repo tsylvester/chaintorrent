@@ -245,3 +245,285 @@
 //!
 //! Branches (`ClockDeclarationError::source` for `std::error::Error`):
 //! - `BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE`: Condition: any `ClockDeclarationError` variant inspected via `std::error::Error::source`. Decision: reports no nested underlying error cause. Dependency: none. Outcome: returns `None`.
+
+mod bounds_and_declaration;
+mod error_impl;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_generators;
+mod request_product;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bounds_and_declaration;
+#[cfg(test)]
+mod test_forms_and_declaration;
+#[cfg(test)]
+mod test_generators_and_errors;
+#[cfg(test)]
+mod test_request_product;
+#[cfg(test)]
+mod test_timestamp_decode;
+#[cfg(test)]
+mod test_timestamp_product;
+mod timestamp_product;
+
+pub use self::interface::{
+    CLOCK_PRODUCT_HEADER_BYTE_LENGTH, CLOCK_REQUEST_DOMAIN_MAGIC, CLOCK_REQUEST_INPUT_SLOT,
+    CLOCK_TIMESTAMP_DOMAIN_MAGIC, CLOCK_TIMESTAMP_OUTPUT_SLOT, ClockAuthorityScope,
+    ClockDeclaration, ClockDeclarationConstructorParams, ClockEncodingVersion,
+    ClockFreshnessVerdict, ClockIdentifier, ClockOperationKind, ClockRequestForm,
+    ClockRequestProduct, ClockRequestView, ClockStagePlanParams, ClockTimestampForm,
+    ClockTimestampProduct, ClockTimestampView, EncodeClockRequestParams,
+    EncodeClockTimestampParams, EvaluateFreshnessParams, FreshnessEvaluation,
+    FreshnessWindowBounds, FreshnessWindowBoundsParams, MAX_CLOCK_PRODUCT_ENCODING_BYTE_LENGTH,
+    MAX_DECLARED_CLOCK_FORMS, MAX_REPRESENTABLE_CLOCK_MILLIS, MAX_RETRY_ATTEMPT_INDEX,
+    MAX_RETRY_ATTEMPTS, MAX_RETRY_CEILING_MILLIS, MIN_FRESHNESS_WINDOW_MILLIS,
+    MIN_RETRY_DELAY_MILLIS, MIN_WALL_CLOCK_UNIX_MILLIS, RetryBackoffBounds,
+    RetryBackoffBoundsParams, RetryBackoffDelayParams,
+};
+pub use self::interface_error::{
+    ClockAuthorityScopeReturn, ClockDeclarationError, ClockDeclarationReturn,
+    ClockEncodingVersionReturn, ClockFreshnessVerdictReturn, ClockIdentifierReturn,
+    ClockMillisReturn, ClockOperationKindReturn, ClockRequestProductReturn, ClockRequestViewReturn,
+    ClockTimestampProductReturn, ClockTimestampViewReturn, FreshnessEvaluationReturn,
+    FreshnessWindowBoundsReturn, RetryBackoffBoundsReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ClockDeclarationConstructorParamsOverrides, ClockDeclarationOverrides,
+    ClockRequestProductOverrides, ClockStagePlanParamsOverrides, ClockTimestampProductOverrides,
+    EncodeClockRequestParamsOverrides, EncodeClockTimestampParamsOverrides,
+    EvaluateFreshnessParamsOverrides, FreshnessEvaluationOverrides, FreshnessWindowBoundsOverrides,
+    FreshnessWindowBoundsParamsOverrides, RetryBackoffBoundsOverrides,
+    RetryBackoffBoundsParamsOverrides, RetryBackoffDelayParamsOverrides, build_clock_declaration,
+    build_clock_declaration_constructor_params, build_clock_request_product,
+    build_clock_stage_plan_params, build_clock_timestamp_product,
+    build_encode_clock_request_params, build_encode_clock_timestamp_params,
+    build_evaluate_freshness_params, build_freshness_evaluation, build_freshness_window_bounds,
+    build_freshness_window_bounds_params, build_retry_backoff_bounds,
+    build_retry_backoff_bounds_params, build_retry_backoff_delay_params,
+    wrap_raw_clock_request_encoding_for_test, wrap_raw_clock_timestamp_encoding_for_test,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_generators::{
+    generate_valid_clock_request_products, generate_valid_clock_timestamp_products,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_generators::{
+    generate_malformed_clock_request_products, generate_malformed_clock_timestamp_products,
+};
+
+impl ClockIdentifier {
+    /// Returns the canonical snake-case boundary spelling for this member identifier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::OsClock => "os_clock",
+        }
+    }
+
+    /// Admits a canonical member spelling into [`ClockIdentifier`] fail-closed at the configuration boundary.
+    pub fn from_name(spelling: &str) -> ClockIdentifierReturn {
+        match spelling {
+            "os_clock" => Ok(Self::OsClock),
+            _ => Err(ClockDeclarationError::UnknownClockIdentifierName),
+        }
+    }
+}
+
+impl ClockOperationKind {
+    /// Returns the canonical snake-case spelling for this clock operation kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::WallClockSample => "wall_clock_sample",
+            Self::MonotonicSample => "monotonic_sample",
+            Self::FreshnessWindowCheck => "freshness_window_check",
+            Self::RetryBackoffWait => "retry_backoff_wait",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` framing tag (`1_u8..=4_u8`) for this clock operation kind.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::WallClockSample => 1_u8,
+            Self::MonotonicSample => 2_u8,
+            Self::FreshnessWindowCheck => 3_u8,
+            Self::RetryBackoffWait => 4_u8,
+        }
+    }
+
+    /// Admits a nonzero wire framing tag (`1_u8..=4_u8`) into [`ClockOperationKind`].
+    pub const fn from_tag(tag: u8) -> ClockOperationKindReturn {
+        match tag {
+            1_u8 => Ok(Self::WallClockSample),
+            2_u8 => Ok(Self::MonotonicSample),
+            3_u8 => Ok(Self::FreshnessWindowCheck),
+            4_u8 => Ok(Self::RetryBackoffWait),
+            0_u8 | 5_u8..=u8::MAX => {
+                Err(ClockDeclarationError::UnknownClockOperationKindTag { tag })
+            }
+        }
+    }
+}
+
+impl ClockAuthorityScope {
+    /// Returns the canonical snake-case spelling for this holder-scoped authority descriptor.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::WallClockReadOnly => "wall_clock_read_only",
+            Self::MonotonicReadOnly => "monotonic_read_only",
+            Self::WallAndMonotonicReadOnly => "wall_and_monotonic_read_only",
+            Self::MonotonicReadAndWait => "monotonic_read_and_wait",
+            Self::WallAndMonotonicReadAndWait => "wall_and_monotonic_read_and_wait",
+        }
+    }
+
+    /// Admits a canonical settings spelling into [`ClockAuthorityScope`] fail-closed.
+    pub fn from_name(spelling: &str) -> ClockAuthorityScopeReturn {
+        match spelling {
+            "wall_clock_read_only" => Ok(Self::WallClockReadOnly),
+            "monotonic_read_only" => Ok(Self::MonotonicReadOnly),
+            "wall_and_monotonic_read_only" => Ok(Self::WallAndMonotonicReadOnly),
+            "monotonic_read_and_wait" => Ok(Self::MonotonicReadAndWait),
+            "wall_and_monotonic_read_and_wait" => Ok(Self::WallAndMonotonicReadAndWait),
+            _ => Err(ClockDeclarationError::UnknownClockAuthorityScopeName),
+        }
+    }
+
+    /// Reports whether this granted authority scope permits `operation`.
+    #[must_use]
+    pub const fn permits_operation(self, operation: ClockOperationKind) -> bool {
+        match (self, operation) {
+            (Self::WallClockReadOnly, ClockOperationKind::WallClockSample)
+            | (Self::MonotonicReadOnly, ClockOperationKind::MonotonicSample)
+            | (
+                Self::WallAndMonotonicReadOnly,
+                ClockOperationKind::WallClockSample
+                | ClockOperationKind::MonotonicSample
+                | ClockOperationKind::FreshnessWindowCheck,
+            )
+            | (
+                Self::MonotonicReadAndWait,
+                ClockOperationKind::MonotonicSample | ClockOperationKind::RetryBackoffWait,
+            )
+            | (
+                Self::WallAndMonotonicReadAndWait,
+                ClockOperationKind::WallClockSample
+                | ClockOperationKind::MonotonicSample
+                | ClockOperationKind::FreshnessWindowCheck
+                | ClockOperationKind::RetryBackoffWait,
+            ) => true,
+            (
+                Self::WallClockReadOnly,
+                ClockOperationKind::MonotonicSample
+                | ClockOperationKind::FreshnessWindowCheck
+                | ClockOperationKind::RetryBackoffWait,
+            )
+            | (
+                Self::MonotonicReadOnly,
+                ClockOperationKind::WallClockSample
+                | ClockOperationKind::FreshnessWindowCheck
+                | ClockOperationKind::RetryBackoffWait,
+            )
+            | (Self::WallAndMonotonicReadOnly, ClockOperationKind::RetryBackoffWait)
+            | (
+                Self::MonotonicReadAndWait,
+                ClockOperationKind::WallClockSample | ClockOperationKind::FreshnessWindowCheck,
+            ) => false,
+        }
+    }
+
+    /// Reports whether every [`ClockOperationKind`] permitted by `requested` is also permitted by `self`.
+    #[must_use]
+    pub const fn permits_scope(self, requested: Self) -> bool {
+        let (Self::WallClockReadOnly
+        | Self::MonotonicReadOnly
+        | Self::WallAndMonotonicReadOnly
+        | Self::MonotonicReadAndWait
+        | Self::WallAndMonotonicReadAndWait) = self;
+        let (Self::WallClockReadOnly
+        | Self::MonotonicReadOnly
+        | Self::WallAndMonotonicReadOnly
+        | Self::MonotonicReadAndWait
+        | Self::WallAndMonotonicReadAndWait) = requested;
+        (!requested.permits_operation(ClockOperationKind::WallClockSample)
+            || self.permits_operation(ClockOperationKind::WallClockSample))
+            && (!requested.permits_operation(ClockOperationKind::MonotonicSample)
+                || self.permits_operation(ClockOperationKind::MonotonicSample))
+            && (!requested.permits_operation(ClockOperationKind::FreshnessWindowCheck)
+                || self.permits_operation(ClockOperationKind::FreshnessWindowCheck))
+            && (!requested.permits_operation(ClockOperationKind::RetryBackoffWait)
+                || self.permits_operation(ClockOperationKind::RetryBackoffWait))
+    }
+}
+
+impl ClockEncodingVersion {
+    /// Returns the canonical snake-case spelling for this additive encoding version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Returns the nonzero `u8` framing tag for this additive encoding version.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::V1 => 1_u8,
+        }
+    }
+
+    /// Admits a retained wire version tag into [`ClockEncodingVersion`], refusing unrecognized tags fail-closed.
+    pub const fn from_tag(tag: u8) -> ClockEncodingVersionReturn {
+        match tag {
+            1_u8 => Ok(Self::V1),
+            0_u8 | 2_u8..=u8::MAX => {
+                Err(ClockDeclarationError::UnsupportedEncodingVersion { version_tag: tag })
+            }
+        }
+    }
+}
+
+impl ClockFreshnessVerdict {
+    /// Returns the canonical snake-case spelling for this `XA-06` freshness classification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::FreshWithinWindow => "fresh_within_window",
+            Self::StalePastWindow => "stale_past_window",
+            Self::ClockRegressionDetected => "clock_regression_detected",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` framing tag (`1_u8..=3_u8`) for this freshness classification.
+    #[must_use]
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::FreshWithinWindow => 1_u8,
+            Self::StalePastWindow => 2_u8,
+            Self::ClockRegressionDetected => 3_u8,
+        }
+    }
+
+    /// Admits a nonzero wire framing tag (`1_u8..=3_u8`) into [`ClockFreshnessVerdict`].
+    pub const fn from_tag(tag: u8) -> ClockFreshnessVerdictReturn {
+        match tag {
+            1_u8 => Ok(Self::FreshWithinWindow),
+            2_u8 => Ok(Self::StalePastWindow),
+            3_u8 => Ok(Self::ClockRegressionDetected),
+            0_u8 | 4_u8..=u8::MAX => {
+                Err(ClockDeclarationError::UnknownClockFreshnessVerdictTag { tag })
+            }
+        }
+    }
+}

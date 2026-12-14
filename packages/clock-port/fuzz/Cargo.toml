@@ -1,0 +1,22 @@
+[package]
+name = "clock-port-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.98"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+clock-port = { path = "..", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "declaration"
+path = "fuzz_targets/declaration.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
