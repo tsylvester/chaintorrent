@@ -1,95 +1,69 @@
-   Compiling cfg-if v1.0.5
-   Compiling typenum v1.20.1
-   Compiling cpufeatures v0.2.17
-   Compiling itoa v1.0.18
-   Compiling regex-syntax v0.8.11
-   Compiling foldhash v0.2.0
-   Compiling windows-link v0.2.1
-   Compiling bytes v1.12.1
-   Compiling keccak v0.2.2
-   Compiling const-hex v1.19.3
-   Compiling hashbrown v0.17.1
-   Compiling windows-sys v0.61.2
-   Compiling either v1.18.0
-   Compiling clap_lex v1.1.2
-   Compiling getrandom v0.3.4
-   Compiling serde_core v1.0.230
-   Compiling crossbeam-utils v0.8.23
-   Compiling ruint v1.21.1
-   Compiling zmij v1.0.23
-   Compiling plotters-backend v0.3.7
-   Compiling bitflags v2.13.2
-   Compiling memchr v2.8.3
-   Compiling cmov v0.5.4
-   Compiling ciborium-io v0.2.2
-   Compiling anstyle v1.0.15
-   Compiling unarray v0.1.4
-   Compiling winapi v0.3.9
-   Compiling cast v0.3.0
-   Compiling num-traits v0.2.19
-   Compiling crunchy v0.2.4
-   Compiling rand_core v0.10.1
-   Compiling cpubits v0.1.1
-   Compiling zerocopy v0.8.59
-   Compiling derive_more v2.1.1
-   Compiling alloca v0.4.0
-   Compiling subtle v2.6.1
-   Compiling oorandom v11.1.5
-   Compiling rand_core v0.9.5
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling tiny-keccak v2.0.2
-   Compiling itertools v0.13.0
-   Compiling anes v0.1.6
-   Compiling plotters-svg v0.3.7
-   Compiling rand_xorshift v0.4.0
-   Compiling rand v0.9.5
-   Compiling clap_builder v4.6.10
-   Compiling ctutils v0.4.9
-   Compiling hybrid-array v0.4.15
-   Compiling crossbeam-epoch v0.9.21
-   Compiling plotters v0.3.7
-   Compiling crypto-bigint v0.7.12
-   Compiling crossbeam-deque v0.8.8
-   Compiling crypto-common v0.2.2
-   Compiling block-buffer v0.12.1
-   Compiling winapi-util v0.1.11
-   Compiling rayon-core v1.13.0
-   Compiling page_size v0.6.0
-   Compiling regex-automata v0.4.18
-   Compiling same-file v1.0.6
-   Compiling walkdir v2.5.1
-   Compiling rayon v1.12.0
-   Compiling digest v0.11.3
-   Compiling sha3 v0.11.0
-   Compiling criterion-plot v0.8.2
-   Compiling alloy-sol-macro-expander v1.7.3
-   Compiling alloy-primitives v1.7.3
-   Compiling serde v1.0.230
-   Compiling serde_json v1.0.157
-   Compiling clap v4.6.10
-   Compiling regex v1.13.1
-   Compiling tinytemplate v1.2.1
-   Compiling ppv-lite86 v0.2.21
-   Compiling half v2.7.1
-   Compiling rand_chacha v0.9.0
-   Compiling ciborium-ll v0.2.2
-   Compiling alloy-sol-macro v1.7.3
-   Compiling proptest v1.11.0
-   Compiling ciborium v0.2.2
-   Compiling criterion v0.8.2
-   Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\hts-keccak256_scalar\packages\canonical-codec)
-   Compiling hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\hts-keccak256_scalar\packages\hash-to-scalar-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.83s
-     Running unittests src\lib.rs (.agent\worktrees\hts-keccak256_scalar\target\debug\deps\hash_to_scalar_capability-75a68b1035e77510.exe)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ep-error\target\debug\deps\entropy_port-29cb9a832169c94b.exe)
 
-running 0 tests
+running 43 tests
+test declaration::test::draw_bounds_admits_draw_byte_length_discriminates_inside_and_outside_widths ... ok
+test declaration::test::draw_bounds_encloses_accepts_subintervals_and_rejects_wider_intervals ... ok
+test declaration::test::draw_bounds_try_new_admits_valid_intervals_and_inspects_bounds ... ok
+test declaration::test::draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_display ... ok
+test declaration::test::draw_bounds_try_new_refuses_zero_oversized_and_inverted_intervals ... ok
+test declaration::test::handle_scope_enforces_holder_scoped_draw_bounds ... ok
+test declaration::test::handle_scope_try_narrow_admits_subinterval_and_refuses_widening ... ok
+test declaration::test::handle_scope_try_new_refuses_holder_bounds_exceeding_member_bounds ... ok
+test declaration::test::identifier_display_writes_canonical_os_spelling ... ok
+test declaration::test::identifier_try_from_name_and_try_from_admit_canonical_os_spelling ... ok
+test declaration::test::identifier_name_returns_canonical_os_spelling_for_all_variants ... ok
+test declaration::test::identifier_try_from_name_refuses_unknown_or_non_canonical_spellings ... ok
+test declaration::test::request_form_descriptor_inspects_width_and_renders_canonical_display ... ok
+test declaration::test_declaration_and_errors::declaration_try_new_binds_metadata_accessors_and_fold_predicates ... ok
+test declaration::test_declaration_and_errors::declaration_try_new_refuses_invalid_draw_bounds ... ok
+test declaration::test_declaration_and_errors::declaration_error_formats_secret_free_diagnostics_and_chains_secret_wrapper_source ... ok
+test declaration::test_declaration_and_errors::declaration_try_with_handle_scope_narrows_draw_bounds_and_refuses_widening ... ok
+test declaration::test_draw_diagnostics_and_equality::draw_secret_types_implement_constant_time_equality_and_partial_eq ... ok
+test declaration::test_draw_diagnostics_and_equality::draw_view_product_and_output_expose_form_descriptors_alone_without_secret_leakage ... ok
+test declaration::test_draw_product::draw_product_encode_refuses_out_of_bounds_wrong_material_and_mismatched_widths ... ok
+test declaration::test_draw_product::draw_product_encodes_canonical_secret_frame_and_decodes_memory_only_receipt ... ok
+test declaration::test_draw_product::draw_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_secret_frames ... ok
+test declaration::test_draw_diagnostics_and_equality::draw_product_keyed_digest_computes_domain_separated_digest_and_propagates_errors ... ok
+test declaration::test_request_product::entropy_input_projects_request_form_descriptor_without_decoding_bytes ... ok
+test declaration::test_request_product::request_product_encodes_canonical_frame_and_decodes_receipt_across_bounds ... ok
+test declaration::test_request_product::request_product_encode_refuses_out_of_bounds_and_mismatched_widths ... ok
+test declaration::test_request_product::request_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_frames ... ok
+test error::test::cause_kind_name_and_display_map_both_arms_to_distinct_canonical_spellings ... ok
+test error::test::disposition_is_pre_effect_classifies_pre_effect_and_post_or_in_flight_dispositions ... ok
+test error::test::disposition_name_and_display_map_all_variants_to_distinct_canonical_spellings ... ok
+test error::test::error_cause_constructors_wrap_and_classify_member_source_and_refusal_detail ... ok
+test error::test::refusal_detail_display_formats_secret_free_diagnostics_without_raw_payload_bytes ... ok
+test error::test::refusal_detail_kind_name_maps_all_six_variants_to_distinct_canonical_spellings ... ok
+test error::test::slot_name_and_display_map_to_canonical_declaration_slot_spellings ... ok
+test error::test_error::entropy_error_debug_and_display_render_secret_free_diagnostics_for_member_sources_and_refusal_details ... ok
+test error::test_error::entropy_error_downcast_member_source_rejects_mismatched_type_without_altering_source ... ok
+test error::test_error::entropy_error_from_member_source_boxes_opaque_source_and_reports_no_refusal_detail ... ok
+test error::test_error::entropy_error_from_refusal_detail_preserves_detail_and_reports_no_member_source ... ok
+test error::test_error::entropy_error_new_from_constructor_params_binds_disposition_and_cause ... ok
+test error::test_error::entropy_error_partial_eq_evaluates_disposition_cause_arm_and_refusal_detail_excluding_opaque_sources ... ok
+test error::test_error::entropy_error_std_error_source_exposes_member_source_and_hides_refusal_details ... ok
+test declaration::test_request_product::seeded_request_form_samples_conform_and_malformed_generators_are_refused ... ok
+test declaration::test_draw_diagnostics_and_equality::seeded_draw_form_samples_conform_and_malformed_generators_are_refused ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-   Doc-tests hash_to_scalar_capability
+   Doc-tests entropy_port
 
-running 0 tests
+running 10 tests
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyIdentifier (line 43) ... ok
+test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 201) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDeclaration (line 398) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDrawProduct (line 252) ... ok
+test packages\entropy-port\src\error\interface.rs - error::interface::EntropyDisposition (line 11) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyRequestProduct (line 196) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyHandleScope (line 100) ... ok
+test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 237) ... ok
+test packages\entropy-port\src\error\interface.rs - error::interface::EntropyRefusalDetail (line 98) ... ok
+test packages\entropy-port\src\error\interface.rs - error::interface::EntropySlot (line 55) ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
+all doctests ran in 0.98s; merged doctests compilation took 0.88s

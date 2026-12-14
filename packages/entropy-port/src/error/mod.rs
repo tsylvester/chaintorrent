@@ -92,3 +92,303 @@
 //! Branches (`EntropyError::source` for `std::error::Error`):
 //! - `BRANCH-ERROR-STD-SOURCE-MEMBER`: Condition: `std::error::Error::source` called on `EntropyError` carrying `EntropyErrorCause::MemberSource(source)`. Decision: borrows `&**source` as `&(dyn std::error::Error + 'static)` via implicit unsized coercion for standard error-chain traversal and downcasting without `as` casts. Dependency: none. Outcome: returns `Some(&(dyn std::error::Error + 'static))`.
 //! - `BRANCH-ERROR-STD-SOURCE-REFUSAL-DETAIL`: Condition: `std::error::Error::source` called on `EntropyError` carrying `EntropyErrorCause::RefusalDetail(_)`. Decision: reports no lower `std::error::Error` source so data-only `SettlementOutcomeEnvelope` values in `ReplayedFailure` are never treated as errors. Dependency: none. Outcome: returns `None`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+
+pub use self::interface::{
+    EntropyCauseKind, EntropyDisposition, EntropyError, EntropyErrorCause,
+    EntropyErrorConstructorParams, EntropyMemberSourceParams, EntropyRefusalDetail,
+    EntropyRefusalParams, EntropySlot, OpaqueEntropyMemberError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EntropyErrorConstructorParamsOverrides, EntropyMemberSourceParamsOverrides,
+    EntropyRefusalParamsOverrides, build_entropy_error, build_entropy_error_constructor_params,
+    build_entropy_member_source_params, build_entropy_refusal_params,
+};
+
+use crate::declaration::{RANDOM_BYTES_SLOT_NAME, REQUEST_SLOT_NAME};
+
+impl EntropyDisposition {
+    /// Returns the total canonical snake-case spelling for this failure disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+            Self::SettledPostEffectFailure => "settled_post_effect_failure",
+            Self::AmbiguousInFlightFailure => "ambiguous_in_flight_failure",
+        }
+    }
+
+    /// Returns `true` when no irreversible effect entered in-flight store custody or settled.
+    #[must_use]
+    pub const fn is_pre_effect(self) -> bool {
+        match self {
+            Self::ValueRefusal | Self::PreEffectFailure => true,
+            Self::SettledPostEffectFailure | Self::AmbiguousInFlightFailure => false,
+        }
+    }
+}
+
+impl std::fmt::Display for EntropyDisposition {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl EntropySlot {
+    /// Returns the total canonical boundary slot spelling for this slot identifier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Request => REQUEST_SLOT_NAME,
+            Self::RandomBytes => RANDOM_BYTES_SLOT_NAME,
+        }
+    }
+}
+
+impl std::fmt::Display for EntropySlot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl EntropyCauseKind {
+    /// Returns the total canonical snake-case spelling for this cause-arm identifier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::MemberSource => "member_source",
+            Self::RefusalDetail => "refusal_detail",
+        }
+    }
+}
+
+impl std::fmt::Display for EntropyCauseKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl EntropyRefusalDetail {
+    /// Returns the total canonical snake-case kind spelling for this family refusal detail.
+    #[must_use]
+    pub const fn kind_name(&self) -> &'static str {
+        match self {
+            Self::ReceiptFormRefusal { .. } => "receipt_form_refusal",
+            Self::UnselectedIdentifier { .. } => "unselected_identifier",
+            Self::ReplayedFailure { .. } => "replayed_failure",
+            Self::LiveLeaseConflict => "live_lease_conflict",
+            Self::KeyPayloadMismatch => "key_payload_mismatch",
+            Self::AlreadyClaimedSingleUseOutput => "already_claimed_single_use_output",
+        }
+    }
+}
+
+impl std::fmt::Display for EntropyRefusalDetail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ReceiptFormRefusal { expected_slot } => {
+                write!(
+                    f,
+                    "entropy receipt form refusal on slot {}",
+                    expected_slot.name()
+                )
+            }
+            Self::UnselectedIdentifier { identifier } => {
+                write!(
+                    f,
+                    "unselected entropy member identifier {}",
+                    identifier.name()
+                )
+            }
+            Self::ReplayedFailure { outcome } => {
+                write!(
+                    f,
+                    "replayed entropy settlement failure (kind={}, token={}, settled_at_unix_millis={})",
+                    outcome.outcome_kind().name(),
+                    outcome.fencing_token(),
+                    outcome.settled_at_unix_millis()
+                )
+            }
+            Self::LiveLeaseConflict => f.write_str("live lease conflict for entropy execution"),
+            Self::KeyPayloadMismatch => {
+                f.write_str("idempotency key payload fingerprint mismatch for entropy execution")
+            }
+            Self::AlreadyClaimedSingleUseOutput => {
+                f.write_str("single-use entropy output slot already claimed")
+            }
+        }
+    }
+}
+
+impl EntropyErrorCause {
+    /// Boxes `source` into uniquely owned [`OpaqueEntropyMemberError`] custody via implicit unsized coercion.
+    #[must_use]
+    pub fn member_source<E>(source: E) -> Self
+    where
+        E: std::error::Error + Send + Sync + 'static,
+    {
+        let boxed: OpaqueEntropyMemberError = Box::new(source);
+        Self::MemberSource(boxed)
+    }
+
+    /// Wraps `detail` directly as [`EntropyErrorCause::RefusalDetail`].
+    #[must_use]
+    pub const fn refusal_detail(detail: EntropyRefusalDetail) -> Self {
+        Self::RefusalDetail(detail)
+    }
+
+    /// Classifies this cause arm without downcasting any opaque member source.
+    #[must_use]
+    pub const fn cause_kind(&self) -> EntropyCauseKind {
+        match self {
+            Self::MemberSource(_) => EntropyCauseKind::MemberSource,
+            Self::RefusalDetail(_) => EntropyCauseKind::RefusalDetail,
+        }
+    }
+}
+
+impl EntropyError {
+    /// Constructs an [`EntropyError`] moving `params.disposition` and `params.cause` into private custody.
+    #[must_use]
+    pub fn new(params: EntropyErrorConstructorParams) -> Self {
+        Self {
+            disposition: params.disposition,
+            cause: params.cause,
+        }
+    }
+
+    /// Boxes `params.source` as an opaque member error and constructs an [`EntropyError`].
+    #[must_use]
+    pub fn from_member_source<E>(params: EntropyMemberSourceParams<E>) -> Self
+    where
+        E: std::error::Error + Send + Sync + 'static,
+    {
+        Self::new(EntropyErrorConstructorParams {
+            disposition: params.disposition,
+            cause: EntropyErrorCause::member_source(params.source),
+        })
+    }
+
+    /// Wraps `params.detail` as a family refusal detail and constructs an [`EntropyError`].
+    #[must_use]
+    pub fn from_refusal_detail(params: EntropyRefusalParams) -> Self {
+        Self::new(EntropyErrorConstructorParams {
+            disposition: params.disposition,
+            cause: EntropyErrorCause::refusal_detail(params.detail),
+        })
+    }
+
+    /// Returns this error's concrete-independent [`EntropyDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> EntropyDisposition {
+        self.disposition
+    }
+
+    /// Classifies which cause arm this error carries.
+    #[must_use]
+    pub const fn cause_kind(&self) -> EntropyCauseKind {
+        self.cause.cause_kind()
+    }
+
+    /// Returns `true` when this error carries an opaque member error source.
+    #[must_use]
+    pub const fn has_member_source(&self) -> bool {
+        match &self.cause {
+            EntropyErrorCause::MemberSource(_) => true,
+            EntropyErrorCause::RefusalDetail(_) => false,
+        }
+    }
+
+    /// Borrows the family-level [`EntropyRefusalDetail`] when no opaque member source is attached.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&EntropyRefusalDetail> {
+        match &self.cause {
+            EntropyErrorCause::MemberSource(_) => None,
+            EntropyErrorCause::RefusalDetail(detail) => Some(detail),
+        }
+    }
+
+    /// Borrows the attached opaque member error source when present.
+    #[must_use]
+    pub fn member_source(&self) -> Option<&(dyn std::error::Error + Send + Sync + 'static)> {
+        match &self.cause {
+            EntropyErrorCause::MemberSource(source) => Some(&**source),
+            EntropyErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Downcasts the attached opaque member error source by reference to concrete error type `E`.
+    #[must_use]
+    pub fn downcast_member_source<E>(&self) -> Option<&E>
+    where
+        E: std::error::Error + 'static,
+    {
+        match &self.cause {
+            EntropyErrorCause::MemberSource(source) => source.downcast_ref::<E>(),
+            EntropyErrorCause::RefusalDetail(_) => None,
+        }
+    }
+}
+
+impl PartialEq for EntropyError {
+    fn eq(&self, other: &Self) -> bool {
+        if self.disposition != other.disposition {
+            return false;
+        }
+        match (&self.cause, &other.cause) {
+            (EntropyErrorCause::MemberSource(_), EntropyErrorCause::MemberSource(_)) => true,
+            (
+                EntropyErrorCause::RefusalDetail(self_detail),
+                EntropyErrorCause::RefusalDetail(other_detail),
+            ) => self_detail == other_detail,
+            (EntropyErrorCause::MemberSource(_), EntropyErrorCause::RefusalDetail(_))
+            | (EntropyErrorCause::RefusalDetail(_), EntropyErrorCause::MemberSource(_)) => false,
+        }
+    }
+}
+
+impl Eq for EntropyError {}
+
+impl std::fmt::Debug for EntropyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut debug = f.debug_struct("EntropyError");
+        debug
+            .field("disposition", &self.disposition)
+            .field("cause_kind", &self.cause_kind());
+        match &self.cause {
+            EntropyErrorCause::MemberSource(source) => debug.field("source", source).finish(),
+            EntropyErrorCause::RefusalDetail(detail) => debug.field("detail", detail).finish(),
+        }
+    }
+}
+
+impl std::fmt::Display for EntropyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.cause {
+            EntropyErrorCause::MemberSource(source) => {
+                write!(f, "entropy error ({}): {source}", self.disposition.name())
+            }
+            EntropyErrorCause::RefusalDetail(detail) => {
+                write!(f, "entropy error ({}): {detail}", self.disposition.name())
+            }
+        }
+    }
+}
+
+impl std::error::Error for EntropyError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match &self.cause {
+            EntropyErrorCause::MemberSource(source) => Some(&**source),
+            EntropyErrorCause::RefusalDetail(_) => None,
+        }
+    }
+}
