@@ -10,6 +10,7 @@ members = [
     "packages/hash-to-scalar-capability",
     "packages/idempotency-store-port",
     "packages/lattice-capability",
+    "packages/operator-escalation-port",
     "packages/pairing-capability",
     "packages/pairing-protocol-capability",
     "packages/protocol-products",
