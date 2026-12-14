@@ -1,0 +1,3 @@
+//! Concrete-independent failure dispositions, closed family refusal details, and thread-safe chain-forms family error with opaque member sources and pre-effect single-use input recovery over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`protocol_products::intent_and_voucher_forms`].
+//!
+//! Owns `ChainFormsDisposition`, `ChainFormsRefusalDetail`, and `ChainFormsError` pairing concrete-independent failure classification with uniquely owned opaque member error sources (`Box<dyn std::error::Error + Send + Sync + 'static>`) or closed family-level refusal details while returning unconsumed move-only single-use inputs unchanged by move on pre-effect refusal.
