@@ -5,6 +5,7 @@ members = [
     "packages/boundary-wrappers",
     "packages/canonical-codec",
     "packages/chain-forms-port",
+    "packages/chain-port",
     "packages/cipher-port",
     "packages/clock-port",
     "packages/entropy-port",

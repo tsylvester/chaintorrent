@@ -1,0 +1,40 @@
+[package]
+name = "chain-port"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "chain-forms-port/test-support",
+    "clock-port/test-support",
+    "envelope-port/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+    "dep:subtle",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+chain-forms-port = { path = "../chain-forms-port" }
+clock-port = { path = "../clock-port" }
+envelope-port = { path = "../envelope-port" }
+proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
+protocol-products = { path = "../protocol-products" }
+subtle = { version = "2.6", optional = true }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+chain-forms-port = { path = "../chain-forms-port", features = ["test-support"] }
+clock-port = { path = "../clock-port", features = ["test-support"] }
+envelope-port = { path = "../envelope-port", features = ["test-support"] }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+subtle = "2.6"

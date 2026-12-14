@@ -1,34 +1,36 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
+    Blocking waiting for file lock on shared package cache
    Compiling cfg-if v1.0.5
    Compiling typenum v1.20.1
    Compiling cpufeatures v0.2.17
    Compiling foldhash v0.2.0
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
    Compiling bytes v1.12.1
    Compiling itoa v1.0.18
-   Compiling regex-syntax v0.8.11
-   Compiling unarray v0.1.4
-   Compiling bitflags v2.13.2
    Compiling subtle v2.6.1
-   Compiling zeroize v1.9.0
+   Compiling pin-project-lite v0.2.19
+   Compiling tracing-core v0.1.37
    Compiling zerocopy v0.8.59
-   Compiling ruint v1.21.1
    Compiling crunchy v0.2.4
-   Compiling derive_more v2.1.1
+   Compiling ruint v1.21.1
    Compiling num-traits v0.2.19
+   Compiling derive_more v2.1.1
+   Compiling zeroize v1.9.0
    Compiling getrandom v0.3.4
    Compiling keccak v0.2.2
    Compiling const-hex v1.19.3
    Compiling tiny-keccak v2.0.2
    Compiling hashbrown v0.17.1
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-sidecar_stage_port\packages\boundary-wrappers)
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-chain_port\packages\boundary-wrappers)
    Compiling alloy-sol-macro-input v1.7.3
    Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
+   Compiling tracing v0.1.44
    Compiling hybrid-array v0.4.15
    Compiling block-buffer v0.12.1
    Compiling crypto-common v0.2.2
@@ -41,18 +43,20 @@
    Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-sidecar_stage_port\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-sidecar_stage_port\packages\protocol-products)
-   Compiling hashing-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-sidecar_stage_port\packages\hashing-port)
-   Compiling sidecar-stage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-sidecar_stage_port\packages\sidecar-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.49s
-     Running unittests src\lib.rs (.agent\worktrees\frame-sidecar_stage_port\target\debug\deps\sidecar_stage_port-7ae8d2b133a6dcd7.exe)
+   Compiling clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-chain_port\packages\clock-port)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-chain_port\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-chain_port\packages\protocol-products)
+   Compiling envelope-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-chain_port\packages\envelope-port)
+   Compiling chain-forms-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-chain_port\packages\chain-forms-port)
+   Compiling chain-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-chain_port\packages\chain-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.84s
+     Running unittests src\lib.rs (.agent\worktrees\frame-chain_port\target\debug\deps\chain_port-0aa8ff9128fe9d54.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests sidecar_stage_port
+   Doc-tests chain_port
 
 running 0 tests
 
