@@ -7,6 +7,7 @@ members = [
     "packages/chain-forms-port",
     "packages/clock-port",
     "packages/entropy-port",
+    "packages/envelope-port",
     "packages/filesystem-port",
     "packages/hash-to-scalar-capability",
     "packages/hashing-port",

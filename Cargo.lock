@@ -1211,6 +1211,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "envelope-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "proptest",
+ "protocol-products",
+ "subtle",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
