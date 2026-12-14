@@ -61,7 +61,7 @@ None (root subgroup).
 
 #### protocol-products/credential_forms ownership
 
-- Defines `IdentityScope` (`AssetScope`, `EntitlementScope`), `AlgebraicCapabilityChoice` (`ModuleLweCat5`, `ModuleLweCat3`, `Bls12_381`, `Bn254`, `DualModuleLweBls12_381`), `CredentialForm`, and closed bounded form descriptors (`C12-MP` asset-scope `Module-LWE`, `BonehBoyen` classical curve-parameterized entitlement/escrow-asset scope, and `Alternative D` dual-KEM combiner) for parameter-set public material, single-use issuance secrets, secret credentials, and single-use reissue witnesses wrapped in `boundary-wrappers/{secret_wrapper,single_use_wrapper}`.
+- Defines `IdentityScope` (`Asset`, `Entitlement`), `AlgebraicCapabilityChoice` (`ModuleLweCat5`, `ModuleLweCat3`, `Bls12_381`, `Bn254`, `DualModuleLweBls12_381`), `CredentialForm`, and closed bounded form descriptors (`C12-MP` asset-scope `Module-LWE`, `BonehBoyen` classical curve-parameterized entitlement/escrow-asset scope, and `Alternative D` dual-KEM combiner) for parameter-set public material, single-use issuance secrets, secret credentials, and single-use reissue witnesses wrapped in `boundary-wrappers/{secret_wrapper,single_use_wrapper}`.
 - Exports form encoders, borrow-decoding receipt decoders, `proptest`-backed `test-support` multi-sample seeded form builders + shrinking malformed-encoding generators, and `fuzz/fuzz_targets/credential_forms.rs` with persisted regression replay.
 
 #### protocol-products/delivery_statements ownership
