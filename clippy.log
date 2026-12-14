@@ -1,6 +1,4 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-ep-error-prose\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-ep-error-prose\packages\entropy-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.01s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\boundary-wrappers)
+    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\entropy-port)
+    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\adapter-entropy-os)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.14s

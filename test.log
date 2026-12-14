@@ -1,93 +1,83 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling cfg-if v1.0.5
-   Compiling unarray v0.1.4
-   Compiling zeroize v1.9.0
-   Compiling bitflags v2.13.2
    Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
    Compiling subtle v2.6.1
+   Compiling unarray v0.1.4
+   Compiling itoa v1.0.18
+   Compiling memchr v2.8.3
+   Compiling pin-project-lite v0.2.19
+   Compiling rand_core v0.10.1
+   Compiling tracing-core v0.1.37
    Compiling zerocopy v0.8.59
    Compiling crunchy v0.2.4
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.230
    Compiling num-traits v0.2.19
+   Compiling zeroize v1.9.0
    Compiling getrandom v0.3.4
+   Compiling getrandom v0.4.4
    Compiling tiny-keccak v2.0.2
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-ep-error-prose\packages\boundary-wrappers)
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\boundary-wrappers)
    Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
+   Compiling tracing v0.1.44
+   Compiling serde_json v1.0.157
    Compiling ppv-lite86 v0.2.21
    Compiling rand_chacha v0.9.0
    Compiling proptest v1.11.0
-   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-ep-error-prose\packages\entropy-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.86s
-     Running unittests src\lib.rs (.agent\worktrees\fix-ep-error-prose\target\debug\deps\entropy_port-cde5f97b4a92a5ae.exe)
+   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\entropy-port)
+   Compiling adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\adapter-entropy-os)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.14s
+     Running unittests src\lib.rs (.agent\worktrees\fix-aeo-settings-prose\target\debug\deps\adapter_entropy_os-6249c2f2ac0160e5.exe)
 
-running 47 tests
-test acceptance::test_refusal_and_mocks::test_support_builders_and_mock_accept_entropy_match_acceptance_signature ... ok
-test acceptance::test::accept_entropy_refuses_invalid_plan_and_request_forms ... ok
-test declaration::test::draw_bounds_encloses_accepts_subintervals_and_rejects_wider_intervals ... ok
-test acceptance::test::accept_entropy_computes_secret_random_bytes_output_forms_across_admitted_boundaries ... ok
-test declaration::test::draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_display ... ok
-test acceptance::test_refusal_and_mocks::composition_refusal_display_formats_secret_free_diagnostics_and_error_traits ... ok
-test declaration::test::draw_bounds_admits_draw_byte_length_discriminates_inside_and_outside_widths ... ok
-test declaration::test::handle_scope_enforces_holder_scoped_draw_bounds ... ok
-test declaration::test::draw_bounds_try_new_refuses_zero_oversized_and_inverted_intervals ... ok
-test declaration::test::draw_bounds_try_new_admits_valid_intervals_and_inspects_bounds ... ok
-test declaration::test::handle_scope_try_narrow_admits_subinterval_and_refuses_widening ... ok
-test declaration::test::request_form_descriptor_inspects_width_and_renders_canonical_display ... ok
-test declaration::test_declaration_and_errors::declaration_try_new_refuses_invalid_draw_bounds ... ok
-test declaration::test::identifier_display_writes_canonical_os_spelling ... ok
-test declaration::test_declaration_and_errors::declaration_try_new_binds_metadata_accessors_and_fold_predicates ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_view_product_and_output_expose_form_descriptors_alone_without_secret_leakage ... ok
-test declaration::test_declaration_and_errors::declaration_error_formats_secret_free_diagnostics_and_chains_secret_wrapper_source ... ok
-test declaration::test::handle_scope_try_new_refuses_holder_bounds_exceeding_member_bounds ... ok
-test declaration::test_draw_product::draw_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_secret_frames ... ok
-test declaration::test_declaration_and_errors::declaration_try_with_handle_scope_narrows_draw_bounds_and_refuses_widening ... ok
-test declaration::test::identifier_try_from_name_and_try_from_admit_canonical_os_spelling ... ok
-test declaration::test::identifier_name_returns_canonical_os_spelling_for_all_variants ... ok
-test declaration::test::identifier_try_from_name_refuses_unknown_or_non_canonical_spellings ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_product_keyed_digest_computes_domain_separated_digest_and_propagates_errors ... ok
-test declaration::test_draw_product::draw_product_encode_refuses_out_of_bounds_wrong_material_and_mismatched_widths ... ok
-test declaration::test_request_product::entropy_input_projects_request_form_descriptor_without_decoding_bytes ... ok
-test declaration::test_draw_product::draw_product_encodes_canonical_secret_frame_and_decodes_memory_only_receipt ... ok
-test declaration::test_request_product::request_product_encode_refuses_out_of_bounds_and_mismatched_widths ... ok
-test declaration::test_request_product::request_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_frames ... ok
-test declaration::test_request_product::request_product_encodes_canonical_frame_and_decodes_receipt_across_bounds ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_secret_types_implement_constant_time_equality_and_partial_eq ... ok
-test error::test::cause_kind_name_and_display_map_both_arms_to_distinct_canonical_spellings ... ok
-test error::test::disposition_is_pre_effect_classifies_pre_effect_and_post_or_in_flight_dispositions ... ok
-test error::test::disposition_name_and_display_map_all_variants_to_distinct_canonical_spellings ... ok
-test error::test::error_cause_constructors_wrap_and_classify_member_source_and_refusal_detail ... ok
-test error::test::refusal_detail_display_formats_secret_free_diagnostics_without_raw_payload_bytes ... ok
-test error::test::refusal_detail_kind_name_maps_all_six_variants_to_distinct_canonical_spellings ... ok
-test error::test::slot_name_and_display_map_to_canonical_declaration_slot_spellings ... ok
-test error::test_error::entropy_error_debug_and_display_render_secret_free_diagnostics_for_member_sources_and_refusal_details ... ok
-test error::test_error::entropy_error_downcast_member_source_rejects_mismatched_type_without_altering_source ... ok
-test error::test_error::entropy_error_from_member_source_boxes_opaque_source_and_reports_no_refusal_detail ... ok
-test error::test_error::entropy_error_from_refusal_detail_preserves_detail_and_reports_no_member_source ... ok
-test error::test_error::entropy_error_new_from_constructor_params_binds_disposition_and_cause ... ok
-test error::test_error::entropy_error_partial_eq_evaluates_disposition_cause_arm_and_refusal_detail_excluding_opaque_sources ... ok
-test error::test_error::entropy_error_std_error_source_exposes_member_source_and_hides_refusal_details ... ok
-test declaration::test_request_product::seeded_request_form_samples_conform_and_malformed_generators_are_refused ... ok
-test declaration::test_draw_diagnostics_and_equality::seeded_draw_form_samples_conform_and_malformed_generators_are_refused ... ok
+running 28 tests
+test declaration::test::declaration_try_new_admitted_settings_narrows_scoped_declaration_while_preserving_member_domain ... ok
+test declaration::test::declaration_try_new_explicit_draw_bounds_refuses_zero_min_ceiling_breach_and_inverted_intervals ... ok
+test declaration::test::declaration_try_new_full_member_domain_binds_full_static_bounds_and_metadata ... ok
+test declaration::test::declaration_try_new_explicit_draw_bounds_admits_boundary_and_interior_intervals ... ok
+test declaration::test::declaration_admits_draw_byte_length_enforces_holder_handle_scope_within_os_domain ... ok
+test declaration::test_narrow_and_forms::declaration_resolve_draw_forms_refuses_zero_ceiling_breach_and_out_of_scope_widths ... ok
+test declaration::test_declare_and_error::declare_os_entropy_refuses_invalid_explicit_bounds_and_admits_all_valid_scope_variants ... ok
+test declaration::test_narrow_and_forms::declaration_try_narrow_draw_bounds_narrows_monotonically_and_refuses_widening ... ok
+test declaration::test_narrow_and_forms::declaration_try_narrow_to_settings_narrows_monotonically_and_refuses_widening ... ok
+test settings::test::json_value_kind_display_formats_canonical_kind_spellings ... ok
+test settings::test::json_value_kind_try_from_name_and_try_from_admit_all_canonical_spellings ... ok
+test declaration::test_declare_and_error::declaration_error_formats_secret_free_diagnostics_and_exposes_port_declaration_source ... ok
+test settings::test::json_value_kind_try_from_name_refuses_unknown_and_non_canonical_spellings ... ok
+test declaration::test_narrow_and_forms::declaration_resolve_draw_forms_projects_slot_and_memory_only_secret_forms_with_checked_frame_lengths ... ok
+test settings::test::payload_try_from_json_refuses_all_non_object_json_kinds ... ok
+test settings::test_admit_and_refusal::admit_os_entropy_settings_admits_empty_object_and_binds_holder_scope ... ok
+test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_invalid_draw_bounds_after_empty_object_admission ... ok
+test settings::test::json_value_kind_name_returns_distinct_canonical_spellings_for_all_variants ... ok
+test settings::test::payload_try_from_json_admits_empty_json_object ... ok
+test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_non_object_documents_before_checking_params ... ok
+test settings::test::payload_try_from_json_refuses_unexpected_keys_in_lexicographical_order ... ok
+test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_unexpected_keys_before_checking_params ... ok
+test settings::test_admit_and_refusal::configuration_refusal_formats_secret_free_diagnostics_and_chains_declaration_source ... ok
+test settings::test_settings::settings_admits_draw_byte_length_enforces_holder_interval_within_wider_os_domain ... ok
+test settings::test_settings::settings_try_narrow_handle_scope_narrows_monotonically_and_refuses_widening ... ok
+test settings::test_settings::settings_try_new_refuses_zero_min_ceiling_breach_and_inverted_draw_bounds ... ok
+test settings::test_settings::settings_try_new_constructs_holder_scoped_settings_and_exposes_accessors ... ok
+test settings::test_admit_and_refusal::proptest_generators_and_fuzz_seed_corpus_enforce_settings_admission_contracts ... ok
 
-test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
-   Doc-tests entropy_port
+   Doc-tests adapter_entropy_os
 
-running 13 tests
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyRequestProduct (line 196) ... ok
-test packages\entropy-port\src\acceptance\mod.rs - acceptance::accept_entropy (line 96) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyIdentifier (line 43) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDrawProduct (line 252) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyDisposition (line 11) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropySlot (line 55) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 201) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDeclaration (line 398) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyRefusalDetail (line 98) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyHandleScope (line 100) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 237) ... ok
-test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyCompositionRefusal (line 32) ... ok
-test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyAcceptanceFn (line 134) ... ok
+running 9 tests
+test packages\adapter-entropy-os\src\declaration\mod.rs - declaration::declare_os_entropy (line 380) ... ok
+test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyDeclaration (line 224) ... ok
+test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyResolvedForms (line 125) ... ok
+test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyDeclarationError (line 68) ... ok
+test packages\adapter-entropy-os\src\settings\mod.rs - settings::admit_os_entropy_settings (line 329) ... ok
+test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropyJsonValueKind (line 22) ... ok
+test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::AdmitOsEntropySettingsPayload (line 122) ... ok
+test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropyConfigurationRefusal (line 67) ... ok
+test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropySettings (line 175) ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-all doctests ran in 0.96s; merged doctests compilation took 0.85s
+all doctests ran in 1.14s; merged doctests compilation took 0.97s
