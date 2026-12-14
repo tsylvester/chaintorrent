@@ -2,7 +2,7 @@
 //!
 //! This folder sits in the upstream algebraic-capability package `hash-to-scalar-capability` with zero
 //! `pairing-capability` dependency and operates strictly over owned value types below pairing-protocol capabilities
-//! and concrete packages (never as a bounded product-transform family). Target scalar fields are selected explicitly
+//! and concrete and adapter packages (never as a bounded product-transform family). Target scalar fields are selected explicitly
 //! through `params`-named modulus identifiers rather than an ambient pairing, and raw `ScalarFieldElement` or
 //! `ScalarHashDomainTag` values never cross family boundaries outside an owning product wrapper's private canonical
 //! encoding.
@@ -12,13 +12,19 @@
 //! - `CR-10`
 //!
 //! Architectural surface and owned types:
-//! - Bounds, mode-tag, and prime-modulus constants: `SCALAR_FIELD_BYTE_LENGTH` (`32`), `MAX_SCALAR_HASH_DOMAIN_TAG_BYTES` (`128`), `MAX_SCALAR_HASH_PAYLOAD_BYTES` (`1_048_576`), `DOMAIN_PAYLOAD_MODE_RAW_BYTES` (`0x00`), `DOMAIN_PAYLOAD_MODE_STRUCTURED_FRAME` (`0x01`), `BN254_SCALAR_MODULUS_BE` (`0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001`), and `BLS12_381_SCALAR_MODULUS_BE` (`0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001`).
-//! - Closed target scalar-field modulus identifier `ScalarFieldModulusId` (`Bn254ScalarField`, `Bls12381ScalarField`) with `ScalarFieldModulusId::ALL`, total canonical spelling `ScalarFieldModulusId::name(self) -> &'static str` (`"bn254_scalar_field"`, `"bls12_381_scalar_field"`), boundary text admission `ScalarFieldModulusId::try_from_name(name: &str) -> ScalarFieldModulusIdTryFromNameReturn` (delegated by `TryFrom<&str> for ScalarFieldModulusId`), canonical big-endian prime-order projection `ScalarFieldModulusId::modulus_be_bytes(self) -> [u8; SCALAR_FIELD_BYTE_LENGTH]`, and bit-width projection `ScalarFieldModulusId::modulus_bit_length(self) -> u16` (`254`, `255`).
-//! - Closed scalar-hash algorithm identifier `HashToScalarAlgorithmId` (`Keccak256ModOrder`) with `HashToScalarAlgorithmId::ALL`, total canonical spelling `HashToScalarAlgorithmId::name(self) -> &'static str` (`"keccak256_mod_order"`), non-zero wire tag `HashToScalarAlgorithmId::wire_code(self) -> u8` (`0x01`), boundary text admission `HashToScalarAlgorithmId::try_from_name(name: &str) -> HashToScalarAlgorithmIdTryFromNameReturn` (delegated by `TryFrom<&str> for HashToScalarAlgorithmId`), and wire-tag admission `HashToScalarAlgorithmId::try_from_wire_code(wire_code: u8) -> HashToScalarAlgorithmIdTryFromWireCodeReturn` (delegated by `TryFrom<u8> for HashToScalarAlgorithmId`).
-//! - Validated domain-separation tag value object `ScalarHashDomainTag` (private `tag`, constructed exclusively via `ScalarHashDomainTag::try_new(params: ScalarHashDomainTagConstructorParams) -> ScalarHashDomainTagTryNewReturn`, enforcing byte length in `1..=MAX_SCALAR_HASH_DOMAIN_TAG_BYTES` and visible printable ASCII bytes `0x21..=0x7E` with lowest-index invalid-byte refusal, exposing `as_str(&self) -> &str`, `as_bytes(&self) -> &[u8]`, and `byte_len(&self) -> usize`).
+//! - Bounds, mode-tag, and prime-modulus constants:
+//!   - Width and prime-modulus constants: `SCALAR_FIELD_BYTE_LENGTH` (`32`), `BN254_SCALAR_MODULUS_BE` (`0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001`), and `BLS12_381_SCALAR_MODULUS_BE` (`0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001`).
+//!   - Bounds constants: `MAX_SCALAR_HASH_DOMAIN_TAG_BYTES` (`128`, bounding domain-separation label allocation while accommodating hierarchical protocol, suite, and transcript-role tags) and `MAX_SCALAR_HASH_PAYLOAD_BYTES` (`1_048_576`, bounding pre-hash payload and serialized inner-frame allocation strictly below the `2_097_152`-byte `MAX_FIELD_FRAME_BYTES` ceiling of [`canonical_codec::field_frame`] so outer three-slot domain-envelope `FieldFrame` serialization never overflows the canonical frame byte limit).
+//!   - Domain-envelope mode discriminants: `DOMAIN_PAYLOAD_MODE_RAW_BYTES` (`0x00`) and `DOMAIN_PAYLOAD_MODE_STRUCTURED_FRAME` (`0x01`), partitioning the outer domain-envelope preimage space between uninterpreted raw byte slices and `FieldFrameCodec`-serialized structured frames so raw bytes identical to an encoded `FieldFrame` never collide under the same `ScalarHashDomainTag`.
+//! - Closed target scalar-field modulus identifier `ScalarFieldModulusId` (`Bn254`, `Bls12381`) with `ScalarFieldModulusId::ALL`, total canonical spelling `ScalarFieldModulusId::name(self) -> &'static str` (`"bn254_scalar_field"`, `"bls12_381_scalar_field"`), boundary text admission `ScalarFieldModulusId::try_from_name(name: &str) -> ScalarFieldModulusIdTryFromNameReturn` (delegated by `TryFrom<&str> for ScalarFieldModulusId`), canonical big-endian prime-order projection `ScalarFieldModulusId::modulus_be_bytes(self) -> [u8; SCALAR_FIELD_BYTE_LENGTH]`, and bit-width projection `ScalarFieldModulusId::modulus_bit_length(self) -> u16` (`254`, `255`).
+//! - Closed scalar-hash algorithm identifier `HashToScalarAlgorithmId` (`Keccak256` for `Keccak-256` modular reduction and `CShake256Wide` for `Chain_PQ` `Alternative D` `cSHAKE256-512` `512`-bit wide modular reduction) with `HashToScalarAlgorithmId::ALL`, total canonical spelling `HashToScalarAlgorithmId::name(self) -> &'static str` (`"keccak256_mod_order"`, `"cshake256_wide_mod_order"`), non-zero wire tag `HashToScalarAlgorithmId::wire_code(self) -> u8` (`0x01`, `0x02`), boundary text admission `HashToScalarAlgorithmId::try_from_name(name: &str) -> HashToScalarAlgorithmIdTryFromNameReturn` (delegated by `TryFrom<&str> for HashToScalarAlgorithmId`), and wire-tag admission `HashToScalarAlgorithmId::try_from_wire_code(wire_code: u8) -> HashToScalarAlgorithmIdTryFromWireCodeReturn` (delegated by `TryFrom<u8> for HashToScalarAlgorithmId`).
+//! - Validated domain-separation tag value object `ScalarHashDomainTag` (private `tag`, constructed exclusively via `ScalarHashDomainTag::try_new(params: ScalarHashDomainTagConstructorParams) -> ScalarHashDomainTagTryNewReturn`, enforcing byte length in `1..=MAX_SCALAR_HASH_DOMAIN_TAG_BYTES` and visible printable ASCII bytes `0x21..=0x7E` — excluding control characters, NUL, ASCII space `0x20`, DEL `0x7F`, and non-ASCII bytes so domain-separation labels carry a single byte-exact, visually unambiguous representation across configuration boundaries, audit logs, and cross-language test vectors without whitespace or Unicode-normalization ambiguity — with lowest-index invalid-byte refusal, exposing `as_str(&self) -> &str`, `as_bytes(&self) -> &[u8]`, and `byte_len(&self) -> usize`).
 //! - Validated canonical scalar value object `ScalarFieldElement` (private `modulus_id` and `canonical_be_bytes`, constructed exclusively via `ScalarFieldElement::try_new(params: ScalarFieldElementConstructorParams) -> ScalarFieldElementTryNewReturn`, enforcing strict unsigned big-endian reduction `canonical_be_bytes < modulus_id.modulus_be_bytes()`, exposing `modulus_id(&self) -> ScalarFieldModulusId`, `as_be_bytes(&self) -> &[u8; SCALAR_FIELD_BYTE_LENGTH]`, and `is_zero(&self) -> bool`).
 //! - Standalone four-slot injective domain-framing encoder `encode_domain_tagged_payload(deps: &EncodeDomainTaggedPayloadDeps, params: EncodeDomainTaggedPayloadParams, payload: EncodeDomainTaggedPayload<'_>) -> EncodeDomainTaggedPayloadReturn` (`EncodeDomainTaggedPayloadFn`) over `EncodeDomainTaggedPayload<'a>` (`RawBytes(RawBytesDomainPayload<'a>)`, `StructuredFrame(StructuredFrameDomainPayload<'a>)`), serializing `[FieldValue::Uint8(mode_tag), FieldValue::Bytes(domain_tag), FieldValue::Bytes(inner_bytes)]` deterministically through `FieldFrameCodec`.
-//! - Algebraic-capability trait `IHashToScalarCapability: Send + Sync` exposing fixed 3-arity methods `algorithm_id(&self, params: AlgorithmIdParams, payload: AlgorithmIdPayload) -> HashToScalarAlgorithmId`, `hash_bytes_to_scalar(&self, params: HashBytesToScalarParams, payload: HashBytesToScalarPayload<'_>) -> HashBytesToScalarReturn`, and `hash_frame_to_scalar(&self, params: HashFrameToScalarParams, payload: HashFrameToScalarPayload<'_>) -> HashFrameToScalarReturn`.
+//! - Algebraic-capability trait `IHashToScalarCapability: Send + Sync` exposing fixed 3-arity methods:
+//!   - `algorithm_id(&self, params: AlgorithmIdParams, payload: AlgorithmIdPayload) -> HashToScalarAlgorithmId` over fieldless `AlgorithmIdParams` and `AlgorithmIdPayload`.
+//!   - `hash_bytes_to_scalar(&self, params: HashBytesToScalarParams, payload: HashBytesToScalarPayload<'_>) -> HashBytesToScalarReturn` over `HashBytesToScalarParams { modulus_id: ScalarFieldModulusId, domain_tag: ScalarHashDomainTag }` and `HashBytesToScalarPayload<'a> { bytes: &'a [u8] }`, returning `HashBytesToScalarReturn = Result<HashBytesToScalarSuccessReturn, ScalarHashError>` (`HashBytesToScalarSuccessReturn { scalar: ScalarFieldElement }`).
+//!   - `hash_frame_to_scalar(&self, params: HashFrameToScalarParams, payload: HashFrameToScalarPayload<'_>) -> HashFrameToScalarReturn` over `HashFrameToScalarParams { modulus_id: ScalarFieldModulusId, domain_tag: ScalarHashDomainTag }` and `HashFrameToScalarPayload<'a> { schema: &'a FieldFrameSchema, frame: &'a FieldFrame }`, returning `HashFrameToScalarReturn = Result<HashFrameToScalarSuccessReturn, ScalarHashError>` (`HashFrameToScalarSuccessReturn { scalar: ScalarFieldElement }`).
 //! - Uniquely owned thread-safe error `ScalarHashError` (`Send + Sync + 'static`, `Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `Error`, capturing structural indices, byte counts, wire tags, typed identifiers, and callee `CanonicalCodecError` with zero raw payload or scalar bytes): `UnknownModulusName`, `UnknownAlgorithmName`, `UnknownAlgorithmWireCode`, `DomainTagLengthOutOfBounds`, `DomainTagInvalidAsciiByte`, `ScalarBytesNotReduced`, `PayloadBytesExceedMax`, and `CanonicalCodec(CanonicalCodecError)`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` and `build_*` builders across all constructor-params, four-slot, trait-method, and conformance structs (handing borrowed slices, borrowed frames/schemas, and generic capability instances as leading parameters ahead of `overrides`, and constructing real `ScalarHashDomainTag` and `ScalarFieldElement` instances via `try_new`), plus `mock_encode_domain_tagged_payload`.
@@ -43,27 +49,27 @@
 //!
 //! Branches (`ScalarFieldModulusId::modulus_be_bytes`):
 //! - `BRANCH-MODULUS-ID-BE-BYTES`: Condition: any `ScalarFieldModulusId` variant is queried for its canonical `32`-byte big-endian prime group order.
-//!   Decision: exhaustive match maps `Bn254ScalarField` to `BN254_SCALAR_MODULUS_BE` and `Bls12381ScalarField` to `BLS12_381_SCALAR_MODULUS_BE`.
+//!   Decision: exhaustive match maps `Bn254` to `BN254_SCALAR_MODULUS_BE` and `Bls12381` to `BLS12_381_SCALAR_MODULUS_BE`.
 //!   Dependency: none.
 //!   Outcome: returns the matching `[u8; SCALAR_FIELD_BYTE_LENGTH]` prime modulus constant.
 //!
 //! Branches (`ScalarFieldModulusId::modulus_bit_length`):
 //! - `BRANCH-MODULUS-ID-BIT-LENGTH`: Condition: any `ScalarFieldModulusId` variant is queried for its exact prime-order bit length.
-//!   Decision: exhaustive match maps `Bn254ScalarField` to `254` and `Bls12381ScalarField` to `255`.
+//!   Decision: exhaustive match maps `Bn254` to `254` and `Bls12381` to `255`.
 //!   Dependency: none.
 //!   Outcome: returns `254_u16` or `255_u16`.
 //!
 //! Branches (`HashToScalarAlgorithmId::name`):
 //! - `BRANCH-ALGORITHM-ID-NAME`: Condition: any `HashToScalarAlgorithmId` variant is queried for its canonical identifier spelling.
-//!   Decision: exhaustive match maps each closed `HashToScalarAlgorithmId` variant to its unique static lowercase ASCII spelling.
+//!   Decision: exhaustive match maps `Keccak256` to `"keccak256_mod_order"` and `CShake256Wide` to `"cshake256_wide_mod_order"`.
 //!   Dependency: none.
-//!   Outcome: returns `"keccak256_mod_order"`.
+//!   Outcome: returns `"keccak256_mod_order"` or `"cshake256_wide_mod_order"`.
 //!
 //! Branches (`HashToScalarAlgorithmId::wire_code`):
 //! - `BRANCH-ALGORITHM-ID-WIRE-CODE`: Condition: any `HashToScalarAlgorithmId` variant is queried for its non-zero `uint8` wire tag.
-//!   Decision: exhaustive match maps `Keccak256ModOrder` to `0x01`.
+//!   Decision: exhaustive match maps `Keccak256` to `0x01` and `CShake256Wide` to `0x02`.
 //!   Dependency: none.
-//!   Outcome: returns `0x01_u8`.
+//!   Outcome: returns `0x01_u8` or `0x02_u8`.
 //!
 //! Branches (`HashToScalarAlgorithmId::try_from_name`):
 //! - `BRANCH-ALGORITHM-ID-ADMIT-KNOWN-NAME`: Condition: boundary `name` equals one of the closed spellings in `HashToScalarAlgorithmId::ALL`.
@@ -160,7 +166,7 @@
 //!   Outcome: returns `BoxedStrategy<ScalarFieldElement>` emitting valid shrinking `ScalarFieldElement` samples scoped to `modulus_id`.
 //!
 //! Branches (`run_hash_to_scalar_conformance`, `#[cfg(any(test, feature = "test-support"))]`):
-//! - `BRANCH-CONFORMANCE-VIOLATION`: Condition: tested `H: IHashToScalarCapability` fails `AlgorithmIdMatch`, `CanonicalModulusBounds`, `DeterministicRepeatability`, `DomainTagSeparation`, `PayloadSensitivity`, `RawBytesVsStructuredFrameSeparation`, `ModulusParameterSensitivity` (binding `scalar.modulus_id()` to `params.modulus_id` across `ScalarFieldModulusId::ALL` and exhibiting distinct `as_be_bytes()` across `Bn254ScalarField` and `Bls12381ScalarField` over the deterministic counter sweep), `OversizedPayloadRefusal`, `FrameSchemaMismatchRefusal`, or `KnownAnswerVectorParity` across persisted `payload.regression_cases`, boundary fixtures, `payload.known_answer_vectors`, or seeded `proptest` samples.
+//! - `BRANCH-CONFORMANCE-VIOLATION`: Condition: tested `H: IHashToScalarCapability` fails `AlgorithmIdMatch`, `CanonicalModulusBounds`, `DeterministicRepeatability`, `DomainTagSeparation`, `PayloadSensitivity`, `RawBytesVsStructuredFrameSeparation`, `ModulusParameterSensitivity` (binding `scalar.modulus_id()` to `params.modulus_id` across `ScalarFieldModulusId::ALL` and exhibiting distinct `as_be_bytes()` across `Bn254` and `Bls12381` over the deterministic counter sweep), `OversizedPayloadRefusal`, `FrameSchemaMismatchRefusal`, or `KnownAnswerVectorParity` across persisted `payload.regression_cases`, boundary fixtures, `payload.known_answer_vectors`, or seeded `proptest` samples.
 //!   Decision: conformance runner halts at the violated contract check and records `failed_check`, `modulus_id`, and diagnostic `detail` in `ScalarHashConformanceError`.
 //!   Dependency: `IHashToScalarCapability::algorithm_id`, `IHashToScalarCapability::hash_bytes_to_scalar`, `IHashToScalarCapability::hash_frame_to_scalar`, `FieldFrameCodec::new`, `ICanonicalWordCodec::encode_frame`, `arb_scalar_hash_domain_tag`, `arb_field_frame_for_schema`.
 //!   Outcome: returns `Err(ScalarHashConformanceError)`.
