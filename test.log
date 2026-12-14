@@ -1,51 +1,43 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-     Running unittests src\lib.rs (.agent\worktrees\impl-aeo-declaration\target\debug\deps\adapter_entropy_os-6249c2f2ac0160e5.exe)
+   Compiling cfg-if v1.0.5
+   Compiling bitflags v2.13.2
+   Compiling regex-syntax v0.8.11
+   Compiling subtle v2.6.1
+   Compiling unarray v0.1.4
+   Compiling itoa v1.0.18
+   Compiling rand_core v0.10.1
+   Compiling memchr v2.8.3
+   Compiling pin-project-lite v0.2.19
+   Compiling tracing-core v0.1.37
+   Compiling zerocopy v0.8.59
+   Compiling crunchy v0.2.4
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling num-traits v0.2.19
+   Compiling zeroize v1.9.0
+   Compiling getrandom v0.3.4
+   Compiling tiny-keccak v2.0.2
+   Compiling getrandom v0.4.4
+   Compiling rand_core v0.9.5
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-adapter\packages\boundary-wrappers)
+   Compiling rand v0.9.5
+   Compiling rand_xorshift v0.4.0
+   Compiling tracing v0.1.44
+   Compiling serde_json v1.0.157
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling proptest v1.11.0
+   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-adapter\packages\entropy-port)
+   Compiling adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-adapter\packages\adapter-entropy-os)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.24s
+     Running unittests src\lib.rs (.agent\worktrees\gen-aeo-adapter\target\debug\deps\adapter_entropy_os-6249c2f2ac0160e5.exe)
 
-running 28 tests
-test declaration::test::declaration_admits_draw_byte_length_enforces_holder_handle_scope_within_os_domain ... ok
-test declaration::test::declaration_try_new_explicit_draw_bounds_admits_boundary_and_interior_intervals ... ok
-test declaration::test::declaration_try_new_admitted_settings_narrows_scoped_declaration_while_preserving_member_domain ... ok
-test declaration::test::declaration_try_new_full_member_domain_binds_full_static_bounds_and_metadata ... ok
-test declaration::test_narrow_and_forms::declaration_resolve_draw_forms_projects_slot_and_memory_only_secret_forms_with_checked_frame_lengths ... ok
-test declaration::test::declaration_try_new_explicit_draw_bounds_refuses_zero_min_ceiling_breach_and_inverted_intervals ... ok
-test declaration::test_narrow_and_forms::declaration_resolve_draw_forms_refuses_zero_ceiling_breach_and_out_of_scope_widths ... ok
-test declaration::test_declare_and_error::declare_os_entropy_refuses_invalid_explicit_bounds_and_admits_all_valid_scope_variants ... ok
-test declaration::test_narrow_and_forms::declaration_try_narrow_draw_bounds_narrows_monotonically_and_refuses_widening ... ok
-test declaration::test_narrow_and_forms::declaration_try_narrow_to_settings_narrows_monotonically_and_refuses_widening ... ok
-test settings::test::json_value_kind_display_formats_canonical_kind_spellings ... ok
-test declaration::test_declare_and_error::declaration_error_formats_secret_free_diagnostics_and_exposes_port_declaration_source ... ok
-test settings::test::json_value_kind_try_from_name_and_try_from_admit_all_canonical_spellings ... ok
-test settings::test::json_value_kind_try_from_name_refuses_unknown_and_non_canonical_spellings ... ok
-test settings::test::json_value_kind_name_returns_distinct_canonical_spellings_for_all_variants ... ok
-test settings::test::payload_try_from_json_refuses_all_non_object_json_kinds ... ok
-test settings::test::payload_try_from_json_admits_empty_json_object ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_admits_empty_object_and_binds_holder_scope ... ok
-test settings::test::payload_try_from_json_refuses_unexpected_keys_in_lexicographical_order ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_invalid_draw_bounds_after_empty_object_admission ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_non_object_documents_before_checking_params ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_unexpected_keys_before_checking_params ... ok
-test settings::test_admit_and_refusal::configuration_refusal_formats_secret_free_diagnostics_and_chains_declaration_source ... ok
-test settings::test_settings::settings_admits_draw_byte_length_enforces_holder_interval_within_wider_os_domain ... ok
-test settings::test_settings::settings_try_narrow_handle_scope_narrows_monotonically_and_refuses_widening ... ok
-test settings::test_settings::settings_try_new_constructs_holder_scoped_settings_and_exposes_accessors ... ok
-test settings::test_settings::settings_try_new_refuses_zero_min_ceiling_breach_and_inverted_draw_bounds ... ok
-test settings::test_admit_and_refusal::proptest_generators_and_fuzz_seed_corpus_enforce_settings_admission_contracts ... ok
+running 0 tests
 
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Doc-tests adapter_entropy_os
 
-running 9 tests
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropyJsonValueKind (line 22) ... ok
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::AdmitOsEntropySettingsPayload (line 122) ... ok
-test packages\adapter-entropy-os\src\settings\mod.rs - settings::admit_os_entropy_settings (line 329) ... ok
-test packages\adapter-entropy-os\src\declaration\mod.rs - declaration::declare_os_entropy (line 380) ... ok
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropyConfigurationRefusal (line 67) ... ok
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropySettings (line 175) ... ok
-test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyDeclaration (line 224) ... ok
-test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyDeclarationError (line 68) ... ok
-test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyResolvedForms (line 125) ... ok
+running 0 tests
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-all doctests ran in 1.33s; merged doctests compilation took 1.16s
