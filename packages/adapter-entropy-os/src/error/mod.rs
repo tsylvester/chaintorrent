@@ -96,3 +96,176 @@
 //! - `BRANCH-OS-ERROR-SOURCE-ADAPTER-DECLARATION`: Condition: `std::error::Error::source` called on `OsEntropyError::DeclarationScope(inner)`.
 //!   Decision: exhaustive `match` with no wildcard arm borrows `inner` (`&OsEntropyDeclarationError`) as `&(dyn std::error::Error + 'static)` via implicit unsized coercion without `as` casts.
 //!   Dependency: none. Outcome: returns `Some(inner)` as `&(dyn std::error::Error + 'static)`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_packaging;
+
+pub(crate) use self::interface::OsCsprngFailureParams;
+pub use self::interface::{OsCsprngFailure, OsEntropyError, RecoveredOsEntropyError};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DEFAULT_CSPRNG_CUSTOM_ERROR_CODE, DEFAULT_ERROR_DRAW_BYTE_LENGTH, OsCsprngFailureOverrides,
+    build_os_csprng_failure,
+};
+
+use entropy_port::declaration::{EntropyDeclarationError, EntropyIdentifier};
+use entropy_port::error::{EntropyDisposition, EntropyError, EntropyMemberSourceParams};
+
+use crate::declaration::OsEntropyDeclarationError;
+
+impl OsCsprngFailure {
+    /// Confines `params.requested_byte_length` and `params.vendor_error` unchanged inside private fields without lossy coercion.
+    #[must_use]
+    pub(crate) const fn from_getrandom_error(params: OsCsprngFailureParams) -> Self {
+        Self {
+            requested_byte_length: params.requested_byte_length,
+            vendor_error: params.vendor_error,
+        }
+    }
+
+    /// Returns the requested entropy draw byte width that failed without exposing the confined `getrandom::Error`.
+    #[must_use]
+    pub const fn requested_byte_length(&self) -> usize {
+        self.requested_byte_length
+    }
+}
+
+impl std::fmt::Debug for OsCsprngFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let diagnostic = self.vendor_error.to_string();
+        f.debug_struct("OsCsprngFailure")
+            .field("requested_byte_length", &self.requested_byte_length)
+            .field("diagnostic", &diagnostic)
+            .finish()
+    }
+}
+
+impl std::fmt::Display for OsCsprngFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "OS CSPRNG draw of {} bytes failed: {}",
+            self.requested_byte_length, self.vendor_error
+        )
+    }
+}
+
+impl OsEntropyError {
+    /// Returns [`EntropyIdentifier::Os`] identifying the operating-system entropy adapter member.
+    #[must_use]
+    pub const fn identifier(&self) -> EntropyIdentifier {
+        EntropyIdentifier::Os
+    }
+
+    /// Returns the total canonical snake-case kind spelling for this member error variant.
+    #[must_use]
+    pub const fn kind_name(&self) -> &'static str {
+        match self {
+            Self::KernelCsprng(_) => "kernel_csprng",
+            Self::RequestReceipt(_) => "request_receipt",
+            Self::DeclarationScope(_) => "declaration_scope",
+            Self::OutputProduct(_) => "output_product",
+        }
+    }
+
+    /// Classifies this member error into [`EntropyDisposition::PreEffectFailure`] or [`EntropyDisposition::ValueRefusal`].
+    #[must_use]
+    pub const fn disposition(&self) -> EntropyDisposition {
+        match self {
+            Self::KernelCsprng(_) | Self::OutputProduct(_) => EntropyDisposition::PreEffectFailure,
+            Self::RequestReceipt(_) | Self::DeclarationScope(_) => EntropyDisposition::ValueRefusal,
+        }
+    }
+
+    /// Confines a `getrandom::Error` failure parameter bundle inside [`OsEntropyError::KernelCsprng`].
+    #[must_use]
+    pub(crate) const fn kernel_csprng_from_getrandom(params: OsCsprngFailureParams) -> Self {
+        Self::KernelCsprng(OsCsprngFailure::from_getrandom_error(params))
+    }
+
+    /// Moves `self` into uniquely owned opaque member-source custody inside [`EntropyError`] paired with [`Self::disposition`].
+    #[must_use]
+    pub fn into_entropy_error(self) -> EntropyError {
+        let disposition = self.disposition();
+        EntropyError::from_member_source(EntropyMemberSourceParams {
+            disposition,
+            source: self,
+        })
+    }
+
+    /// Confines `params` inside [`OsEntropyError::KernelCsprng`] and packages it into [`EntropyError`] under [`EntropyDisposition::PreEffectFailure`].
+    #[must_use]
+    pub(crate) fn package_getrandom_failure(params: OsCsprngFailureParams) -> EntropyError {
+        Self::kernel_csprng_from_getrandom(params).into_entropy_error()
+    }
+
+    /// Wraps `failure` in [`OsEntropyError::KernelCsprng`] and packages it into [`EntropyError`] under [`EntropyDisposition::PreEffectFailure`].
+    #[must_use]
+    pub fn package_kernel_csprng_failure(failure: OsCsprngFailure) -> EntropyError {
+        Self::KernelCsprng(failure).into_entropy_error()
+    }
+
+    /// Wraps `error` in [`OsEntropyError::RequestReceipt`] and packages it into [`EntropyError`] under [`EntropyDisposition::ValueRefusal`].
+    #[must_use]
+    pub fn package_request_receipt_error(error: EntropyDeclarationError) -> EntropyError {
+        Self::RequestReceipt(error).into_entropy_error()
+    }
+
+    /// Wraps `error` in [`OsEntropyError::DeclarationScope`] and packages it into [`EntropyError`] under [`EntropyDisposition::ValueRefusal`].
+    #[must_use]
+    pub fn package_declaration_scope_error(error: OsEntropyDeclarationError) -> EntropyError {
+        Self::DeclarationScope(error).into_entropy_error()
+    }
+
+    /// Wraps `error` in [`OsEntropyError::OutputProduct`] and packages it into [`EntropyError`] under [`EntropyDisposition::PreEffectFailure`].
+    #[must_use]
+    pub fn package_output_product_error(error: EntropyDeclarationError) -> EntropyError {
+        Self::OutputProduct(error).into_entropy_error()
+    }
+
+    /// Downcasts `error`'s opaque member error source by reference to [`OsEntropyError`] when present and matching.
+    #[must_use]
+    pub fn recover_from_entropy_error(error: &EntropyError) -> RecoveredOsEntropyError<'_> {
+        error.downcast_member_source::<Self>()
+    }
+}
+
+impl From<OsEntropyError> for EntropyError {
+    fn from(error: OsEntropyError) -> Self {
+        error.into_entropy_error()
+    }
+}
+
+impl std::fmt::Display for OsEntropyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::KernelCsprng(failure) => {
+                write!(f, "OS entropy kernel CSPRNG failure: {failure}")
+            }
+            Self::RequestReceipt(inner) => {
+                write!(f, "OS entropy request receipt decode refused: {inner}")
+            }
+            Self::DeclarationScope(inner) => {
+                write!(f, "OS entropy declaration scope refused: {inner}")
+            }
+            Self::OutputProduct(inner) => {
+                write!(f, "OS entropy output product encoding failed: {inner}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for OsEntropyError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::KernelCsprng(_) => None,
+            Self::RequestReceipt(inner) | Self::OutputProduct(inner) => Some(inner),
+            Self::DeclarationScope(inner) => Some(inner),
+        }
+    }
+}
