@@ -1,13 +1,6 @@
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\packages\canonical-codec)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\packages\entropy-port)
-    Checking clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\packages\clock-port)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\packages\protocol-products)
-    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\packages\pairing-capability)
-    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\packages\hash-to-scalar-capability)
-    Checking lattice-capability v0.1.0 (C:\Users\Tim\ChainTorrent\packages\lattice-capability)
-    Checking idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\packages\idempotency-store-port)
-    Checking pairing-protocol-capability v0.1.0 (C:\Users\Tim\ChainTorrent\packages\pairing-protocol-capability)
-    Checking at-rest-cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\packages\at-rest-cipher-port)
-    Checking filesystem-port v0.1.0 (C:\Users\Tim\ChainTorrent\packages\filesystem-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.66s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s

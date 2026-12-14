@@ -20,7 +20,7 @@ canonical-codec = { path = "../canonical-codec" }
 crypto-bigint = "0.7.6"
 proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
 subtle = "2.6"
-tiny-keccak = { version = "2.0", features = ["keccak"] }
+tiny-keccak = { version = "2.0", features = ["cshake", "keccak"] }
 
 [dev-dependencies]
 canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
