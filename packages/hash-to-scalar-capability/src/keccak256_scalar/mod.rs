@@ -121,3 +121,115 @@
 //!   `ScalarFieldModulusId::modulus_be_bytes`, `crypto_bigint::U256`, `ScalarFieldElement::try_new`.
 //!   Outcome: returns `Ok(HashFrameToScalarSuccessReturn { scalar })` carrying the reduced `ScalarFieldElement` with
 //!   `scalar.modulus_id() == params.modulus_id` and `scalar.as_be_bytes() < &params.modulus_id.modulus_be_bytes()`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_refusals_and_conformance;
+
+use crypto_bigint::{NonZero, U256};
+use tiny_keccak::{Hasher, Keccak};
+
+use crate::scalar_hash_trait::{
+    AlgorithmIdParams, AlgorithmIdPayload, EncodeDomainTaggedPayload,
+    EncodeDomainTaggedPayloadDeps, EncodeDomainTaggedPayloadParams, HashBytesToScalarParams,
+    HashBytesToScalarPayload, HashBytesToScalarReturn, HashBytesToScalarSuccessReturn,
+    HashFrameToScalarParams, HashFrameToScalarPayload, HashFrameToScalarReturn,
+    HashFrameToScalarSuccessReturn, HashToScalarAlgorithmId, IHashToScalarCapability,
+    RawBytesDomainPayload, SCALAR_FIELD_BYTE_LENGTH, ScalarFieldElement,
+    ScalarFieldElementConstructorParams, ScalarFieldElementTryNewReturn, ScalarFieldModulusId,
+    ScalarHashError, StructuredFrameDomainPayload, encode_domain_tagged_payload,
+};
+
+pub use self::interface::{Keccak256ScalarHasher, Keccak256ScalarHasherConstructorParams};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Keccak256ScalarHasherConstructorParamsOverrides, build_keccak256_scalar_hasher,
+    build_keccak256_scalar_hasher_constructor_params,
+};
+
+impl Keccak256ScalarHasher {
+    /// Constructs a stateless deterministic `Keccak-256` and constant-time `U256` modular-reduction implementation of
+    /// [`IHashToScalarCapability`].
+    #[must_use]
+    pub const fn new(_params: Keccak256ScalarHasherConstructorParams) -> Self {
+        Self { _private: () }
+    }
+}
+
+fn keccak256_digest(framed_bytes: &[u8]) -> [u8; SCALAR_FIELD_BYTE_LENGTH] {
+    let mut keccak = Keccak::v256();
+    keccak.update(framed_bytes);
+    let mut digest_be = [0_u8; SCALAR_FIELD_BYTE_LENGTH];
+    keccak.finalize(&mut digest_be);
+    digest_be
+}
+
+fn hash_framed_bytes_to_scalar(
+    modulus_id: ScalarFieldModulusId,
+    framed_bytes: &[u8],
+) -> ScalarFieldElementTryNewReturn {
+    let digest_be = keccak256_digest(framed_bytes);
+    let modulus_be = modulus_id.modulus_be_bytes();
+    let digest_u256 = U256::from_be_slice(&digest_be);
+    let modulus_u256 = U256::from_be_slice(&modulus_be);
+    let Some(nonzero_modulus) = Option::<NonZero<U256>>::from(NonZero::new(modulus_u256)) else {
+        return Err(ScalarHashError::ScalarBytesNotReduced { modulus_id });
+    };
+    let reduced_u256 = digest_u256.rem(&nonzero_modulus);
+    let canonical_be_bytes = <[u8; SCALAR_FIELD_BYTE_LENGTH]>::from(reduced_u256.to_be_bytes());
+    ScalarFieldElement::try_new(ScalarFieldElementConstructorParams {
+        modulus_id,
+        canonical_be_bytes,
+    })
+}
+
+impl IHashToScalarCapability for Keccak256ScalarHasher {
+    fn algorithm_id(
+        &self,
+        _params: AlgorithmIdParams,
+        _payload: AlgorithmIdPayload,
+    ) -> HashToScalarAlgorithmId {
+        HashToScalarAlgorithmId::Keccak256
+    }
+
+    fn hash_bytes_to_scalar(
+        &self,
+        params: HashBytesToScalarParams,
+        payload: HashBytesToScalarPayload<'_>,
+    ) -> HashBytesToScalarReturn {
+        let framed = encode_domain_tagged_payload(
+            &EncodeDomainTaggedPayloadDeps,
+            EncodeDomainTaggedPayloadParams {
+                domain_tag: params.domain_tag,
+            },
+            EncodeDomainTaggedPayload::RawBytes(RawBytesDomainPayload {
+                bytes: payload.bytes,
+            }),
+        )?;
+        let scalar = hash_framed_bytes_to_scalar(params.modulus_id, &framed.framed_bytes)?;
+        Ok(HashBytesToScalarSuccessReturn { scalar })
+    }
+
+    fn hash_frame_to_scalar(
+        &self,
+        params: HashFrameToScalarParams,
+        payload: HashFrameToScalarPayload<'_>,
+    ) -> HashFrameToScalarReturn {
+        let framed = encode_domain_tagged_payload(
+            &EncodeDomainTaggedPayloadDeps,
+            EncodeDomainTaggedPayloadParams {
+                domain_tag: params.domain_tag,
+            },
+            EncodeDomainTaggedPayload::StructuredFrame(StructuredFrameDomainPayload {
+                schema: payload.schema,
+                frame: payload.frame,
+            }),
+        )?;
+        let scalar = hash_framed_bytes_to_scalar(params.modulus_id, &framed.framed_bytes)?;
+        Ok(HashFrameToScalarSuccessReturn { scalar })
+    }
+}
