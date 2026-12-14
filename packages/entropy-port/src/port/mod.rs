@@ -13,3 +13,21 @@
 //!
 //! Requirements:
 //! - `CR-05`
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+
+pub use self::interface::{
+    EntropyCallFuture, EntropyInvocationEnvelope, EntropyPortParams, EntropyPortPayload,
+    EntropyPortReturn, IEntropyPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EntropyPortParamsOverrides, EntropyPortPayloadOverrides, build_entropy_port_params,
+    build_entropy_port_payload,
+};
