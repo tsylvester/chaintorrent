@@ -1,4 +1,7 @@
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-hash-to-scalar-capability\packages\canonical-codec)
-    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-hash-to-scalar-capability\packages\hash-to-scalar-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.07s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-at_rest_cipher_port\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-at_rest_cipher_port\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-at_rest_cipher_port\packages\protocol-products)
+    Checking at-rest-cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-at_rest_cipher_port\packages\at-rest-cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.75s
