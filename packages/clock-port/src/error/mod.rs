@@ -88,3 +88,209 @@
 //! Branches (`ClockError::source` for `std::error::Error`):
 //! - `BRANCH-CLOCK-ERROR-SOURCE-MEMBER`: Condition: `self` inspected via `std::error::Error::source` with `self.cause` matching `ClockErrorCause::MemberSource(source)`. Decision: exposes the boxed member error as `&(dyn std::error::Error + 'static)` for standard error-chain traversal and downcasting. Dependency: `AsRef::as_ref`. Outcome: returns `Some(source)` as `Option<&(dyn std::error::Error + 'static)>`.
 //! - `BRANCH-CLOCK-ERROR-SOURCE-REFUSAL-NONE`: Condition: `self` inspected via `std::error::Error::source` with `self.cause` matching `ClockErrorCause::RefusalDetail(_)`. Decision: reports no underlying error cause on a family-level refusal detail. Dependency: none. Outcome: returns `None`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_equality_and_display;
+
+use std::error::Error;
+use std::fmt;
+
+use crate::declaration::{CLOCK_REQUEST_INPUT_SLOT, CLOCK_TIMESTAMP_OUTPUT_SLOT};
+
+pub use self::interface::{
+    BorrowedClockMemberError, ClockDisposition, ClockError, ClockErrorCause,
+    ClockErrorConstructorParams, ClockProductSlot, ClockRefusalDetail, ClockRefusalKind,
+    OpaqueClockMemberError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ClockErrorConstructorParamsOverrides, SyntheticClockMemberError,
+    SyntheticClockMemberErrorOverrides, build_clock_error, build_clock_error_constructor_params,
+    build_synthetic_clock_member_error,
+};
+
+impl ClockDisposition {
+    /// Returns the canonical snake-case spelling for this concrete-independent failure disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+            Self::SettledPostEffectFailure => "settled_post_effect_failure",
+            Self::AmbiguousInFlightFailure => "ambiguous_in_flight_failure",
+        }
+    }
+}
+
+impl ClockProductSlot {
+    /// Returns the canonical boundary slot spelling from [`crate::declaration`].
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::RequestInput => CLOCK_REQUEST_INPUT_SLOT,
+            Self::TimestampOutput => CLOCK_TIMESTAMP_OUTPUT_SLOT,
+        }
+    }
+}
+
+impl ClockRefusalKind {
+    /// Returns the canonical snake-case spelling for this family-level refusal kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ReceiptFormRefusal => "receipt_form_refusal",
+            Self::UnselectedIdentifier => "unselected_identifier",
+            Self::ReplayedFailure => "replayed_failure",
+            Self::LiveLeaseConflict => "live_lease_conflict",
+            Self::KeyPayloadMismatch => "key_payload_mismatch",
+            Self::AlreadyClaimedSingleUseOutput => "already_claimed_single_use_output",
+        }
+    }
+}
+
+impl ClockRefusalDetail {
+    /// Classifies this refusal detail into its copyable [`ClockRefusalKind`] identifier.
+    #[must_use]
+    pub const fn kind(&self) -> ClockRefusalKind {
+        match self {
+            Self::ReceiptFormRefusal { .. } => ClockRefusalKind::ReceiptFormRefusal,
+            Self::UnselectedIdentifier { .. } => ClockRefusalKind::UnselectedIdentifier,
+            Self::ReplayedFailure { .. } => ClockRefusalKind::ReplayedFailure,
+            Self::LiveLeaseConflict => ClockRefusalKind::LiveLeaseConflict,
+            Self::KeyPayloadMismatch => ClockRefusalKind::KeyPayloadMismatch,
+            Self::AlreadyClaimedSingleUseOutput => ClockRefusalKind::AlreadyClaimedSingleUseOutput,
+        }
+    }
+}
+
+impl ClockErrorCause {
+    /// Boxes a concrete or adapter member error unchanged into a uniquely owned thread-safe [`OpaqueClockMemberError`].
+    #[must_use]
+    pub fn from_member_error<E: Error + Send + Sync + 'static>(source: E) -> Self {
+        Self::MemberSource(Box::new(source))
+    }
+}
+
+impl PartialEq for ClockErrorCause {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::MemberSource(_), Self::MemberSource(_)) => true,
+            (Self::RefusalDetail(left), Self::RefusalDetail(right)) => left == right,
+            (Self::MemberSource(_), Self::RefusalDetail(_))
+            | (Self::RefusalDetail(_), Self::MemberSource(_)) => false,
+        }
+    }
+}
+
+impl Eq for ClockErrorCause {}
+
+impl ClockError {
+    /// Constructs a uniquely owned thread-safe [`ClockError`] from [`ClockErrorConstructorParams`].
+    #[must_use]
+    pub fn new(params: ClockErrorConstructorParams) -> Self {
+        Self {
+            disposition: params.disposition,
+            cause: params.cause,
+        }
+    }
+
+    /// Returns this error's concrete-independent [`ClockDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> ClockDisposition {
+        self.disposition
+    }
+
+    /// Borrows the closed family-level [`ClockRefusalDetail`] when this error carries a refusal detail rather than a member error source.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&ClockRefusalDetail> {
+        match &self.cause {
+            ClockErrorCause::RefusalDetail(detail) => Some(detail),
+            ClockErrorCause::MemberSource(_) => None,
+        }
+    }
+
+    /// Borrows the uniquely owned opaque member error as [`BorrowedClockMemberError`] when present.
+    #[must_use]
+    pub fn member_source(&self) -> Option<BorrowedClockMemberError<'_>> {
+        match &self.cause {
+            ClockErrorCause::MemberSource(source) => Some(source.as_ref()),
+            ClockErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Recovers a concrete or adapter member error by shared reference via standard `(dyn Error + Send + Sync + 'static)::downcast_ref`.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        match &self.cause {
+            ClockErrorCause::MemberSource(source) => source.as_ref().downcast_ref::<E>(),
+            ClockErrorCause::RefusalDetail(_) => None,
+        }
+    }
+}
+
+impl PartialEq for ClockError {
+    fn eq(&self, other: &Self) -> bool {
+        if self.disposition != other.disposition {
+            return false;
+        }
+        self.cause == other.cause
+    }
+}
+
+impl Eq for ClockError {}
+
+impl fmt::Display for ClockError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let disposition = self.disposition.name();
+        match &self.cause {
+            ClockErrorCause::MemberSource(source) => {
+                write!(f, "clock error ({disposition}): {source}")
+            }
+            ClockErrorCause::RefusalDetail(detail) => {
+                let refusal_kind = detail.kind().name();
+                match detail {
+                    ClockRefusalDetail::ReceiptFormRefusal { expected_slot } => write!(
+                        f,
+                        "clock error ({disposition}, {refusal_kind}): expected_slot={}",
+                        expected_slot.name()
+                    ),
+                    ClockRefusalDetail::UnselectedIdentifier { identifier } => write!(
+                        f,
+                        "clock error ({disposition}, {refusal_kind}): identifier={}",
+                        identifier.name()
+                    ),
+                    ClockRefusalDetail::ReplayedFailure { outcome } => write!(
+                        f,
+                        "clock error ({disposition}, {refusal_kind}): record_version={}, outcome_kind={}, fencing_token={}, settled_at_unix_millis={}",
+                        outcome.record_version().name(),
+                        outcome.outcome_kind().name(),
+                        outcome.fencing_token(),
+                        outcome.settled_at_unix_millis()
+                    ),
+                    ClockRefusalDetail::LiveLeaseConflict
+                    | ClockRefusalDetail::KeyPayloadMismatch
+                    | ClockRefusalDetail::AlreadyClaimedSingleUseOutput => {
+                        write!(f, "clock error ({disposition}, {refusal_kind})")
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl Error for ClockError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.cause {
+            ClockErrorCause::MemberSource(source) => {
+                let borrowed: &(dyn Error + 'static) = source.as_ref();
+                Some(borrowed)
+            }
+            ClockErrorCause::RefusalDetail(_) => None,
+        }
+    }
+}
