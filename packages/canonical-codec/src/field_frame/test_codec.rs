@@ -13,7 +13,7 @@ use super::{
     build_field_frame_codec, build_field_frame_codec_constructor_params, build_field_frame_schema,
 };
 
-/// Covers: XA-01, CR-09, BRANCH-CODEC-NEW
+/// Covers: XA-01@v2, CR-09@v2, BRANCH-CODEC-NEW
 /// Contract: FieldFrameCodec::new constructs a stateless deterministic FieldFrameCodec value equal to built instances.
 /// Arrange: typed FieldFrameCodecConstructorParams from build_field_frame_codec_constructor_params.
 /// Act: construct FieldFrameCodec via FieldFrameCodec::new and compare against build_field_frame_codec.
@@ -41,7 +41,7 @@ fn field_frame_codec_new_constructs_stateless_deterministic_codec() {
     assert!(encoded.is_ok());
 } // field_frame_codec_new_constructs_stateless_deterministic_codec
 
-/// Covers: CR-03, CR-04, CR-09, BRANCH-ENCODE-VALIDATION-REFUSAL
+/// Covers: CR-03, CR-04, CR-09@v2, BRANCH-ENCODE-VALIDATION-REFUSAL
 /// Contract: FieldFrameCodec::encode_frame delegates schema validation ahead of byte serialization and surfaces exact refusals.
 /// Arrange: 2-field schema [Uint16, Bytes(2..=3)] with a 1-field frame, a kind-mismatch frame, and an over-bounds Bytes frame.
 /// Act: call encode_frame on all three invalid frames.
@@ -115,7 +115,7 @@ fn encode_frame_propagates_validate_field_frame_count_kind_and_length_refusals()
     );
 } // encode_frame_propagates_validate_field_frame_count_kind_and_length_refusals
 
-/// Covers: CR-03, CR-04, CR-09, BRANCH-ENCODE-EXCEEDS-BYTE-LIMIT
+/// Covers: CR-03, CR-04, CR-09@v2, BRANCH-ENCODE-EXCEEDS-BYTE-LIMIT
 /// Contract: FieldFrameCodec::encode_frame refuses schema-valid frames whose canonical byte length exceeds schema.max_encoded_bytes().
 /// Arrange: 1-field Uint32 schema (canonical encoded size = 2 header + 1 tag + 4 value = 7 bytes) with max_encoded_bytes 6.
 /// Act: invoke encode_frame on FieldValue::Uint32(0x0102_0304).
@@ -150,7 +150,7 @@ fn encode_frame_refuses_serialized_output_exceeding_schema_max_encoded_bytes() {
     );
 } // encode_frame_refuses_serialized_output_exceeding_schema_max_encoded_bytes
 
-/// Covers: XA-01, CR-03, CR-09, BRANCH-ENCODE-SUCCESS
+/// Covers: XA-01@v2, CR-03, CR-09@v2, BRANCH-ENCODE-SUCCESS
 /// Contract: FieldFrameCodec::encode_frame writes exact 2-byte BE count, per-index tags 0x01..=0x0A, and canonical BE payloads.
 /// Arrange: 10-field all-kind schema at exact byte limit 183 and a 10-field frame exercising every variant.
 /// Act: invoke encode_frame on the 10-field frame.
@@ -222,7 +222,7 @@ fn encode_frame_writes_canonical_big_endian_tagged_bytes_across_all_ten_field_ki
     assert_eq!(outcome, Ok(EncodeFrameSuccessReturn { bytes: expected }));
 } // encode_frame_writes_canonical_big_endian_tagged_bytes_across_all_ten_field_kinds
 
-/// Covers: CR-04, CR-09, BRANCH-DECODE-EXCEEDS-BYTE-LIMIT
+/// Covers: XA-01@v2, CR-04, CR-09@v2, BRANCH-DECODE-EXCEEDS-BYTE-LIMIT
 /// Contract: FieldFrameCodec::decode_frame refuses oversized untrusted byte slices ahead of header or field parsing.
 /// Arrange: 1-field Bool schema with max_encoded_bytes 1 (even shorter than a 2-byte header) and a 2-byte wire slice.
 /// Act: invoke decode_frame.
@@ -254,7 +254,7 @@ fn decode_frame_refuses_wire_input_exceeding_schema_max_encoded_bytes_before_hea
     );
 } // decode_frame_refuses_wire_input_exceeding_schema_max_encoded_bytes_before_header_parse
 
-/// Covers: CR-04, CR-09, BRANCH-DECODE-TRUNCATED-HEADER
+/// Covers: CR-04, CR-09@v2, BRANCH-DECODE-TRUNCATED-HEADER
 /// Contract: FieldFrameCodec::decode_frame refuses 0-byte and 1-byte inputs shorter than the 2-byte u16 header.
 /// Arrange: 1-field Bool schema with max_encoded_bytes 32 and empty (&[]) plus 1-byte (&[0x00]) payloads.
 /// Act: invoke decode_frame on both truncated headers.
@@ -299,7 +299,7 @@ fn decode_frame_refuses_zero_and_one_byte_truncated_headers() {
     );
 } // decode_frame_refuses_zero_and_one_byte_truncated_headers
 
-/// Covers: CR-03, CR-04, CR-09, BRANCH-DECODE-FIELD-COUNT-MISMATCH
+/// Covers: CR-03, CR-04, CR-09@v2, BRANCH-DECODE-FIELD-COUNT-MISMATCH
 /// Contract: FieldFrameCodec::decode_frame refuses mismatched 2-byte header field count ahead of per-index tag parsing.
 /// Arrange: 2-field schema [Bool, Uint8] and wire bytes [0x00, 0x05, 0xFF] carrying header count 5 and unknown tag 0xFF.
 /// Act: invoke decode_frame.
@@ -331,7 +331,7 @@ fn decode_frame_refuses_header_field_count_mismatch_ahead_of_per_index_parsing()
     );
 } // decode_frame_refuses_header_field_count_mismatch_ahead_of_per_index_parsing
 
-/// Covers: CR-04, CR-09, BRANCH-DECODE-TRAILING-BYTES
+/// Covers: CR-04, CR-09@v2, BRANCH-DECODE-TRAILING-BYTES
 /// Contract: decode_frame refuses unconsumed trailing bytes remaining after all schema.field_count() fields decode validly.
 /// Arrange: 1-field Uint16 schema and valid 5-byte frame [0x00, 0x01, 0x03, 0xAB, 0xCD] followed by 3 trailing bytes.
 /// Act: invoke decode_frame.
@@ -361,7 +361,7 @@ fn decode_frame_refuses_unconsumed_trailing_bytes() {
     );
 } // decode_frame_refuses_unconsumed_trailing_bytes
 
-/// Covers: XA-01, CR-03, CR-09, BRANCH-DECODE-SUCCESS
+/// Covers: XA-01@v2, CR-03, CR-09@v2, BRANCH-DECODE-SUCCESS
 /// Contract: decode_frame reconstructs a validated FieldFrame across all ten FieldKind variants when zero trailing bytes remain.
 /// Arrange: independently constructed 181-byte canonical wire vector for all ten field kinds (including 1-byte dynamic Bytes) and matching schema.
 /// Act: invoke decode_frame on the 181-byte slice.

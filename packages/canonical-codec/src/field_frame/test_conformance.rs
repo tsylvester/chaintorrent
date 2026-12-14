@@ -8,23 +8,25 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
 use super::{
-    ByteLengthBoundsOverrides, CodecConformanceDepsOverrides, CodecConformanceError,
-    CodecConformanceParamsOverrides, CodecConformancePayloadOverrides,
-    CodecConformanceRefusalCheck, CodecConformanceRegressionCaseOverrides,
-    CodecConformanceSuccessReturn, DecodeFrameParams, DecodeFrameParamsOverrides,
-    DecodeFramePayload, DecodeFramePayloadOverrides, DecodeFrameReturn,
+    ByteLengthBoundsOverrides, Canonical512WordCodecConstructorParamsOverrides,
+    CodecConformanceDepsOverrides, CodecConformanceError, CodecConformanceParamsOverrides,
+    CodecConformancePayloadOverrides, CodecConformanceRefusalCheck,
+    CodecConformanceRegressionCaseOverrides, CodecConformanceSuccessReturn, DecodeFrameParams,
+    DecodeFrameParamsOverrides, DecodeFramePayload, DecodeFramePayloadOverrides, DecodeFrameReturn,
     DecodeFrameSuccessReturnOverrides, EncodeFrameParams, EncodeFramePayload, EncodeFrameReturn,
     EncodeFrameSuccessReturn, FieldDescriptor, FieldFrameCodec,
     FieldFrameCodecConstructorParamsOverrides, FieldFrameConstructorParamsOverrides,
     FieldFrameSchemaConstructorParamsOverrides, FieldValue, ICanonicalWordCodec,
-    MalformedFrameStrategyParamsOverrides, ValidateFieldFrameDepsOverrides,
-    ValidateFieldFrameParamsOverrides, ValidateFieldFramePayloadOverrides,
-    ValidateFieldFrameSuccessReturn, arb_field_frame_for_schema, arb_malformed_frame_bytes,
-    build_byte_length_bounds, build_codec_conformance_deps, build_codec_conformance_params,
-    build_codec_conformance_payload, build_codec_conformance_regression_case,
-    build_decode_frame_params, build_decode_frame_payload, build_decode_frame_success_return,
-    build_field_frame, build_field_frame_codec, build_field_frame_schema,
-    build_malformed_frame_strategy_params, build_validate_field_frame_deps,
+    MalformedFrameStrategyParamsOverrides, MalformedWord512FrameStrategyParamsOverrides,
+    ValidateFieldFrameDepsOverrides, ValidateFieldFrameParamsOverrides,
+    ValidateFieldFramePayloadOverrides, ValidateFieldFrameSuccessReturn,
+    arb_field_frame_for_schema, arb_malformed_512_word_frame_bytes, arb_malformed_frame_bytes,
+    build_byte_length_bounds, build_canonical_512_word_codec, build_codec_conformance_deps,
+    build_codec_conformance_params, build_codec_conformance_payload,
+    build_codec_conformance_regression_case, build_decode_frame_params, build_decode_frame_payload,
+    build_decode_frame_success_return, build_field_frame, build_field_frame_codec,
+    build_field_frame_schema, build_malformed_frame_strategy_params,
+    build_malformed_word512_frame_strategy_params, build_validate_field_frame_deps,
     build_validate_field_frame_params, build_validate_field_frame_payload,
     run_canonical_word_codec_conformance, validate_field_frame,
 };
@@ -43,7 +45,11 @@ impl ICanonicalWordCodec for NonDeterministicCodec {
         payload: EncodeFramePayload<'_>,
     ) -> EncodeFrameReturn {
         let mut out = self.inner.encode_frame(params, payload)?;
-        if self.counter.fetch_add(1, Ordering::SeqCst) % 2 == 1 {
+        if !self
+            .counter
+            .fetch_add(1, Ordering::SeqCst)
+            .is_multiple_of(2)
+        {
             out.bytes.push(0x00);
         }
         Ok(EncodeFrameSuccessReturn { bytes: out.bytes })
@@ -96,7 +102,7 @@ impl ICanonicalWordCodec for LaxTrailingBytesCodec {
     }
 }
 
-/// Covers: XA-01, CR-03, CR-09, BRANCH-PROPTEST-VALID-FRAME-STRATEGY
+/// Covers: XA-01@v2, CR-03, CR-09@v2, BRANCH-PROPTEST-VALID-FRAME-STRATEGY
 /// Contract: arb_field_frame_for_schema emits valid FieldFrame samples across all ten FieldDescriptor variants that pass validate_field_frame.
 /// Arrange: 10-field schema covering every FieldDescriptor variant with Bytes bounded to 2..=12, and a seeded TestRunner with failure_persistence None.
 /// Act: draw 48 proptest samples from arb_field_frame_for_schema(&schema) and run validate_field_frame on each.
@@ -170,11 +176,11 @@ fn arb_field_frame_for_schema_emits_valid_schema_conforming_frames_across_all_te
     assert_eq!(run_outcome, Ok(()));
 } // arb_field_frame_for_schema_emits_valid_schema_conforming_frames_across_all_ten_kinds
 
-/// Covers: CR-04, CR-09, BRANCH-PROPTEST-MALFORMED-BYTES-STRATEGY
-/// Contract: arb_malformed_frame_bytes emits shrinking corrupt wire vectors that are always refused by FieldFrameCodec::decode_frame.
-/// Arrange: default MalformedFrameStrategyParams (3-field Bool, Uint64, Bytes schema + canonical bytes) and FieldFrameCodec.
-/// Act: draw 96 proptest samples from arb_malformed_frame_bytes and pass each to FieldFrameCodec::decode_frame.
-/// Assert: every generated malformed byte vector is refused with Err(CanonicalCodecError).
+/// Covers: XA-01@v2, CR-04, CR-09@v2, BRANCH-PROPTEST-MALFORMED-BYTES-STRATEGY
+/// Contract: arb_malformed_frame_bytes replays persisted malformed self-tagged wire regressions first and emits shrinking corrupt wire vectors always refused by FieldFrameCodec::decode_frame.
+/// Arrange: default MalformedFrameStrategyParams, persisted malformed self-tagged regression vectors across all corruption classes, and FieldFrameCodec.
+/// Act: replay persisted malformed regression vectors through FieldFrameCodec::decode_frame ahead of drawing 96 proptest samples from arb_malformed_frame_bytes.
+/// Assert: every persisted regression fixture and every generated malformed byte vector is refused with Err(CanonicalCodecError).
 #[test]
 fn arb_malformed_frame_bytes_emits_shrinking_corrupt_vectors_always_refused_by_decode_frame() {
     // Arrange
@@ -182,6 +188,23 @@ fn arb_malformed_frame_bytes_emits_shrinking_corrupt_vectors_always_refused_by_d
     let strategy_params =
         build_malformed_frame_strategy_params(MalformedFrameStrategyParamsOverrides::default());
     let schema = strategy_params.schema.clone();
+    let canonical = strategy_params.canonical_bytes.clone();
+    let mut bad_bool = canonical.clone();
+    bad_bool[3] = 0x02;
+    let mut bad_tag = canonical.clone();
+    bad_tag[2] = 0xFF;
+    let mut trailing = canonical.clone();
+    trailing.push(0x00);
+    let persisted_regressions = [
+        vec![0_u8; schema.max_encoded_bytes().saturating_add(1)],
+        Vec::new(),
+        vec![0x00],
+        canonical[..canonical.len().saturating_sub(1)].to_vec(),
+        vec![0x00, 0x09, 0x01, 0x00],
+        bad_tag,
+        bad_bool,
+        trailing,
+    ];
     let strategy = arb_malformed_frame_bytes(strategy_params);
     let mut runner = TestRunner::new_with_rng(
         Config {
@@ -193,6 +216,17 @@ fn arb_malformed_frame_bytes_emits_shrinking_corrupt_vectors_always_refused_by_d
     );
 
     // Act
+    let replay_outcomes: Vec<_> = persisted_regressions
+        .iter()
+        .map(|corrupt| {
+            codec.decode_frame(
+                build_decode_frame_params(DecodeFrameParamsOverrides {
+                    schema: Some(schema.clone()),
+                }),
+                build_decode_frame_payload(corrupt, DecodeFramePayloadOverrides),
+            )
+        })
+        .collect();
     let run_outcome = runner.run(&strategy, |corrupt_bytes| {
         let decoded = codec.decode_frame(
             build_decode_frame_params(DecodeFrameParamsOverrides {
@@ -209,10 +243,106 @@ fn arb_malformed_frame_bytes_emits_shrinking_corrupt_vectors_always_refused_by_d
     });
 
     // Assert
-    assert!(run_outcome.is_ok());
+    for (idx, replay) in replay_outcomes.iter().enumerate() {
+        assert!(
+            replay.is_err(),
+            "persisted malformed frame regression {idx} unexpectedly decoded Ok"
+        );
+    }
+    assert_eq!(run_outcome, Ok(()));
 } // arb_malformed_frame_bytes_emits_shrinking_corrupt_vectors_always_refused_by_decode_frame
 
-/// Covers: XA-01, CR-04, CR-09, BRANCH-CONFORMANCE-VIOLATION
+/// Covers: XA-01@v2, CR-04, CR-09@v2, BS33, BRANCH-PROPTEST-MALFORMED-WORD512-BYTES-STRATEGY
+/// Contract: arb_malformed_512_word_frame_bytes replays persisted malformed 512-bit word regressions first and emits shrinking corrupt 64-byte word vectors always refused by Canonical512WordCodec::decode_frame.
+/// Arrange: default MalformedWord512FrameStrategyParams, persisted malformed 512-bit word regression vectors across all corruption classes, and Canonical512WordCodec.
+/// Act: replay persisted malformed 512-bit regression vectors through Canonical512WordCodec::decode_frame ahead of drawing 96 proptest samples from arb_malformed_512_word_frame_bytes.
+/// Assert: every persisted regression fixture and every generated malformed 512-bit word vector is refused with Err(CanonicalCodecError).
+#[test]
+fn arb_malformed_512_word_frame_bytes_replays_regressions_and_refuses_all_generated_vectors() {
+    // Arrange
+    let codec = build_canonical_512_word_codec(Canonical512WordCodecConstructorParamsOverrides);
+    let strategy_params = build_malformed_word512_frame_strategy_params(
+        MalformedWord512FrameStrategyParamsOverrides::default(),
+    );
+    let schema = strategy_params.schema.clone();
+    let canonical = strategy_params.canonical_bytes.clone();
+    let mut bad_bool = canonical.clone();
+    bad_bool[63] = 0x02;
+    let mut bad_uint64_pad = canonical.clone();
+    bad_uint64_pad[64] = 0x01;
+    let mut bad_dyn_offset = canonical.clone();
+    bad_dyn_offset[191] = 128;
+    let mut bad_dyn_len_high = canonical.clone();
+    bad_dyn_len_high[192] = 0x01;
+    let mut bad_dyn_oob_len = canonical.clone();
+    bad_dyn_oob_len[255] = 65;
+    let mut bad_dyn_data_pad = canonical.clone();
+    if let Some(last) = bad_dyn_data_pad.last_mut() {
+        *last = 0x7F;
+    }
+    let mut trailing = canonical.clone();
+    trailing.extend_from_slice(&[0_u8; 64]);
+    let persisted_regressions = [
+        vec![0_u8; schema.max_encoded_bytes().saturating_add(1)],
+        Vec::new(),
+        vec![0_u8; 63],
+        canonical[..112].to_vec(),
+        bad_bool,
+        bad_uint64_pad,
+        bad_dyn_offset,
+        bad_dyn_len_high,
+        bad_dyn_oob_len,
+        bad_dyn_data_pad,
+        trailing,
+    ];
+    let strategy = arb_malformed_512_word_frame_bytes(strategy_params);
+    let mut runner = TestRunner::new_with_rng(
+        Config {
+            cases: 96,
+            failure_persistence: None,
+            ..Config::default()
+        },
+        TestRng::from_seed(RngAlgorithm::ChaCha, &TEST_PROPTEST_SEED),
+    );
+
+    // Act
+    let replay_outcomes: Vec<_> = persisted_regressions
+        .iter()
+        .map(|corrupt| {
+            codec.decode_frame(
+                build_decode_frame_params(DecodeFrameParamsOverrides {
+                    schema: Some(schema.clone()),
+                }),
+                build_decode_frame_payload(corrupt, DecodeFramePayloadOverrides),
+            )
+        })
+        .collect();
+    let run_outcome = runner.run(&strategy, |corrupt_bytes| {
+        let decoded = codec.decode_frame(
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(schema.clone()),
+            }),
+            build_decode_frame_payload(&corrupt_bytes, DecodeFramePayloadOverrides),
+        );
+        if decoded.is_ok() {
+            return Err(TestCaseError::fail(
+                "malformed 512-bit word wire bytes unexpectedly decoded Ok",
+            ));
+        }
+        Ok(())
+    });
+
+    // Assert
+    for (idx, replay) in replay_outcomes.iter().enumerate() {
+        assert!(
+            replay.is_err(),
+            "persisted malformed 512-bit word regression {idx} unexpectedly decoded Ok"
+        );
+    }
+    assert_eq!(run_outcome, Ok(()));
+} // arb_malformed_512_word_frame_bytes_replays_regressions_and_refuses_all_generated_vectors
+
+/// Covers: XA-01@v2, CR-04, CR-09@v2, BRANCH-CONFORMANCE-VIOLATION@v2
 /// Contract: run_canonical_word_codec_conformance halts with Err(CodecConformanceError) when a codec violates determinism or refusal checks.
 /// Arrange: NonDeterministicCodec over a 1-field Bool(false) regression case and LaxTrailingBytesCodec (accepting 32 trailing zero bytes).
 /// Act: invoke run_canonical_word_codec_conformance on both defective codecs.
@@ -276,16 +406,18 @@ fn run_canonical_word_codec_conformance_detects_round_trip_determinism_and_refus
     );
 } // run_canonical_word_codec_conformance_detects_round_trip_determinism_and_refusal_violations
 
-/// Covers: XA-01, CR-03, CR-04, CR-09, BRANCH-CONFORMANCE-SUCCESS
-/// Contract: run_canonical_word_codec_conformance succeeds on FieldFrameCodec across persisted regressions, boundary extremes, refusals, and proptest samples.
-/// Arrange: FieldFrameCodec, default CodecConformancePayload (2 schemas + 4 persisted regressions), and proptest_cases 24.
-/// Act: invoke run_canonical_word_codec_conformance.
-/// Assert: returns Ok(CodecConformanceSuccessReturn { cases_verified: 65 }) (4 regressions + 4 boundary extremes + 9 refusals + 48 proptest samples).
+/// Covers: XA-01@v2, CR-03, CR-04, CR-09@v2, BS33, BRANCH-CONFORMANCE-SUCCESS@v2
+/// Contract: run_canonical_word_codec_conformance succeeds on both FieldFrameCodec and Canonical512WordCodec across persisted regressions, boundary extremes, refusals, and proptest samples.
+/// Arrange: FieldFrameCodec, Canonical512WordCodec, default CodecConformancePayload (2 schemas + 4 persisted regressions), and proptest_cases 24.
+/// Act: invoke run_canonical_word_codec_conformance on FieldFrameCodec and Canonical512WordCodec.
+/// Assert: both codecs return Ok(CodecConformanceSuccessReturn { cases_verified: 65 }) (4 regressions + 4 boundary extremes + 9 refusals + 48 proptest samples).
 #[test]
-fn run_canonical_word_codec_conformance_verifies_field_frame_codec_with_persisted_regressions() {
+fn run_canonical_word_codec_conformance_verifies_field_frame_and_512_word_codecs_with_regressions()
+{
     // Arrange
-    let codec = build_field_frame_codec(FieldFrameCodecConstructorParamsOverrides);
-    let deps = build_codec_conformance_deps(&codec, CodecConformanceDepsOverrides);
+    let tagged_codec = build_field_frame_codec(FieldFrameCodecConstructorParamsOverrides);
+    let word512_codec =
+        build_canonical_512_word_codec(Canonical512WordCodecConstructorParamsOverrides);
     let params = build_codec_conformance_params(CodecConformanceParamsOverrides {
         proptest_cases: Some(24),
         seed: None,
@@ -293,11 +425,24 @@ fn run_canonical_word_codec_conformance_verifies_field_frame_codec_with_persiste
     let payload = build_codec_conformance_payload(CodecConformancePayloadOverrides::default());
 
     // Act
-    let outcome = run_canonical_word_codec_conformance(&deps, params, payload);
+    let tagged_outcome = run_canonical_word_codec_conformance(
+        &build_codec_conformance_deps(&tagged_codec, CodecConformanceDepsOverrides),
+        params,
+        payload.clone(),
+    );
+    let word512_outcome = run_canonical_word_codec_conformance(
+        &build_codec_conformance_deps(&word512_codec, CodecConformanceDepsOverrides),
+        params,
+        payload,
+    );
 
     // Assert
     assert_eq!(
-        outcome,
+        tagged_outcome,
         Ok(CodecConformanceSuccessReturn { cases_verified: 65 })
     );
-} // run_canonical_word_codec_conformance_verifies_field_frame_codec_with_persisted_regressions
+    assert_eq!(
+        word512_outcome,
+        Ok(CodecConformanceSuccessReturn { cases_verified: 65 })
+    );
+} // run_canonical_word_codec_conformance_verifies_field_frame_and_512_word_codecs_with_regressions

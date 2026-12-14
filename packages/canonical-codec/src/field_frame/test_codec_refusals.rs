@@ -10,7 +10,7 @@ use super::{
     build_field_frame_codec, build_field_frame_schema,
 };
 
-/// Covers: CR-04, CR-09, BRANCH-DECODE-LOWEST-INDEX-TRUNCATED-FIELD
+/// Covers: CR-04, CR-09@v2, BRANCH-DECODE-LOWEST-INDEX-TRUNCATED-FIELD
 /// Contract: decode_frame halts at the lowest offending index when remaining bytes lack the 1B tag, 4B Bytes prefix, or payload.
 /// Arrange: 3-field schema [Bool, Bytes(1..=4), Uint32] with valid field 0 and three inputs truncated at field 1's tag, prefix, and payload.
 /// Act: invoke decode_frame on all three truncated slices.
@@ -84,7 +84,7 @@ fn decode_frame_halts_at_lowest_index_truncated_tag_length_prefix_or_value_paylo
     );
 } // decode_frame_halts_at_lowest_index_truncated_tag_length_prefix_or_value_payload
 
-/// Covers: CR-04, CR-09, BRANCH-DECODE-LOWEST-INDEX-UNKNOWN-WIRE-TAG
+/// Covers: CR-04, CR-09@v2, BRANCH-DECODE-LOWEST-INDEX-UNKNOWN-WIRE-TAG
 /// Contract: decode_frame halts at the lowest offending index whose 1-byte wire tag lies outside 0x01..=0x0A.
 /// Arrange: 3-field schema [Bool, Uint8, Uint8] with valid field 0 and unrecognized tags 0x00 at index 1 and 0x0B at index 2.
 /// Act: invoke decode_frame.
@@ -121,7 +121,7 @@ fn decode_frame_halts_at_lowest_index_unknown_wire_tag_outside_closed_range() {
     );
 } // decode_frame_halts_at_lowest_index_unknown_wire_tag_outside_closed_range
 
-/// Covers: CR-03, CR-04, CR-09, BRANCH-DECODE-LOWEST-INDEX-KIND-MISMATCH
+/// Covers: CR-03, CR-04, CR-09@v2, BRANCH-DECODE-LOWEST-INDEX-KIND-MISMATCH
 /// Contract: decode_frame halts at the lowest offending index whose recognized wire tag disagrees with schema.descriptors()[index].kind().
 /// Arrange: 3-field schema [Bool, Uint32, Uint64] and wire bytes sending Bool at index 0, Uint8 (0x02) at index 1, and Bool (0x01) at index 2.
 /// Act: invoke decode_frame.
@@ -159,7 +159,7 @@ fn decode_frame_halts_at_lowest_index_recognized_wire_tag_kind_mismatch() {
     );
 } // decode_frame_halts_at_lowest_index_recognized_wire_tag_kind_mismatch
 
-/// Covers: CR-04, CR-09, BRANCH-DECODE-LOWEST-INDEX-NON-CANONICAL-ENCODING
+/// Covers: CR-04, CR-09@v2, BRANCH-DECODE-LOWEST-INDEX-NON-CANONICAL-ENCODING
 /// Contract: decode_frame halts at the lowest offending Bool index whose value byte lies outside {0x00, 0x01}.
 /// Arrange: 3-field Bool schema with canonical 0x01 at index 0 and non-canonical 0x02 at index 1 and 0xFF at index 2.
 /// Act: invoke decode_frame.
@@ -196,7 +196,7 @@ fn decode_frame_halts_at_lowest_index_non_canonical_bool_byte() {
     );
 } // decode_frame_halts_at_lowest_index_non_canonical_bool_byte
 
-/// Covers: CR-03, CR-04, CR-09, BRANCH-DECODE-LOWEST-INDEX-LENGTH-OUT-OF-BOUNDS
+/// Covers: CR-03, CR-04, CR-09@v2, BRANCH-DECODE-LOWEST-INDEX-LENGTH-OUT-OF-BOUNDS
 /// Contract: decode_frame checks ByteLengthBounds ahead of reading or allocating actual_bytes and halts at the lowest offending index.
 /// Arrange: 3-field schema [Bool, Bytes(2..=4), Bytes(2..=4)] where index 1 declares u32 length 99 with zero payload bytes after it.
 /// Act: invoke decode_frame on the oversized-length wire slice and an under-min-length wire slice.

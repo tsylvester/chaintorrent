@@ -3,63 +3,98 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-   Compiling cfg-if v1.0.5
-   Compiling typenum v1.20.1
-   Compiling cpufeatures v0.2.17
-   Compiling foldhash v0.2.0
-   Compiling bytes v1.12.1
-   Compiling regex-syntax v0.8.11
-   Compiling bitflags v2.13.2
-   Compiling unarray v0.1.4
-   Compiling itoa v1.0.18
-   Compiling subtle v2.6.1
-   Compiling pin-project-lite v0.2.19
-   Compiling tracing-core v0.1.37
-   Compiling zerocopy v0.8.59
-   Compiling ruint v1.21.1
-   Compiling crunchy v0.2.4
-   Compiling num-traits v0.2.19
-   Compiling derive_more v2.1.1
-   Compiling zeroize v1.9.0
-   Compiling getrandom v0.3.4
-   Compiling keccak v0.2.2
-   Compiling const-hex v1.19.3
-   Compiling tiny-keccak v2.0.2
-   Compiling hashbrown v0.17.1
-   Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_port\packages\boundary-wrappers)
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling rand_xorshift v0.4.0
-   Compiling rand v0.9.5
-   Compiling tracing v0.1.44
-   Compiling hybrid-array v0.4.15
-   Compiling block-buffer v0.12.1
-   Compiling crypto-common v0.2.2
-   Compiling digest v0.11.3
-   Compiling sha3 v0.11.0
-   Compiling alloy-sol-macro-expander v1.7.3
-   Compiling alloy-primitives v1.7.3
-   Compiling ppv-lite86 v0.2.21
-   Compiling rand_chacha v0.9.0
-   Compiling proptest v1.11.0
-   Compiling alloy-sol-macro v1.7.3
-   Compiling alloy-sol-types v1.7.3
-   Compiling clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_port\packages\clock-port)
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_port\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_port\packages\protocol-products)
-   Compiling chain-forms-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_port\packages\chain-forms-port)
-   Compiling envelope-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_port\packages\envelope-port)
-   Compiling chain-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-chain_port\packages\chain-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.74s
-     Running unittests src\lib.rs (.agent\worktrees\plan-chain_port\target\debug\deps\chain_port-0aa8ff9128fe9d54.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\cc-field_frame\packages\canonical-codec)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.48s
+     Running unittests src\lib.rs (.agent\worktrees\cc-field_frame\target\debug\deps\canonical_codec-3ce6071a92c9a53e.exe)
 
-running 0 tests
+running 67 tests
+test field_frame::test::field_value_kind_projects_every_value_variant_to_matching_field_kind ... ok
+test field_frame::test::field_descriptor_kind_projects_every_descriptor_variant_to_matching_field_kind ... ok
+test evm_abi::test::encode_frame_refuses_schema_violations_and_abi_outputs_exceeding_byte_limit ... ok
+test field_frame::test::field_kind_try_from_name_and_try_from_str_admit_every_closed_spelling ... ok
+test field_frame::test::field_kind_try_from_name_refuses_unrecognized_boundary_text ... ok
+test evm_abi::test_decode_tail_refusals::decode_frame_halts_at_lowest_index_dynamic_length_bounds_tail_truncation_and_tail_padding_refusals ... ok
+test evm_abi::test::evm_abi_codec_new_constructs_stateless_deterministic_32_byte_word_codec ... ok
+test field_frame::test::field_kind_name_maps_all_ten_variants_to_distinct_canonical_spellings ... ok
+test evm_abi::test::encode_frame_serializes_canonical_32_byte_evm_abi_words_across_all_ten_field_kinds ... ok
+test evm_abi::test::decode_frame_refuses_oversized_empty_and_trailing_byte_wire_inputs ... ok
+test evm_abi::test_decode_refusals::decode_frame_halts_at_lowest_index_static_head_truncation_static_word_padding_and_dynamic_offset_refusals ... ok
+test evm_abi::test::decode_frame_reconstructs_all_ten_field_kinds_from_canonical_32_byte_evm_abi_words ... ok
+test field_frame::test::frame_try_new_refuses_empty_and_over_max_field_counts_ahead_of_payload_ceilings ... ok
+test field_frame::test::schema_try_new_accepts_boundary_field_counts_and_byte_ceilings ... ok
+test field_frame::test::schema_try_new_halts_at_lowest_index_with_inverted_or_over_max_descriptor_byte_bounds ... ok
+test field_frame::test::schema_try_new_refuses_empty_and_over_max_descriptor_counts_ahead_of_other_checks ... ok
+test field_frame::test::schema_try_new_refuses_zero_and_over_max_encoded_byte_limits_ahead_of_descriptor_bounds ... ok
+test field_frame::test_codec::decode_frame_refuses_header_field_count_mismatch_ahead_of_per_index_parsing ... ok
+test field_frame::test_codec::decode_frame_reconstructs_all_ten_field_kinds_from_canonical_wire_bytes ... ok
+test field_frame::test_codec::decode_frame_refuses_unconsumed_trailing_bytes ... ok
+test field_frame::test_codec::decode_frame_refuses_wire_input_exceeding_schema_max_encoded_bytes_before_header_parse ... ok
+test field_frame::test_codec::decode_frame_refuses_zero_and_one_byte_truncated_headers ... ok
+test field_frame::test_codec::encode_frame_propagates_validate_field_frame_count_kind_and_length_refusals ... ok
+test field_frame::test_codec::encode_frame_refuses_serialized_output_exceeding_schema_max_encoded_bytes ... ok
+test field_frame::test_codec::encode_frame_writes_canonical_big_endian_tagged_bytes_across_all_ten_field_kinds ... ok
+test field_frame::test_codec::field_frame_codec_new_constructs_stateless_deterministic_codec ... ok
+test field_frame::test_codec_refusals::decode_frame_halts_at_lowest_index_bytes_length_out_of_bounds_before_payload_read ... ok
+test field_frame::test_codec_refusals::decode_frame_halts_at_lowest_index_non_canonical_bool_byte ... ok
+test field_frame::test_codec_refusals::decode_frame_halts_at_lowest_index_recognized_wire_tag_kind_mismatch ... ok
+test field_frame::test::frame_try_new_halts_at_lowest_index_whose_bytes_exceed_max_field_frame_bytes ... ok
+test field_frame::test_codec_refusals::decode_frame_halts_at_lowest_index_truncated_tag_length_prefix_or_value_payload ... ok
+test field_frame::test_codec_refusals::decode_frame_halts_at_lowest_index_unknown_wire_tag_outside_closed_range ... ok
+test field_frame::test::frame_try_new_accepts_boundary_field_counts_and_max_length_bytes_payload ... ok
+test field_frame::test_endian_boundary::little_endian_u64_coeffs_try_new_admits_canonical_little_endian_coefficients_below_modulus ... ok
+test field_frame::test_endian_boundary::little_endian_u64_coeffs_try_new_halts_at_lowest_index_reaching_or_exceeding_modulus ... ok
+test field_frame::test_endian_boundary::little_endian_u64_coeffs_try_new_refuses_empty_and_over_max_byte_buffers ... ok
+test field_frame::test_endian_boundary::little_endian_u64_coeffs_try_new_refuses_moduli_below_two_ahead_of_byte_checks ... ok
+test field_frame::test_conformance::run_canonical_word_codec_conformance_detects_round_trip_determinism_and_refusal_violations ... ok
+test field_frame::test_endian_boundary::little_endian_u64_coeffs_try_new_refuses_unaligned_partial_coefficient_bytes ... ok
+test field_frame::test_endian_boundary::merkle_u64_le_length_try_new_decodes_canonical_8_byte_little_endian_length ... ok
+test field_frame::test_endian_boundary::merkle_u64_le_length_try_new_refuses_non_8_byte_slices ... ok
+test field_frame::test_endian_boundary::qrvm_uint512_word_try_new_admits_full_512_bit_and_zero_high_padded_words ... ok
+test field_frame::test_endian_boundary::qrvm_uint512_word_try_new_halts_at_lowest_nonzero_high_padding_byte_when_u64_range_required ... ok
+test field_frame::test_endian_boundary::qrvm_uint512_word_try_new_refuses_non_64_byte_slices_ahead_of_padding_checks ... ok
+test field_frame::test_endian_boundary::qrvm_uint512_word_try_to_u64_be_decodes_big_endian_u64_when_high_bytes_are_zero ... ok
+test field_frame::test_endian_boundary::qrvm_uint512_word_try_to_u64_be_refuses_lossy_narrowing_at_lowest_nonzero_high_byte ... ok
+test field_frame::test_validate::validate_field_frame_accepts_matching_all_kind_frame_and_reports_count ... ok
+test field_frame::test_validate::validate_field_frame_halts_at_lowest_index_bytes_length_out_of_bounds ... ok
+test field_frame::test_validate::validate_field_frame_halts_at_lowest_index_kind_mismatch_ahead_of_later_violations ... ok
+test field_frame::test_validate::validate_field_frame_refuses_mismatched_arity_ahead_of_per_index_checks ... ok
+test field_frame::test_word512::canonical_512_word_codec_new_constructs_stateless_deterministic_64_byte_word_codec ... ok
+test field_frame::test_word512::word512_decode_frame_reconstructs_all_ten_field_kinds_from_canonical_64_byte_words ... ok
+test field_frame::test_word512::word512_decode_frame_refuses_inputs_shorter_than_one_64_byte_qrvm_word ... ok
+test field_frame::test_word512::word512_decode_frame_refuses_unconsumed_trailing_bytes ... ok
+test field_frame::test_word512::word512_decode_frame_refuses_wire_input_exceeding_schema_max_encoded_bytes_ahead_of_parsing ... ok
+test field_frame::test_word512::word512_encode_frame_propagates_validate_field_frame_count_kind_and_length_refusals ... ok
+test field_frame::test_word512::word512_encode_frame_refuses_serialized_output_exceeding_schema_max_encoded_bytes ... ok
+test field_frame::test_word512::word512_encode_frame_writes_canonical_64_byte_words_across_all_ten_field_kinds ... ok
+test field_frame::test_word512_refusals::word512_decode_frame_halts_at_lowest_index_bytes_length_out_of_bounds_before_payload_read ... ok
+test field_frame::test_word512_refusals::word512_decode_frame_halts_at_lowest_index_truncated_head_length_or_padded_data_words ... ok
+test field_frame::test_word512_refusals::word512_decode_frame_halts_at_lowest_index_non_canonical_static_or_dynamic_padding ... ok
+test field_frame::test_conformance::arb_malformed_512_word_frame_bytes_replays_regressions_and_refuses_all_generated_vectors ... ok
+test field_frame::test_conformance::arb_malformed_frame_bytes_emits_shrinking_corrupt_vectors_always_refused_by_decode_frame ... ok
+test field_frame::test_conformance::arb_field_frame_for_schema_emits_valid_schema_conforming_frames_across_all_ten_kinds ... ok
+test evm_abi::test_conformance::run_canonical_word_codec_conformance_verifies_evm_abi_codec_with_persisted_regressions ... ok
+test field_frame::test_conformance::run_canonical_word_codec_conformance_verifies_field_frame_and_512_word_codecs_with_regressions ... ok
+test evm_abi::test_conformance::arb_malformed_evm_abi_bytes_replays_persisted_regressions_and_refuses_all_generated_vectors ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-   Doc-tests chain_port
+   Doc-tests canonical_codec
 
-running 0 tests
+running 13 tests
+test packages\canonical-codec\src\evm_abi\interface.rs - evm_abi::interface::EvmAbiCodec (line 36) ... ok
+test packages\canonical-codec\src\field_frame\interface.rs - field_frame::interface::FieldKind (line 14) ... ok
+test packages\canonical-codec\src\field_frame\interface.rs - field_frame::interface::FieldFrame (line 221) ... ok
+test packages\canonical-codec\src\field_frame\interface.rs - field_frame::interface::FieldKind (line 36) ... ok
+test packages\canonical-codec\src\evm_abi\interface.rs - evm_abi::interface::EvmAbiCodec (line 90) ... ok
+test packages\canonical-codec\src\field_frame\interface.rs - field_frame::interface::CanonicalCodecError (line 407) ... ok
+test packages\canonical-codec\src\field_frame\interface_bs33.rs - field_frame::interface_bs33::QrvmUint512Word (line 101) ... ok
+test packages\canonical-codec\src\field_frame\interface.rs - field_frame::interface::FieldFrameCodec (line 356) ... ok
+test packages\canonical-codec\src\evm_abi\interface.rs - evm_abi::interface::EVM_ABI_WORD_BYTES (line 7) ... ok
+test packages\canonical-codec\src\field_frame\interface_bs33.rs - field_frame::interface_bs33::Canonical512WordCodec (line 17) ... ok
+test packages\canonical-codec\src\field_frame\interface.rs - field_frame::interface::FieldFrameSchema (line 173) ... ok
+test packages\canonical-codec\src\field_frame\interface_bs33.rs - field_frame::interface_bs33::MerkleU64LeLength (line 150) ... ok
+test packages\canonical-codec\src\field_frame\interface_bs33.rs - field_frame::interface_bs33::LittleEndianU64Coeffs (line 197) ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
+all doctests ran in 1.23s; merged doctests compilation took 1.08s

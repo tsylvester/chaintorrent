@@ -5,7 +5,7 @@
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, LC-13, BRANCH-EVM-ABI-CODEC-NEW
+/// // Covers: XA-01@v2, LC-13, BRANCH-EVM-ABI-CODEC-NEW
 /// // Contract: EVM_ABI_WORD_BYTES equals 32 and EvmAbiCodec::new constructs a deterministic stateless EvmAbiCodec.
 /// // Arrange: EvmAbiCodecConstructorParams value.
 /// // Act: construct two EvmAbiCodec instances via EvmAbiCodec::new.
@@ -34,7 +34,7 @@ pub struct EvmAbiCodecConstructorParams;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-CODEC-NEW, BRANCH-EVM-ABI-ENCODE-SUCCESS, BRANCH-EVM-ABI-DECODE-SUCCESS
+/// // Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-CODEC-NEW, BRANCH-EVM-ABI-ENCODE-SUCCESS, BRANCH-EVM-ABI-DECODE-SUCCESS
 /// // Contract: EvmAbiCodec canonically encodes and decodes left-aligned Bytes20, static two-word Bytes64, and dynamic Bytes round-trip.
 /// // Arrange: 3-field schema [Bytes20, Bytes64, Bytes(1..=8)], matching FieldFrame, and EvmAbiCodec.
 /// // Act: encode the frame with encode_frame and decode the resulting 192-byte ABI wire vector with decode_frame.

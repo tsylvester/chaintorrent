@@ -162,7 +162,7 @@ fn validate_field_frame_halts_at_lowest_index_bytes_length_out_of_bounds() {
     );
 } // validate_field_frame_halts_at_lowest_index_bytes_length_out_of_bounds
 
-/// Covers: XA-01, CR-03, BRANCH-VALIDATE-SUCCESS
+/// Covers: XA-01@v2, CR-03, BRANCH-VALIDATE-SUCCESS
 /// Contract: validate_field_frame succeeds on a 10-field all-kind frame within ByteLengthBounds and matches ValidateFieldFrameFn.
 /// Arrange: 10-field schema covering every FieldDescriptor variant, matching 10-field frame, and ValidateFieldFrameFn pointers.
 /// Act: invoke validate_field_frame and mock_validate_field_frame through ValidateFieldFrameFn bindings.

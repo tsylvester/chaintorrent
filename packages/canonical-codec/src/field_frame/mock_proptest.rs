@@ -172,32 +172,33 @@ fn locate_canonical_layout(schema: &FieldFrameSchema, canonical: &[u8]) -> Parse
         }
         tag_offsets.push(cursor);
         let tag = canonical[cursor];
-        cursor += 1;
+        cursor = cursor.saturating_add(1);
         match tag {
             0x01 => {
                 if cursor < canonical.len() {
                     bool_value_offsets.push(cursor);
                 }
-                cursor += 1;
+                cursor = cursor.saturating_add(1);
             }
-            0x02 => cursor += 1,
-            0x03 => cursor += 2,
-            0x04 => cursor += 4,
-            0x05 => cursor += 8,
-            0x06 | 0x08 => cursor += 32,
-            0x07 => cursor += 20,
-            0x09 => cursor += 64,
+            0x02 => cursor = cursor.saturating_add(1),
+            0x03 => cursor = cursor.saturating_add(2),
+            0x04 => cursor = cursor.saturating_add(4),
+            0x05 => cursor = cursor.saturating_add(8),
+            0x06 | 0x08 => cursor = cursor.saturating_add(32),
+            0x07 => cursor = cursor.saturating_add(20),
+            0x09 => cursor = cursor.saturating_add(64),
             0x0A => {
-                if cursor.saturating_add(4) <= canonical.len() {
+                let len_end = cursor.saturating_add(4);
+                if len_end <= canonical.len() {
                     if let FieldDescriptor::Bytes(bounds) = *descriptor {
                         bytes_len_offsets.push((cursor, bounds));
                     }
-                    let len_bytes: [u8; 4] = canonical[cursor..cursor + 4]
+                    let len_bytes: [u8; 4] = canonical[cursor..len_end]
                         .try_into()
                         .expect("4-byte length slice converts to [u8; 4]");
                     let declared = usize::try_from(u32::from_be_bytes(len_bytes))
                         .expect("u32 length converts to usize");
-                    cursor = cursor.saturating_add(4).saturating_add(declared);
+                    cursor = len_end.saturating_add(declared);
                 } else {
                     break;
                 }
@@ -293,7 +294,12 @@ pub fn arb_malformed_frame_bytes(params: MalformedFrameStrategyParams) -> BoxedS
                     let mut out = kind_base.clone();
                     let pos = kind_offsets[slot];
                     let zero_based = out[pos].saturating_sub(1);
-                    out[pos] = ((zero_based + delta) % 10) + 1;
+                    let shifted = zero_based
+                        .saturating_add(delta)
+                        .checked_rem(10)
+                        .expect("non-zero closed wire-tag count 10")
+                        .saturating_add(1);
+                    out[pos] = shifted;
                     out
                 })
                 .boxed(),
@@ -327,7 +333,8 @@ pub fn arb_malformed_frame_bytes(params: MalformedFrameStrategyParams) -> BoxedS
                     } else {
                         u32::try_from(bounds.max_bytes.saturating_add(1)).unwrap_or(u32::MAX)
                     };
-                    out[offset..offset + 4].copy_from_slice(&invalid_len.to_be_bytes());
+                    let end = offset.saturating_add(4);
+                    out[offset..end].copy_from_slice(&invalid_len.to_be_bytes());
                     out
                 })
                 .boxed(),
@@ -359,7 +366,11 @@ pub(super) fn sample_min_boundary_frame_for_schema(schema: &FieldFrameSchema) ->
 }
 
 pub(super) fn sample_boundary_frame_for_schema(schema: &FieldFrameSchema) -> FieldFrame {
-    let cap_per_dynamic = (schema.max_encoded_bytes() / 4).min(MAX_FIELD_FRAME_BYTES);
+    let cap_per_dynamic = schema
+        .max_encoded_bytes()
+        .checked_div(4)
+        .unwrap_or(0)
+        .min(MAX_FIELD_FRAME_BYTES);
     let fields = schema
         .descriptors()
         .iter()

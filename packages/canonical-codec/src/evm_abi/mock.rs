@@ -76,13 +76,24 @@ pub fn build_malformed_evm_abi_strategy_params(
     }
 }
 
+const fn evm_descriptor_head_bytes(descriptor: FieldDescriptor) -> usize {
+    match descriptor {
+        FieldDescriptor::Bytes64 => 64,
+        FieldDescriptor::Bool
+        | FieldDescriptor::Uint8
+        | FieldDescriptor::Uint16
+        | FieldDescriptor::Uint32
+        | FieldDescriptor::Uint64
+        | FieldDescriptor::Uint256
+        | FieldDescriptor::Bytes20
+        | FieldDescriptor::Bytes32
+        | FieldDescriptor::Bytes(_) => EVM_ABI_WORD_BYTES,
+    }
+}
+
 fn schema_static_head_bytes(schema: &FieldFrameSchema) -> usize {
     schema.descriptors().iter().fold(0_usize, |acc, desc| {
-        let width = match desc {
-            FieldDescriptor::Bytes64 => EVM_ABI_WORD_BYTES * 2,
-            _ => EVM_ABI_WORD_BYTES,
-        };
-        acc.saturating_add(width)
+        acc.saturating_add(evm_descriptor_head_bytes(*desc))
     })
 }
 
@@ -100,7 +111,10 @@ fn sample_evm_abi_frame_for_schema(schema: &FieldFrameSchema) -> FieldFrame {
         .saturating_sub(min_overhead)
         .checked_div(dynamic_count)
         .map_or(0, |per_slot| {
-            (per_slot / EVM_ABI_WORD_BYTES) * EVM_ABI_WORD_BYTES
+            per_slot
+                .checked_div(EVM_ABI_WORD_BYTES)
+                .unwrap_or(0)
+                .saturating_mul(EVM_ABI_WORD_BYTES)
         });
     let fields = schema
         .descriptors()
@@ -121,10 +135,10 @@ fn sample_evm_abi_frame_for_schema(schema: &FieldFrameSchema) -> FieldFrame {
                     .min(per_dynamic_padded_budget)
                     .min(MAX_FIELD_FRAME_BYTES)
                     .max(bounds.min_bytes);
-                let target_len = if max_fitting % EVM_ABI_WORD_BYTES != 0 {
+                let target_len = if !max_fitting.is_multiple_of(EVM_ABI_WORD_BYTES) {
                     max_fitting
                 } else if max_fitting > bounds.min_bytes {
-                    max_fitting - 1
+                    max_fitting.saturating_sub(1)
                 } else {
                     max_fitting
                 };
@@ -170,47 +184,45 @@ fn locate_canonical_evm_abi_layout(
     let mut tail_cursor: usize = static_head_bytes;
 
     for descriptor in schema.descriptors() {
-        let head_width = match descriptor {
-            FieldDescriptor::Bytes64 => EVM_ABI_WORD_BYTES * 2,
-            _ => EVM_ABI_WORD_BYTES,
-        };
-        if head_cursor.saturating_add(head_width) <= canonical.len() {
+        let head_width = evm_descriptor_head_bytes(*descriptor);
+        let head_end = head_cursor.saturating_add(head_width);
+        if head_end <= canonical.len() {
             match *descriptor {
                 FieldDescriptor::Bool => {
                     bool_word_offsets.push(head_cursor);
                     static_zero_pad_ranges.push(ByteRange {
                         start: head_cursor,
-                        end: head_cursor + 31,
+                        end: head_cursor.saturating_add(31),
                     });
                 }
                 FieldDescriptor::Uint8 => {
                     static_zero_pad_ranges.push(ByteRange {
                         start: head_cursor,
-                        end: head_cursor + 31,
+                        end: head_cursor.saturating_add(31),
                     });
                 }
                 FieldDescriptor::Uint16 => {
                     static_zero_pad_ranges.push(ByteRange {
                         start: head_cursor,
-                        end: head_cursor + 30,
+                        end: head_cursor.saturating_add(30),
                     });
                 }
                 FieldDescriptor::Uint32 => {
                     static_zero_pad_ranges.push(ByteRange {
                         start: head_cursor,
-                        end: head_cursor + 28,
+                        end: head_cursor.saturating_add(28),
                     });
                 }
                 FieldDescriptor::Uint64 => {
                     static_zero_pad_ranges.push(ByteRange {
                         start: head_cursor,
-                        end: head_cursor + 24,
+                        end: head_cursor.saturating_add(24),
                     });
                 }
                 FieldDescriptor::Bytes20 => {
                     static_zero_pad_ranges.push(ByteRange {
-                        start: head_cursor + 20,
-                        end: head_cursor + 32,
+                        start: head_cursor.saturating_add(20),
+                        end: head_cursor.saturating_add(32),
                     });
                 }
                 FieldDescriptor::Uint256 | FieldDescriptor::Bytes32 | FieldDescriptor::Bytes64 => {}
@@ -218,8 +230,8 @@ fn locate_canonical_evm_abi_layout(
                     let mut actual_bytes = None;
                     let mut padding_range = None;
                     let slot_tail_offset = tail_cursor;
-                    if let Some(len_word) =
-                        canonical.get(slot_tail_offset..slot_tail_offset + EVM_ABI_WORD_BYTES)
+                    let len_end = slot_tail_offset.saturating_add(EVM_ABI_WORD_BYTES);
+                    if let Some(len_word) = canonical.get(slot_tail_offset..len_end)
                         && len_word.starts_with(&[0_u8; 28])
                         && let Some(low_four) = len_word.get(28..32)
                     {
@@ -231,7 +243,7 @@ fn locate_canonical_evm_abi_layout(
                         let padded = parsed
                             .div_ceil(EVM_ABI_WORD_BYTES)
                             .saturating_mul(EVM_ABI_WORD_BYTES);
-                        let data_start = slot_tail_offset.saturating_add(EVM_ABI_WORD_BYTES);
+                        let data_start = len_end;
                         let pad_start = data_start.saturating_add(parsed);
                         let pad_end = data_start.saturating_add(padded);
                         if pad_end <= canonical.len() {
@@ -255,7 +267,7 @@ fn locate_canonical_evm_abi_layout(
                 }
             }
         }
-        head_cursor = head_cursor.saturating_add(head_width);
+        head_cursor = head_end;
     }
 
     ParsedEvmAbiLayout {
@@ -272,6 +284,19 @@ fn write_usize_word_be(target_word: &mut [u8], value: usize) {
     if let Some(low_eight) = target_word.get_mut(24..32) {
         low_eight.copy_from_slice(&value_u64.to_be_bytes());
     }
+}
+
+fn pick_evm_abi_offset(range: ByteRange, rel: usize) -> usize {
+    let span = range.end.saturating_sub(range.start).max(1);
+    let delta = rel.checked_rem(span).unwrap_or(0);
+    range.start.saturating_add(delta)
+}
+
+fn write_evm_abi_u32_len_word_be(out: &mut [u8], tail_offset: usize, len_u32: u32) {
+    let upper_end = tail_offset.saturating_add(28);
+    let word_end = tail_offset.saturating_add(EVM_ABI_WORD_BYTES);
+    out[tail_offset..upper_end].fill(0);
+    out[upper_end..word_end].copy_from_slice(&len_u32.to_be_bytes());
 }
 
 /// Composes shrinking `proptest` byte-corruption strategies refused by `EvmAbiCodec::decode_frame`.
@@ -348,7 +373,8 @@ pub fn arb_malformed_evm_abi_bytes(
             (0_usize..bool_offsets.len(), 2_u8..=u8::MAX)
                 .prop_map(move |(slot, bad_bool)| {
                     let mut out = bool_base.clone();
-                    out[bool_offsets[slot] + 31] = bad_bool;
+                    let pos = bool_offsets[slot].saturating_add(31);
+                    out[pos] = bad_bool;
                     out
                 })
                 .boxed(),
@@ -363,8 +389,7 @@ pub fn arb_malformed_evm_abi_bytes(
             (0_usize..pad_ranges.len(), 0_usize..32_usize, 1_u8..=u8::MAX)
                 .prop_map(move |(slot, rel, non_zero)| {
                     let mut out = static_pad_base.clone();
-                    let range = pad_ranges[slot];
-                    let pos = range.start + (rel % (range.end - range.start));
+                    let pos = pick_evm_abi_offset(pad_ranges[slot], rel);
                     out[pos] = non_zero;
                     out
                 })
@@ -381,7 +406,8 @@ pub fn arb_malformed_evm_abi_bytes(
                 .prop_map(move |(slot_idx, mode, non_zero)| {
                     let mut out = offset_base.clone();
                     let slot = offset_slots[slot_idx];
-                    let head_word = &mut out[slot.head_offset..slot.head_offset + 32];
+                    let head_end = slot.head_offset.saturating_add(EVM_ABI_WORD_BYTES);
+                    let head_word = &mut out[slot.head_offset..head_end];
                     match mode {
                         0 => head_word[0] = non_zero,
                         1 => head_word.fill(0),
@@ -415,8 +441,10 @@ pub fn arb_malformed_evm_abi_bytes(
             )
                 .prop_map(move |(slot_idx, upper_pos, non_zero)| {
                     let mut out = upper_len_base.clone();
-                    let tail_offset = upper_len_slots[slot_idx].tail_offset;
-                    out[tail_offset + upper_pos] = non_zero;
+                    let pos = upper_len_slots[slot_idx]
+                        .tail_offset
+                        .saturating_add(upper_pos);
+                    out[pos] = non_zero;
                     out
                 })
                 .boxed(),
@@ -434,9 +462,7 @@ pub fn arb_malformed_evm_abi_bytes(
                     } else {
                         u32::try_from(slot.bounds.max_bytes.saturating_add(1)).unwrap_or(u32::MAX)
                     };
-                    out[slot.tail_offset..slot.tail_offset + 28].fill(0);
-                    out[slot.tail_offset + 28..slot.tail_offset + 32]
-                        .copy_from_slice(&invalid_len.to_be_bytes());
+                    write_evm_abi_u32_len_word_be(&mut out, slot.tail_offset, invalid_len);
                     out
                 })
                 .boxed(),
@@ -481,15 +507,18 @@ pub fn arb_malformed_evm_abi_bytes(
                     let mut out = dyn_pad_base.clone();
                     let slot = pad_slots[slot_idx];
                     if let Some(range) = slot.padding_range {
-                        let pos = range.start + (rel % (range.end - range.start));
+                        let pos = pick_evm_abi_offset(range, rel);
                         out[pos] = non_zero;
                     } else if let Some(actual) = slot.actual_bytes {
-                        let shrunk_len =
-                            u32::try_from(actual - 1).expect("shrunk dynamic length fits in u32");
-                        out[slot.tail_offset..slot.tail_offset + 28].fill(0);
-                        out[slot.tail_offset + 28..slot.tail_offset + 32]
-                            .copy_from_slice(&shrunk_len.to_be_bytes());
-                        out[slot.tail_offset + EVM_ABI_WORD_BYTES + (actual - 1)] = non_zero;
+                        let shrunk_actual = actual.saturating_sub(1);
+                        let shrunk_len = u32::try_from(shrunk_actual)
+                            .expect("shrunk dynamic length fits in u32");
+                        write_evm_abi_u32_len_word_be(&mut out, slot.tail_offset, shrunk_len);
+                        let dirty_pos = slot
+                            .tail_offset
+                            .saturating_add(EVM_ABI_WORD_BYTES)
+                            .saturating_add(shrunk_actual);
+                        out[dirty_pos] = non_zero;
                     }
                     out
                 })

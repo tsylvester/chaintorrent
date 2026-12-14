@@ -26,7 +26,7 @@ use super::{
 
 const EVM_ABI_PROPTEST_SEED: [u8; 32] = [0x5E_u8; 32];
 
-/// Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-ENCODE-SUCCESS, BRANCH-EVM-ABI-DECODE-SUCCESS
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-ENCODE-SUCCESS, BRANCH-EVM-ABI-DECODE-SUCCESS
 /// Contract: run_canonical_word_codec_conformance and arb_field_frame_for_schema verify EvmAbiCodec round-trip, word-alignment, determinism, and universal refusals across persisted regressions and seeded samples.
 /// Arrange: EvmAbiCodec, default CodecConformancePayload augmented with an interleaved [Bytes20, Bytes64, Bytes(0..=65), Bytes(0..=33)] schema and EVM ABI boundary regression cases (0B, 31B, 32B, 33B, 64B dynamic payloads).
 /// Act: invoke run_canonical_word_codec_conformance with proptest_cases 24 and verify 32-byte word alignment over arb_field_frame_for_schema samples.
@@ -98,7 +98,7 @@ fn run_canonical_word_codec_conformance_verifies_evm_abi_codec_with_persisted_re
                 build_encode_frame_payload(&frame, EncodeFramePayloadOverrides),
             )
             .map_err(|err| TestCaseError::fail(err.to_string()))?;
-        if encoded.bytes.len() % EVM_ABI_WORD_BYTES != 0 {
+        if !encoded.bytes.len().is_multiple_of(EVM_ABI_WORD_BYTES) {
             return Err(TestCaseError::fail(
                 "encoded EVM ABI frame length was not a multiple of 32 bytes",
             ));
@@ -115,7 +115,7 @@ fn run_canonical_word_codec_conformance_verifies_evm_abi_codec_with_persisted_re
     assert_eq!(alignment_outcome, Ok(()));
 } // run_canonical_word_codec_conformance_verifies_evm_abi_codec_with_persisted_regressions
 
-/// Covers: XA-01, CR-09, LC-13, BRANCH-PROPTEST-MALFORMED-EVM-ABI-BYTES-STRATEGY
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-PROPTEST-MALFORMED-EVM-ABI-BYTES-STRATEGY
 /// Contract: arb_malformed_evm_abi_bytes replays persisted malformed EVM ABI regressions first and emits shrinking corrupt vectors always refused by EvmAbiCodec::decode_frame.
 /// Arrange: built EvmAbiCodec and a 2-case table ("default_schema" and "all_kinds_exact_32b_dynamic" with an exact 32-byte dynamic payload seed) pairing persisted malformed EVM ABI regression vectors across all corruption classes with MalformedEvmAbiStrategyParams.
 /// Act: for each case, replay every persisted malformed regression vector through EvmAbiCodec::decode_frame ahead of a seeded proptest TestRunner run (128 cases) over arb_malformed_evm_abi_bytes, collecting (case_name, replay_outcomes, run_outcome).
@@ -147,10 +147,10 @@ fn arb_malformed_evm_abi_bytes_replays_persisted_regressions_and_refuses_all_gen
     trailing_word.extend_from_slice(&[0_u8; 32]);
 
     let default_persisted_regressions = vec![
-        vec![0_u8; default_schema.max_encoded_bytes() + 1],
+        vec![0_u8; default_schema.max_encoded_bytes().saturating_add(1)],
         Vec::new(),
         canonical_default[..48].to_vec(),
-        canonical_default[..canonical_default.len() - 1].to_vec(),
+        canonical_default[..canonical_default.len().saturating_sub(1)].to_vec(),
         trailing_word,
         bad_bool,
         bad_uint64_pad,

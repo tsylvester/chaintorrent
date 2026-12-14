@@ -1,18 +1,21 @@
-//! Deterministic field-count and per-index field-kind framing algebraic capability with lowest-index form refusals.
+//! Deterministic field-count and per-index field-kind framing, 512-bit canonical word encoding, and 512-bit big-endian versus little-endian boundary checks with lowest-index form refusals.
 //!
-//! This folder sits in the upstream algebraic-capability package `canonical-codec` with zero upstream folder
-//! dependencies and operates strictly over owned value types below concrete, adapter, and shared-product packages
-//! (never as a bounded product-transform family). Raw `FieldFrame` values never cross family boundaries outside an
-//! owning product wrapper's private canonical encoding.
+//! This folder sits in the upstream fixed canonical-format package `canonical-codec` with zero upstream folder
+//! dependencies, zero plan-selected implementations, and zero leaked vendor types, consumed by product-owning
+//! `protocol-products` and `*-port` packages, algebraic-capability packages, and concrete or adapter packages, and
+//! excluded from workflow orchestrators (`plan-orchestrator` and `settings-catalogue`). Raw `FieldFrame` values never
+//! cross family boundaries outside an owning product wrapper's additive-versioned private canonical encoding, which is
+//! why `FieldFrame` codecs carry fixed wire layouts with no standalone wire version header.
 //!
 //! Requirements:
-//! - `XA-01`
+//! - `XA-01@v2`
 //! - `CR-03`
 //! - `CR-04`
-//! - `CR-09`
+//! - `CR-09@v2`
+//! - `BS33`
 //!
 //! Architectural surface and owned types:
-//! - Bounds constants: `MAX_FIELD_FRAME_FIELDS` (`256`) and `MAX_FIELD_FRAME_BYTES` (`2_097_152`).
+//! - Bounds constants: `MAX_FIELD_FRAME_FIELDS` (`256`, bounding worst-case linear per-slot validation and decode passes within `u16` frame arity across multi-slot protocol statements, hash-cards, and compatibility suites) and `MAX_FIELD_FRAME_BYTES` (`2_097_152`, bounding pre-parse untrusted wire allocation under `XA-01@v2` while accommodating worst-case post-quantum `(E_n, π)` settlement witness frames inside `Chain_PQ`'s `1.5 MiB` transaction ceiling).
 //! - Closed field-kind identifier `FieldKind` (`Bool`, `Uint8`, `Uint16`, `Uint32`, `Uint64`, `Uint256`, `Bytes20`,
 //!   `Bytes32`, `Bytes64`, `Bytes`) with `FieldKind::ALL`, total canonical spelling `FieldKind::name(self) -> &'static str`
 //!   (`"bool"`, `"uint8"`, `"uint16"`, `"uint32"`, `"uint64"`, `"uint256"`, `"bytes20"`, `"bytes32"`, `"bytes64"`,
@@ -32,13 +35,43 @@
 //! - Standalone four-slot validator `validate_field_frame(deps: &ValidateFieldFrameDeps, params: ValidateFieldFrameParams, payload: ValidateFieldFramePayload<'_>) -> ValidateFieldFrameReturn`
 //!   (`ValidateFieldFrameFn`) checking deterministic field-count equality ahead of ascending per-index `FieldKind` and
 //!   `ByteLengthBounds` checks, halting at the lowest offending index.
-//! - Algebraic-capability trait `ICanonicalWordCodec: Send + Sync` exposing fixed 3-arity methods
+//! - Fixed canonical-format trait `ICanonicalWordCodec: Send + Sync` exposing fixed 3-arity methods
 //!   `encode_frame(&self, params: EncodeFrameParams, payload: EncodeFramePayload<'_>) -> EncodeFrameReturn` and
-//!   `decode_frame(&self, params: DecodeFrameParams, payload: DecodeFramePayload<'_>) -> DecodeFrameReturn`, shared by
-//!   self-tagged byte-frame `FieldFrameCodec` in this folder (constructed via
-//!   `FieldFrameCodec::new(params: FieldFrameCodecConstructorParams) -> FieldFrameCodec`, framing a `2`-byte big-endian
-//!   `u16` field count followed by per-index `1`-byte wire tags `0x01..=0x0A` and canonical big-endian or `4`-byte
-//!   big-endian `u32` length-prefixed payloads) and schema-driven 32-byte word EVM ABI codecs.
+//!   `decode_frame(&self, params: DecodeFrameParams, payload: DecodeFramePayload<'_>) -> DecodeFrameReturn`, shared by:
+//!   - self-tagged byte-frame `FieldFrameCodec` in this folder (constructed via
+//!     `FieldFrameCodec::new(params: FieldFrameCodecConstructorParams) -> FieldFrameCodec`, framing a `2`-byte
+//!     big-endian `u16` field count followed by per-index `1`-byte wire tags `0x01..=0x0A` and canonical big-endian or
+//!     `4`-byte big-endian `u32` length-prefixed payloads);
+//!   - schema-driven `512`-bit (`QRVM_WORD_BYTES = 64`) canonical word codec `Canonical512WordCodec` in this folder
+//!     (constructed via `Canonical512WordCodec::new(params: Canonical512WordCodecConstructorParams) -> Canonical512WordCodec`,
+//!     framing `schema.field_count()` `64`-byte head words — right-aligned big-endian integer scalars `Bool`, `Uint8`,
+//!     `Uint16`, `Uint32`, `Uint64`, `Uint256` with leading `0x00` padding, left-aligned `Bytes20` and `Bytes32` with
+//!     trailing `0x00` padding, exact `64`-byte `Bytes64`, and `64`-byte big-endian sequential dynamic-tail offsets for
+//!     `Bytes` pointing to a `64`-byte big-endian byte-length word plus `64`-byte right-zero-padded data words — using
+//!     checked offset/length/cursor arithmetic and refusing non-canonical padding, non-sequential offsets, and trailing
+//!     bytes under `BS33`); and
+//!   - schema-driven 32-byte word EVM ABI codecs.
+//! - Explicit `512`-bit big-endian versus little-endian boundary constants, value objects, and error (`BS33`):
+//!   - Width constants `QRVM_WORD_BYTES` (`64`, `512`-bit `QRVM` stack/ABI word width) and `MERKLE_U64LE_BYTES` (`8`,
+//!     `CT-MERKLE-512-4K-V1` `u64le` length and index width).
+//!   - `QrvmUint512Word` (private `64`-byte big-endian `uint512` `QRVM` word, constructed exclusively via
+//!     `QrvmUint512Word::try_new(params: QrvmUint512WordConstructorParams) -> QrvmUint512WordTryNewReturn` over
+//!     `QrvmUint512WordConstructorParams { big_endian_bytes, require_u64_range }`, exposing
+//!     `be_bytes(&self) -> &[u8; QRVM_WORD_BYTES]`, `to_field_value(&self) -> FieldValue`, and
+//!     `try_to_u64_be(&self) -> QrvmUint512TryToU64Return` returning `QrvmUint512U64SuccessReturn { value }`).
+//!   - `MerkleU64LeLength` (private `u64` and `8`-byte little-endian `CT-MERKLE-512-4K-V1` `u64le` bytes, constructed
+//!     exclusively via `MerkleU64LeLength::try_new(params: MerkleU64LeLengthConstructorParams) -> MerkleU64LeLengthTryNewReturn`
+//!     over `MerkleU64LeLengthConstructorParams { little_endian_bytes }`, exposing `value(&self) -> u64` and
+//!     `le_bytes(&self) -> &[u8; MERKLE_U64LE_BYTES]`).
+//!   - `LittleEndianU64Coeffs` (private `modulus`, `Vec<u64>` coefficients, and canonical `u64le` byte buffer for
+//!     little-endian lattice polynomial coefficient packing, constructed exclusively via
+//!     `LittleEndianU64Coeffs::try_new(params: LittleEndianU64CoeffsConstructorParams) -> LittleEndianU64CoeffsTryNewReturn`
+//!     over `LittleEndianU64CoeffsConstructorParams { modulus, little_endian_bytes }`, exposing `modulus(&self) -> u64`,
+//!     `coefficients(&self) -> &[u64]`, and `le_bytes(&self) -> &[u8]`).
+//!   - Uniquely owned thread-safe `EndianBoundaryError` (`Send + Sync + 'static`, `Clone`, `Debug`, `PartialEq`, `Eq`,
+//!     `Display`, `Error`, capturing byte widths, byte/coefficient indices, and moduli with zero raw payload bytes):
+//!     `WrongByteWidth`, `NonCanonicalHighPadding`, `InvalidModulus`, `CoefficientByteLengthOutOfBounds`,
+//!     `UnalignedCoefficientBytes`, and `CoefficientExceedsModulus`.
 //! - Uniquely owned thread-safe error `CanonicalCodecError` (`Send + Sync + 'static`, `Clone`, `Debug`, `PartialEq`,
 //!   `Eq`, `Display`, `Error`, capturing structural indices, kinds, wire tags, and byte counts with zero raw field
 //!   payload bytes): `UnknownFieldKindName`, `SchemaFieldCountOutOfBounds`, `SchemaByteLimitOutOfBounds`,
@@ -46,10 +79,11 @@
 //!   `FieldKindMismatch`, `FieldLengthOutOfBounds`, `EncodedFrameExceedsLimit`, `TruncatedHeader`, `UnknownFieldTag`,
 //!   `TruncatedField`, `NonCanonicalEncoding`, and `TrailingBytes`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Owned-object `Overrides` and `build_*` builders (handing borrowed fields ahead of `overrides`) and `mock_validate_field_frame`.
-//!   - `proptest` multi-sample boundary/interior frame generator `arb_field_frame_for_schema` and shrinking malformed wire-byte generator `arb_malformed_frame_bytes` parameterized by `MalformedFrameStrategyParams` (with `MalformedFrameStrategyParamsOverrides` and `build_malformed_frame_strategy_params`).
+//!   - Owned-object `Overrides` and `build_*` builders for every owned struct and value type (handing borrowed fields ahead of `overrides`, including `Canonical512WordCodecConstructorParamsOverrides`, `build_canonical_512_word_codec_constructor_params`, `build_canonical_512_word_codec`, `QrvmUint512WordConstructorParamsOverrides`, `build_qrvm_uint512_word_constructor_params`, `build_qrvm_uint512_word`, `QrvmUint512U64SuccessReturnOverrides`, `build_qrvm_uint512_u64_success_return`, `MerkleU64LeLengthConstructorParamsOverrides`, `build_merkle_u64_le_length_constructor_params`, `build_merkle_u64_le_length`, `LittleEndianU64CoeffsConstructorParamsOverrides`, `build_little_endian_u64_coeffs_constructor_params`, and `build_little_endian_u64_coeffs`) plus `mock_validate_field_frame`.
+//!   - `proptest` multi-sample boundary/interior frame generator `arb_field_frame_for_schema`, shrinking malformed self-tagged wire-byte generator `arb_malformed_frame_bytes` parameterized by `MalformedFrameStrategyParams` (`MalformedFrameStrategyParamsOverrides`, `build_malformed_frame_strategy_params`), and shrinking malformed `512`-bit word-frame byte generator `arb_malformed_512_word_frame_bytes` parameterized by `MalformedWord512FrameStrategyParams` (`MalformedWord512FrameStrategyParamsOverrides`, `build_malformed_word512_frame_strategy_params`).
 //!   - Reusable four-slot codec conformance runner `run_canonical_word_codec_conformance` with persisted regression replay (`CodecConformanceReturn = Result<CodecConformanceSuccessReturn, CodecConformanceError>`), four-slot conformance types `CodecConformanceDeps`, `CodecConformanceParams`, `CodecConformancePayload`, and `CodecConformanceRegressionCase`, and closed refusal-check identifier `CodecConformanceRefusalCheck` (`ALL`, `name`).
 //!   - Conformance `test-support` override and builder types `CodecConformanceDepsOverrides`, `build_codec_conformance_deps`, `CodecConformanceParamsOverrides`, `build_codec_conformance_params`, `CodecConformancePayloadOverrides`, `build_codec_conformance_payload`, `CodecConformanceRegressionCaseOverrides`, `build_codec_conformance_regression_case`, `CodecConformanceSuccessReturnOverrides`, and `build_codec_conformance_success_return`.
+//! - Coverage-guided fuzz target `fuzz/fuzz_targets/field_frame.rs` in `packages/canonical-codec/fuzz` exercising `FieldFrameCodec::decode_frame`, `Canonical512WordCodec::decode_frame`, `FieldKind::try_from_name`, `QrvmUint512Word::try_new`, `MerkleU64LeLength::try_new`, and `LittleEndianU64Coeffs::try_new` over untrusted inputs, seeded from `arb_malformed_frame_bytes` and `arb_malformed_512_word_frame_bytes`, with reduced failing inputs persisted as regression fixtures replayed by the unit tests (`XA-01@v2`, `BS33`).
 //!
 //! Branches (`FieldKind::name`):
 //! - `BRANCH-FIELD-KIND-NAME`: Condition: any `FieldKind` variant is queried for its canonical identifier spelling.
@@ -203,24 +237,143 @@
 //!   Dependency: none.
 //!   Outcome: returns `BoxedStrategy<Vec<u8>>` emitting shrinking malformed wire encodings refused by `FieldFrameCodec::decode_frame` under `schema`.
 //!
+//! Branches (`Canonical512WordCodec::new`):
+//! - `BRANCH-WORD512-CODEC-NEW`: Condition: caller supplies `Canonical512WordCodecConstructorParams`.
+//!   Decision: constructs stateless deterministic `64`-byte (`512`-bit `QRVM_WORD_BYTES`) fixed-slot and dynamic-tail implementation of `ICanonicalWordCodec`.
+//!   Dependency: none.
+//!   Outcome: returns `Canonical512WordCodec`.
+//!
+//! Branches (`Canonical512WordCodec::encode_frame`):
+//! - `BRANCH-WORD512-ENCODE-VALIDATION-REFUSAL`: Condition: `payload.frame` violates `params.schema` by field-count mismatch, per-index `FieldKind` mismatch, or per-index `ByteLengthBounds` violation.
+//!   Decision: delegates schema conformance validation to `validate_field_frame` ahead of `64`-byte word serialization.
+//!   Dependency: `validate_field_frame`.
+//!   Outcome: returns `Err(CanonicalCodecError)` carrying the exact `FieldCountMismatch`, lowest-index `FieldKindMismatch`, or lowest-index `FieldLengthOutOfBounds` unchanged.
+//! - `BRANCH-WORD512-ENCODE-EXCEEDS-BYTE-LIMIT`: Condition: `payload.frame` passes `validate_field_frame` against `params.schema`, and checked `64`-byte head-plus-tail byte-length arithmetic (`checked_mul`, `checked_add`) overflows `usize` or exceeds `params.schema.max_encoded_bytes()`.
+//!   Decision: checked `64`-byte word byte-ceiling guard refuses serialized output exceeding `params.schema.max_encoded_bytes()`.
+//!   Dependency: `validate_field_frame`.
+//!   Outcome: returns `Err(CanonicalCodecError::EncodedFrameExceedsLimit { max_encoded_bytes, actual_bytes })`.
+//! - `BRANCH-WORD512-ENCODE-SUCCESS`: Condition: `payload.frame` passes `validate_field_frame` against `params.schema` and its canonical `64`-byte word-encoded byte length is at most `params.schema.max_encoded_bytes()`.
+//!   Decision: writes `params.schema.field_count()` `64`-byte head words in ascending index order (`Bool`/`Uint8`/`Uint16`/`Uint32`/`Uint64`/`Uint256` right-aligned big-endian with leading `0x00` padding, `Bytes20`/`Bytes32` left-aligned with trailing `0x00` padding, `Bytes64` exact `64` bytes, `Bytes` `64`-byte big-endian sequential dynamic-tail byte offset) followed by each `Bytes` tail (`64`-byte big-endian byte length plus `64`-byte right-zero-padded data words).
+//!   Dependency: `validate_field_frame`.
+//!   Outcome: returns `Ok(EncodeFrameSuccessReturn { bytes })`.
+//!
+//! Branches (`Canonical512WordCodec::decode_frame`):
+//! - `BRANCH-WORD512-DECODE-EXCEEDS-BYTE-LIMIT`: Condition: `payload.bytes.len() > params.schema.max_encoded_bytes()`.
+//!   Decision: outer pre-parse byte-length guard refuses oversized wire input ahead of parsing or allocation.
+//!   Dependency: none.
+//!   Outcome: returns `Err(CanonicalCodecError::EncodedFrameExceedsLimit { max_encoded_bytes, actual_bytes })`.
+//! - `BRANCH-WORD512-DECODE-TRUNCATED-HEADER`: Condition: `payload.bytes.len() <= params.schema.max_encoded_bytes()` and `payload.bytes.len() < QRVM_WORD_BYTES`.
+//!   Decision: initial `64`-byte word header guard refuses input shorter than one `512`-bit `QRVM` word.
+//!   Dependency: none.
+//!   Outcome: returns `Err(CanonicalCodecError::TruncatedHeader { needed_bytes: QRVM_WORD_BYTES, actual_bytes })`.
+//! - `BRANCH-WORD512-DECODE-LOWEST-INDEX-TRUNCATED-FIELD`: Condition: `payload.bytes.len() >= QRVM_WORD_BYTES`, and at the lowest offending `index` in `0..params.schema.field_count()` remaining bytes are insufficient for the `64`-byte head word at `index`, the `64`-byte dynamic length word of a `Bytes` field at `index`, or the `64`-byte-padded data words of an in-bounds `Bytes` field at `index`.
+//!   Decision: ascending checked-arithmetic slice-bound guard (`checked_mul`, `checked_add`, `checked_sub`) refuses truncated head or dynamic-tail word data at that lowest offending `index`.
+//!   Dependency: none.
+//!   Outcome: returns `Err(CanonicalCodecError::TruncatedField { index, needed_bytes, remaining_bytes })`.
+//! - `BRANCH-WORD512-DECODE-LOWEST-INDEX-NON-CANONICAL-PADDING`: Condition: required head/tail bytes are present at `index`, and at the lowest offending `index` in `0..params.schema.field_count()` a `64`-byte word violates canonical `512`-bit representation (`Bool` bytes `0..63` non-zero or byte `63` outside `{0x00, 0x01}`, `Uint8`/`Uint16`/`Uint32`/`Uint64`/`Uint256` leading big-endian padding bytes non-zero, `Bytes20`/`Bytes32` trailing padding bytes non-zero, or `Bytes` head-offset word high bytes `0..56` non-zero, offset not equal to the exact sequential dynamic-tail byte cursor, length-word high bytes `0..56` non-zero, or final `64`-byte data-word trailing padding bytes non-zero).
+//!   Decision: ascending per-index `512`-bit canonical zero-padding and sequential-offset check refuses non-canonical byte representation at that lowest offending `index`.
+//!   Dependency: `FieldDescriptor::kind`.
+//!   Outcome: returns `Err(CanonicalCodecError::NonCanonicalEncoding { index, kind })`.
+//! - `BRANCH-WORD512-DECODE-LOWEST-INDEX-LENGTH-OUT-OF-BOUNDS`: Condition: `FieldDescriptor::Bytes(bounds)` at the lowest offending `index` carries a canonical `64`-byte head offset and canonical `64`-byte length word whose decoded `actual_bytes` satisfies `actual_bytes < bounds.min_bytes` or `actual_bytes > bounds.max_bytes`.
+//!   Decision: ascending per-index `ByteLengthBounds` check refuses out-of-bounds dynamic byte length ahead of reading or allocating payload bytes.
+//!   Dependency: none.
+//!   Outcome: returns `Err(CanonicalCodecError::FieldLengthOutOfBounds { index, min_bytes, max_bytes, actual_bytes })`.
+//! - `BRANCH-WORD512-DECODE-TRAILING-BYTES`: Condition: all `params.schema.field_count()` `64`-byte head words and dynamic tails decode validly and canonically in ascending index order, and `trailing_bytes > 0` unconsumed bytes remain past the canonical frame end.
+//!   Decision: end-of-frame completeness guard refuses unconsumed trailing bytes.
+//!   Dependency: none.
+//!   Outcome: returns `Err(CanonicalCodecError::TrailingBytes { trailing_bytes })`.
+//! - `BRANCH-WORD512-DECODE-SUCCESS`: Condition: `payload.bytes.len() <= params.schema.max_encoded_bytes()`, every `64`-byte head word and dynamic tail in `0..params.schema.field_count()` decodes with canonical zero-padding, sequential offsets, and valid `ByteLengthBounds`, and zero trailing bytes remain.
+//!   Decision: constructs validated `FieldFrame` over the decoded `Vec<FieldValue>`.
+//!   Dependency: `FieldFrame::try_new`.
+//!   Outcome: returns `Ok(DecodeFrameSuccessReturn { frame })`.
+//!
+//! Branches (`QrvmUint512Word::try_new`):
+//! - `BRANCH-UINT512-WRONG-WIDTH`: Condition: `params.big_endian_bytes.len() != QRVM_WORD_BYTES`.
+//!   Decision: exact `64`-byte width guard refuses non-`512`-bit slices (including `8`-byte `u64le` and `32`-byte EVM slices) ahead of padding checks.
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::WrongByteWidth { expected_bytes: QRVM_WORD_BYTES, actual_bytes })`.
+//! - `BRANCH-UINT512-NON-CANONICAL-HIGH-PADDING`: Condition: `params.big_endian_bytes.len() == QRVM_WORD_BYTES`, `params.require_u64_range` is `true`, and at least one byte in `0..56` is non-zero.
+//!   Decision: ascending scan across `0..56` halts at `lowest_nonzero_byte_index`, refusing non-zero high padding (including little-endian `u64le` bytes placed in low indices `0..8`).
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::NonCanonicalHighPadding { lowest_nonzero_byte_index })`.
+//! - `BRANCH-UINT512-VALID`: Condition: `params.big_endian_bytes.len() == QRVM_WORD_BYTES` and either `!params.require_u64_range` or all high bytes `0..56` equal `0x00`.
+//!   Decision: admits canonical `64`-byte big-endian `QRVM` word.
+//!   Dependency: none.
+//!   Outcome: returns `Ok(QrvmUint512Word)`.
+//!
+//! Branches (`QrvmUint512Word::try_to_u64_be`):
+//! - `BRANCH-UINT512-TO-U64-NON-CANONICAL-HIGH-PADDING`: Condition: at least one high byte in `self.be_bytes()[0..56]` is non-zero.
+//!   Decision: ascending scan across `0..56` halts at `lowest_nonzero_byte_index` and refuses lossy big-endian `u64` narrowing.
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::NonCanonicalHighPadding { lowest_nonzero_byte_index })`.
+//! - `BRANCH-UINT512-TO-U64-VALID`: Condition: all high bytes in `self.be_bytes()[0..56]` equal `0x00`.
+//!   Decision: decodes big-endian `u64::from_be_bytes` from `self.be_bytes()[56..64]`.
+//!   Dependency: none.
+//!   Outcome: returns `Ok(QrvmUint512U64SuccessReturn { value })`.
+//!
+//! Branches (`MerkleU64LeLength::try_new`):
+//! - `BRANCH-MERKLE-U64LE-WRONG-WIDTH`: Condition: `params.little_endian_bytes.len() != MERKLE_U64LE_BYTES`.
+//!   Decision: exact `8`-byte width guard refuses non-`u64le` slices (including `64`-byte `uint512` words, truncated slices, and trailing bytes).
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::WrongByteWidth { expected_bytes: MERKLE_U64LE_BYTES, actual_bytes })`.
+//! - `BRANCH-MERKLE-U64LE-VALID`: Condition: `params.little_endian_bytes.len() == MERKLE_U64LE_BYTES`.
+//!   Decision: decodes canonical little-endian `u64::from_le_bytes` (`index 0` least-significant byte, `index 7` most-significant byte).
+//!   Dependency: none.
+//!   Outcome: returns `Ok(MerkleU64LeLength)`.
+//!
+//! Branches (`LittleEndianU64Coeffs::try_new`):
+//! - `BRANCH-LATTICE-LE-INVALID-MODULUS`: Condition: `params.modulus < 2`.
+//!   Decision: modulus guard refuses degenerate moduli `< 2` ahead of byte-slice inspection.
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::InvalidModulus { modulus })`.
+//! - `BRANCH-LATTICE-LE-BYTE-LENGTH-OUT-OF-BOUNDS`: Condition: `params.modulus >= 2`, and `params.little_endian_bytes.is_empty()` or `params.little_endian_bytes.len() > MAX_FIELD_FRAME_BYTES`.
+//!   Decision: pre-parse byte-ceiling guard refuses empty or oversized buffers ahead of alignment and coefficient decoding.
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::CoefficientByteLengthOutOfBounds { min_bytes: MERKLE_U64LE_BYTES, max_bytes: MAX_FIELD_FRAME_BYTES, actual_bytes })`.
+//! - `BRANCH-LATTICE-LE-UNALIGNED-BYTES`: Condition: `params.modulus >= 2`, byte length lies within `1..=MAX_FIELD_FRAME_BYTES`, and `params.little_endian_bytes.len().checked_rem(MERKLE_U64LE_BYTES) != Some(0)`.
+//!   Decision: `8`-byte element-alignment guard refuses partial trailing coefficient bytes.
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::UnalignedCoefficientBytes { element_bytes: MERKLE_U64LE_BYTES, actual_bytes })`.
+//! - `BRANCH-LATTICE-LE-LOWEST-INDEX-EXCEEDS-MODULUS`: Condition: `params.modulus >= 2`, byte length lies within `MERKLE_U64LE_BYTES..=MAX_FIELD_FRAME_BYTES` as an exact multiple of `MERKLE_U64LE_BYTES`, and at least one `8`-byte chunk decodes via `u64::from_le_bytes` to `actual_coefficient >= params.modulus`.
+//!   Decision: ascending `8`-byte little-endian coefficient scan halts at the lowest offending coefficient `index`.
+//!   Dependency: none.
+//!   Outcome: returns `Err(EndianBoundaryError::CoefficientExceedsModulus { index, modulus, actual_coefficient })` naming that lowest `index`.
+//! - `BRANCH-LATTICE-LE-VALID`: Condition: `params.modulus >= 2`, byte length lies within `MERKLE_U64LE_BYTES..=MAX_FIELD_FRAME_BYTES` as an exact multiple of `MERKLE_U64LE_BYTES`, and every `8`-byte chunk decodes via `u64::from_le_bytes` to `coefficient < params.modulus`.
+//!   Decision: admits canonical little-endian lattice coefficient vector and preserves its exact `le_bytes`.
+//!   Dependency: none.
+//!   Outcome: returns `Ok(LittleEndianU64Coeffs)`.
+//!
+//! Branches (`arb_malformed_512_word_frame_bytes`, `#[cfg(any(test, feature = "test-support"))]`):
+//! - `BRANCH-PROPTEST-MALFORMED-WORD512-BYTES-STRATEGY`: Condition: caller supplies `MalformedWord512FrameStrategyParams` carrying a validated `FieldFrameSchema` and canonical `Canonical512WordCodec` bytes for `schema`.
+//!   Decision: composes shrinking `proptest` byte-corruption strategies producing over-limit, header-truncated, mid-word/tail-truncated, non-zero leading/trailing `64`-byte slot padding, non-canonical `Bool` byte, non-canonical dynamic-tail offset/length/data-padding, out-of-bounds `Bytes` length, and trailing-byte vectors.
+//!   Dependency: none.
+//!   Outcome: returns `BoxedStrategy<Vec<u8>>` emitting shrinking malformed `512`-bit word encodings refused by `Canonical512WordCodec::decode_frame` under `schema`.
+//!
 //! Branches (`run_canonical_word_codec_conformance`, `#[cfg(any(test, feature = "test-support"))]`):
-//! - `BRANCH-CONFORMANCE-VIOLATION`: Condition: tested `C: ICanonicalWordCodec` fails canonical encode/decode round-trip equality, deterministic re-encoding byte equality, encode-side field-count or lowest-index kind/length or byte-limit refusal, or universal decode-side over-limit, empty-header truncation, mid-field truncation, non-canonical `Bool` byte (`0x02`), or `32`-byte trailing-bytes refusal across boundary fixtures or persisted/seeded `proptest` samples.
+//! - `BRANCH-CONFORMANCE-VIOLATION@v2`: Condition: tested `C: ICanonicalWordCodec` (`FieldFrameCodec`, `Canonical512WordCodec`, or 32-byte `EvmAbiCodec`) fails canonical encode/decode round-trip equality, deterministic re-encoding byte equality, encode-side field-count or lowest-index kind/length or byte-limit refusal, or universal decode-side over-limit, empty-header truncation, mid-field truncation, non-canonical `Bool` byte (`0x02`), or `32`-byte trailing-bytes refusal across boundary fixtures or persisted/seeded `proptest` samples.
 //!   Decision: conformance runner halts at the violated contract check and records the offending case in `CodecConformanceError`.
 //!   Dependency: `ICanonicalWordCodec::encode_frame`, `ICanonicalWordCodec::decode_frame`, `arb_field_frame_for_schema`.
 //!   Outcome: returns `Err(CodecConformanceError)`.
-//! - `BRANCH-CONFORMANCE-SUCCESS`: Condition: tested `C: ICanonicalWordCodec` satisfies canonical round-trip equality, deterministic re-encoding byte equality, and all encode-side and universal decode-side refusal checks across boundary fixtures and persisted/seeded `proptest` samples.
+//! - `BRANCH-CONFORMANCE-SUCCESS@v2`: Condition: tested `C: ICanonicalWordCodec` (`FieldFrameCodec`, `Canonical512WordCodec`, or 32-byte `EvmAbiCodec`) satisfies canonical round-trip equality, deterministic re-encoding byte equality, and all encode-side and universal decode-side refusal checks across boundary fixtures and persisted/seeded `proptest` samples.
 //!   Decision: all conformance checks complete without discrepancy.
 //!   Dependency: `ICanonicalWordCodec::encode_frame`, `ICanonicalWordCodec::decode_frame`, `arb_field_frame_for_schema`.
 //!   Outcome: returns `Ok(CodecConformanceSuccessReturn { cases_verified })`.
 
 mod codec;
+mod codec_word512;
+mod endian_boundary;
 mod interface;
+mod interface_bs33;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_bs33;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_conformance;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_word512_proptest;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -230,7 +383,14 @@ mod test_codec_refusals;
 #[cfg(test)]
 mod test_conformance;
 #[cfg(test)]
+mod test_endian_boundary;
+#[cfg(test)]
 mod test_validate;
+#[cfg(test)]
+mod test_word512;
+#[cfg(test)]
+mod test_word512_refusals;
+mod validate;
 
 pub use self::interface::{
     ByteLengthBounds, CanonicalCodecError, DecodeFrameParams, DecodeFramePayload,
@@ -241,6 +401,14 @@ pub use self::interface::{
     FieldKind, FieldKindTryFromNameReturn, FieldValue, ICanonicalWordCodec, MAX_FIELD_FRAME_BYTES,
     MAX_FIELD_FRAME_FIELDS, ValidateFieldFrameDeps, ValidateFieldFrameFn, ValidateFieldFrameParams,
     ValidateFieldFramePayload, ValidateFieldFrameReturn, ValidateFieldFrameSuccessReturn,
+};
+pub use self::interface_bs33::{
+    Canonical512WordCodec, Canonical512WordCodecConstructorParams, EndianBoundaryError,
+    LittleEndianU64Coeffs, LittleEndianU64CoeffsConstructorParams,
+    LittleEndianU64CoeffsTryNewReturn, MERKLE_U64LE_BYTES, MerkleU64LeLength,
+    MerkleU64LeLengthConstructorParams, MerkleU64LeLengthTryNewReturn, QRVM_WORD_BYTES,
+    QrvmUint512TryToU64Return, QrvmUint512U64SuccessReturn, QrvmUint512Word,
+    QrvmUint512WordConstructorParams, QrvmUint512WordTryNewReturn,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
@@ -264,6 +432,17 @@ pub use self::mock::{
     build_validate_field_frame_success_return, mock_validate_field_frame,
 };
 #[cfg(any(test, feature = "test-support"))]
+pub use self::mock_bs33::{
+    Canonical512WordCodecConstructorParamsOverrides,
+    LittleEndianU64CoeffsConstructorParamsOverrides, MerkleU64LeLengthConstructorParamsOverrides,
+    QrvmUint512U64SuccessReturnOverrides, QrvmUint512WordConstructorParamsOverrides,
+    build_canonical_512_word_codec, build_canonical_512_word_codec_constructor_params,
+    build_little_endian_u64_coeffs, build_little_endian_u64_coeffs_constructor_params,
+    build_merkle_u64_le_length, build_merkle_u64_le_length_constructor_params,
+    build_qrvm_uint512_u64_success_return, build_qrvm_uint512_word,
+    build_qrvm_uint512_word_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
 pub use self::mock_conformance::{
     CodecConformanceDeps, CodecConformanceError, CodecConformanceParams, CodecConformancePayload,
     CodecConformanceRefusalCheck, CodecConformanceRegressionCase, CodecConformanceReturn,
@@ -274,215 +453,9 @@ pub use self::mock_proptest::{
     MalformedFrameStrategyParams, MalformedFrameStrategyParamsOverrides,
     arb_field_frame_for_schema, arb_malformed_frame_bytes, build_malformed_frame_strategy_params,
 };
-
-impl FieldKind {
-    /// Returns the unique canonical lowercase ASCII spelling for this closed `FieldKind`.
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Bool => "bool",
-            Self::Uint8 => "uint8",
-            Self::Uint16 => "uint16",
-            Self::Uint32 => "uint32",
-            Self::Uint64 => "uint64",
-            Self::Uint256 => "uint256",
-            Self::Bytes20 => "bytes20",
-            Self::Bytes32 => "bytes32",
-            Self::Bytes64 => "bytes64",
-            Self::Bytes => "bytes",
-        }
-    }
-
-    /// Admits boundary text into its owning `FieldKind` by comparing against `FieldKind::ALL`.
-    pub fn try_from_name(name: &str) -> FieldKindTryFromNameReturn {
-        for candidate in Self::ALL {
-            if candidate.name() == name {
-                return Ok(candidate);
-            }
-        }
-        Err(CanonicalCodecError::UnknownFieldKindName {
-            unrecognized_name: String::from(name),
-        })
-    }
-}
-
-impl TryFrom<&str> for FieldKind {
-    type Error = CanonicalCodecError;
-
-    fn try_from(value: &str) -> FieldKindTryFromNameReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl FieldDescriptor {
-    /// Projects this schema descriptor onto its closed `FieldKind` identifier.
-    pub const fn kind(&self) -> FieldKind {
-        match self {
-            Self::Bool => FieldKind::Bool,
-            Self::Uint8 => FieldKind::Uint8,
-            Self::Uint16 => FieldKind::Uint16,
-            Self::Uint32 => FieldKind::Uint32,
-            Self::Uint64 => FieldKind::Uint64,
-            Self::Uint256 => FieldKind::Uint256,
-            Self::Bytes20 => FieldKind::Bytes20,
-            Self::Bytes32 => FieldKind::Bytes32,
-            Self::Bytes64 => FieldKind::Bytes64,
-            Self::Bytes(_) => FieldKind::Bytes,
-        }
-    }
-}
-
-impl FieldValue {
-    /// Projects this field value onto its closed `FieldKind` identifier.
-    pub const fn kind(&self) -> FieldKind {
-        match self {
-            Self::Bool(_) => FieldKind::Bool,
-            Self::Uint8(_) => FieldKind::Uint8,
-            Self::Uint16(_) => FieldKind::Uint16,
-            Self::Uint32(_) => FieldKind::Uint32,
-            Self::Uint64(_) => FieldKind::Uint64,
-            Self::Uint256(_) => FieldKind::Uint256,
-            Self::Bytes20(_) => FieldKind::Bytes20,
-            Self::Bytes32(_) => FieldKind::Bytes32,
-            Self::Bytes64(_) => FieldKind::Bytes64,
-            Self::Bytes(_) => FieldKind::Bytes,
-        }
-    }
-}
-
-impl FieldFrameSchema {
-    /// Validates descriptor count, encoded byte ceiling, and ascending per-index `ByteLengthBounds`.
-    pub fn try_new(params: FieldFrameSchemaConstructorParams) -> FieldFrameSchemaTryNewReturn {
-        let actual_fields = params.descriptors.len();
-        if actual_fields == 0 || actual_fields > MAX_FIELD_FRAME_FIELDS {
-            return Err(CanonicalCodecError::SchemaFieldCountOutOfBounds {
-                min_fields: 1,
-                max_fields: MAX_FIELD_FRAME_FIELDS,
-                actual_fields,
-            });
-        }
-        let actual_bytes = params.max_encoded_bytes;
-        if actual_bytes == 0 || actual_bytes > MAX_FIELD_FRAME_BYTES {
-            return Err(CanonicalCodecError::SchemaByteLimitOutOfBounds {
-                min_bytes: 1,
-                max_bytes: MAX_FIELD_FRAME_BYTES,
-                actual_bytes,
-            });
-        }
-        for (index, descriptor) in params.descriptors.iter().enumerate() {
-            if let FieldDescriptor::Bytes(bounds) = *descriptor
-                && (bounds.min_bytes > bounds.max_bytes || bounds.max_bytes > MAX_FIELD_FRAME_BYTES)
-            {
-                return Err(CanonicalCodecError::SchemaDescriptorBounds {
-                    index,
-                    min_bytes: bounds.min_bytes,
-                    max_bytes: bounds.max_bytes,
-                    max_allowed_bytes: MAX_FIELD_FRAME_BYTES,
-                });
-            }
-        }
-        Ok(Self {
-            descriptors: params.descriptors,
-            max_encoded_bytes: params.max_encoded_bytes,
-        })
-    }
-
-    /// Returns the validated ordered per-index field descriptors.
-    pub fn descriptors(&self) -> &[FieldDescriptor] {
-        &self.descriptors
-    }
-
-    /// Returns the number of descriptors in this schema (`1..=MAX_FIELD_FRAME_FIELDS`).
-    pub fn field_count(&self) -> usize {
-        self.descriptors.len()
-    }
-
-    /// Returns the maximum permitted encoded frame byte length (`1..=MAX_FIELD_FRAME_BYTES`).
-    pub const fn max_encoded_bytes(&self) -> usize {
-        self.max_encoded_bytes
-    }
-}
-
-impl FieldFrame {
-    /// Validates field count and ascending per-index `FieldValue::Bytes` byte ceilings.
-    pub fn try_new(params: FieldFrameConstructorParams) -> FieldFrameTryNewReturn {
-        let actual_fields = params.fields.len();
-        if actual_fields == 0 || actual_fields > MAX_FIELD_FRAME_FIELDS {
-            return Err(CanonicalCodecError::FrameFieldCountOutOfBounds {
-                min_fields: 1,
-                max_fields: MAX_FIELD_FRAME_FIELDS,
-                actual_fields,
-            });
-        }
-        for (index, field) in params.fields.iter().enumerate() {
-            if let FieldValue::Bytes(bytes) = field
-                && bytes.len() > MAX_FIELD_FRAME_BYTES
-            {
-                return Err(CanonicalCodecError::FrameFieldBytesExceedMax {
-                    index,
-                    max_bytes: MAX_FIELD_FRAME_BYTES,
-                    actual_bytes: bytes.len(),
-                });
-            }
-        }
-        Ok(Self {
-            fields: params.fields,
-        })
-    }
-
-    /// Returns the validated ordered field payloads.
-    pub fn fields(&self) -> &[FieldValue] {
-        &self.fields
-    }
-
-    /// Returns the number of fields in this frame (`1..=MAX_FIELD_FRAME_FIELDS`).
-    pub fn field_count(&self) -> usize {
-        self.fields.len()
-    }
-}
-
-/// Validates deterministic field-count equality ahead of ascending per-index `FieldKind` and `ByteLengthBounds` checks.
-pub fn validate_field_frame(
-    _deps: &ValidateFieldFrameDeps,
-    params: ValidateFieldFrameParams,
-    payload: ValidateFieldFramePayload<'_>,
-) -> ValidateFieldFrameReturn {
-    let expected_fields = params.schema.field_count();
-    let actual_fields = payload.frame.field_count();
-    if actual_fields != expected_fields {
-        return Err(CanonicalCodecError::FieldCountMismatch {
-            expected_fields,
-            actual_fields,
-        });
-    }
-    for (index, (descriptor, value)) in params
-        .schema
-        .descriptors()
-        .iter()
-        .zip(payload.frame.fields().iter())
-        .enumerate()
-    {
-        let expected_kind = descriptor.kind();
-        let actual_kind = value.kind();
-        if actual_kind != expected_kind {
-            return Err(CanonicalCodecError::FieldKindMismatch {
-                index,
-                expected_kind,
-                actual_kind,
-            });
-        }
-        if let (FieldDescriptor::Bytes(bounds), FieldValue::Bytes(bytes)) = (descriptor, value) {
-            let actual_bytes = bytes.len();
-            if actual_bytes < bounds.min_bytes || actual_bytes > bounds.max_bytes {
-                return Err(CanonicalCodecError::FieldLengthOutOfBounds {
-                    index,
-                    min_bytes: bounds.min_bytes,
-                    max_bytes: bounds.max_bytes,
-                    actual_bytes,
-                });
-            }
-        }
-    }
-    Ok(ValidateFieldFrameSuccessReturn {
-        validated_field_count: expected_fields,
-    })
-}
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_word512_proptest::{
+    MalformedWord512FrameStrategyParams, MalformedWord512FrameStrategyParamsOverrides,
+    arb_malformed_512_word_frame_bytes, build_malformed_word512_frame_strategy_params,
+};
+pub use self::validate::validate_field_frame;

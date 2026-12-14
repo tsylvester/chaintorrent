@@ -12,7 +12,7 @@ use super::{
     build_field_frame_schema_constructor_params,
 };
 
-/// Covers: XA-01, CR-03, BRANCH-FIELD-KIND-NAME
+/// Covers: XA-01@v2, CR-03, BRANCH-FIELD-KIND-NAME
 /// Contract: every closed FieldKind variant in FieldKind::ALL maps to its unique canonical lowercase ASCII spelling.
 /// Arrange: the closed FieldKind::ALL array of all ten variants.
 /// Act: collect FieldKind::name for every variant in FieldKind::ALL.
@@ -37,7 +37,7 @@ fn field_kind_name_maps_all_ten_variants_to_distinct_canonical_spellings() {
     assert_eq!(unique.len(), 10);
 } // field_kind_name_maps_all_ten_variants_to_distinct_canonical_spellings
 
-/// Covers: XA-01, CR-03, BRANCH-FIELD-KIND-ADMIT-KNOWN
+/// Covers: XA-01@v2, CR-03, BRANCH-FIELD-KIND-ADMIT-KNOWN
 /// Contract: FieldKind::try_from_name and TryFrom<&str> admit every canonical spelling in FieldKind::ALL back to its owning variant.
 /// Arrange: the ten canonical boundary strings paired with their expected FieldKind variants.
 /// Act: invoke FieldKind::try_from_name and FieldKind::try_from on each canonical spelling.
@@ -103,7 +103,7 @@ fn field_kind_try_from_name_refuses_unrecognized_boundary_text() {
     }
 } // field_kind_try_from_name_refuses_unrecognized_boundary_text
 
-/// Covers: XA-01, CR-03, BRANCH-DESCRIPTOR-KIND
+/// Covers: XA-01@v2, CR-03, BRANCH-DESCRIPTOR-KIND
 /// Contract: FieldDescriptor::kind projects every FieldDescriptor variant onto its matching FieldKind identifier.
 /// Arrange: all ten FieldDescriptor variants including FieldDescriptor::Bytes with built ByteLengthBounds.
 /// Act: project each descriptor via FieldDescriptor::kind.
@@ -133,7 +133,7 @@ fn field_descriptor_kind_projects_every_descriptor_variant_to_matching_field_kin
     assert_eq!(projected, FieldKind::ALL.to_vec());
 } // field_descriptor_kind_projects_every_descriptor_variant_to_matching_field_kind
 
-/// Covers: XA-01, CR-03, BRANCH-VALUE-KIND
+/// Covers: XA-01@v2, CR-03, BRANCH-VALUE-KIND
 /// Contract: FieldValue::kind projects every FieldValue variant onto its matching FieldKind identifier.
 /// Arrange: all ten FieldValue variants carrying sample values.
 /// Act: project each value via FieldValue::kind.

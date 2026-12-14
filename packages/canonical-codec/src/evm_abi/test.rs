@@ -17,7 +17,7 @@ use super::{
     build_evm_abi_codec_constructor_params,
 };
 
-/// Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-CODEC-NEW
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-CODEC-NEW
 /// Contract: EvmAbiCodec::new constructs a stateless deterministic 32-byte word EvmAbiCodec usable via &dyn ICanonicalWordCodec.
 /// Arrange: typed EvmAbiCodecConstructorParams from build_evm_abi_codec_constructor_params and built EvmAbiCodec.
 /// Act: construct EvmAbiCodec via EvmAbiCodec::new and invoke encode_frame through &dyn ICanonicalWordCodec.
@@ -43,141 +43,184 @@ fn evm_abi_codec_new_constructs_stateless_deterministic_32_byte_word_codec() {
     let encoded_bytes = encoded
         .expect("default built frame encodes canonically")
         .bytes;
-    assert_eq!(encoded_bytes.len() % EVM_ABI_WORD_BYTES, 0);
+    assert!(encoded_bytes.len().is_multiple_of(EVM_ABI_WORD_BYTES));
 } // evm_abi_codec_new_constructs_stateless_deterministic_32_byte_word_codec
 
-/// Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-ENCODE-VALIDATION-REFUSAL
-/// Contract: EvmAbiCodec::encode_frame delegates schema conformance to validate_field_frame ahead of serialization and surfaces exact refusals.
-/// Arrange: 3-field schema [Uint16, Bytes(2..=3), Bytes(2..=3)] with a 1-field frame, a multi-index kind-mismatch frame, and a multi-index length-violation frame.
-/// Act: invoke encode_frame on all three schema-violating frames.
-/// Assert: returns exact FieldCountMismatch, lowest-index FieldKindMismatch at index 1, and lowest-index FieldLengthOutOfBounds at index 1.
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-ENCODE-VALIDATION-REFUSAL, BRANCH-EVM-ABI-ENCODE-EXCEEDS-BYTE-LIMIT@v2
+/// Contract: EvmAbiCodec::encode_frame delegates schema conformance to validate_field_frame ahead of serialization and refuses schema-valid frames whose checked 32-byte head-plus-tail ABI byte length exceeds schema.max_encoded_bytes().
+/// Arrange: 4-case table pairing direct per-row schemas and frames for field-count mismatch, lowest-index FieldKind mismatch, lowest-index ByteLengthBounds violation, and 160-byte ABI output exceeding max_encoded_bytes 159.
+/// Act: invoke encode_frame once per case.
+/// Assert: each case returns Err with its exact expected CanonicalCodecError variant.
 #[test]
-fn encode_frame_propagates_validate_field_frame_count_kind_and_length_refusals() {
+fn encode_frame_refuses_schema_violations_and_abi_outputs_exceeding_byte_limit() {
     // Arrange
     let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let b2_3 = build_byte_length_bounds(ByteLengthBoundsOverrides {
-        min_bytes: Some(2),
-        max_bytes: Some(3),
-    });
-    let schema = build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-        descriptors: Some(vec![
-            FieldDescriptor::Uint16,
-            FieldDescriptor::Bytes(b2_3),
-            FieldDescriptor::Bytes(b2_3),
-        ]),
-        max_encoded_bytes: Some(512),
-    });
-    let count_bad = build_field_frame(FieldFrameConstructorParamsOverrides {
-        fields: Some(vec![FieldValue::Uint16(7)]),
-    });
-    let kind_bad = build_field_frame(FieldFrameConstructorParamsOverrides {
-        fields: Some(vec![
-            FieldValue::Uint16(7),
-            FieldValue::Bool(true),
-            FieldValue::Uint8(9),
-        ]),
-    });
-    let len_bad = build_field_frame(FieldFrameConstructorParamsOverrides {
-        fields: Some(vec![
-            FieldValue::Uint16(7),
-            FieldValue::Bytes(vec![0xAA]),
-            FieldValue::Bytes(vec![0xBB; 6]),
-        ]),
-    });
+    let cases = [
+        (
+            "field_count_mismatch",
+            "BRANCH-EVM-ABI-ENCODE-VALIDATION-REFUSAL",
+            build_encode_frame_params(EncodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint16,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    min_bytes: Some(2),
+                                    max_bytes: Some(3),
+                                },
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    min_bytes: Some(2),
+                                    max_bytes: Some(3),
+                                },
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_field_frame(FieldFrameConstructorParamsOverrides {
+                fields: Some(vec![FieldValue::Uint16(7)]),
+            }),
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 3,
+                actual_fields: 1,
+            },
+        ),
+        (
+            "lowest_index_field_kind_mismatch",
+            "BRANCH-EVM-ABI-ENCODE-VALIDATION-REFUSAL",
+            build_encode_frame_params(EncodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint16,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    min_bytes: Some(2),
+                                    max_bytes: Some(3),
+                                },
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    min_bytes: Some(2),
+                                    max_bytes: Some(3),
+                                },
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_field_frame(FieldFrameConstructorParamsOverrides {
+                fields: Some(vec![
+                    FieldValue::Uint16(7),
+                    FieldValue::Bool(true),
+                    FieldValue::Uint8(9),
+                ]),
+            }),
+            CanonicalCodecError::FieldKindMismatch {
+                index: 1,
+                expected_kind: FieldKind::Bytes,
+                actual_kind: FieldKind::Bool,
+            },
+        ),
+        (
+            "lowest_index_field_length_out_of_bounds",
+            "BRANCH-EVM-ABI-ENCODE-VALIDATION-REFUSAL",
+            build_encode_frame_params(EncodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint16,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    min_bytes: Some(2),
+                                    max_bytes: Some(3),
+                                },
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    min_bytes: Some(2),
+                                    max_bytes: Some(3),
+                                },
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_field_frame(FieldFrameConstructorParamsOverrides {
+                fields: Some(vec![
+                    FieldValue::Uint16(7),
+                    FieldValue::Bytes(vec![0xAA]),
+                    FieldValue::Bytes(vec![0xBB; 6]),
+                ]),
+            }),
+            CanonicalCodecError::FieldLengthOutOfBounds {
+                index: 1,
+                min_bytes: 2,
+                max_bytes: 3,
+                actual_bytes: 1,
+            },
+        ),
+        (
+            "abi_output_exceeds_max_encoded_bytes",
+            "BRANCH-EVM-ABI-ENCODE-EXCEEDS-BYTE-LIMIT@v2",
+            build_encode_frame_params(EncodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bytes64,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    max_bytes: Some(4),
+                                    ..Default::default()
+                                },
+                            )),
+                        ]),
+                        max_encoded_bytes: Some(159),
+                    },
+                )),
+            }),
+            build_field_frame(FieldFrameConstructorParamsOverrides {
+                fields: Some(vec![
+                    FieldValue::Bytes64([0x55_u8; 64]),
+                    FieldValue::Bytes(vec![0x01, 0x02, 0x03]),
+                ]),
+            }),
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: 159,
+                actual_bytes: 160,
+            },
+        ),
+    ];
 
     // Act
-    let count_res = codec.encode_frame(
-        build_encode_frame_params(EncodeFrameParamsOverrides {
-            schema: Some(schema.clone()),
-        }),
-        build_encode_frame_payload(&count_bad, EncodeFramePayloadOverrides),
-    );
-    let kind_res = codec.encode_frame(
-        build_encode_frame_params(EncodeFrameParamsOverrides {
-            schema: Some(schema.clone()),
-        }),
-        build_encode_frame_payload(&kind_bad, EncodeFramePayloadOverrides),
-    );
-    let len_res = codec.encode_frame(
-        build_encode_frame_params(EncodeFrameParamsOverrides {
-            schema: Some(schema),
-        }),
-        build_encode_frame_payload(&len_bad, EncodeFramePayloadOverrides),
-    );
+    let outcomes: Vec<_> = cases
+        .into_iter()
+        .map(|(case_name, branch_tag, params, frame, expected_err)| {
+            let outcome = codec.encode_frame(
+                params,
+                build_encode_frame_payload(&frame, EncodeFramePayloadOverrides),
+            );
+            (case_name, branch_tag, outcome, expected_err)
+        })
+        .collect();
 
     // Assert
-    assert_eq!(
-        count_res,
-        Err(CanonicalCodecError::FieldCountMismatch {
-            expected_fields: 3,
-            actual_fields: 1,
-        })
-    );
-    assert_eq!(
-        kind_res,
-        Err(CanonicalCodecError::FieldKindMismatch {
-            index: 1,
-            expected_kind: FieldKind::Bytes,
-            actual_kind: FieldKind::Bool,
-        })
-    );
-    assert_eq!(
-        len_res,
-        Err(CanonicalCodecError::FieldLengthOutOfBounds {
-            index: 1,
-            min_bytes: 2,
-            max_bytes: 3,
-            actual_bytes: 1,
-        })
-    );
-} // encode_frame_propagates_validate_field_frame_count_kind_and_length_refusals
+    for (case_name, branch_tag, outcome, expected_err) in outcomes {
+        assert_eq!(
+            outcome,
+            Err(expected_err),
+            "case {case_name} ({branch_tag}) failed",
+        );
+    }
+} // encode_frame_refuses_schema_violations_and_abi_outputs_exceeding_byte_limit
 
-/// Covers: CR-09, LC-13, BRANCH-EVM-ABI-ENCODE-EXCEEDS-BYTE-LIMIT
-/// Contract: EvmAbiCodec::encode_frame refuses schema-valid frames whose canonical 32-byte word ABI byte length exceeds schema.max_encoded_bytes().
-/// Arrange: 2-field schema [Bytes64, Bytes(0..=4)] (canonical length = 64 + 32 + 32 + 32 = 160 bytes for 3-byte Bytes) with max_encoded_bytes 159.
-/// Act: invoke encode_frame on [Bytes64([0x55; 64]), Bytes(vec![1, 2, 3])].
-/// Assert: returns Err(CanonicalCodecError::EncodedFrameExceedsLimit { max_encoded_bytes: 159, actual_bytes: 160 }).
-#[test]
-fn encode_frame_refuses_abi_output_exceeding_schema_max_encoded_bytes() {
-    // Arrange
-    let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let bounds = build_byte_length_bounds(ByteLengthBoundsOverrides {
-        min_bytes: Some(0),
-        max_bytes: Some(4),
-    });
-    let schema = build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-        descriptors: Some(vec![
-            FieldDescriptor::Bytes64,
-            FieldDescriptor::Bytes(bounds),
-        ]),
-        max_encoded_bytes: Some(159),
-    });
-    let frame = build_field_frame(FieldFrameConstructorParamsOverrides {
-        fields: Some(vec![
-            FieldValue::Bytes64([0x55_u8; 64]),
-            FieldValue::Bytes(vec![0x01, 0x02, 0x03]),
-        ]),
-    });
-
-    // Act
-    let outcome = codec.encode_frame(
-        build_encode_frame_params(EncodeFrameParamsOverrides {
-            schema: Some(schema),
-        }),
-        build_encode_frame_payload(&frame, EncodeFramePayloadOverrides),
-    );
-
-    // Assert
-    assert_eq!(
-        outcome,
-        Err(CanonicalCodecError::EncodedFrameExceedsLimit {
-            max_encoded_bytes: 159,
-            actual_bytes: 160,
-        })
-    );
-} // encode_frame_refuses_abi_output_exceeding_schema_max_encoded_bytes
-
-/// Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-ENCODE-SUCCESS
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-ENCODE-SUCCESS
 /// Contract: EvmAbiCodec::encode_frame serializes canonical 32-byte static head words, 64-byte static Bytes64, left-aligned Bytes20, and dynamic U256 offsets/lengths/padded tails.
 /// Arrange: 11-field schema covering all 10 FieldKind variants plus an empty dynamic Bytes slot at exact max_encoded_bytes 480 (15 * 32).
 /// Act: invoke encode_frame on the 11-field frame.
@@ -267,133 +310,142 @@ fn encode_frame_serializes_canonical_32_byte_evm_abi_words_across_all_ten_field_
     assert_eq!(outcome, Ok(EncodeFrameSuccessReturn { bytes: expected }));
 } // encode_frame_serializes_canonical_32_byte_evm_abi_words_across_all_ten_field_kinds
 
-/// Covers: CR-09, LC-13, BRANCH-EVM-ABI-DECODE-EXCEEDS-BYTE-LIMIT
-/// Contract: EvmAbiCodec::decode_frame refuses untrusted wire slices longer than schema.max_encoded_bytes() ahead of head or tail parsing.
-/// Arrange: 1-field Bool schema with max_encoded_bytes 32 and a 33-byte wire slice filled with 0xFF.
-/// Act: invoke decode_frame on the 33-byte slice.
-/// Assert: returns Err(CanonicalCodecError::EncodedFrameExceedsLimit { max_encoded_bytes: 32, actual_bytes: 33 }).
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-DECODE-EXCEEDS-BYTE-LIMIT, BRANCH-EVM-ABI-DECODE-TRUNCATED-HEADER, BRANCH-EVM-ABI-DECODE-TRAILING-BYTES
+/// Contract: EvmAbiCodec::decode_frame refuses untrusted wire slices exceeding schema.max_encoded_bytes() ahead of parsing, empty 0-byte wire slices lacking static_head_bytes, and unconsumed non-word-aligned or extra-word trailing bytes after tail_cursor.
+/// Arrange: 4-case table pairing direct per-row built schemas with a 33-byte over-limit slice, an empty 0-byte slice under a 128-byte static-head schema, and canonical 128-byte frames extended by 5 fragment bytes and by 32 word bytes.
+/// Act: invoke decode_frame once per case.
+/// Assert: each case returns Err with its exact expected EncodedFrameExceedsLimit, TruncatedHeader, or TrailingBytes variant.
 #[test]
-fn decode_frame_refuses_wire_input_exceeding_schema_max_encoded_bytes_ahead_of_parsing() {
+fn decode_frame_refuses_oversized_empty_and_trailing_byte_wire_inputs() {
     // Arrange
     let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let schema = build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-        descriptors: Some(vec![FieldDescriptor::Bool]),
-        max_encoded_bytes: Some(32),
-    });
+    let mut fragment_trailing = [0_u8; 133];
+    fragment_trailing[31] = 1;
+    fragment_trailing[63] = 64;
+    fragment_trailing[95] = 2;
+    fragment_trailing[96..98].copy_from_slice(&[0xAA, 0xBB]);
+    fragment_trailing[128..133].copy_from_slice(&[0x01, 0x02, 0x03, 0x04, 0x05]);
+
+    let mut word_trailing = [0_u8; 160];
+    word_trailing[31] = 1;
+    word_trailing[63] = 64;
+    word_trailing[95] = 2;
+    word_trailing[96..98].copy_from_slice(&[0xAA, 0xBB]);
+
+    let cases = [
+        (
+            "wire_input_exceeds_max_encoded_bytes",
+            "BRANCH-EVM-ABI-DECODE-EXCEEDS-BYTE-LIMIT",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![FieldDescriptor::Bool]),
+                        max_encoded_bytes: Some(32),
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&[0xFF_u8; 33], DecodeFramePayloadOverrides),
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: 32,
+                actual_bytes: 33,
+            },
+        ),
+        (
+            "empty_wire_input_truncated_header",
+            "BRANCH-EVM-ABI-DECODE-TRUNCATED-HEADER",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes64,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    max_bytes: Some(8),
+                                    ..Default::default()
+                                },
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&[], DecodeFramePayloadOverrides),
+            CanonicalCodecError::TruncatedHeader {
+                needed_bytes: 128,
+                actual_bytes: 0,
+            },
+        ),
+        (
+            "non_word_aligned_trailing_fragment",
+            "BRANCH-EVM-ABI-DECODE-TRAILING-BYTES",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    max_bytes: Some(4),
+                                    ..Default::default()
+                                },
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&fragment_trailing, DecodeFramePayloadOverrides),
+            CanonicalCodecError::TrailingBytes { trailing_bytes: 5 },
+        ),
+        (
+            "extra_word_trailing_bytes",
+            "BRANCH-EVM-ABI-DECODE-TRAILING-BYTES",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    max_bytes: Some(4),
+                                    ..Default::default()
+                                },
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&word_trailing, DecodeFramePayloadOverrides),
+            CanonicalCodecError::TrailingBytes { trailing_bytes: 32 },
+        ),
+    ];
 
     // Act
-    let outcome = codec.decode_frame(
-        build_decode_frame_params(DecodeFrameParamsOverrides {
-            schema: Some(schema),
-        }),
-        build_decode_frame_payload(&[0xFF_u8; 33], DecodeFramePayloadOverrides),
-    );
-
-    // Assert
-    assert_eq!(
-        outcome,
-        Err(CanonicalCodecError::EncodedFrameExceedsLimit {
-            max_encoded_bytes: 32,
-            actual_bytes: 33,
+    let outcomes: Vec<_> = cases
+        .into_iter()
+        .map(|(case_name, branch_tag, params, payload, expected_err)| {
+            (
+                case_name,
+                branch_tag,
+                codec.decode_frame(params, payload),
+                expected_err,
+            )
         })
-    );
-} // decode_frame_refuses_wire_input_exceeding_schema_max_encoded_bytes_ahead_of_parsing
-
-/// Covers: CR-09, LC-13, BRANCH-EVM-ABI-DECODE-TRUNCATED-HEADER
-/// Contract: EvmAbiCodec::decode_frame refuses empty 0-byte wire input with TruncatedHeader reporting the schema's static_head_bytes.
-/// Arrange: 3-field schema [Bool, Bytes64, Bytes(0..=8)] whose static_head_bytes is 32 + 64 + 32 = 128, and an empty byte slice.
-/// Act: invoke decode_frame on &[] under the 3-field schema.
-/// Assert: returns Err(CanonicalCodecError::TruncatedHeader { needed_bytes: 128, actual_bytes: 0 }).
-#[test]
-fn decode_frame_refuses_empty_wire_input_with_schema_static_head_bytes() {
-    // Arrange
-    let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let bounds = build_byte_length_bounds(ByteLengthBoundsOverrides {
-        min_bytes: Some(0),
-        max_bytes: Some(8),
-    });
-    let schema = build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-        descriptors: Some(vec![
-            FieldDescriptor::Bool,
-            FieldDescriptor::Bytes64,
-            FieldDescriptor::Bytes(bounds),
-        ]),
-        max_encoded_bytes: Some(256),
-    });
-
-    // Act
-    let outcome = codec.decode_frame(
-        build_decode_frame_params(DecodeFrameParamsOverrides {
-            schema: Some(schema),
-        }),
-        build_decode_frame_payload(&[], DecodeFramePayloadOverrides),
-    );
+        .collect();
 
     // Assert
-    assert_eq!(
-        outcome,
-        Err(CanonicalCodecError::TruncatedHeader {
-            needed_bytes: 128,
-            actual_bytes: 0,
-        })
-    );
-} // decode_frame_refuses_empty_wire_input_with_schema_static_head_bytes
+    for (case_name, branch_tag, outcome, expected_err) in outcomes {
+        assert_eq!(
+            outcome,
+            Err(expected_err),
+            "case {case_name} ({branch_tag}) failed",
+        );
+    }
+} // decode_frame_refuses_oversized_empty_and_trailing_byte_wire_inputs
 
-/// Covers: CR-09, LC-13, BRANCH-EVM-ABI-DECODE-TRAILING-BYTES
-/// Contract: EvmAbiCodec::decode_frame refuses both non-32-byte-aligned trailing fragments and extra trailing 32-byte words after tail_cursor.
-/// Arrange: 2-field schema [Bool, Bytes(0..=4)] and canonical 128-byte encoding extended by 5 bytes and by 32 zero bytes.
-/// Act: invoke decode_frame on both extended wire vectors.
-/// Assert: returns TrailingBytes { trailing_bytes: 5 } and TrailingBytes { trailing_bytes: 32 }.
-#[test]
-fn decode_frame_refuses_unconsumed_non_word_aligned_and_extra_word_trailing_bytes() {
-    // Arrange
-    let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let bounds = build_byte_length_bounds(ByteLengthBoundsOverrides {
-        min_bytes: Some(0),
-        max_bytes: Some(4),
-    });
-    let schema = build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-        descriptors: Some(vec![FieldDescriptor::Bool, FieldDescriptor::Bytes(bounds)]),
-        max_encoded_bytes: Some(256),
-    });
-    let mut base_wire = vec![0_u8; 128];
-    base_wire[31] = 1;
-    base_wire[63] = 64;
-    base_wire[95] = 2;
-    base_wire[96..98].copy_from_slice(&[0xAA, 0xBB]);
-
-    let mut fragment_trailing = base_wire.clone();
-    fragment_trailing.extend_from_slice(&[0x01, 0x02, 0x03, 0x04, 0x05]);
-
-    let mut word_trailing = base_wire;
-    word_trailing.extend_from_slice(&[0_u8; 32]);
-
-    // Act
-    let fragment_outcome = codec.decode_frame(
-        build_decode_frame_params(DecodeFrameParamsOverrides {
-            schema: Some(schema.clone()),
-        }),
-        build_decode_frame_payload(&fragment_trailing, DecodeFramePayloadOverrides),
-    );
-    let word_outcome = codec.decode_frame(
-        build_decode_frame_params(DecodeFrameParamsOverrides {
-            schema: Some(schema),
-        }),
-        build_decode_frame_payload(&word_trailing, DecodeFramePayloadOverrides),
-    );
-
-    // Assert
-    assert_eq!(
-        fragment_outcome,
-        Err(CanonicalCodecError::TrailingBytes { trailing_bytes: 5 })
-    );
-    assert_eq!(
-        word_outcome,
-        Err(CanonicalCodecError::TrailingBytes { trailing_bytes: 32 })
-    );
-} // decode_frame_refuses_unconsumed_non_word_aligned_and_extra_word_trailing_bytes
-
-/// Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-DECODE-SUCCESS
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-DECODE-SUCCESS
 /// Contract: EvmAbiCodec::decode_frame reconstructs a validated FieldFrame across all ten FieldKind variants when zero trailing bytes remain.
 /// Arrange: independently assembled 512-byte (16 * 32) canonical EVM ABI vector covering all ten FieldKind variants including 0-byte and 33-byte dynamic Bytes.
 /// Act: invoke decode_frame under the matching 11-field schema at exact max_encoded_bytes 512.

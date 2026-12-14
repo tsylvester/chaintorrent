@@ -12,7 +12,7 @@ pub const MAX_FIELD_FRAME_BYTES: usize = 2_097_152;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, CR-03, BRANCH-FIELD-KIND-NAME
+/// // Covers: XA-01@v2, CR-03, BRANCH-FIELD-KIND-NAME
 /// // Contract: every closed FieldKind variant maps to its unique canonical lowercase ASCII spelling.
 /// // Arrange: select FieldKind::Uint256 and FieldKind::Bytes alongside FieldKind::ALL.
 /// // Act: query FieldKind::name on the selected variants.
@@ -354,7 +354,7 @@ pub struct FieldFrameCodecConstructorParams;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, CR-09, BRANCH-ENCODE-SUCCESS, BRANCH-DECODE-SUCCESS
+/// // Covers: XA-01@v2, CR-09@v2, BRANCH-ENCODE-SUCCESS, BRANCH-DECODE-SUCCESS
 /// // Contract: FieldFrameCodec canonically encodes and decodes a valid FieldFrame round-trip with exact self-tagged bytes.
 /// // Arrange: a 2-field schema (Bool, Uint16), a matching FieldFrame (true, 0x1234), and FieldFrameCodec.
 /// // Act: encode the frame with encode_frame and decode the resulting wire bytes with decode_frame.

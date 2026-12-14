@@ -236,21 +236,29 @@ pub fn run_canonical_word_codec_conformance<C: ICanonicalWordCodec>(
 
     for regression in &payload.regression_cases {
         verify_round_trip_and_determinism(deps.codec, &regression.schema, &regression.frame)?;
-        cases_verified += 1;
+        cases_verified = cases_verified
+            .checked_add(1)
+            .expect("conformance case count fits in usize");
     }
 
     for schema in &payload.schemas {
         let min_frame = sample_min_boundary_frame_for_schema(schema);
         verify_round_trip_and_determinism(deps.codec, schema, &min_frame)?;
-        cases_verified += 1;
+        cases_verified = cases_verified
+            .checked_add(1)
+            .expect("conformance case count fits in usize");
 
         let max_frame = sample_boundary_frame_for_schema(schema);
         verify_round_trip_and_determinism(deps.codec, schema, &max_frame)?;
-        cases_verified += 1;
+        cases_verified = cases_verified
+            .checked_add(1)
+            .expect("conformance case count fits in usize");
     }
 
     verify_universal_refusals(deps.codec)?;
-    cases_verified += CodecConformanceRefusalCheck::ALL.len();
+    cases_verified = cases_verified
+        .checked_add(CodecConformanceRefusalCheck::ALL.len())
+        .expect("conformance case count fits in usize");
 
     let cases_per_schema =
         usize::try_from(params.proptest_cases).expect("u32 proptest_cases fits in usize");
@@ -268,7 +276,11 @@ pub fn run_canonical_word_codec_conformance<C: ICanonicalWordCodec>(
                 .map_err(|err| TestCaseError::fail(err.to_string()))
         });
         match run_result {
-            Ok(()) => cases_verified += cases_per_schema,
+            Ok(()) => {
+                cases_verified = cases_verified
+                    .checked_add(cases_per_schema)
+                    .expect("conformance case count fits in usize");
+            }
             Err(TestError::Fail(_reason, shrunk_frame)) => {
                 verify_round_trip_and_determinism(deps.codec, schema, &shrunk_frame)?;
             }

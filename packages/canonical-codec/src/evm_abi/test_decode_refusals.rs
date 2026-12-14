@@ -12,31 +12,77 @@ use crate::field_frame::{
 
 use super::{EvmAbiCodecConstructorParamsOverrides, build_evm_abi_codec};
 
-/// Covers: CR-09, LC-13, BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-TRUNCATED-HEAD
-/// Contract: EvmAbiCodec::decode_frame halts at the lowest offending index when remaining static head bytes are fewer than 32 (or 64 for Bytes64).
-/// Arrange: table of partial single-word head (17B), partial Bytes64 two-word head (80B), and missing dynamic offset head word (96B).
-/// Act: invoke decode_frame on each truncated static head vector.
-/// Assert: each case returns Err(CanonicalCodecError::TruncatedField) at its exact lowest offending index, needed_bytes, and remaining_bytes.
+/// Covers: XA-01@v2, CR-09, LC-13, BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-TRUNCATED-HEAD@v2, BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD, BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET
+/// Contract: EvmAbiCodec::decode_frame halts at the lowest offending index on truncated or word-misaligned static head slots, non-canonical static word padding or Bool domain violations, and non-canonical U256 dynamic head offsets.
+/// Arrange: 16-case table pairing direct per-row built schemas with 3 truncated static-head slices, 7 non-canonical static-word slices, and 6 non-canonical dynamic-offset slices (overflowing U256, into-head, misaligned, overlapping, out-of-order, forward-gap).
+/// Act: invoke decode_frame once per case.
+/// Assert: every case returns Err with its exact expected TruncatedField or NonCanonicalEncoding variant at the lowest offending index.
 #[test]
-fn decode_frame_halts_at_lowest_index_truncated_or_word_misaligned_static_head() {
+fn decode_frame_halts_at_lowest_index_static_head_truncation_static_word_padding_and_dynamic_offset_refusals()
+ {
     // Arrange
     let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let bounds = build_byte_length_bounds(ByteLengthBoundsOverrides {
-        min_bytes: Some(0),
-        max_bytes: Some(4),
-    });
-    let mut valid_head_96 = vec![0_u8; 96];
+    let mut valid_head_96 = [0_u8; 96];
     valid_head_96[31] = 1;
     valid_head_96[32..96].copy_from_slice(&[0x33_u8; 64]);
+
+    let mut base_static_96 = [0_u8; 96];
+    base_static_96[..32].copy_from_slice(&[0xAA_u8; 32]);
+    // Also corrupt index 2 so halting at lowest index 1 is non-incidental.
+    base_static_96[95] = 0xFF;
+
+    let mut w_bool_0x02 = base_static_96;
+    w_bool_0x02[32 + 31] = 0x02;
+    let mut w_bool_upper = base_static_96;
+    w_bool_upper[32 + 30] = 0x01;
+    let mut w_uint8_upper = base_static_96;
+    w_uint8_upper[32 + 30] = 0x01;
+    let mut w_uint16_upper = base_static_96;
+    w_uint16_upper[32 + 29] = 0x01;
+    let mut w_uint32_upper = base_static_96;
+    w_uint32_upper[32 + 27] = 0x01;
+    let mut w_uint64_upper = base_static_96;
+    w_uint64_upper[32 + 23] = 0x01;
+    let mut w_bytes20_right = base_static_96;
+    w_bytes20_right[32 + 20] = 0x01;
+
+    let mut overflowing = [0_u8; 192];
+    overflowing[32] = 0x01;
+    overflowing[63] = 96;
+
+    let mut into_head = [0_u8; 192];
+    into_head[63] = 32;
+
+    let mut misaligned = [0_u8; 192];
+    misaligned[63] = 97;
+
+    let mut overlapping = [0_u8; 192];
+    overlapping[31] = 96;
+    overlapping[63] = 96;
+    overlapping[95] = 0xFF;
+    overlapping[127] = 2;
+    overlapping[128..130].copy_from_slice(&[0x11, 0x22]);
+
+    let mut out_of_order = [0_u8; 224];
+    out_of_order[31] = 160;
+    out_of_order[63] = 96;
+
+    let mut forward_gap = [0_u8; 224];
+    forward_gap[63] = 128;
 
     let cases = [
         (
             "partial_single_word_at_index_0",
-            build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-                descriptors: Some(vec![FieldDescriptor::Bool, FieldDescriptor::Uint64]),
-                max_encoded_bytes: Some(256),
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-TRUNCATED-HEAD@v2",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![FieldDescriptor::Bool, FieldDescriptor::Uint64]),
+                        ..Default::default()
+                    },
+                )),
             }),
-            vec![0_u8; 17],
+            build_decode_frame_payload(&[0_u8; 17], DecodeFramePayloadOverrides),
             CanonicalCodecError::TruncatedField {
                 index: 0,
                 needed_bytes: 32,
@@ -45,15 +91,20 @@ fn decode_frame_halts_at_lowest_index_truncated_or_word_misaligned_static_head()
         ),
         (
             "partial_bytes64_two_word_head_at_index_1",
-            build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-                descriptors: Some(vec![
-                    FieldDescriptor::Bool,
-                    FieldDescriptor::Bytes64,
-                    FieldDescriptor::Uint8,
-                ]),
-                max_encoded_bytes: Some(256),
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-TRUNCATED-HEAD@v2",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes64,
+                            FieldDescriptor::Uint8,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
             }),
-            valid_head_96[..80].to_vec(),
+            build_decode_frame_payload(&valid_head_96[..80], DecodeFramePayloadOverrides),
             CanonicalCodecError::TruncatedField {
                 index: 1,
                 needed_bytes: 64,
@@ -62,255 +113,349 @@ fn decode_frame_halts_at_lowest_index_truncated_or_word_misaligned_static_head()
         ),
         (
             "missing_dynamic_head_offset_word_at_index_2",
-            build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-                descriptors: Some(vec![
-                    FieldDescriptor::Bool,
-                    FieldDescriptor::Bytes64,
-                    FieldDescriptor::Bytes(bounds),
-                ]),
-                max_encoded_bytes: Some(256),
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-TRUNCATED-HEAD@v2",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes64,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides {
+                                    max_bytes: Some(4),
+                                    ..Default::default()
+                                },
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
             }),
-            valid_head_96,
+            build_decode_frame_payload(&valid_head_96, DecodeFramePayloadOverrides),
             CanonicalCodecError::TruncatedField {
                 index: 2,
                 needed_bytes: 32,
                 remaining_bytes: 0,
             },
         ),
-    ];
-
-    // Act & Assert
-    for (case_name, schema, wire, expected_err) in cases {
-        // Act
-        let outcome = codec.decode_frame(
-            build_decode_frame_params(DecodeFrameParamsOverrides {
-                schema: Some(schema),
-            }),
-            build_decode_frame_payload(&wire, DecodeFramePayloadOverrides),
-        );
-
-        // Assert
-        assert_eq!(outcome, Err(expected_err), "case failed: {case_name}");
-    }
-} // decode_frame_halts_at_lowest_index_truncated_or_word_misaligned_static_head
-
-/// Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD
-/// Contract: EvmAbiCodec::decode_frame halts at the lowest offending static index when Bool, Uint8..=Uint64, or Bytes20 padding/domain rules are violated.
-/// Arrange: 7-case table of 3-field schemas [Uint256, <TargetDescriptor>, Bool] with valid index 0 and non-canonical words at both index 1 and index 2.
-/// Act: invoke decode_frame on each 96-byte wire vector.
-/// Assert: every case halts at lowest index 1 returning Err(CanonicalCodecError::NonCanonicalEncoding { index: 1, kind }).
-#[test]
-fn decode_frame_halts_at_lowest_index_non_canonical_static_word_padding_or_bool_domain() {
-    // Arrange
-    let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let specs = [
         (
             "bool_value_byte_0x02",
-            FieldDescriptor::Bool,
-            31_usize,
-            0x02_u8,
-            FieldKind::Bool,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint256,
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&w_bool_0x02, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Bool,
+            },
         ),
         (
             "bool_dirty_upper_padding",
-            FieldDescriptor::Bool,
-            30_usize,
-            0x01_u8,
-            FieldKind::Bool,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint256,
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&w_bool_upper, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Bool,
+            },
         ),
         (
             "uint8_dirty_upper_padding",
-            FieldDescriptor::Uint8,
-            30_usize,
-            0x01_u8,
-            FieldKind::Uint8,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint256,
+                            FieldDescriptor::Uint8,
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&w_uint8_upper, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Uint8,
+            },
         ),
         (
             "uint16_dirty_upper_padding",
-            FieldDescriptor::Uint16,
-            29_usize,
-            0x01_u8,
-            FieldKind::Uint16,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint256,
+                            FieldDescriptor::Uint16,
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&w_uint16_upper, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Uint16,
+            },
         ),
         (
             "uint32_dirty_upper_padding",
-            FieldDescriptor::Uint32,
-            27_usize,
-            0x01_u8,
-            FieldKind::Uint32,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint256,
+                            FieldDescriptor::Uint32,
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&w_uint32_upper, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Uint32,
+            },
         ),
         (
             "uint64_dirty_upper_padding",
-            FieldDescriptor::Uint64,
-            23_usize,
-            0x01_u8,
-            FieldKind::Uint64,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint256,
+                            FieldDescriptor::Uint64,
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&w_uint64_upper, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Uint64,
+            },
         ),
         (
             "bytes20_dirty_right_padding",
-            FieldDescriptor::Bytes20,
-            20_usize,
-            0x01_u8,
-            FieldKind::Bytes20,
-        ),
-    ];
-
-    // Act & Assert
-    for (case_name, descriptor, dirty_byte_in_word, dirty_val, expected_kind) in specs {
-        // Arrange
-        let schema = build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-            descriptors: Some(vec![
-                FieldDescriptor::Uint256,
-                descriptor,
-                FieldDescriptor::Bool,
-            ]),
-            max_encoded_bytes: Some(256),
-        });
-        let mut wire = [0_u8; 96];
-        wire[..32].copy_from_slice(&[0xAA_u8; 32]);
-        wire[32 + dirty_byte_in_word] = dirty_val;
-        // Also corrupt index 2 so halting at lowest index 1 is non-incidental.
-        wire[95] = 0xFF;
-
-        // Act
-        let outcome = codec.decode_frame(
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-STATIC-WORD",
             build_decode_frame_params(DecodeFrameParamsOverrides {
-                schema: Some(schema),
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Uint256,
+                            FieldDescriptor::Bytes20,
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
             }),
-            build_decode_frame_payload(&wire, DecodeFramePayloadOverrides),
-        );
-
-        // Assert
-        assert_eq!(
-            outcome,
-            Err(CanonicalCodecError::NonCanonicalEncoding {
+            build_decode_frame_payload(&w_bytes20_right, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
                 index: 1,
-                kind: expected_kind,
-            }),
-            "case failed: {case_name}",
-        );
-    }
-} // decode_frame_halts_at_lowest_index_non_canonical_static_word_padding_or_bool_domain
-
-/// Covers: XA-01, CR-09, LC-13, BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET
-/// Contract: EvmAbiCodec::decode_frame refuses overflowing U256, static-head, misaligned, backward/overlapping, out-of-order, and forward-gap dynamic offsets at the lowest offending index.
-/// Arrange: 6-case table exercising all six non-canonical dynamic U256 offset classes across multi-dynamic 3-field schemas.
-/// Act: invoke decode_frame on each wire vector.
-/// Assert: every case returns Err(CanonicalCodecError::NonCanonicalEncoding { index, kind: FieldKind::Bytes }) at the exact lowest offending index.
-#[test]
-fn decode_frame_halts_at_lowest_index_non_canonical_dynamic_head_offset() {
-    // Arrange
-    let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
-    let bounds = build_byte_length_bounds(ByteLengthBoundsOverrides {
-        min_bytes: Some(0),
-        max_bytes: Some(8),
-    });
-    let schema_bool_dyn_dyn =
-        build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-            descriptors: Some(vec![
-                FieldDescriptor::Bool,
-                FieldDescriptor::Bytes(bounds),
-                FieldDescriptor::Bytes(bounds),
-            ]),
-            max_encoded_bytes: Some(512),
-        });
-    let schema_dyn_dyn_bool =
-        build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
-            descriptors: Some(vec![
-                FieldDescriptor::Bytes(bounds),
-                FieldDescriptor::Bytes(bounds),
-                FieldDescriptor::Bool,
-            ]),
-            max_encoded_bytes: Some(512),
-        });
-
-    // Case 1: overflowing U256 offset at index 1 (and bad offset at index 2).
-    let mut overflowing = vec![0_u8; 192];
-    overflowing[32] = 0x01;
-    overflowing[63] = 96;
-
-    // Case 2: offset into static head (32 < 96) at index 1 (and bad offset at index 2).
-    let mut into_head = vec![0_u8; 192];
-    into_head[63] = 32;
-
-    // Case 3: non-32-byte-word-aligned offset (97 != 96) at index 1.
-    let mut misaligned = vec![0_u8; 192];
-    misaligned[63] = 97;
-
-    // Case 4: backward / overlapping offset on [Bytes, Bytes, Bool]: index 0 valid at 96 (len 2 -> 64B tail so tail_cursor = 160), index 1 aliases 96.
-    let mut overlapping = vec![0_u8; 192];
-    overlapping[31] = 96;
-    overlapping[63] = 96;
-    overlapping[95] = 0xFF; // index 2 also invalid Bool to prove lowest-index halting at index 1
-    overlapping[127] = 2;
-    overlapping[128..130].copy_from_slice(&[0x11, 0x22]);
-
-    // Case 5: out-of-order dynamic offsets on [Bytes, Bytes, Bool]: index 0 points to 160, index 1 points to 96.
-    let mut out_of_order = vec![0_u8; 224];
-    out_of_order[31] = 160;
-    out_of_order[63] = 96;
-
-    // Case 6: forward-gap offset at index 1 (points to 128 when tail_cursor is 96).
-    let mut forward_gap = vec![0_u8; 224];
-    forward_gap[63] = 128;
-
-    let cases = [
+                kind: FieldKind::Bytes20,
+            },
+        ),
         (
             "overflowing_u256_offset",
-            schema_bool_dyn_dyn.clone(),
-            overflowing,
-            1_usize,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&overflowing, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Bytes,
+            },
         ),
         (
             "offset_into_static_head",
-            schema_bool_dyn_dyn.clone(),
-            into_head,
-            1_usize,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&into_head, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Bytes,
+            },
         ),
         (
             "non_word_aligned_offset",
-            schema_bool_dyn_dyn.clone(),
-            misaligned,
-            1_usize,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&misaligned, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Bytes,
+            },
         ),
         (
             "backward_overlapping_offset",
-            schema_dyn_dyn_bool.clone(),
-            overlapping,
-            1_usize,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&overlapping, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Bytes,
+            },
         ),
         (
             "out_of_order_dynamic_offsets",
-            schema_dyn_dyn_bool,
-            out_of_order,
-            0_usize,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bool,
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&out_of_order, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 0,
+                kind: FieldKind::Bytes,
+            },
         ),
         (
             "forward_gap_offset",
-            schema_bool_dyn_dyn,
-            forward_gap,
-            1_usize,
+            "BRANCH-EVM-ABI-DECODE-LOWEST-INDEX-NON-CANONICAL-DYNAMIC-OFFSET",
+            build_decode_frame_params(DecodeFrameParamsOverrides {
+                schema: Some(build_field_frame_schema(
+                    FieldFrameSchemaConstructorParamsOverrides {
+                        descriptors: Some(vec![
+                            FieldDescriptor::Bool,
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                            FieldDescriptor::Bytes(build_byte_length_bounds(
+                                ByteLengthBoundsOverrides::default(),
+                            )),
+                        ]),
+                        ..Default::default()
+                    },
+                )),
+            }),
+            build_decode_frame_payload(&forward_gap, DecodeFramePayloadOverrides),
+            CanonicalCodecError::NonCanonicalEncoding {
+                index: 1,
+                kind: FieldKind::Bytes,
+            },
         ),
     ];
 
-    // Act & Assert
-    for (case_name, schema, wire, expected_index) in cases {
-        // Act
-        let outcome = codec.decode_frame(
-            build_decode_frame_params(DecodeFrameParamsOverrides {
-                schema: Some(schema),
-            }),
-            build_decode_frame_payload(&wire, DecodeFramePayloadOverrides),
-        );
+    // Act
+    let outcomes: Vec<_> = cases
+        .into_iter()
+        .map(|(case_name, branch_tag, params, payload, expected_err)| {
+            (
+                case_name,
+                branch_tag,
+                codec.decode_frame(params, payload),
+                expected_err,
+            )
+        })
+        .collect();
 
-        // Assert
+    // Assert
+    for (case_name, branch_tag, outcome, expected_err) in outcomes {
         assert_eq!(
             outcome,
-            Err(CanonicalCodecError::NonCanonicalEncoding {
-                index: expected_index,
-                kind: FieldKind::Bytes,
-            }),
-            "case failed: {case_name}",
+            Err(expected_err),
+            "case {case_name} ({branch_tag}) failed",
         );
     }
-} // decode_frame_halts_at_lowest_index_non_canonical_dynamic_head_offset
+} // decode_frame_halts_at_lowest_index_static_head_truncation_static_word_padding_and_dynamic_offset_refusals
