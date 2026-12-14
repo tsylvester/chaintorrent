@@ -1,63 +1,59 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-     Running unittests src\lib.rs (.agent\worktrees\impl-cp-acceptance\target\debug\deps\clock_port-f3f83b097d1747ff.exe)
+    Blocking waiting for file lock on build directory
+   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-ep-acceptance\packages\entropy-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ep-acceptance\target\debug\deps\entropy_port-29cb9a832169c94b.exe)
 
-running 37 tests
-test acceptance::test::accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptors ... ok
-test acceptance::test::acceptance_builders_and_function_mock_agree_with_production_acceptance_entrypoint ... ok
-test acceptance::test_refusals::accept_clock_forms_refuses_stage_scope_operation_denials_and_handle_authority_widening ... ok
-test acceptance::test::clock_composition_refusal_reports_clock_request_slot_canonical_display_and_no_error_source ... ok
-test declaration::test::authority_scope_from_name_refuses_unrecognized_spellings ... ok
-test acceptance::test_refusals::accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_divergence ... ok
-test declaration::test::authority_scope_permits_operation_enforces_exact_least_authority_matrix ... ok
-test declaration::test::authority_scope_name_and_from_name_round_trip_all_variants ... ok
-test declaration::test::authority_scope_permits_scope_enforces_partial_order_containment ... ok
-test declaration::test::clock_identifier_from_name_refuses_unrecognized_spellings ... ok
-test declaration::test::clock_identifier_name_and_from_name_round_trip_os_clock_and_anchor_constants ... ok
-test declaration::test::encoding_version_from_tag_refuses_zero_and_unretained_tags ... ok
-test declaration::test::encoding_version_name_tag_and_from_tag_round_trip_v1 ... ok
-test declaration::test::freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags ... ok
-test declaration::test::freshness_verdict_name_tag_and_from_tag_round_trip_all_variants ... ok
-test declaration::test::operation_kind_from_tag_refuses_zero_and_out_of_range_tags ... ok
-test declaration::test::operation_kind_name_tag_and_from_tag_round_trip_all_variants ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_admits_valid_windows_and_selects_effective_cap ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_compute_expiry_deadline_checks_bounds_and_overflow ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_classifies_fresh_stale_and_regressed_readings ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_refuses_zero_unix_and_oversized_timestamps ... ok
-test declaration::test_bounds_and_declaration::freshness_window_bounds_try_new_refuses_invalid_windows_and_caps ... ok
-test declaration::test_bounds_and_declaration::retry_backoff_bounds_admits_valid_delays_and_exposes_accessors ... ok
-test declaration::test_bounds_and_declaration::retry_backoff_bounds_compute_backoff_delay_handles_uncapped_clamped_and_refused_cases ... ok
-test declaration::test_bounds_and_declaration::retry_backoff_bounds_try_new_refuses_invalid_delays_and_attempts ... ok
-test declaration::test_forms_and_declaration::clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates ... ok
-test declaration::test_forms_and_declaration::clock_declaration_try_new_refuses_invalid_form_lists_scopes_and_flags ... ok
-test declaration::test_forms_and_declaration::clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_bounds ... ok
-test declaration::test_generators_and_errors::clock_declaration_error_display_and_source_cover_all_variants_with_canonical_names ... ok
-test declaration::test_request_product::clock_request_product_decode_receipt_refuses_all_malformed_and_mismatched_frames ... ok
-test declaration::test_request_product::clock_request_product_encode_refuses_mismatched_operations_and_invalid_payloads ... ok
-test declaration::test_request_product::clock_request_product_encodes_exact_v1_frames_and_decodes_all_variants ... ok
-test declaration::test_timestamp_product::clock_timestamp_product_encode_refuses_invalid_timestamps_freshness_and_retry_completions ... ok
-test declaration::test_timestamp_decode::clock_timestamp_product_decode_receipt_refuses_all_malformed_and_mismatched_frames ... ok
-test declaration::test_timestamp_product::clock_timestamp_product_encodes_exact_v1_frames_and_decodes_all_variants ... ok
-test declaration::test_generators_and_errors::valid_clock_product_generators_cover_all_forms_and_pass_receipt_decoders ... ok
-test declaration::test_generators_and_errors::malformed_clock_product_generators_fail_receipt_decoders ... ok
+running 33 tests
+test acceptance::test::accept_entropy_computes_secret_random_bytes_output_forms_across_admitted_boundaries ... ok
+test acceptance::test::accept_entropy_refuses_invalid_plan_and_request_forms ... ok
+test acceptance::test_refusal_and_mocks::composition_refusal_display_formats_secret_free_diagnostics_and_error_traits ... ok
+test acceptance::test_refusal_and_mocks::test_support_builders_and_mock_accept_entropy_match_acceptance_signature ... ok
+test declaration::test::draw_bounds_admits_draw_byte_length_discriminates_inside_and_outside_widths ... ok
+test declaration::test::draw_bounds_encloses_accepts_subintervals_and_rejects_wider_intervals ... ok
+test declaration::test::draw_bounds_try_new_admits_valid_intervals_and_inspects_bounds ... ok
+test declaration::test::draw_bounds_try_new_refuses_zero_oversized_and_inverted_intervals ... ok
+test declaration::test::identifier_try_from_name_and_try_from_admit_canonical_os_spelling ... ok
+test declaration::test::handle_scope_enforces_holder_scoped_draw_bounds ... ok
+test declaration::test::draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_display ... ok
+test declaration::test::handle_scope_try_narrow_admits_subinterval_and_refuses_widening ... ok
+test declaration::test::handle_scope_try_new_refuses_holder_bounds_exceeding_member_bounds ... ok
+test declaration::test::identifier_display_writes_canonical_os_spelling ... ok
+test declaration::test::identifier_name_returns_canonical_os_spelling_for_all_variants ... ok
+test declaration::test::identifier_try_from_name_refuses_unknown_or_non_canonical_spellings ... ok
+test declaration::test::request_form_descriptor_inspects_width_and_renders_canonical_display ... ok
+test declaration::test_draw_diagnostics_and_equality::draw_secret_types_implement_constant_time_equality_and_partial_eq ... ok
+test declaration::test_declaration_and_errors::declaration_try_new_refuses_invalid_draw_bounds ... ok
+test declaration::test_declaration_and_errors::declaration_error_formats_secret_free_diagnostics_and_chains_secret_wrapper_source ... ok
+test declaration::test_declaration_and_errors::declaration_try_with_handle_scope_narrows_draw_bounds_and_refuses_widening ... ok
+test declaration::test_declaration_and_errors::declaration_try_new_binds_metadata_accessors_and_fold_predicates ... ok
+test declaration::test_draw_diagnostics_and_equality::draw_view_product_and_output_expose_form_descriptors_alone_without_secret_leakage ... ok
+test declaration::test_draw_product::draw_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_secret_frames ... ok
+test declaration::test_request_product::entropy_input_projects_request_form_descriptor_without_decoding_bytes ... ok
+test declaration::test_draw_product::draw_product_encode_refuses_out_of_bounds_wrong_material_and_mismatched_widths ... ok
+test declaration::test_draw_product::draw_product_encodes_canonical_secret_frame_and_decodes_memory_only_receipt ... ok
+test declaration::test_draw_diagnostics_and_equality::draw_product_keyed_digest_computes_domain_separated_digest_and_propagates_errors ... ok
+test declaration::test_request_product::request_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_frames ... ok
+test declaration::test_request_product::request_product_encode_refuses_out_of_bounds_and_mismatched_widths ... ok
+test declaration::test_request_product::request_product_encodes_canonical_frame_and_decodes_receipt_across_bounds ... ok
+test declaration::test_request_product::seeded_request_form_samples_conform_and_malformed_generators_are_refused ... ok
+test declaration::test_draw_diagnostics_and_equality::seeded_draw_form_samples_conform_and_malformed_generators_are_refused ... ok
 
-test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-   Doc-tests clock_port
+   Doc-tests entropy_port
 
-running 10 tests
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockDeclaration (line 356) ... ok
-test packages\clock-port\src\acceptance\interface.rs - acceptance::interface::AcceptedClockForms (line 34) ... ok
-test packages\clock-port\src\acceptance\mod.rs - acceptance::accept_clock_forms (line 95) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::RetryBackoffBounds (line 255) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockAuthorityScope (line 94) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::FreshnessWindowBounds (line 164) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockRequestProduct (line 443) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockIdentifier (line 51) ... ok
-test packages\clock-port\src\acceptance\interface.rs - acceptance::interface::ClockCompositionRefusal (line 128) ... ok
-test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockTimestampProduct (line 533) ... ok
+running 8 tests
+test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyAcceptanceFn (line 134) ... ok
+test packages\entropy-port\src\acceptance\mod.rs - acceptance::accept_entropy (line 96) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDeclaration (line 398) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDrawProduct (line 252) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyRequestProduct (line 196) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyHandleScope (line 100) ... ok
+test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyIdentifier (line 43) ... ok
+test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyCompositionRefusal (line 32) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-all doctests ran in 0.93s; merged doctests compilation took 0.78s
+all doctests ran in 0.94s; merged doctests compilation took 0.77s
