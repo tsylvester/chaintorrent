@@ -1,3 +1,5 @@
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-cp-port\packages\boundary-wrappers)
-    Checking clock-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-cp-port\packages\clock-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.08s
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-declaration\packages\boundary-wrappers)
+    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-declaration\packages\entropy-port)
+    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-declaration\packages\adapter-entropy-os)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.55s

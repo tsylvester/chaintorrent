@@ -91,3 +91,347 @@
 //! - `BRANCH-DECLARATION-ERROR-SOURCE-LOCAL`: Condition: `std::error::Error::source` called on any locally originated `OsEntropyDeclarationError` variant (`ZeroRequestedDrawWidth`, `DrawByteLengthExceedsCeiling`, or `DrawByteLengthOutsideHandleScope`).
 //!   Decision: exhaustive `match` with no wildcard arm identifies no lower error source.
 //!   Dependency: none. Outcome: returns `None`.
+
+mod interface;
+
+use boundary_wrappers::secret_wrapper::{
+    MAX_SECRET_BYTE_LENGTH, MIN_SECRET_BYTE_LENGTH, SecretCustodyClass, SecretFormDescriptor,
+    SecretMaterialKind,
+};
+use entropy_port::declaration::{
+    ENTROPY_DRAW_HEADER_BYTE_LENGTH, ENTROPY_REQUEST_ENCODING_BYTE_LENGTH, EntropyDeclaration,
+    EntropyDrawBounds, EntropyDrawBoundsConstructorParams, EntropyDrawFormDescriptor,
+    EntropyHandleScope, EntropyHandleScopeConstructorParams, EntropyIdentifier, EntropyPlanParams,
+    EntropyRequestFormDescriptor,
+};
+
+use crate::settings::{
+    OS_ENTROPY_MAX_DRAW_BYTE_LENGTH, OS_ENTROPY_MIN_DRAW_BYTE_LENGTH, OsEntropySettings,
+};
+
+pub use self::interface::{
+    DeclareOsEntropyDeps, DeclareOsEntropyFn, DeclareOsEntropyParams, DeclareOsEntropyPayload,
+    DeclareOsEntropyReturn, DeclareOsEntropySuccessReturn, OS_ENTROPY_DECLARATION_PARAMS,
+    OS_ENTROPY_EMITTED_CUSTODY_CLASS, OS_ENTROPY_EMITTED_MATERIAL_KIND, OsEntropyDeclaration,
+    OsEntropyDeclarationConstructorParams, OsEntropyDeclarationError, OsEntropyDeclarationReturn,
+    OsEntropyDeclarationScope, OsEntropyResolvedForms, OsEntropyResolvedFormsReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeclareOsEntropyDepsOverrides, DeclareOsEntropyParamsOverrides,
+    DeclareOsEntropyPayloadOverrides, DeclareOsEntropySuccessReturnOverrides,
+    OsEntropyDeclarationConstructorParamsOverrides, OsEntropyResolvedFormsOverrides,
+    build_declare_os_entropy_deps, build_declare_os_entropy_params,
+    build_declare_os_entropy_payload, build_declare_os_entropy_success_return,
+    build_os_entropy_declaration, build_os_entropy_declaration_constructor_params,
+    build_os_entropy_resolved_forms, mock_declare_os_entropy,
+};
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declare_and_error;
+#[cfg(test)]
+mod test_narrow_and_forms;
+
+impl std::fmt::Display for OsEntropyDeclarationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PortDeclaration(inner) => {
+                write!(f, "OS entropy port declaration refused: {inner}")
+            }
+            Self::ZeroRequestedDrawWidth => write!(
+                f,
+                "OS entropy draw byte length must be at least {} byte, received 0",
+                OS_ENTROPY_MIN_DRAW_BYTE_LENGTH
+            ),
+            Self::DrawByteLengthExceedsCeiling {
+                draw_byte_length,
+                ceiling_byte_length,
+            } => write!(
+                f,
+                "OS entropy draw byte length {draw_byte_length} exceeds adapter ceiling {ceiling_byte_length}"
+            ),
+            Self::DrawByteLengthOutsideHandleScope {
+                draw_byte_length,
+                allowed_bounds,
+            } => write!(
+                f,
+                "OS entropy draw byte length {draw_byte_length} lies outside holder handle scope [{}..={}]",
+                allowed_bounds.min_draw_byte_length(),
+                allowed_bounds.max_draw_byte_length()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for OsEntropyDeclarationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::PortDeclaration(inner) => Some(inner),
+            Self::ZeroRequestedDrawWidth
+            | Self::DrawByteLengthExceedsCeiling { .. }
+            | Self::DrawByteLengthOutsideHandleScope { .. } => None,
+        }
+    }
+}
+
+impl OsEntropyDeclaration {
+    /// Constructs the static `1..=4096` operating-system member declaration and binds its holder-scoped [`EntropyHandleScope`] and [`EntropyDeclaration`] according to `params.scope`.
+    pub fn try_new(params: OsEntropyDeclarationConstructorParams) -> OsEntropyDeclarationReturn {
+        let member_declaration = EntropyDeclaration::try_new(OS_ENTROPY_DECLARATION_PARAMS)
+            .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+        match params.scope {
+            OsEntropyDeclarationScope::FullMemberDomain => {
+                let member_bounds = member_declaration.draw_bounds();
+                let handle_scope =
+                    EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+                        member_draw_bounds: member_bounds,
+                        holder_draw_bounds: member_bounds,
+                    })
+                    .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+                Ok(Self {
+                    member_declaration,
+                    scoped_declaration: member_declaration,
+                    handle_scope,
+                })
+            }
+            OsEntropyDeclarationScope::AdmittedSettings { settings } => {
+                let handle_scope = settings.handle_scope();
+                let scoped_declaration = member_declaration
+                    .try_with_handle_scope(handle_scope)
+                    .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+                Ok(Self {
+                    member_declaration,
+                    scoped_declaration,
+                    handle_scope,
+                })
+            }
+            OsEntropyDeclarationScope::ExplicitDrawBounds {
+                min_draw_byte_length,
+                max_draw_byte_length,
+            } => {
+                let holder_draw_bounds =
+                    EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+                        min_draw_byte_length,
+                        max_draw_byte_length,
+                    })
+                    .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+                let handle_scope =
+                    EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+                        member_draw_bounds: member_declaration.draw_bounds(),
+                        holder_draw_bounds,
+                    })
+                    .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+                let scoped_declaration = member_declaration
+                    .try_with_handle_scope(handle_scope)
+                    .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+                Ok(Self {
+                    member_declaration,
+                    scoped_declaration,
+                    handle_scope,
+                })
+            }
+        }
+    }
+
+    /// Returns [`EntropyIdentifier::Os`] from `self.scoped_declaration`.
+    #[must_use]
+    pub const fn identifier(&self) -> EntropyIdentifier {
+        self.scoped_declaration.identifier()
+    }
+
+    /// Returns the full-domain static [`EntropyDeclaration`] (`1..=4096`) for pre-fold member discovery.
+    #[must_use]
+    pub const fn member_declaration(&self) -> EntropyDeclaration {
+        self.member_declaration
+    }
+
+    /// Returns the active holder-scoped [`EntropyDeclaration`] bounded to `self.allowed_draw_bounds()`.
+    #[must_use]
+    pub const fn scoped_declaration(&self) -> EntropyDeclaration {
+        self.scoped_declaration
+    }
+
+    /// Returns the operating-system adapter's outer [`EntropyDrawBounds`] (`1..=4096`).
+    #[must_use]
+    pub const fn member_draw_bounds(&self) -> EntropyDrawBounds {
+        self.member_declaration.draw_bounds()
+    }
+
+    /// Returns the active holder-scoped [`EntropyHandleScope`].
+    #[must_use]
+    pub const fn handle_scope(&self) -> EntropyHandleScope {
+        self.handle_scope
+    }
+
+    /// Returns the holder's admitted [`EntropyDrawBounds`] sub-interval.
+    #[must_use]
+    pub const fn allowed_draw_bounds(&self) -> EntropyDrawBounds {
+        self.handle_scope.allowed_draw_bounds()
+    }
+
+    /// Returns [`OS_ENTROPY_EMITTED_MATERIAL_KIND`] ([`SecretMaterialKind::EntropyDraw`]).
+    #[must_use]
+    pub const fn emitted_material_kind(&self) -> SecretMaterialKind {
+        OS_ENTROPY_EMITTED_MATERIAL_KIND
+    }
+
+    /// Returns the memory-only [`SecretCustodyClass`] governing operating-system entropy draws via [`SecretMaterialKind::custody_class`].
+    #[must_use]
+    pub const fn emitted_custody_class(&self) -> SecretCustodyClass {
+        OS_ENTROPY_EMITTED_MATERIAL_KIND.custody_class()
+    }
+
+    /// Returns `true` when `draw_byte_length` lies inside this declaration's holder-scoped draw-width interval.
+    #[must_use]
+    pub const fn admits_draw_byte_length(&self, draw_byte_length: usize) -> bool {
+        self.handle_scope.admits_draw_byte_length(draw_byte_length)
+    }
+
+    /// Monotonically narrows `handle_scope` and `scoped_declaration` to `settings.allowed_draw_bounds()` without permitting widening.
+    pub fn try_narrow_to_settings(
+        &self,
+        settings: OsEntropySettings,
+    ) -> OsEntropyDeclarationReturn {
+        self.try_narrow_draw_bounds(settings.allowed_draw_bounds())
+    }
+
+    /// Monotonically narrows `handle_scope` and `scoped_declaration` to `narrower_draw_bounds` without permitting widening.
+    pub fn try_narrow_draw_bounds(
+        &self,
+        narrower_draw_bounds: EntropyDrawBounds,
+    ) -> OsEntropyDeclarationReturn {
+        let narrowed_scope = self
+            .handle_scope
+            .try_narrow(narrower_draw_bounds)
+            .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+        let narrowed_declaration = self
+            .scoped_declaration
+            .try_with_handle_scope(narrowed_scope)
+            .map_err(OsEntropyDeclarationError::PortDeclaration)?;
+        Ok(Self {
+            member_declaration: self.member_declaration,
+            scoped_declaration: narrowed_declaration,
+            handle_scope: narrowed_scope,
+        })
+    }
+
+    /// Validates `draw_byte_length` against `1..=4096` and `self.handle_scope` and projects stage plan parameters, slot descriptors, memory-only secret-wrapper descriptors, and checked canonical frame byte lengths.
+    pub fn resolve_draw_forms(&self, draw_byte_length: usize) -> OsEntropyResolvedFormsReturn {
+        if draw_byte_length < OS_ENTROPY_MIN_DRAW_BYTE_LENGTH {
+            return Err(OsEntropyDeclarationError::ZeroRequestedDrawWidth);
+        }
+        if draw_byte_length > OS_ENTROPY_MAX_DRAW_BYTE_LENGTH {
+            return Err(OsEntropyDeclarationError::DrawByteLengthExceedsCeiling {
+                draw_byte_length,
+                ceiling_byte_length: OS_ENTROPY_MAX_DRAW_BYTE_LENGTH,
+            });
+        }
+        if !self.admits_draw_byte_length(draw_byte_length) {
+            return Err(
+                OsEntropyDeclarationError::DrawByteLengthOutsideHandleScope {
+                    draw_byte_length,
+                    allowed_bounds: self.allowed_draw_bounds(),
+                },
+            );
+        }
+        let Some(framed_draw_encoding_byte_length) =
+            ENTROPY_DRAW_HEADER_BYTE_LENGTH.checked_add(draw_byte_length)
+        else {
+            return Err(OsEntropyDeclarationError::DrawByteLengthExceedsCeiling {
+                draw_byte_length,
+                ceiling_byte_length: OS_ENTROPY_MAX_DRAW_BYTE_LENGTH,
+            });
+        };
+        if !(MIN_SECRET_BYTE_LENGTH..=MAX_SECRET_BYTE_LENGTH)
+            .contains(&framed_draw_encoding_byte_length)
+        {
+            return Err(OsEntropyDeclarationError::DrawByteLengthExceedsCeiling {
+                draw_byte_length,
+                ceiling_byte_length: OS_ENTROPY_MAX_DRAW_BYTE_LENGTH,
+            });
+        }
+        let plan_params = EntropyPlanParams { draw_byte_length };
+        let request_form = EntropyRequestFormDescriptor::FreshDraw { draw_byte_length };
+        let draw_form = EntropyDrawFormDescriptor::SecretRandomBytes { draw_byte_length };
+        let payload_secret_form = draw_form.secret_form_descriptor();
+        let framed_encoding_secret_form = SecretFormDescriptor::EntropyDraw {
+            declared_byte_length: framed_draw_encoding_byte_length,
+        };
+        Ok(OsEntropyResolvedForms {
+            plan_params,
+            request_form,
+            draw_form,
+            payload_secret_form,
+            framed_encoding_secret_form,
+            request_encoding_byte_length: ENTROPY_REQUEST_ENCODING_BYTE_LENGTH,
+            framed_draw_encoding_byte_length,
+        })
+    }
+}
+
+/// Constructs and validates an [`OsEntropyDeclaration`] for [`EntropyIdentifier::Os`] under the four-slot standalone signature.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-05, BRANCH-DECLARE-OS-ENTROPY-REFUSE-INVALID-SCOPE, BRANCH-DECLARE-OS-ENTROPY-SUCCESS
+/// // Contract: declare_os_entropy admits FullMemberDomain, AdmittedSettings, and valid ExplicitDrawBounds scopes and refuses invalid ExplicitDrawBounds via PortDeclaration.
+/// // Arrange: fieldless deps and payload, valid ExplicitDrawBounds 16..=64, and invalid zero-min ExplicitDrawBounds 0..=64.
+/// // Act: invoke declare_os_entropy on both valid and invalid scope parameters.
+/// // Assert: valid scope returns Ok scoped to 16..=64 while preserving 1..=4096 member bounds; invalid scope returns Err(PortDeclaration(ZeroMinDrawByteLength)).
+/// use adapter_entropy_os::declaration::{
+///     DeclareOsEntropyDeps, DeclareOsEntropyParams, DeclareOsEntropyPayload,
+///     OsEntropyDeclarationError, OsEntropyDeclarationScope, declare_os_entropy,
+/// };
+/// use entropy_port::declaration::{EntropyDeclarationError, EntropyIdentifier};
+///
+/// // Arrange
+/// let deps = DeclareOsEntropyDeps {};
+/// let payload = DeclareOsEntropyPayload {};
+/// let valid_params = DeclareOsEntropyParams {
+///     scope: OsEntropyDeclarationScope::ExplicitDrawBounds {
+///         min_draw_byte_length: 16,
+///         max_draw_byte_length: 64,
+///     },
+/// };
+/// let invalid_params = DeclareOsEntropyParams {
+///     scope: OsEntropyDeclarationScope::ExplicitDrawBounds {
+///         min_draw_byte_length: 0,
+///         max_draw_byte_length: 64,
+///     },
+/// };
+///
+/// // Act
+/// let declared = declare_os_entropy(&deps, valid_params, payload)?;
+/// let refused = declare_os_entropy(&deps, invalid_params, payload);
+///
+/// // Assert
+/// assert_eq!(declared.declaration.identifier(), EntropyIdentifier::Os);
+/// assert_eq!(declared.declaration.member_draw_bounds().min_draw_byte_length(), 1);
+/// assert_eq!(declared.declaration.member_draw_bounds().max_draw_byte_length(), 4096);
+/// assert_eq!(declared.declaration.allowed_draw_bounds().min_draw_byte_length(), 16);
+/// assert_eq!(declared.declaration.allowed_draw_bounds().max_draw_byte_length(), 64);
+/// assert_eq!(
+///     refused,
+///     Err(OsEntropyDeclarationError::PortDeclaration(
+///         EntropyDeclarationError::ZeroMinDrawByteLength
+///     ))
+/// );
+/// Ok::<(), OsEntropyDeclarationError>(())
+/// ```
+pub fn declare_os_entropy(
+    deps: &DeclareOsEntropyDeps,
+    params: DeclareOsEntropyParams,
+    payload: DeclareOsEntropyPayload,
+) -> DeclareOsEntropyReturn {
+    let &DeclareOsEntropyDeps {} = deps;
+    let DeclareOsEntropyPayload {} = payload;
+    let declaration = OsEntropyDeclaration::try_new(OsEntropyDeclarationConstructorParams {
+        scope: params.scope,
+    })?;
+    Ok(DeclareOsEntropySuccessReturn { declaration })
+}
