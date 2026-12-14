@@ -3,17 +3,22 @@
 #![allow(clippy::expect_used)]
 
 use crate::secret_wrapper::{
-    MAX_SECRET_BYTE_LENGTH, MIN_SECRET_BYTE_LENGTH, SecretFormDescriptor, SecretWrapper,
+    MAX_SECRET_BYTE_LENGTH, MIN_SECRET_BYTE_LENGTH, SecretFormDescriptor,
     SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
 
 use super::interface::{
+    MAX_SINGLE_USE_BYTE_LENGTH, MIN_SINGLE_USE_BYTE_LENGTH, PublicSingleUseMaterialKind,
     ReceiptInspectionParams, SingleUseCommitError, SingleUseCommitMode, SingleUseCommitParams,
-    SingleUseCommitReceipt, SingleUseFormDescriptor, SingleUseWrapper,
+    SingleUseCommitReceipt, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
     SingleUseWrapperConstructorParams, SingleUseWrapperError,
 };
 
 const DEFAULT_SECRET_BYTE_LENGTH: usize = 32;
+const DEFAULT_PUBLIC_BYTE_LENGTH: usize = 32;
+const DEFAULT_PUBLIC_FILL_BYTE: u8 = 0x5A;
+const DEFAULT_PUBLIC_MATERIAL_KIND: PublicSingleUseMaterialKind =
+    PublicSingleUseMaterialKind::SignedIntent;
 const DEFAULT_SECRET_FORM_DESCRIPTOR: SecretFormDescriptor =
     SecretFormDescriptor::IdentitySigningKey {
         declared_byte_length: DEFAULT_SECRET_BYTE_LENGTH,
@@ -22,43 +27,84 @@ const DEFAULT_SINGLE_USE_FORM_DESCRIPTOR: SingleUseFormDescriptor =
     SingleUseFormDescriptor::AssetScoped {
         secret_form: DEFAULT_SECRET_FORM_DESCRIPTOR,
     };
+const DEFAULT_PUBLIC_SINGLE_USE_FORM_DESCRIPTOR: SingleUseFormDescriptor =
+    SingleUseFormDescriptor::PublicUnscoped {
+        material_kind: DEFAULT_PUBLIC_MATERIAL_KIND,
+        declared_byte_length: DEFAULT_PUBLIC_BYTE_LENGTH,
+    };
 const DEFAULT_REFUSED_COMMIT_FORM_DESCRIPTOR: SingleUseFormDescriptor =
     SingleUseFormDescriptor::Unscoped {
         secret_form: DEFAULT_SECRET_FORM_DESCRIPTOR,
     };
 
-/// Optional field overrides for [`build_single_use_wrapper_constructor_params`] and [`build_single_use_wrapper`].
+/// Optional field overrides for [`build_single_use_wrapper_constructor_params`], [`build_single_use_wrapper`], and [`build_public_single_use_wrapper`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SingleUseWrapperConstructorParamsOverrides {
     /// Optional replacement [`SingleUseFormDescriptor`].
     pub form_descriptor: Option<SingleUseFormDescriptor>,
-    /// Optional replacement [`SecretWrapper`] moved into single-use custody.
-    pub secret: Option<SecretWrapper>,
+    /// Optional replacement [`SingleUseMaterial`] moved into single-use custody.
+    pub material: Option<SingleUseMaterial>,
 }
 
 /// Builds a valid [`SingleUseWrapperConstructorParams`] instance with documented defaults and field overrides.
 pub fn build_single_use_wrapper_constructor_params(
     overrides: SingleUseWrapperConstructorParamsOverrides,
 ) -> SingleUseWrapperConstructorParams {
-    let form_descriptor = overrides
-        .form_descriptor
-        .unwrap_or(DEFAULT_SINGLE_USE_FORM_DESCRIPTOR);
-    let secret = overrides.secret.unwrap_or_else(|| {
-        let declared = form_descriptor.declared_byte_length();
-        let aligned_secret_form =
-            if (MIN_SECRET_BYTE_LENGTH..=MAX_SECRET_BYTE_LENGTH).contains(&declared) {
-                form_descriptor.secret_form()
+    let form_descriptor = match (overrides.form_descriptor, overrides.material.as_ref()) {
+        (
+            Some(explicit_form),
+            Some(SingleUseMaterial::Secret(_) | SingleUseMaterial::Public(_)) | None,
+        ) => explicit_form,
+        (None, Some(SingleUseMaterial::Secret(secret))) => SingleUseFormDescriptor::AssetScoped {
+            secret_form: secret.form_descriptor(),
+        },
+        (None, Some(SingleUseMaterial::Public(bytes))) => {
+            if (MIN_SINGLE_USE_BYTE_LENGTH..=MAX_SINGLE_USE_BYTE_LENGTH).contains(&bytes.len()) {
+                SingleUseFormDescriptor::PublicUnscoped {
+                    material_kind: DEFAULT_PUBLIC_MATERIAL_KIND,
+                    declared_byte_length: bytes.len(),
+                }
             } else {
-                DEFAULT_SECRET_FORM_DESCRIPTOR
+                DEFAULT_PUBLIC_SINGLE_USE_FORM_DESCRIPTOR
+            }
+        }
+        (None, None) => DEFAULT_SINGLE_USE_FORM_DESCRIPTOR,
+    };
+    let material = overrides.material.unwrap_or_else(|| match form_descriptor {
+        SingleUseFormDescriptor::Unscoped { secret_form }
+        | SingleUseFormDescriptor::AssetScoped { secret_form }
+        | SingleUseFormDescriptor::EntitlementScoped { secret_form } => {
+            let declared = secret_form.declared_byte_length();
+            let aligned_secret_form =
+                if (MIN_SECRET_BYTE_LENGTH..=MAX_SECRET_BYTE_LENGTH).contains(&declared) {
+                    secret_form
+                } else {
+                    DEFAULT_SECRET_FORM_DESCRIPTOR
+                };
+            SingleUseMaterial::Secret(build_secret_wrapper(
+                SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(aligned_secret_form),
+                    secret_bytes: None,
+                },
+            ))
+        }
+        SingleUseFormDescriptor::PublicUnscoped {
+            declared_byte_length,
+            ..
+        } => {
+            let aligned_length = if (MIN_SINGLE_USE_BYTE_LENGTH..=MAX_SINGLE_USE_BYTE_LENGTH)
+                .contains(&declared_byte_length)
+            {
+                declared_byte_length
+            } else {
+                DEFAULT_PUBLIC_BYTE_LENGTH
             };
-        build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-            form_descriptor: Some(aligned_secret_form),
-            secret_bytes: None,
-        })
+            SingleUseMaterial::Public(vec![DEFAULT_PUBLIC_FILL_BYTE; aligned_length])
+        }
     });
     SingleUseWrapperConstructorParams {
         form_descriptor,
-        secret,
+        material,
     }
 }
 
@@ -67,7 +113,30 @@ pub fn build_single_use_wrapper(
     overrides: SingleUseWrapperConstructorParamsOverrides,
 ) -> SingleUseWrapper {
     SingleUseWrapper::try_new(build_single_use_wrapper_constructor_params(overrides))
-        .expect("built SingleUseWrapperConstructorParams carry matching secret form descriptors")
+        .expect("built SingleUseWrapperConstructorParams carry aligned form descriptors and single-use material")
+}
+
+/// Builds a valid non-secret [`SingleUseFormDescriptor::PublicUnscoped`] [`SingleUseWrapper`] instance with documented defaults and field overrides.
+pub fn build_public_single_use_wrapper(
+    overrides: SingleUseWrapperConstructorParamsOverrides,
+) -> SingleUseWrapper {
+    let default_public_form = match overrides.material.as_ref() {
+        Some(SingleUseMaterial::Public(bytes))
+            if (MIN_SINGLE_USE_BYTE_LENGTH..=MAX_SINGLE_USE_BYTE_LENGTH).contains(&bytes.len()) =>
+        {
+            SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: DEFAULT_PUBLIC_MATERIAL_KIND,
+                declared_byte_length: bytes.len(),
+            }
+        }
+        Some(SingleUseMaterial::Secret(_) | SingleUseMaterial::Public(_)) | None => {
+            DEFAULT_PUBLIC_SINGLE_USE_FORM_DESCRIPTOR
+        }
+    };
+    build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+        form_descriptor: Some(overrides.form_descriptor.unwrap_or(default_public_form)),
+        material: overrides.material,
+    })
 }
 
 /// Optional field overrides for [`build_receipt_inspection_params`].
@@ -145,7 +214,7 @@ pub fn build_single_use_commit_error(
     let unconsumed = overrides.unconsumed.unwrap_or_else(|| {
         build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
             form_descriptor: Some(DEFAULT_REFUSED_COMMIT_FORM_DESCRIPTOR),
-            secret: None,
+            material: None,
         })
     });
     let reason =

@@ -1,4 +1,4 @@
-//! Unit tests for [`super`] construction validation, borrow-only receipt inspection, secret and custody slice exposure, and holder-grant admission.
+//! Unit tests for [`super`] borrow-only receipt inspection, secret and custody slice exposure, and holder-grant admission.
 
 #![allow(clippy::expect_used)]
 
@@ -8,121 +8,15 @@ use crate::secret_wrapper::{
 };
 
 use super::interface::{
-    SingleUseFormDescriptor, SingleUseScope, SingleUseWrapper, SingleUseWrapperError,
+    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseScope,
+    SingleUseWrapperError,
 };
 use super::mock::{
     ReceiptInspectionParamsOverrides, SingleUseWrapperConstructorParamsOverrides,
-    build_receipt_inspection_params, build_single_use_wrapper,
-    build_single_use_wrapper_constructor_params,
+    build_public_single_use_wrapper, build_receipt_inspection_params, build_single_use_wrapper,
 };
 
-/// Covers: CR-07, BRANCH-TRY-NEW-SECRET-FORM-MISMATCH
-/// Contract: SingleUseWrapper::try_new rejects mismatched secret_form descriptors (by material kind or byte length) and returns SecretFormMismatch.
-/// Arrange: two SingleUseWrapperConstructorParams fixtures whose declared SingleUseFormDescriptor::secret_form disagrees with secret.form_descriptor().
-/// Act: call SingleUseWrapper::try_new on both mismatched parameter structs.
-/// Assert: both calls return Err(SingleUseWrapperError::SecretFormMismatch) naming the exact declared and actual SecretFormDescriptor values.
-#[test]
-fn try_new_rejects_secret_form_mismatch_and_drops_secret() {
-    // Arrange
-    let declared_kind_form = SecretFormDescriptor::PieceGroupKey {
-        declared_byte_length: 16,
-    };
-    let actual_kind_form = SecretFormDescriptor::WrappingKey {
-        declared_byte_length: 16,
-    };
-    let kind_mismatch_params =
-        build_single_use_wrapper_constructor_params(SingleUseWrapperConstructorParamsOverrides {
-            form_descriptor: Some(SingleUseFormDescriptor::AssetScoped {
-                secret_form: declared_kind_form,
-            }),
-            secret: Some(build_secret_wrapper(
-                SecretWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(actual_kind_form),
-                    secret_bytes: None,
-                },
-            )),
-        });
-
-    let declared_len_form = SecretFormDescriptor::PieceGroupKey {
-        declared_byte_length: 32,
-    };
-    let actual_len_form = SecretFormDescriptor::PieceGroupKey {
-        declared_byte_length: 16,
-    };
-    let len_mismatch_params =
-        build_single_use_wrapper_constructor_params(SingleUseWrapperConstructorParamsOverrides {
-            form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
-                secret_form: declared_len_form,
-            }),
-            secret: Some(build_secret_wrapper(
-                SecretWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(actual_len_form),
-                    secret_bytes: None,
-                },
-            )),
-        });
-
-    // Act
-    let kind_result = SingleUseWrapper::try_new(kind_mismatch_params);
-    let len_result = SingleUseWrapper::try_new(len_mismatch_params);
-
-    // Assert
-    assert_eq!(
-        kind_result,
-        Err(SingleUseWrapperError::SecretFormMismatch {
-            declared_secret_form: declared_kind_form,
-            actual_secret_form: actual_kind_form,
-        })
-    );
-    assert_eq!(
-        len_result,
-        Err(SingleUseWrapperError::SecretFormMismatch {
-            declared_secret_form: declared_len_form,
-            actual_secret_form: actual_len_form,
-        })
-    );
-} // try_new_rejects_secret_form_mismatch_and_drops_secret
-
-/// Covers: CR-07, BRANCH-TRY-NEW-VALID
-/// Contract: SingleUseWrapper::try_new admits matching secret_form descriptors and moves SecretWrapper into custody without reallocating its secret buffer.
-/// Arrange: build a SecretWrapper with explicit 6-byte secret payload, record its slice pointer, and assemble matching SingleUseWrapperConstructorParams.
-/// Act: invoke SingleUseWrapper::try_new.
-/// Assert: returns Ok(SingleUseWrapper) carrying the declared SingleUseFormDescriptor, exact 6-byte slice, and identical heap buffer address.
-#[test]
-fn try_new_admits_matching_secret_form_without_reallocating_secret_buffer() {
-    // Arrange
-    let secret_form = SecretFormDescriptor::HolderSeed {
-        declared_byte_length: 6,
-    };
-    let single_use_form = SingleUseFormDescriptor::AssetScoped { secret_form };
-    let secret = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-        form_descriptor: Some(secret_form),
-        secret_bytes: Some(vec![0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC]),
-    });
-    let original_ptr = secret.expose_secret_bytes().as_ptr();
-    let params =
-        build_single_use_wrapper_constructor_params(SingleUseWrapperConstructorParamsOverrides {
-            form_descriptor: Some(single_use_form),
-            secret: Some(secret),
-        });
-
-    // Act
-    let wrapper = SingleUseWrapper::try_new(params)
-        .expect("matching single-use and secret form descriptors succeed");
-
-    // Assert
-    assert_eq!(wrapper.form_descriptor(), single_use_form);
-    assert_eq!(
-        wrapper.expose_secret_bytes(),
-        &[0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC]
-    );
-    assert!(std::ptr::eq(
-        wrapper.expose_secret_bytes().as_ptr(),
-        original_ptr
-    ));
-} // try_new_admits_matching_secret_form_without_reallocating_secret_buffer
-
-/// Covers: CR-07, BRANCH-INSPECT-FORM-DESCRIPTOR
+/// Covers: CR-07@v2, BRANCH-INSPECT-FORM-DESCRIPTOR
 /// Contract: SingleUseWrapper::form_descriptor returns the wrapper's SingleUseFormDescriptor by shared reference without consuming self.
 /// Arrange: an EntitlementScoped EphemeralPairingSecret SingleUseWrapper built via build_single_use_wrapper.
 /// Act: read form_descriptor twice by shared reference.
@@ -137,7 +31,7 @@ fn form_descriptor_returns_descriptor_without_consuming_wrapper() {
     };
     let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(expected_descriptor),
-        secret: None,
+        material: None,
     });
 
     // Act
@@ -149,11 +43,11 @@ fn form_descriptor_returns_descriptor_without_consuming_wrapper() {
     assert_eq!(second, expected_descriptor);
 } // form_descriptor_returns_descriptor_without_consuming_wrapper
 
-/// Covers: CR-07, CD-08, BRANCH-INSPECT-FOR-RECEIPT-FORM-MISMATCH
-/// Contract: SingleUseWrapper::inspect_for_receipt refuses mismatched accepted_form descriptors without exposing secret bytes or consuming self.
-/// Arrange: an EntitlementScoped 16-byte DecryptedCredential SingleUseWrapper and two mismatched ReceiptInspectionParams (wrong scope and wrong byte length).
-/// Act: invoke inspect_for_receipt with both mismatched parameters, then inspect with the matching form.
-/// Assert: both mismatched calls return Err(SingleUseWrapperError::ReceiptFormMismatch) and the unconsumed wrapper still borrows cleanly for its matching form.
+/// Covers: CR-07@v2, CD-08, FF-04, BRANCH-INSPECT-FOR-RECEIPT-FORM-MISMATCH
+/// Contract: SingleUseWrapper::inspect_for_receipt refuses mismatched accepted_form descriptors without exposing payload bytes or consuming self.
+/// Arrange: an EntitlementScoped 16-byte DecryptedCredential SingleUseWrapper and a 3-row table of mismatched ReceiptInspectionParams (wrong scope, wrong length, and PublicUnscoped).
+/// Act: invoke inspect_for_receipt once per mismatched row, then inspect with the matching form.
+/// Assert: every mismatched row returns Err(SingleUseWrapperError::ReceiptFormMismatch) and the unconsumed wrapper still borrows cleanly for its matching form.
 #[test]
 fn inspect_for_receipt_refuses_mismatched_form_without_consuming_wrapper() {
     // Arrange
@@ -167,54 +61,68 @@ fn inspect_for_receipt_refuses_mismatched_form_without_consuming_wrapper() {
             declared_byte_length: 32,
         },
     };
+    let public_form = SingleUseFormDescriptor::PublicUnscoped {
+        material_kind: PublicSingleUseMaterialKind::PayloadCipherIv,
+        declared_byte_length: 16,
+    };
     let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(actual_form),
-        secret: None,
+        material: None,
     });
+    let cases = [
+        (
+            "BRANCH-INSPECT-FOR-RECEIPT-FORM-MISMATCH (wrong scope)",
+            build_receipt_inspection_params(ReceiptInspectionParamsOverrides {
+                accepted_form: Some(wrong_scope_form),
+            }),
+            SingleUseWrapperError::ReceiptFormMismatch {
+                expected_form: wrong_scope_form,
+                actual_form,
+            },
+        ),
+        (
+            "BRANCH-INSPECT-FOR-RECEIPT-FORM-MISMATCH (wrong byte length)",
+            build_receipt_inspection_params(ReceiptInspectionParamsOverrides {
+                accepted_form: Some(wrong_length_form),
+            }),
+            SingleUseWrapperError::ReceiptFormMismatch {
+                expected_form: wrong_length_form,
+                actual_form,
+            },
+        ),
+        (
+            "BRANCH-INSPECT-FOR-RECEIPT-FORM-MISMATCH (public vs secret)",
+            build_receipt_inspection_params(ReceiptInspectionParamsOverrides {
+                accepted_form: Some(public_form),
+            }),
+            SingleUseWrapperError::ReceiptFormMismatch {
+                expected_form: public_form,
+                actual_form,
+            },
+        ),
+    ];
 
-    // Act
-    let scope_refusal = wrapper.inspect_for_receipt(build_receipt_inspection_params(
-        ReceiptInspectionParamsOverrides {
-            accepted_form: Some(wrong_scope_form),
-        },
-    ));
-    let length_refusal = wrapper.inspect_for_receipt(build_receipt_inspection_params(
-        ReceiptInspectionParamsOverrides {
-            accepted_form: Some(wrong_length_form),
-        },
-    ));
+    for (case_name, params, expected_error) in cases {
+        // Act
+        let refusal = wrapper.inspect_for_receipt(params);
+
+        // Assert
+        assert_eq!(refusal, Err(expected_error), "{case_name}");
+    }
+
     let subsequent_valid = wrapper.inspect_for_receipt(build_receipt_inspection_params(
         ReceiptInspectionParamsOverrides {
             accepted_form: Some(actual_form),
         },
     ));
-
-    // Assert
-    assert_eq!(
-        scope_refusal,
-        Err(SingleUseWrapperError::ReceiptFormMismatch {
-            expected_form: wrong_scope_form,
-            actual_form,
-        })
-    );
-    assert_eq!(
-        length_refusal,
-        Err(SingleUseWrapperError::ReceiptFormMismatch {
-            expected_form: wrong_length_form,
-            actual_form,
-        })
-    );
-    assert_eq!(
-        subsequent_valid.map(<[u8]>::len),
-        Ok(actual_form.declared_byte_length())
-    );
+    assert_eq!(subsequent_valid.map(<[u8]>::len), Ok(16));
 } // inspect_for_receipt_refuses_mismatched_form_without_consuming_wrapper
 
-/// Covers: CR-07, BRANCH-INSPECT-FOR-RECEIPT-BORROW
-/// Contract: SingleUseWrapper::inspect_for_receipt borrows the private secret byte slice in place when accepted_form matches self.form_descriptor.
-/// Arrange: an AssetScoped 4-byte ProtocolWitness SingleUseWrapper with explicit bytes [0x21, 0x43, 0x65, 0x87] and matching ReceiptInspectionParams.
-/// Act: call inspect_for_receipt by shared reference.
-/// Assert: returns Ok(&[0x21, 0x43, 0x65, 0x87]) of exact declared length 4 sharing the inner buffer pointer without copying or consuming self.
+/// Covers: CR-07@v2, FF-04, BRANCH-INSPECT-FOR-RECEIPT-BORROW@v2
+/// Contract: SingleUseWrapper::inspect_for_receipt borrows private secret or public payload bytes in place when accepted_form matches self.form_descriptor.
+/// Arrange: an AssetScoped 4-byte ProtocolWitness wrapper and a 4-byte PublicUnscoped SignedIntent wrapper with matching ReceiptInspectionParams.
+/// Act: call inspect_for_receipt by shared reference on both wrappers.
+/// Assert: both return Ok borrowing their exact 4-byte slices sharing the inner buffer pointer without copying or consuming self.
 #[test]
 fn inspect_for_receipt_borrows_secret_bytes_in_place_for_accepted_form() {
     // Arrange
@@ -228,16 +136,33 @@ fn inspect_for_receipt_borrows_secret_bytes_in_place_for_accepted_form() {
     });
     let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(accepted_form),
-        secret: Some(secret),
+        material: Some(SingleUseMaterial::Secret(secret)),
     });
-    let params = build_receipt_inspection_params(ReceiptInspectionParamsOverrides {
-        accepted_form: Some(accepted_form),
-    });
+    let public_form = SingleUseFormDescriptor::PublicUnscoped {
+        material_kind: PublicSingleUseMaterialKind::SignedIntent,
+        declared_byte_length: 4,
+    };
+    let public_wrapper =
+        build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(public_form),
+            material: Some(SingleUseMaterial::Public(vec![0x31, 0x53, 0x75, 0x97])),
+        });
 
     // Act
     let borrowed = wrapper
-        .inspect_for_receipt(params)
+        .inspect_for_receipt(build_receipt_inspection_params(
+            ReceiptInspectionParamsOverrides {
+                accepted_form: Some(accepted_form),
+            },
+        ))
         .expect("matching accepted_form borrows secret slice");
+    let borrowed_public = public_wrapper
+        .inspect_for_receipt(build_receipt_inspection_params(
+            ReceiptInspectionParamsOverrides {
+                accepted_form: Some(public_form),
+            },
+        ))
+        .expect("matching accepted_form borrows public slice");
 
     // Assert
     assert_eq!(borrowed, &[0x21, 0x43, 0x65, 0x87]);
@@ -249,13 +174,18 @@ fn inspect_for_receipt_borrows_secret_bytes_in_place_for_accepted_form() {
         borrowed.as_ptr(),
         wrapper.expose_secret_bytes().as_ptr()
     ));
+    assert_eq!(borrowed_public, &[0x31, 0x53, 0x75, 0x97]);
+    assert!(std::ptr::eq(
+        borrowed_public.as_ptr(),
+        public_wrapper.expose_secret_bytes().as_ptr()
+    ));
 } // inspect_for_receipt_borrows_secret_bytes_in_place_for_accepted_form
 
-/// Covers: CR-07, BRANCH-EXPOSE-SECRET-BYTES-BORROW
-/// Contract: SingleUseWrapper::expose_secret_bytes borrows the inner secret slice in place without copying or consuming self.
-/// Arrange: an Unscoped 5-byte DerivedKeyMaterial SingleUseWrapper with explicit bytes [0xDE, 0xAD, 0xBE, 0xEF, 0x05].
-/// Act: invoke expose_secret_bytes twice by shared reference.
-/// Assert: both slices equal &[0xDE, 0xAD, 0xBE, 0xEF, 0x05], have length 5, and point to the same in-place buffer.
+/// Covers: CR-07@v2, FF-04, BRANCH-EXPOSE-SECRET-BYTES-BORROW@v2
+/// Contract: SingleUseWrapper::expose_secret_bytes borrows the inner secret or public byte slice in place without copying or consuming self.
+/// Arrange: an Unscoped 5-byte DerivedKeyMaterial wrapper and a 4-byte PublicUnscoped ClaimVoucher wrapper.
+/// Act: invoke expose_secret_bytes twice by shared reference on both wrappers.
+/// Assert: slices match exact bytes, have declared lengths, and preserve pointer identity across repeated borrows.
 #[test]
 fn expose_secret_bytes_borrows_inner_slice_in_place_without_consuming_wrapper() {
     // Arrange
@@ -264,26 +194,38 @@ fn expose_secret_bytes_borrows_inner_slice_in_place_without_consuming_wrapper() 
     };
     let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(SingleUseFormDescriptor::Unscoped { secret_form }),
-        secret: Some(build_secret_wrapper(
+        material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
             SecretWrapperConstructorParamsOverrides {
                 form_descriptor: Some(secret_form),
                 secret_bytes: Some(vec![0xDE, 0xAD, 0xBE, 0xEF, 0x05]),
             },
-        )),
+        ))),
     });
+    let public_wrapper =
+        build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+                declared_byte_length: 4,
+            }),
+            material: Some(SingleUseMaterial::Public(vec![0xCA, 0xFE, 0xBA, 0xBE])),
+        });
 
     // Act
     let first_borrow = wrapper.expose_secret_bytes();
     let second_borrow = wrapper.expose_secret_bytes();
+    let first_public = public_wrapper.expose_secret_bytes();
+    let second_public = public_wrapper.expose_secret_bytes();
 
     // Assert
     assert_eq!(first_borrow, &[0xDE, 0xAD, 0xBE, 0xEF, 0x05]);
     assert_eq!(first_borrow.len(), 5);
     assert_eq!(second_borrow, &[0xDE, 0xAD, 0xBE, 0xEF, 0x05]);
     assert!(std::ptr::eq(first_borrow.as_ptr(), second_borrow.as_ptr()));
+    assert_eq!(first_public, &[0xCA, 0xFE, 0xBA, 0xBE]);
+    assert!(std::ptr::eq(first_public.as_ptr(), second_public.as_ptr()));
 } // expose_secret_bytes_borrows_inner_slice_in_place_without_consuming_wrapper
 
-/// Covers: CR-07, BRANCH-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY
+/// Covers: CR-07@v2, BRANCH-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY@v2
 /// Contract: SingleUseWrapper::expose_for_custody refuses MemoryOnly secret material and propagates MemoryOnlySecretPersistenceRefused without consuming self.
 /// Arrange: an AssetScoped DecryptedCredential (MemoryOnly) SingleUseWrapper.
 /// Act: invoke expose_for_custody by shared reference.
@@ -298,7 +240,7 @@ fn expose_for_custody_refuses_memory_only_material_without_consuming_wrapper() {
     };
     let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(form_descriptor),
-        secret: None,
+        material: None,
     });
 
     // Act
@@ -316,7 +258,7 @@ fn expose_for_custody_refuses_memory_only_material_without_consuming_wrapper() {
     assert_eq!(wrapper.form_descriptor(), form_descriptor);
 } // expose_for_custody_refuses_memory_only_material_without_consuming_wrapper
 
-/// Covers: CR-07, BRANCH-EXPOSE-FOR-CUSTODY-ADMITTED
+/// Covers: CR-07@v2, BRANCH-EXPOSE-FOR-CUSTODY-ADMITTED@v2
 /// Contract: SingleUseWrapper::expose_for_custody borrows private secret bytes in place for CustodyProtected material without consuming self.
 /// Arrange: an Unscoped 4-byte PublisherDerivationSeed (CustodyProtected) SingleUseWrapper with bytes [0x71, 0x72, 0x73, 0x74].
 /// Act: invoke expose_for_custody by shared reference.
@@ -329,12 +271,12 @@ fn expose_for_custody_admits_custody_protected_material_in_place() {
     };
     let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(SingleUseFormDescriptor::Unscoped { secret_form }),
-        secret: Some(build_secret_wrapper(
+        material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
             SecretWrapperConstructorParamsOverrides {
                 form_descriptor: Some(secret_form),
                 secret_bytes: Some(vec![0x71, 0x72, 0x73, 0x74]),
             },
-        )),
+        ))),
     });
 
     // Act
@@ -365,7 +307,7 @@ fn admit_holder_assisted_grant_admits_asset_scoped_wrapper() {
     };
     let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(form_descriptor),
-        secret: None,
+        material: None,
     });
 
     // Act
@@ -376,11 +318,11 @@ fn admit_holder_assisted_grant_admits_asset_scoped_wrapper() {
     assert_eq!(wrapper.form_descriptor(), form_descriptor);
 } // admit_holder_assisted_grant_admits_asset_scoped_wrapper
 
-/// Covers: CD-08, BRANCH-HOLDER-GRANT-REFUSED-NON-ASSET-SCOPE
-/// Contract: SingleUseWrapper::admit_holder_assisted_grant refuses EntitlementScope and Unscoped wrappers without consuming self.
-/// Arrange: one EntitlementScoped and one Unscoped DecryptedCredential SingleUseWrapper.
-/// Act: call admit_holder_assisted_grant on both wrappers by shared reference.
-/// Assert: EntitlementScoped returns Err(HolderAssistedGrantRefusedForScope { scope: EntitlementScope }), Unscoped returns Err(HolderAssistedGrantRefusedForScope { scope: Unscoped }), and both wrappers remain unconsumed.
+/// Covers: CD-08, FF-04, BRANCH-HOLDER-GRANT-REFUSED-NON-ASSET-SCOPE
+/// Contract: SingleUseWrapper::admit_holder_assisted_grant refuses EntitlementScope, secret Unscoped, and PublicUnscoped wrappers without consuming self.
+/// Arrange: a 3-row case table of EntitlementScoped, secret Unscoped, and PublicUnscoped SingleUseWrapper instances paired with their expected descriptors and refusal errors.
+/// Act: call admit_holder_assisted_grant once per row by shared reference.
+/// Assert: EntitlementScoped returns HolderAssistedGrantRefusedForScope(EntitlementScope), both unscoped wrappers return HolderAssistedGrantRefusedForScope(Unscoped), and every wrapper preserves its unconsumed form_descriptor.
 #[test]
 fn admit_holder_assisted_grant_refuses_entitlement_and_unscoped_wrappers() {
     // Arrange
@@ -389,33 +331,86 @@ fn admit_holder_assisted_grant_refuses_entitlement_and_unscoped_wrappers() {
     };
     let entitlement_form = SingleUseFormDescriptor::EntitlementScoped { secret_form };
     let unscoped_form = SingleUseFormDescriptor::Unscoped { secret_form };
-    let entitlement_wrapper =
-        build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-            form_descriptor: Some(entitlement_form),
-            secret: None,
-        });
-    let unscoped_wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-        form_descriptor: Some(unscoped_form),
-        secret: None,
+    let public_form = SingleUseFormDescriptor::PublicUnscoped {
+        material_kind: PublicSingleUseMaterialKind::SignedIntent,
+        declared_byte_length: 32,
+    };
+    let cases = [
+        (
+            "BRANCH-HOLDER-GRANT-REFUSED-NON-ASSET-SCOPE (entitlement_scope)",
+            build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                form_descriptor: Some(entitlement_form),
+                material: None,
+            }),
+            entitlement_form,
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                scope: SingleUseScope::EntitlementScope,
+            },
+        ),
+        (
+            "BRANCH-HOLDER-GRANT-REFUSED-NON-ASSET-SCOPE (secret unscoped)",
+            build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                form_descriptor: Some(unscoped_form),
+                material: None,
+            }),
+            unscoped_form,
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                scope: SingleUseScope::Unscoped,
+            },
+        ),
+        (
+            "BRANCH-HOLDER-GRANT-REFUSED-NON-ASSET-SCOPE (public unscoped)",
+            build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                form_descriptor: Some(public_form),
+                material: None,
+            }),
+            public_form,
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                scope: SingleUseScope::Unscoped,
+            },
+        ),
+    ];
+
+    for (case_name, wrapper, expected_form, expected_error) in cases {
+        // Act
+        let result = wrapper.admit_holder_assisted_grant();
+
+        // Assert
+        assert_eq!(result, Err(expected_error), "{case_name}");
+        assert_eq!(wrapper.form_descriptor(), expected_form, "{case_name}");
+    }
+} // admit_holder_assisted_grant_refuses_entitlement_and_unscoped_wrappers
+
+/// Covers: FF-04, BRANCH-EXPOSE-FOR-CUSTODY-PUBLIC-ADMITTED
+/// Contract: SingleUseWrapper::expose_for_custody borrows the non-secret public single-use slice in place for durable idempotency store custody without consuming self.
+/// Arrange: a 4-byte PublicUnscoped PresenceConfirmationNonce wrapper with bytes [0x81, 0x82, 0x83, 0x84].
+/// Act: invoke expose_for_custody by shared reference.
+/// Assert: returns Ok(&[0x81, 0x82, 0x83, 0x84]) sharing pointer identity with expose_secret_bytes while leaving wrapper unconsumed.
+#[test]
+fn expose_for_custody_admits_public_unscoped_material_in_place() {
+    // Arrange
+    let public_form = SingleUseFormDescriptor::PublicUnscoped {
+        material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce,
+        declared_byte_length: 4,
+    };
+    let wrapper = build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+        form_descriptor: Some(public_form),
+        material: Some(SingleUseMaterial::Public(vec![0x81, 0x82, 0x83, 0x84])),
     });
 
     // Act
-    let entitlement_result = entitlement_wrapper.admit_holder_assisted_grant();
-    let unscoped_result = unscoped_wrapper.admit_holder_assisted_grant();
+    let custody_bytes = wrapper
+        .expose_for_custody()
+        .expect("PublicUnscoped single-use material admits custody exposure");
 
     // Assert
+    assert_eq!(custody_bytes, &[0x81, 0x82, 0x83, 0x84]);
     assert_eq!(
-        entitlement_result,
-        Err(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-            scope: SingleUseScope::EntitlementScope,
-        })
+        custody_bytes.len(),
+        wrapper.form_descriptor().declared_byte_length()
     );
-    assert_eq!(
-        unscoped_result,
-        Err(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-            scope: SingleUseScope::Unscoped,
-        })
-    );
-    assert_eq!(entitlement_wrapper.form_descriptor(), entitlement_form);
-    assert_eq!(unscoped_wrapper.form_descriptor(), unscoped_form);
-} // admit_holder_assisted_grant_refuses_entitlement_and_unscoped_wrappers
+    assert!(std::ptr::eq(
+        custody_bytes.as_ptr(),
+        wrapper.expose_secret_bytes().as_ptr()
+    ));
+} // expose_for_custody_admits_public_unscoped_material_in_place

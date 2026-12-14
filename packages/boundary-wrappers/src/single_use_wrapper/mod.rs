@@ -154,7 +154,10 @@
 //! - `BRANCH-TEST-COMMIT-ERROR-EQ-MATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` carry equal `reason` values and constant-time-equal `unconsumed` `SingleUseWrapper` values. Decision: compares `self.reason == other.reason` and delegates `self.unconsumed == other.unconsumed` to `SingleUseWrapper::eq`. Dependency: `SingleUseWrapperError::eq` and `SingleUseWrapper::eq`. Outcome: returns `true`.
 //! - `BRANCH-TEST-COMMIT-ERROR-EQ-MISMATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` differ in `reason` or in `unconsumed` (`SingleUseFormDescriptor` or secret content). Decision: compares `self.reason == other.reason` and delegates `self.unconsumed == other.unconsumed` to `SingleUseWrapper::eq`. Dependency: `SingleUseWrapperError::eq` and `SingleUseWrapper::eq`. Outcome: returns `false`.
 
+mod descriptors;
+mod diagnostics_and_equality;
 mod interface;
+mod interface_identifiers;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 #[cfg(test)]
@@ -162,154 +165,144 @@ mod test;
 #[cfg(test)]
 mod test_commit_digest_and_lifecycle;
 #[cfg(test)]
+mod test_construction;
+#[cfg(test)]
 mod test_construction_and_inspection;
 #[cfg(test)]
+mod test_ct_equality;
+#[cfg(test)]
 mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_keyed_digest;
+
+use tiny_keccak::{Hasher, Kmac};
+use zeroize::Zeroize;
 
 pub use self::interface::{
-    HolderGrantAdmissionReturn, MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH, ReceiptInspectionParams,
+    HolderGrantAdmissionReturn, MAX_SINGLE_USE_BYTE_LENGTH,
+    MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH, MIN_SINGLE_USE_BYTE_LENGTH,
+    PUBLIC_SINGLE_USE_KMAC_DOMAIN_TAG, PublicSingleUseMaterialKind, ReceiptInspectionParams,
     SingleUseCommitError, SingleUseCommitMode, SingleUseCommitParams, SingleUseCommitReceipt,
     SingleUseCommitReturn, SingleUseCustodyBytesReturn, SingleUseFormDescriptor,
-    SingleUseKeyedDigestReturn, SingleUseReceiptBytesReturn, SingleUseScope, SingleUseWrapper,
+    SingleUseKeyedDigestReturn, SingleUseMaterial, SingleUsePayloadKind,
+    SingleUseReceiptBytesReturn, SingleUseScope, SingleUseWrapper,
     SingleUseWrapperConstructorParams, SingleUseWrapperError, SingleUseWrapperReturn,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
     ReceiptInspectionParamsOverrides, SingleUseCommitErrorOverrides,
     SingleUseCommitParamsOverrides, SingleUseCommitReceiptOverrides,
-    SingleUseWrapperConstructorParamsOverrides, build_receipt_inspection_params,
-    build_single_use_commit_error, build_single_use_commit_params, build_single_use_commit_receipt,
-    build_single_use_wrapper, build_single_use_wrapper_constructor_params,
+    SingleUseWrapperConstructorParamsOverrides, build_public_single_use_wrapper,
+    build_receipt_inspection_params, build_single_use_commit_error, build_single_use_commit_params,
+    build_single_use_commit_receipt, build_single_use_wrapper,
+    build_single_use_wrapper_constructor_params,
 };
 
 use crate::secret_wrapper::{
-    KeyedDigestParams, SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
+    KEYED_DIGEST_BYTE_LENGTH, KeyedDigest, KeyedDigestParams, MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH,
+    MAX_DIGEST_KEY_BYTE_LENGTH, SecretWrapperError,
 };
 
-impl SingleUseScope {
-    /// Returns the total canonical snake-case spelling for this single-use scope.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Unscoped => "unscoped",
-            Self::AssetScope => "asset_scope",
-            Self::EntitlementScope => "entitlement_scope",
+fn scrub_material(material: SingleUseMaterial) {
+    match material {
+        SingleUseMaterial::Secret(secret) => drop(secret),
+        SingleUseMaterial::Public(mut bytes) => {
+            bytes.as_mut_slice().zeroize();
+            #[cfg(test)]
+            test_commit_digest_and_lifecycle::observe_scrubbed_public_slice(&bytes);
+            bytes.zeroize();
         }
-    }
-
-    /// Returns the distinct nonzero `u8` injective framing tag (`1_u8..=3_u8`) for this single-use scope.
-    #[must_use]
-    pub const fn tag(self) -> u8 {
-        match self {
-            Self::Unscoped => 1_u8,
-            Self::AssetScope => 2_u8,
-            Self::EntitlementScope => 3_u8,
-        }
-    }
-
-    /// Evaluates whether this single-use scope admits holder-assisted zero-price grant authorship.
-    #[must_use]
-    pub const fn admits_holder_assisted_grant(self) -> bool {
-        match self {
-            Self::AssetScope => true,
-            Self::EntitlementScope | Self::Unscoped => false,
-        }
-    }
-}
-
-impl SingleUseCommitMode {
-    /// Returns the total canonical snake-case spelling for this single-use commit mode.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::DurableStoreCustody => "durable_store_custody",
-            Self::OutputEmission => "output_emission",
-            Self::HolderAssistedGrantEmission => "holder_assisted_grant_emission",
-        }
-    }
-
-    /// Returns the distinct nonzero `u8` injective framing tag (`1_u8..=3_u8`) for this single-use commit mode.
-    #[must_use]
-    pub const fn tag(self) -> u8 {
-        match self {
-            Self::DurableStoreCustody => 1_u8,
-            Self::OutputEmission => 2_u8,
-            Self::HolderAssistedGrantEmission => 3_u8,
-        }
-    }
-}
-
-impl SingleUseFormDescriptor {
-    /// Returns the [`SingleUseScope`] governing this single-use form descriptor.
-    #[must_use]
-    pub const fn scope(self) -> SingleUseScope {
-        match self {
-            Self::Unscoped { .. } => SingleUseScope::Unscoped,
-            Self::AssetScoped { .. } => SingleUseScope::AssetScope,
-            Self::EntitlementScoped { .. } => SingleUseScope::EntitlementScope,
-        }
-    }
-
-    /// Extracts the underlying [`SecretFormDescriptor`] carried by this single-use form descriptor.
-    #[must_use]
-    pub const fn secret_form(self) -> SecretFormDescriptor {
-        match self {
-            Self::Unscoped { secret_form }
-            | Self::AssetScoped { secret_form }
-            | Self::EntitlementScoped { secret_form } => secret_form,
-        }
-    }
-
-    /// Delegates secret material kind classification to [`SecretFormDescriptor::material_kind`].
-    #[must_use]
-    pub const fn material_kind(self) -> SecretMaterialKind {
-        self.secret_form().material_kind()
-    }
-
-    /// Delegates secret custody persistence classification to [`SecretFormDescriptor::custody_class`].
-    #[must_use]
-    pub const fn custody_class(self) -> SecretCustodyClass {
-        self.secret_form().custody_class()
-    }
-
-    /// Extracts the `declared_byte_length` from the underlying [`SecretFormDescriptor`].
-    #[must_use]
-    pub const fn declared_byte_length(self) -> usize {
-        self.secret_form().declared_byte_length()
-    }
-}
-
-impl std::fmt::Display for SingleUseFormDescriptor {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}:{}", self.scope().name(), self.secret_form())
     }
 }
 
 impl SingleUseWrapper {
-    /// Validates that `params.form_descriptor.secret_form()` matches `params.secret.form_descriptor()` and moves `params.secret` into non-cloneable single-use custody, dropping and zeroizing `params.secret` immediately on mismatch.
+    /// Validates `params.form_descriptor` against `params.material` and moves `params.material` into non-cloneable single-use custody, scrubbing and dropping `params.material` immediately on any refusal.
     pub fn try_new(params: SingleUseWrapperConstructorParams) -> SingleUseWrapperReturn {
-        let declared_secret_form = params.form_descriptor.secret_form();
-        let actual_secret_form = params.secret.form_descriptor();
-        if declared_secret_form != actual_secret_form {
-            drop(params.secret);
-            return Err(SingleUseWrapperError::SecretFormMismatch {
-                declared_secret_form,
-                actual_secret_form,
+        let expected_kind = params.form_descriptor.payload_kind();
+        let actual_kind = params.material.payload_kind();
+        if expected_kind != actual_kind {
+            scrub_material(params.material);
+            return Err(SingleUseWrapperError::PayloadKindMismatch {
+                expected_kind,
+                actual_kind,
             });
+        }
+        match (params.form_descriptor, &params.material) {
+            (
+                SingleUseFormDescriptor::Unscoped {
+                    secret_form: declared_secret_form,
+                }
+                | SingleUseFormDescriptor::AssetScoped {
+                    secret_form: declared_secret_form,
+                }
+                | SingleUseFormDescriptor::EntitlementScoped {
+                    secret_form: declared_secret_form,
+                },
+                SingleUseMaterial::Secret(secret),
+            ) => {
+                let actual_secret_form = secret.form_descriptor();
+                if declared_secret_form != actual_secret_form {
+                    scrub_material(params.material);
+                    return Err(SingleUseWrapperError::SecretFormMismatch {
+                        declared_secret_form,
+                        actual_secret_form,
+                    });
+                }
+            }
+            (
+                SingleUseFormDescriptor::PublicUnscoped {
+                    declared_byte_length,
+                    ..
+                },
+                SingleUseMaterial::Public(bytes),
+            ) => {
+                if declared_byte_length < MIN_SINGLE_USE_BYTE_LENGTH {
+                    scrub_material(params.material);
+                    return Err(SingleUseWrapperError::ZeroDeclaredByteLength);
+                }
+                if declared_byte_length > MAX_SINGLE_USE_BYTE_LENGTH {
+                    scrub_material(params.material);
+                    return Err(SingleUseWrapperError::DeclaredByteLengthExceedsMaximum {
+                        declared_byte_length,
+                        max_byte_length: MAX_SINGLE_USE_BYTE_LENGTH,
+                    });
+                }
+                let actual_byte_length = bytes.len();
+                if actual_byte_length != declared_byte_length {
+                    scrub_material(params.material);
+                    return Err(SingleUseWrapperError::ByteLengthMismatch {
+                        declared_byte_length,
+                        actual_byte_length,
+                    });
+                }
+            }
+            (
+                SingleUseFormDescriptor::Unscoped { .. }
+                | SingleUseFormDescriptor::AssetScoped { .. }
+                | SingleUseFormDescriptor::EntitlementScoped { .. },
+                SingleUseMaterial::Public(_),
+            )
+            | (SingleUseFormDescriptor::PublicUnscoped { .. }, SingleUseMaterial::Secret(_)) => {
+                scrub_material(params.material);
+                return Err(SingleUseWrapperError::PayloadKindMismatch {
+                    expected_kind,
+                    actual_kind,
+                });
+            }
         }
         Ok(Self {
             form_descriptor: params.form_descriptor,
-            secret: params.secret,
+            material: params.material,
         })
     }
 
-    /// Returns this wrapper's closed [`SingleUseFormDescriptor`] without touching private secret bytes or consuming `self`.
+    /// Returns this wrapper's closed [`SingleUseFormDescriptor`] without touching private payload bytes or consuming `self`.
     #[must_use]
     pub const fn form_descriptor(&self) -> SingleUseFormDescriptor {
         self.form_descriptor
     }
 
-    /// Verifies `self.form_descriptor == params.accepted_form` and borrows the private secret byte slice in place for receipt decoding without consuming `self`.
+    /// Verifies `self.form_descriptor == params.accepted_form` and borrows the private payload byte slice in place for receipt decoding without consuming `self`.
     pub fn inspect_for_receipt(
         &self,
         params: ReceiptInspectionParams,
@@ -320,20 +313,26 @@ impl SingleUseWrapper {
                 actual_form: self.form_descriptor,
             });
         }
-        Ok(self.secret.expose_secret_bytes())
+        Ok(self.expose_secret_bytes())
     }
 
-    /// Borrows the private secret byte slice in place for in-memory cryptographic evaluation without consuming `self`.
+    /// Borrows the private secret or public payload byte slice in place for in-memory evaluation without consuming `self`.
     #[must_use]
     pub fn expose_secret_bytes(&self) -> &[u8] {
-        self.secret.expose_secret_bytes()
+        match &self.material {
+            SingleUseMaterial::Secret(secret) => secret.expose_secret_bytes(),
+            SingleUseMaterial::Public(bytes) => bytes.as_slice(),
+        }
     }
 
-    /// Borrows the private secret byte slice for encrypted at-rest custody persistence, refusing [`SecretCustodyClass::MemoryOnly`] material without consuming `self`.
+    /// Borrows the private payload byte slice for durable store custody persistence, refusing [`crate::secret_wrapper::SecretCustodyClass::MemoryOnly`] secrets while admitting [`crate::secret_wrapper::SecretCustodyClass::CustodyProtected`] secrets and [`SingleUseFormDescriptor::PublicUnscoped`] artifacts without consuming `self`.
     pub fn expose_for_custody(&self) -> SingleUseCustodyBytesReturn<'_> {
-        self.secret
-            .expose_for_custody()
-            .map_err(SingleUseWrapperError::SecretWrapper)
+        match &self.material {
+            SingleUseMaterial::Secret(secret) => secret
+                .expose_for_custody()
+                .map_err(SingleUseWrapperError::SecretWrapper),
+            SingleUseMaterial::Public(bytes) => Ok(bytes.as_slice()),
+        }
     }
 
     /// Verifies that this wrapper's [`SingleUseScope`] admits holder-assisted grant authorship without consuming `self`.
@@ -346,7 +345,7 @@ impl SingleUseWrapper {
         }
     }
 
-    /// Computes a `64`-byte domain-separated `NIST SP 800-185` `KMAC256` [`crate::secret_wrapper::KeyedDigest`] framing `[self.form_descriptor().scope().tag()]` ahead of `params.context` without copying secret bytes or consuming `self`.
+    /// Computes a `64`-byte domain-separated `NIST SP 800-185` `KMAC256` [`KeyedDigest`] framing `[self.form_descriptor().scope().tag()]` ahead of `params.context` without copying payload bytes or consuming `self`.
     pub fn keyed_digest(&self, params: KeyedDigestParams<'_>) -> SingleUseKeyedDigestReturn {
         if params.context.len() > MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH {
             return Err(SingleUseWrapperError::DigestContextExceedsMaximum {
@@ -357,24 +356,103 @@ impl SingleUseWrapper {
         let mut framed_context = Vec::with_capacity(params.context.len().saturating_add(1));
         framed_context.push(self.form_descriptor.scope().tag());
         framed_context.extend_from_slice(params.context);
-        let framed_params = KeyedDigestParams {
-            digest_key: params.digest_key,
-            customization: params.customization,
-            context: &framed_context,
-        };
-        self.secret
-            .keyed_digest(framed_params)
-            .map_err(SingleUseWrapperError::SecretWrapper)
+        match (self.form_descriptor, &self.material) {
+            (
+                SingleUseFormDescriptor::Unscoped { .. }
+                | SingleUseFormDescriptor::AssetScoped { .. }
+                | SingleUseFormDescriptor::EntitlementScoped { .. },
+                SingleUseMaterial::Secret(secret),
+            ) => {
+                let framed_params = KeyedDigestParams {
+                    digest_key: params.digest_key,
+                    customization: params.customization,
+                    context: &framed_context,
+                };
+                secret
+                    .keyed_digest(framed_params)
+                    .map_err(SingleUseWrapperError::SecretWrapper)
+            }
+            (
+                SingleUseFormDescriptor::PublicUnscoped {
+                    material_kind,
+                    declared_byte_length,
+                },
+                SingleUseMaterial::Public(bytes),
+            ) => {
+                if params.digest_key.is_empty() {
+                    return Err(SingleUseWrapperError::SecretWrapper(
+                        SecretWrapperError::EmptyDigestKey,
+                    ));
+                }
+                if params.digest_key.len() > MAX_DIGEST_KEY_BYTE_LENGTH {
+                    return Err(SingleUseWrapperError::SecretWrapper(
+                        SecretWrapperError::DigestKeyExceedsMaximum {
+                            actual_byte_length: params.digest_key.len(),
+                            max_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH,
+                        },
+                    ));
+                }
+                if params.customization.is_empty() {
+                    return Err(SingleUseWrapperError::SecretWrapper(
+                        SecretWrapperError::EmptyDigestCustomization,
+                    ));
+                }
+                if params.customization.len() > MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH {
+                    return Err(SingleUseWrapperError::SecretWrapper(
+                        SecretWrapperError::DigestCustomizationExceedsMaximum {
+                            actual_byte_length: params.customization.len(),
+                            max_byte_length: MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH,
+                        },
+                    ));
+                }
+                let Ok(declared_len_u32) = u32::try_from(declared_byte_length) else {
+                    return Err(SingleUseWrapperError::DeclaredByteLengthExceedsMaximum {
+                        declared_byte_length,
+                        max_byte_length: MAX_SINGLE_USE_BYTE_LENGTH,
+                    });
+                };
+                let Ok(context_len_u32) = u32::try_from(framed_context.len()) else {
+                    return Err(SingleUseWrapperError::DigestContextExceedsMaximum {
+                        actual_byte_length: params.context.len(),
+                        max_byte_length: MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH,
+                    });
+                };
+                let mut kmac = Kmac::v256(params.digest_key, params.customization);
+                kmac.update(&[PUBLIC_SINGLE_USE_KMAC_DOMAIN_TAG, material_kind.tag()]);
+                kmac.update(&declared_len_u32.to_le_bytes());
+                kmac.update(&context_len_u32.to_le_bytes());
+                kmac.update(&framed_context);
+                kmac.update(bytes);
+
+                let mut digest_bytes = [0_u8; KEYED_DIGEST_BYTE_LENGTH];
+                kmac.finalize(&mut digest_bytes);
+                Ok(KeyedDigest {
+                    bytes: digest_bytes,
+                })
+            }
+            (
+                SingleUseFormDescriptor::Unscoped { .. }
+                | SingleUseFormDescriptor::AssetScoped { .. }
+                | SingleUseFormDescriptor::EntitlementScoped { .. },
+                SingleUseMaterial::Public(_),
+            )
+            | (SingleUseFormDescriptor::PublicUnscoped { .. }, SingleUseMaterial::Secret(_)) => {
+                Err(SingleUseWrapperError::PayloadKindMismatch {
+                    expected_kind: self.form_descriptor.payload_kind(),
+                    actual_kind: self.material.payload_kind(),
+                })
+            }
+        }
     }
 
-    /// Consumes `self` once under `params.mode`, dropping and zeroizing the inner [`crate::secret_wrapper::SecretWrapper`] on admission or returning `self` unconsumed inside [`SingleUseCommitError`] on pre-effect refusal.
+    /// Consumes `self` once under `params.mode`, dropping and scrubbing private payload custody on admission or returning `self` unconsumed inside [`SingleUseCommitError`] on pre-effect refusal.
     pub fn commit(self, params: SingleUseCommitParams) -> SingleUseCommitReturn {
         let form_descriptor = self.form_descriptor;
         match params.mode {
             SingleUseCommitMode::DurableStoreCustody => {
-                if let Err(secret_error) = self.secret.expose_for_custody() {
+                if let Err(reason) = self.expose_for_custody() {
                     return Err(SingleUseCommitError {
-                        reason: SingleUseWrapperError::SecretWrapper(secret_error),
+                        reason,
                         unconsumed: self,
                     });
                 }
@@ -407,139 +485,3 @@ impl SingleUseWrapper {
         }
     }
 }
-
-impl std::fmt::Debug for SingleUseWrapper {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SingleUseWrapper")
-            .field("form_descriptor", &self.form_descriptor)
-            .finish()
-    }
-}
-
-impl std::fmt::Display for SingleUseWrapper {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "SingleUseWrapper({})", self.form_descriptor)
-    }
-}
-
-#[cfg(test)]
-impl Drop for SingleUseWrapper {
-    fn drop(&mut self) {
-        test_commit_digest_and_lifecycle::record_wrapper_drop(self.form_descriptor);
-    }
-}
-
-impl zeroize::ZeroizeOnDrop for SingleUseWrapper {}
-
-impl std::fmt::Display for SingleUseWrapperError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::SecretFormMismatch {
-                declared_secret_form,
-                actual_secret_form,
-            } => write!(
-                f,
-                "single-use form descriptor secret form {declared_secret_form} does not match wrapped secret form {actual_secret_form}"
-            ),
-            Self::ReceiptFormMismatch {
-                expected_form,
-                actual_form,
-            } => write!(
-                f,
-                "single-use receipt form {actual_form} does not match accepted form {expected_form}"
-            ),
-            Self::HolderAssistedGrantRefusedForScope { scope } => write!(
-                f,
-                "holder-assisted grant emission is refused for single-use scope {}",
-                scope.name()
-            ),
-            Self::DigestContextExceedsMaximum {
-                actual_byte_length,
-                max_byte_length,
-            } => write!(
-                f,
-                "single-use keyed digest context byte length {actual_byte_length} exceeds maximum {max_byte_length}"
-            ),
-            Self::SecretWrapper(inner) => write!(f, "{inner}"),
-        }
-    }
-}
-
-impl std::error::Error for SingleUseWrapperError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::SecretWrapper(inner) => Some(inner),
-            Self::SecretFormMismatch { .. }
-            | Self::ReceiptFormMismatch { .. }
-            | Self::HolderAssistedGrantRefusedForScope { .. }
-            | Self::DigestContextExceedsMaximum { .. } => None,
-        }
-    }
-}
-
-impl SingleUseCommitError {
-    /// Consumes this pre-effect refusal error and returns the intact unconsumed [`SingleUseWrapper`] by move.
-    #[must_use]
-    pub fn into_unconsumed(self) -> SingleUseWrapper {
-        self.unconsumed
-    }
-}
-
-impl std::fmt::Debug for SingleUseCommitError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SingleUseCommitError")
-            .field("reason", &self.reason)
-            .field("unconsumed", &self.unconsumed)
-            .finish()
-    }
-}
-
-impl std::fmt::Display for SingleUseCommitError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "single-use commit refused for {}: {}",
-            self.unconsumed.form_descriptor(),
-            self.reason
-        )
-    }
-}
-
-impl std::error::Error for SingleUseCommitError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(&self.reason)
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl subtle::ConstantTimeEq for SingleUseWrapper {
-    fn ct_eq(&self, other: &Self) -> subtle::Choice {
-        let scope_match = self
-            .form_descriptor
-            .scope()
-            .tag()
-            .ct_eq(&other.form_descriptor.scope().tag());
-        let secret_match = self.secret.ct_eq(&other.secret);
-        scope_match & secret_match
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl PartialEq for SingleUseWrapper {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(subtle::ConstantTimeEq::ct_eq(self, other))
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl Eq for SingleUseWrapper {}
-
-#[cfg(any(test, feature = "test-support"))]
-impl PartialEq for SingleUseCommitError {
-    fn eq(&self, other: &Self) -> bool {
-        self.reason == other.reason && self.unconsumed == other.unconsumed
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl Eq for SingleUseCommitError {}

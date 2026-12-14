@@ -1,140 +1,67 @@
-//! Public boundary types, closed single-use scope and commit-mode identifiers, form descriptors, move-only wrapper, commit outcomes, constants, and typed error surface for [`super`].
+//! Public boundary types, move-only payload material, move-only single-use wrapper, commit outcomes, and typed error surface for [`super`].
 
 use crate::secret_wrapper::{KeyedDigest, SecretFormDescriptor, SecretWrapper, SecretWrapperError};
 
-/// Maximum public transcript `context` byte length accepted by [`SingleUseWrapper::keyed_digest`] (`65_535`, leaving 1 byte for [`SingleUseScope::tag`] framing inside [`crate::secret_wrapper::MAX_DIGEST_CONTEXT_BYTE_LENGTH`]).
-pub const MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH: usize = 65_535;
+pub use super::interface_identifiers::{
+    MAX_SINGLE_USE_BYTE_LENGTH, MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH,
+    MIN_SINGLE_USE_BYTE_LENGTH, PUBLIC_SINGLE_USE_KMAC_DOMAIN_TAG, PublicSingleUseMaterialKind,
+    SingleUseCommitMode, SingleUseFormDescriptor, SingleUsePayloadKind, SingleUseScope,
+};
 
-/// Closed identity-scope classification governing a [`SingleUseWrapper`] and holder-assisted grant admission.
+/// Move-only constructor payload moved into [`SingleUseWrapper::try_new`] custody.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CD-08, BRANCH-SCOPE-SPELLING, BRANCH-SCOPE-ADMITS-HOLDER-GRANT-ASSET, BRANCH-SCOPE-REFUSES-HOLDER-GRANT-NON-ASSET
-/// // Contract: SingleUseScope::name returns canonical snake-case spellings and admits holder-assisted grants only for AssetScope.
-/// // Arrange: all three closed SingleUseScope variants.
-/// // Act: read canonical spellings and evaluate admits_holder_assisted_grant on each variant.
-/// // Assert: spellings match "unscoped", "asset_scope", and "entitlement_scope"; only AssetScope returns true.
-/// use boundary_wrappers::single_use_wrapper::SingleUseScope;
-///
-/// // Arrange
-/// let unscoped = SingleUseScope::Unscoped;
-/// let asset = SingleUseScope::AssetScope;
-/// let entitlement = SingleUseScope::EntitlementScope;
-///
-/// // Act
-/// let unscoped_admitted = unscoped.admits_holder_assisted_grant();
-/// let asset_admitted = asset.admits_holder_assisted_grant();
-/// let entitlement_admitted = entitlement.admits_holder_assisted_grant();
-///
-/// // Assert
-/// assert_eq!(unscoped.name(), "unscoped");
-/// assert_eq!(asset.name(), "asset_scope");
-/// assert_eq!(entitlement.name(), "entitlement_scope");
-/// assert!(!unscoped_admitted);
-/// assert!(asset_admitted);
-/// assert!(!entitlement_admitted);
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum SingleUseScope {
-    /// Single-use secret material carrying no asset or entitlement credential-KEM scope.
-    Unscoped,
-    /// Single-use material bound to an asset-scoped credential-KEM suite eligible for holder-assisted grant authorship.
-    AssetScope,
-    /// Single-use material bound to an entitlement-scoped credential-KEM suite where holder-assisted grant authorship is refused.
-    EntitlementScope,
-}
-
-/// Closed consumption-transition mode supplied to [`SingleUseWrapper::commit`].
-///
-/// # Examples
-///
-/// ```
-/// // Covers: CR-07, BRANCH-COMMIT-MODE-SPELLING
-/// // Contract: SingleUseCommitMode::name maps every closed commit mode to its canonical snake-case spelling.
-/// // Arrange: all three closed SingleUseCommitMode variants.
-/// // Act: read canonical spellings via SingleUseCommitMode::name.
-/// // Assert: spellings match "durable_store_custody", "output_emission", and "holder_assisted_grant_emission".
-/// use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
-///
-/// // Arrange
-/// let custody = SingleUseCommitMode::DurableStoreCustody;
-/// let emission = SingleUseCommitMode::OutputEmission;
-/// let grant = SingleUseCommitMode::HolderAssistedGrantEmission;
-///
-/// // Act
-/// let custody_name = custody.name();
-/// let emission_name = emission.name();
-/// let grant_name = grant.name();
-///
-/// // Assert
-/// assert_eq!(custody_name, "durable_store_custody");
-/// assert_eq!(emission_name, "output_emission");
-/// assert_eq!(grant_name, "holder_assisted_grant_emission");
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum SingleUseCommitMode {
-    /// Consumption upon transferring single-use custody to an encrypted durable idempotency store (`CustodyProtected` material only).
-    DurableStoreCustody,
-    /// Consumption upon emitting stage or transform output with no irreversible effect.
-    OutputEmission,
-    /// Consumption upon emitting a holder-assisted zero-price grant (`AssetScope` material only).
-    HolderAssistedGrantEmission,
-}
-
-/// Closed bounded form descriptor pairing a [`SingleUseScope`] variant with its underlying [`SecretFormDescriptor`].
-///
-/// # Examples
-///
-/// ```
-/// // Covers: CR-07, CD-08, BRANCH-FORM-DESCRIPTOR-DISPLAY
-/// // Contract: Display formats SingleUseFormDescriptor as <scope>:<secret_form>.
-/// // Arrange: SingleUseFormDescriptor::AssetScoped wrapping a 32-byte DecryptedCredential SecretFormDescriptor.
-/// // Act: format the descriptor via std::fmt::Display.
-/// // Assert: rendered string equals "asset_scope:decrypted_credential:memory_only:32B".
-/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
-/// use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
-///
-/// // Arrange
-/// let descriptor = SingleUseFormDescriptor::AssetScoped {
-///     secret_form: SecretFormDescriptor::DecryptedCredential {
-///         declared_byte_length: 32,
-///     },
+/// // Covers: CR-07@v2, FF-04, BRANCH-MATERIAL-PAYLOAD-KIND, BRANCH-MATERIAL-DEBUG-METADATA-ONLY
+/// // Contract: SingleUseMaterial classifies Secret vs Public without reading bytes and renders metadata-only Debug output.
+/// // Arrange: one Secret SingleUseMaterial and one Public SingleUseMaterial carrying ASCII marker "RAW_PUBLIC_BYTES".
+/// // Act: inspect payload_kind() and format both values via std::fmt::Debug.
+/// // Assert: payload kinds equal Secret and Public, and Debug output omits secret and public raw payload bytes.
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 /// };
+/// use boundary_wrappers::single_use_wrapper::{SingleUseMaterial, SingleUsePayloadKind};
+///
+/// // Arrange
+/// let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::WrappingKey {
+///         declared_byte_length: 16,
+///     },
+///     secret_bytes: b"RAW_SECRET_BYTES".to_vec(),
+/// })?;
+/// let secret_material = SingleUseMaterial::Secret(secret);
+/// let public_material = SingleUseMaterial::Public(b"RAW_PUBLIC_BYTES".to_vec());
 ///
 /// // Act
-/// let rendered = descriptor.to_string();
+/// let secret_kind = secret_material.payload_kind();
+/// let public_kind = public_material.payload_kind();
+/// let secret_debug = format!("{secret_material:?}");
+/// let public_debug = format!("{public_material:?}");
 ///
 /// // Assert
-/// assert_eq!(rendered, "asset_scope:decrypted_credential:memory_only:32B");
+/// assert_eq!(secret_kind, SingleUsePayloadKind::Secret);
+/// assert_eq!(public_kind, SingleUsePayloadKind::Public);
+/// assert!(!secret_debug.contains("RAW_SECRET_BYTES"));
+/// assert!(!public_debug.contains("RAW_PUBLIC_BYTES"));
+/// assert!(public_debug.contains("byte_length: 16"));
+/// Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum SingleUseFormDescriptor {
-    /// Unscoped single-use form descriptor wrapping `secret_form`.
-    Unscoped {
-        /// Underlying closed secret form descriptor declaring material kind, custody class, and byte length.
-        secret_form: SecretFormDescriptor,
-    },
-    /// Asset-scoped single-use form descriptor wrapping `secret_form`.
-    AssetScoped {
-        /// Underlying closed secret form descriptor declaring material kind, custody class, and byte length.
-        secret_form: SecretFormDescriptor,
-    },
-    /// Entitlement-scoped single-use form descriptor wrapping `secret_form`.
-    EntitlementScoped {
-        /// Underlying closed secret form descriptor declaring material kind, custody class, and byte length.
-        secret_form: SecretFormDescriptor,
-    },
+pub enum SingleUseMaterial {
+    /// Owned [`SecretWrapper`] moved into private non-cloneable single-use custody.
+    Secret(SecretWrapper),
+    /// Owned non-secret single-use byte buffer moved into private zeroize-on-drop single-use custody.
+    Public(Vec<u8>),
 }
 
-/// Constructor input moving a validated [`SecretWrapper`] into move-only [`SingleUseWrapper`] custody.
+/// Constructor input moving validated [`SingleUseMaterial`] into move-only [`SingleUseWrapper`] custody.
 #[derive(Debug)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub struct SingleUseWrapperConstructorParams {
-    /// Closed single-use form descriptor whose [`SingleUseFormDescriptor::secret_form`] must match `secret.form_descriptor()`.
+    /// Closed single-use form descriptor governing scope, payload kind, material classification, and declared byte length.
     pub form_descriptor: SingleUseFormDescriptor,
-    /// Owned [`SecretWrapper`] moved into private non-cloneable single-use custody (or dropped and zeroized immediately on mismatch).
-    pub secret: SecretWrapper,
+    /// Move-only [`SingleUseMaterial`] moved into private single-use custody (or scrubbed and dropped immediately on mismatch).
+    pub material: SingleUseMaterial,
 }
 
 /// Move-only single-use boundary wrapper enforcing borrow-only receipt inspection, scope-gated grant admission, single commit consumption, and zeroize-on-drop custody.
@@ -142,8 +69,8 @@ pub struct SingleUseWrapperConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-INSPECT-FOR-RECEIPT-BORROW, BRANCH-COMMIT-OUTPUT-EMISSION-SUCCESS
-/// // Contract: inspect_for_receipt borrows secret bytes without consuming the wrapper, and commit consumes it once into a secret-free receipt.
+/// // Covers: CR-07@v2, BRANCH-TRY-NEW-VALID@v2, BRANCH-INSPECT-FOR-RECEIPT-BORROW@v2, BRANCH-COMMIT-OUTPUT-EMISSION-SUCCESS@v2
+/// // Contract: inspect_for_receipt borrows payload bytes without consuming the wrapper, and commit consumes it once into a secret-free receipt.
 /// // Arrange: construct an Unscoped 4-byte ProtocolWitness SingleUseWrapper.
 /// // Act: borrow bytes via inspect_for_receipt, then consume the wrapper via commit under OutputEmission.
 /// // Assert: borrowed slice matches the 4-byte secret and commit returns SingleUseCommitReceipt for OutputEmission.
@@ -152,7 +79,7 @@ pub struct SingleUseWrapperConstructorParams {
 /// };
 /// use boundary_wrappers::single_use_wrapper::{
 ///     ReceiptInspectionParams, SingleUseCommitMode, SingleUseCommitParams,
-///     SingleUseCommitReceipt, SingleUseFormDescriptor, SingleUseWrapper,
+///     SingleUseCommitReceipt, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
 ///     SingleUseWrapperConstructorParams,
 /// };
 ///
@@ -167,7 +94,7 @@ pub struct SingleUseWrapperConstructorParams {
 /// })?;
 /// let wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
 ///     form_descriptor,
-///     secret,
+///     material: SingleUseMaterial::Secret(secret),
 /// })?;
 ///
 /// // Act
@@ -195,7 +122,49 @@ pub struct SingleUseWrapperConstructorParams {
 /// ```
 ///
 /// ```
-/// // Covers: CR-07, CD-08, BRANCH-HOLDER-GRANT-ADMITTED-ASSET-SCOPE, BRANCH-HOLDER-GRANT-REFUSED-NON-ASSET-SCOPE
+/// // Covers: FF-04, BRANCH-TRY-NEW-VALID@v2, BRANCH-EXPOSE-FOR-CUSTODY-PUBLIC-ADMITTED, BRANCH-COMMIT-DURABLE-CUSTODY-SUCCESS@v2
+/// // Contract: PublicUnscoped SingleUseWrapper admits durable store custody exposure and DurableStoreCustody commit without misclassifying as secret material.
+/// // Arrange: construct a 4-byte PublicUnscoped SignedIntent SingleUseWrapper.
+/// // Act: borrow bytes for durable custody via expose_for_custody, then commit under DurableStoreCustody.
+/// // Assert: custody bytes match [0xA1, 0xB2, 0xC3, 0xD4] and commit returns SingleUseCommitReceipt for DurableStoreCustody.
+/// use boundary_wrappers::single_use_wrapper::{
+///     PublicSingleUseMaterialKind, SingleUseCommitMode, SingleUseCommitParams,
+///     SingleUseCommitReceipt, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
+///     SingleUseWrapperConstructorParams,
+/// };
+///
+/// // Arrange
+/// let form_descriptor = SingleUseFormDescriptor::PublicUnscoped {
+///     material_kind: PublicSingleUseMaterialKind::SignedIntent,
+///     declared_byte_length: 4,
+/// };
+/// let wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+///     form_descriptor,
+///     material: SingleUseMaterial::Public(vec![0xA1, 0xB2, 0xC3, 0xD4]),
+/// })?;
+///
+/// // Act
+/// let custody_bytes = wrapper.expose_for_custody()?.to_vec();
+/// let receipt = wrapper
+///     .commit(SingleUseCommitParams {
+///         mode: SingleUseCommitMode::DurableStoreCustody,
+///     })
+///     .map_err(|err| err.reason)?;
+///
+/// // Assert
+/// assert_eq!(custody_bytes, vec![0xA1, 0xB2, 0xC3, 0xD4]);
+/// assert_eq!(
+///     receipt,
+///     SingleUseCommitReceipt {
+///         form_descriptor,
+///         commit_mode: SingleUseCommitMode::DurableStoreCustody,
+///     }
+/// );
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// ```
+/// // Covers: CR-07@v2, CD-08, BRANCH-HOLDER-GRANT-ADMITTED-ASSET-SCOPE, BRANCH-HOLDER-GRANT-REFUSED-NON-ASSET-SCOPE
 /// // Contract: admit_holder_assisted_grant admits AssetScoped material and refuses EntitlementScoped material without consuming either wrapper.
 /// // Arrange: construct one AssetScoped and one EntitlementScoped DecryptedCredential SingleUseWrapper.
 /// // Act: evaluate admit_holder_assisted_grant on both wrappers by shared reference.
@@ -204,7 +173,7 @@ pub struct SingleUseWrapperConstructorParams {
 ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 /// };
 /// use boundary_wrappers::single_use_wrapper::{
-///     SingleUseFormDescriptor, SingleUseScope, SingleUseWrapper,
+///     SingleUseFormDescriptor, SingleUseMaterial, SingleUseScope, SingleUseWrapper,
 ///     SingleUseWrapperConstructorParams, SingleUseWrapperError,
 /// };
 ///
@@ -216,17 +185,21 @@ pub struct SingleUseWrapperConstructorParams {
 /// let entitlement_form = SingleUseFormDescriptor::EntitlementScoped { secret_form };
 /// let asset_wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
 ///     form_descriptor: asset_form,
-///     secret: SecretWrapper::try_new(SecretWrapperConstructorParams {
-///         form_descriptor: secret_form,
-///         secret_bytes: vec![1, 2, 3, 4],
-///     })?,
+///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
+///         SecretWrapperConstructorParams {
+///             form_descriptor: secret_form,
+///             secret_bytes: vec![1, 2, 3, 4],
+///         },
+///     )?),
 /// })?;
 /// let entitlement_wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
 ///     form_descriptor: entitlement_form,
-///     secret: SecretWrapper::try_new(SecretWrapperConstructorParams {
-///         form_descriptor: secret_form,
-///         secret_bytes: vec![5, 6, 7, 8],
-///     })?,
+///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
+///         SecretWrapperConstructorParams {
+///             form_descriptor: secret_form,
+///             secret_bytes: vec![5, 6, 7, 8],
+///         },
+///     )?),
 /// })?;
 ///
 /// // Act
@@ -245,8 +218,8 @@ pub struct SingleUseWrapperConstructorParams {
 /// ```
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-DEBUG-FORM-DESCRIPTOR-ONLY, BRANCH-DISPLAY-FORM-DESCRIPTOR-ONLY
-/// // Contract: Debug and Display on SingleUseWrapper emit form_descriptor metadata alone and never expose secret bytes.
+/// // Covers: CR-07@v2, BRANCH-DEBUG-FORM-DESCRIPTOR-ONLY@v2, BRANCH-DISPLAY-FORM-DESCRIPTOR-ONLY@v2
+/// // Contract: Debug and Display on SingleUseWrapper emit form_descriptor metadata alone and never expose payload bytes.
 /// // Arrange: construct an AssetScoped WrappingKey SingleUseWrapper holding ASCII secret payload "SINGLE_USE_KEY!!".
 /// // Act: format the wrapper with Debug and Display.
 /// // Assert: formatted strings match form-descriptor-only text and omit "SINGLE_USE_KEY".
@@ -254,7 +227,8 @@ pub struct SingleUseWrapperConstructorParams {
 ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 /// };
 /// use boundary_wrappers::single_use_wrapper::{
-///     SingleUseFormDescriptor, SingleUseWrapper, SingleUseWrapperConstructorParams,
+///     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
+///     SingleUseWrapperConstructorParams,
 /// };
 ///
 /// // Arrange
@@ -263,10 +237,12 @@ pub struct SingleUseWrapperConstructorParams {
 /// };
 /// let wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
 ///     form_descriptor: SingleUseFormDescriptor::AssetScoped { secret_form },
-///     secret: SecretWrapper::try_new(SecretWrapperConstructorParams {
-///         form_descriptor: secret_form,
-///         secret_bytes: b"SINGLE_USE_KEY!!".to_vec(),
-///     })?,
+///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
+///         SecretWrapperConstructorParams {
+///             form_descriptor: secret_form,
+///             secret_bytes: b"SINGLE_USE_KEY!!".to_vec(),
+///         },
+///     )?),
 /// })?;
 ///
 /// // Act
@@ -288,7 +264,7 @@ pub struct SingleUseWrapperConstructorParams {
 /// ```
 pub struct SingleUseWrapper {
     pub(super) form_descriptor: SingleUseFormDescriptor,
-    pub(super) secret: SecretWrapper,
+    pub(super) material: SingleUseMaterial,
 }
 
 /// Borrow-only receipt-decoder inspection parameters consumed by [`SingleUseWrapper::inspect_for_receipt`].
@@ -319,7 +295,7 @@ pub struct SingleUseCommitReceipt {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CD-08, BRANCH-COMMIT-HOLDER-GRANT-REFUSED-SCOPE, BRANCH-COMMIT-ERROR-INTO-UNCONSUMED
+/// // Covers: CR-07@v2, CD-08, BRANCH-COMMIT-HOLDER-GRANT-REFUSED-SCOPE, BRANCH-COMMIT-ERROR-INTO-UNCONSUMED
 /// // Contract: refused commit returns SingleUseCommitError preserving the unconsumed SingleUseWrapper for move recovery.
 /// // Arrange: construct an EntitlementScoped DecryptedCredential SingleUseWrapper.
 /// // Act: attempt commit under HolderAssistedGrantEmission, recover the wrapper via into_unconsumed, and commit under OutputEmission.
@@ -328,8 +304,8 @@ pub struct SingleUseCommitReceipt {
 ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 /// };
 /// use boundary_wrappers::single_use_wrapper::{
-///     SingleUseCommitMode, SingleUseCommitParams, SingleUseFormDescriptor, SingleUseScope,
-///     SingleUseWrapper, SingleUseWrapperConstructorParams, SingleUseWrapperError,
+///     SingleUseCommitMode, SingleUseCommitParams, SingleUseFormDescriptor, SingleUseMaterial,
+///     SingleUseScope, SingleUseWrapper, SingleUseWrapperConstructorParams, SingleUseWrapperError,
 /// };
 ///
 /// // Arrange
@@ -339,10 +315,12 @@ pub struct SingleUseCommitReceipt {
 /// let form_descriptor = SingleUseFormDescriptor::EntitlementScoped { secret_form };
 /// let wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
 ///     form_descriptor,
-///     secret: SecretWrapper::try_new(SecretWrapperConstructorParams {
-///         form_descriptor: secret_form,
-///         secret_bytes: vec![0xAA, 0xBB, 0xCC, 0xDD],
-///     })?,
+///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
+///         SecretWrapperConstructorParams {
+///             form_descriptor: secret_form,
+///             secret_bytes: vec![0xAA, 0xBB, 0xCC, 0xDD],
+///         },
+///     )?),
 /// })?;
 ///
 /// // Act
@@ -381,32 +359,64 @@ pub struct SingleUseCommitError {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CD-08, BRANCH-WRAPPER-ERROR-DISPLAY-SECRET-FREE
-/// // Contract: Display on SingleUseWrapperError renders non-secret scope, form-descriptor, and bound metadata alone.
-/// // Arrange: SingleUseWrapperError::HolderAssistedGrantRefusedForScope for EntitlementScope.
-/// // Act: render the error via std::fmt::Display.
-/// // Assert: diagnostic message names "entitlement_scope".
-/// use boundary_wrappers::single_use_wrapper::{SingleUseScope, SingleUseWrapperError};
+/// // Covers: CR-07@v2, CD-08, FF-04, BRANCH-WRAPPER-ERROR-DISPLAY-SECRET-FREE@v2
+/// // Contract: Display on SingleUseWrapperError renders non-secret payload-kind, scope, form-descriptor, and bound metadata alone.
+/// // Arrange: SingleUseWrapperError::PayloadKindMismatch and SingleUseWrapperError::HolderAssistedGrantRefusedForScope.
+/// // Act: render both errors via std::fmt::Display.
+/// // Assert: diagnostic messages name "secret", "public", and "entitlement_scope".
+/// use boundary_wrappers::single_use_wrapper::{
+///     SingleUsePayloadKind, SingleUseScope, SingleUseWrapperError,
+/// };
 ///
 /// // Arrange
-/// let error = SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+/// let kind_error = SingleUseWrapperError::PayloadKindMismatch {
+///     expected_kind: SingleUsePayloadKind::Secret,
+///     actual_kind: SingleUsePayloadKind::Public,
+/// };
+/// let scope_error = SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
 ///     scope: SingleUseScope::EntitlementScope,
 /// };
 ///
 /// // Act
-/// let message = error.to_string();
+/// let kind_message = kind_error.to_string();
+/// let scope_message = scope_error.to_string();
 ///
 /// // Assert
-/// assert!(message.contains("entitlement_scope"));
+/// assert!(kind_message.contains("secret"));
+/// assert!(kind_message.contains("public"));
+/// assert!(scope_message.contains("entitlement_scope"));
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SingleUseWrapperError {
+    /// [`SingleUseFormDescriptor::payload_kind`] disagreed with [`SingleUseMaterial::payload_kind`] during [`SingleUseWrapper::try_new`].
+    PayloadKindMismatch {
+        /// Payload confidentiality kind required by [`SingleUseWrapperConstructorParams::form_descriptor`].
+        expected_kind: SingleUsePayloadKind,
+        /// Payload confidentiality kind carried by [`SingleUseWrapperConstructorParams::material`].
+        actual_kind: SingleUsePayloadKind,
+    },
     /// [`SingleUseFormDescriptor::secret_form`] disagreed with the supplied [`SecretWrapper::form_descriptor`] during [`SingleUseWrapper::try_new`].
     SecretFormMismatch {
         /// Secret form descriptor declared on [`SingleUseWrapperConstructorParams::form_descriptor`].
         declared_secret_form: SecretFormDescriptor,
-        /// Actual secret form descriptor carried by [`SingleUseWrapperConstructorParams::secret`].
+        /// Actual secret form descriptor carried by [`SingleUseMaterial::Secret`].
         actual_secret_form: SecretFormDescriptor,
+    },
+    /// [`SingleUseFormDescriptor::PublicUnscoped`] declared `0` bytes, below [`MIN_SINGLE_USE_BYTE_LENGTH`].
+    ZeroDeclaredByteLength,
+    /// [`SingleUseFormDescriptor::PublicUnscoped`] `declared_byte_length` exceeded [`MAX_SINGLE_USE_BYTE_LENGTH`].
+    DeclaredByteLengthExceedsMaximum {
+        /// Declared byte length carried by the rejected public single-use form descriptor.
+        declared_byte_length: usize,
+        /// Maximum permitted single-use payload byte length ([`MAX_SINGLE_USE_BYTE_LENGTH`]).
+        max_byte_length: usize,
+    },
+    /// Supplied [`SingleUseMaterial::Public`] buffer length disagreed with [`SingleUseFormDescriptor::declared_byte_length`].
+    ByteLengthMismatch {
+        /// Declared byte length required by the public single-use form descriptor.
+        declared_byte_length: usize,
+        /// Actual byte length of the rejected public payload buffer.
+        actual_byte_length: usize,
     },
     /// Wrapper [`SingleUseFormDescriptor`] disagreed with [`ReceiptInspectionParams::accepted_form`] during [`SingleUseWrapper::inspect_for_receipt`].
     ReceiptFormMismatch {
@@ -427,7 +437,7 @@ pub enum SingleUseWrapperError {
         /// Maximum permitted single-use digest context byte length ([`MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH`]).
         max_byte_length: usize,
     },
-    /// Underlying [`SecretWrapperError`] surfaced unchanged from [`SecretWrapper::expose_for_custody`] or [`SecretWrapper::keyed_digest`].
+    /// Underlying [`SecretWrapperError`] surfaced unchanged from [`SecretWrapper::expose_for_custody`] or [`SingleUseWrapper::keyed_digest`].
     SecretWrapper(SecretWrapperError),
 }
 
