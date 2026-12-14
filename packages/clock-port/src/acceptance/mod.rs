@@ -60,3 +60,330 @@
 //!
 //! Branches (`ClockCompositionRefusal::source` for `std::error::Error`):
 //! - `BRANCH-CLOCK-REFUSAL-SOURCE-NONE`: Condition: any `ClockCompositionRefusal` variant inspected via `std::error::Error::source`. Decision: reports no nested underlying error cause. Dependency: none. Outcome: returns `None`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_refusals;
+
+use std::error::Error;
+use std::fmt;
+
+use boundary_wrappers::idempotency_primitives::{MIN_ISSUED_AT_UNIX_MILLIS, OutputSlotCustodyMode};
+
+use crate::declaration::{CLOCK_REQUEST_INPUT_SLOT, ClockRequestForm, MIN_WALL_CLOCK_UNIX_MILLIS};
+
+pub use self::interface::{
+    AcceptClockFormsDeps, AcceptClockFormsFn, AcceptClockFormsParams, AcceptClockFormsPayload,
+    AcceptClockFormsReturn, AcceptedClockForms, ClockCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcceptClockFormsDepsOverrides, AcceptClockFormsParamsOverrides,
+    AcceptClockFormsPayloadOverrides, AcceptedClockFormsOverrides, build_accept_clock_forms_deps,
+    build_accept_clock_forms_params, build_accept_clock_forms_payload, build_accepted_clock_forms,
+    mock_accept_clock_forms,
+};
+
+/// Validates stage-plan authority consistency, holder-scoped handle containment, member declaration form support, and `clock_request` slot agreement before computing the `clock_timestamp` output descriptor.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-10, BRANCH-ACCEPT-CLOCK-RETRY-BACKOFF-WAIT, BRANCH-ACCEPT-CLOCK-INPUT-DIVERGES-FROM-STAGE-PLAN
+/// // Contract: accept_clock_forms admits an XA-10 RetryBackoffWait stage plan into RetryWindowCompleted and refuses cross-operation MonotonicSample substitution on the same multi-form declaration.
+/// // Arrange: OsClock declaration under MonotonicReadAndWait advertising MonotonicSample and RetryBackoffWait(200, 6_000, 4).
+/// // Act: invoke accept_clock_forms once with matching RetryBackoffWait payload and once with diverging MonotonicSample payload.
+/// // Assert: matching call emits RetryWindowCompleted(200, 6_000, 4) with emits_idempotency_unix_timestamp == false, and diverging call returns Err(InputDivergesFromStagePlan).
+/// use boundary_wrappers::idempotency_primitives::OutputSlotCustodyMode;
+/// use clock_port::acceptance::{
+///     AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload,
+///     ClockCompositionRefusal, accept_clock_forms,
+/// };
+/// use clock_port::declaration::{
+///     ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams,
+///     ClockIdentifier, ClockRequestForm, ClockStagePlanParams, ClockTimestampForm,
+///     RetryBackoffBounds, RetryBackoffBoundsParams,
+/// };
+///
+/// // Arrange
+/// let retry_bounds = RetryBackoffBounds::try_new(RetryBackoffBoundsParams {
+///     base_delay_millis: 200,
+///     max_ceiling_millis: 6_000,
+///     max_attempts: 4,
+/// })
+/// .unwrap();
+/// let retry_request = ClockRequestForm::RetryBackoffWait(retry_bounds);
+/// let admitted_declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
+///     identifier: ClockIdentifier::OsClock,
+///     granted_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
+///     accepted_request_forms: vec![ClockRequestForm::MonotonicSample, retry_request],
+///     can_raise_post_admission_refusal_or_failure: true,
+/// })
+/// .unwrap();
+/// let diverging_declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
+///     identifier: ClockIdentifier::OsClock,
+///     granted_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
+///     accepted_request_forms: vec![ClockRequestForm::MonotonicSample, retry_request],
+///     can_raise_post_admission_refusal_or_failure: true,
+/// })
+/// .unwrap();
+/// let plan_params = ClockStagePlanParams {
+///     required_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
+///     requested_form: retry_request,
+/// };
+/// let deps = AcceptClockFormsDeps {};
+///
+/// // Act
+/// let accepted = accept_clock_forms(
+///     &deps,
+///     AcceptClockFormsParams {
+///         declaration: admitted_declaration,
+///         plan_params,
+///     },
+///     AcceptClockFormsPayload {
+///         request_form: retry_request,
+///     },
+/// )?;
+/// let diverged = accept_clock_forms(
+///     &deps,
+///     AcceptClockFormsParams {
+///         declaration: diverging_declaration,
+///         plan_params,
+///     },
+///     AcceptClockFormsPayload {
+///         request_form: ClockRequestForm::MonotonicSample,
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     accepted.emitted_timestamp_form,
+///     ClockTimestampForm::RetryWindowCompleted(retry_bounds)
+/// );
+/// assert_eq!(
+///     accepted.output_custody_mode,
+///     OutputSlotCustodyMode::PublicMultiUse
+/// );
+/// assert!(!accepted.emits_idempotency_unix_timestamp);
+/// assert!(!accepted.performs_irreversible_effect);
+/// assert_eq!(
+///     diverged,
+///     Err(ClockCompositionRefusal::InputDivergesFromStagePlan {
+///         member: ClockIdentifier::OsClock,
+///         planned_form: retry_request,
+///         received_form: ClockRequestForm::MonotonicSample,
+///     })
+/// );
+/// Ok::<(), ClockCompositionRefusal>(())
+/// ```
+pub fn accept_clock_forms(
+    deps: &AcceptClockFormsDeps,
+    params: AcceptClockFormsParams,
+    payload: AcceptClockFormsPayload,
+) -> AcceptClockFormsReturn {
+    let AcceptClockFormsDeps {} = *deps;
+    let requested_operation = params.plan_params.requested_form.operation_kind();
+    if !params
+        .plan_params
+        .required_authority_scope
+        .permits_operation(requested_operation)
+    {
+        return Err(ClockCompositionRefusal::StageScopeDeniesOperation {
+            required_scope: params.plan_params.required_authority_scope,
+            requested_operation,
+            requested_form: params.plan_params.requested_form,
+        });
+    }
+
+    let granted_scope = params.declaration.granted_authority_scope();
+    let member_identifier = params.declaration.identifier();
+    if !granted_scope.permits_scope(params.plan_params.required_authority_scope) {
+        return Err(ClockCompositionRefusal::InsufficientGrantedAuthority {
+            member: member_identifier,
+            granted_scope,
+            required_scope: params.plan_params.required_authority_scope,
+        });
+    }
+
+    if !params
+        .declaration
+        .accepts_request_form(params.plan_params.requested_form)
+    {
+        return Err(ClockCompositionRefusal::RequestedFormNotDeclared {
+            member: member_identifier,
+            requested_form: params.plan_params.requested_form,
+        });
+    }
+
+    if !params
+        .declaration
+        .accepts_request_form(payload.request_form)
+    {
+        return Err(ClockCompositionRefusal::UnacceptedSlotDescriptor {
+            member: member_identifier,
+            expected_form: params.plan_params.requested_form,
+            received_form: payload.request_form,
+        });
+    }
+
+    if payload.request_form != params.plan_params.requested_form {
+        return Err(ClockCompositionRefusal::InputDivergesFromStagePlan {
+            member: member_identifier,
+            planned_form: params.plan_params.requested_form,
+            received_form: payload.request_form,
+        });
+    }
+
+    let emitted_timestamp_form = payload.request_form.expected_output_form();
+    let emits_idempotency_unix_timestamp = match payload.request_form {
+        ClockRequestForm::WallClockSample | ClockRequestForm::FreshnessWindowCheck(_) => {
+            MIN_WALL_CLOCK_UNIX_MILLIS >= MIN_ISSUED_AT_UNIX_MILLIS
+        }
+        ClockRequestForm::MonotonicSample | ClockRequestForm::RetryBackoffWait(_) => false,
+    };
+
+    Ok(AcceptedClockForms {
+        member_identifier,
+        granted_authority_scope: granted_scope,
+        required_authority_scope: params.plan_params.required_authority_scope,
+        accepted_request_form: payload.request_form,
+        emitted_timestamp_form,
+        output_custody_mode: OutputSlotCustodyMode::PublicMultiUse,
+        emits_idempotency_unix_timestamp,
+        performs_irreversible_effect: params.declaration.performs_irreversible_effect(),
+    })
+}
+
+impl ClockCompositionRefusal {
+    /// Returns [`CLOCK_REQUEST_INPUT_SLOT`] (`"clock_request"`) for every closed input-slot refusal variant.
+    #[must_use]
+    pub const fn refused_slot(self) -> &'static str {
+        match self {
+            Self::StageScopeDeniesOperation { .. }
+            | Self::InsufficientGrantedAuthority { .. }
+            | Self::RequestedFormNotDeclared { .. }
+            | Self::UnacceptedSlotDescriptor { .. }
+            | Self::InputDivergesFromStagePlan { .. } => CLOCK_REQUEST_INPUT_SLOT,
+        }
+    }
+}
+
+fn write_request_form_diagnostic(
+    f: &mut fmt::Formatter<'_>,
+    form: ClockRequestForm,
+) -> fmt::Result {
+    let operation_name = form.operation_kind().name();
+    match form {
+        ClockRequestForm::WallClockSample | ClockRequestForm::MonotonicSample => {
+            write!(f, "{operation_name}")
+        }
+        ClockRequestForm::FreshnessWindowCheck(bounds) => {
+            match bounds.stricter_local_cap_millis() {
+                Some(local_cap_millis) => write!(
+                    f,
+                    "{operation_name}(declared_window_millis={}, stricter_local_cap_millis={local_cap_millis})",
+                    bounds.declared_window_millis()
+                ),
+                None => write!(
+                    f,
+                    "{operation_name}(declared_window_millis={}, stricter_local_cap_millis=none)",
+                    bounds.declared_window_millis()
+                ),
+            }
+        }
+        ClockRequestForm::RetryBackoffWait(bounds) => write!(
+            f,
+            "{operation_name}(base_delay_millis={}, max_ceiling_millis={}, max_attempts={})",
+            bounds.base_delay_millis(),
+            bounds.max_ceiling_millis(),
+            bounds.max_attempts()
+        ),
+    }
+}
+
+impl fmt::Display for ClockCompositionRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let slot = self.refused_slot();
+        match *self {
+            Self::StageScopeDeniesOperation {
+                required_scope,
+                requested_operation,
+                requested_form,
+            } => {
+                write!(
+                    f,
+                    "clock slot {slot} stage authority scope {} denies operation {} for form ",
+                    required_scope.name(),
+                    requested_operation.name()
+                )?;
+                write_request_form_diagnostic(f, requested_form)
+            }
+            Self::InsufficientGrantedAuthority {
+                member,
+                granted_scope,
+                required_scope,
+            } => write!(
+                f,
+                "clock slot {slot} member {} granted authority scope {} does not contain required stage scope {}",
+                member.name(),
+                granted_scope.name(),
+                required_scope.name()
+            ),
+            Self::RequestedFormNotDeclared {
+                member,
+                requested_form,
+            } => {
+                write!(
+                    f,
+                    "clock slot {slot} member {} does not declare requested form ",
+                    member.name()
+                )?;
+                write_request_form_diagnostic(f, requested_form)
+            }
+            Self::UnacceptedSlotDescriptor {
+                member,
+                expected_form,
+                received_form,
+            } => {
+                write!(
+                    f,
+                    "clock slot {slot} member {} refused unaccepted descriptor ",
+                    member.name()
+                )?;
+                write_request_form_diagnostic(f, received_form)?;
+                write!(f, " while expecting ")?;
+                write_request_form_diagnostic(f, expected_form)
+            }
+            Self::InputDivergesFromStagePlan {
+                member,
+                planned_form,
+                received_form,
+            } => {
+                write!(
+                    f,
+                    "clock slot {slot} member {} received descriptor ",
+                    member.name()
+                )?;
+                write_request_form_diagnostic(f, received_form)?;
+                write!(f, " diverging from stage plan ")?;
+                write_request_form_diagnostic(f, planned_form)
+            }
+        }
+    }
+}
+
+impl Error for ClockCompositionRefusal {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::StageScopeDeniesOperation { .. }
+            | Self::InsufficientGrantedAuthority { .. }
+            | Self::RequestedFormNotDeclared { .. }
+            | Self::UnacceptedSlotDescriptor { .. }
+            | Self::InputDivergesFromStagePlan { .. } => None,
+        }
+    }
+}

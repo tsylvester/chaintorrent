@@ -1,6 +1,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-error\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-error\packages\entropy-port)
-    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-error\packages\adapter-entropy-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.10s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.63s
