@@ -5,118 +5,118 @@
    Compiling typenum v1.20.1
    Compiling rand_core v0.6.4
    Compiling cpufeatures v0.2.17
-   Compiling either v1.18.0
-   Compiling foldhash v0.2.0
    Compiling allocator-api2 v0.2.22
+   Compiling foldhash v0.2.0
+   Compiling either v1.18.0
    Compiling itoa v1.0.18
    Compiling tap v1.0.1
-   Compiling once_cell v1.21.4
    Compiling subtle v2.6.1
-   Compiling funty v2.0.0
    Compiling regex-syntax v0.8.11
-   Compiling windows-link v0.2.1
+   Compiling funty v2.0.0
+   Compiling once_cell v1.21.4
    Compiling radium v0.7.0
    Compiling crossbeam-utils v0.8.23
    Compiling serde_core v1.0.230
-   Compiling ruint v1.21.1
+   Compiling windows-link v0.2.1
    Compiling num-traits v0.2.19
+   Compiling ruint v1.21.1
    Compiling bytes v1.12.1
+   Compiling crunchy v0.2.4
    Compiling zerocopy v0.8.59
    Compiling zeroize v1.9.0
    Compiling derive_more v2.1.1
    Compiling zmij v1.0.23
-   Compiling crunchy v0.2.4
-   Compiling spin v0.9.9
-   Compiling bitflags v2.13.2
-   Compiling plotters-backend v0.3.7
+   Compiling clap_lex v1.1.2
    Compiling ciborium-io v0.2.2
-   Compiling unarray v0.1.4
-   Compiling anstyle v1.0.15
+   Compiling spin v0.9.9
+   Compiling plotters-backend v0.3.7
    Compiling memchr v2.8.3
+   Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
    Compiling getrandom v0.3.4
    Compiling keccak v0.2.2
    Compiling wyz v0.5.1
    Compiling const-hex v1.19.3
-   Compiling itertools v0.14.0
-   Compiling hashbrown v0.17.1
    Compiling windows-sys v0.61.2
-   Compiling clap_lex v1.1.2
+   Compiling itertools v0.14.0
+   Compiling anstyle v1.0.15
+   Compiling itertools v0.13.0
+   Compiling tiny-keccak v2.0.2
+   Compiling hashbrown v0.17.1
+   Compiling crossbeam-epoch v0.9.21
    Compiling rand_core v0.9.5
    Compiling lazy_static v1.5.1
-   Compiling tiny-keccak v2.0.2
-   Compiling plotters-svg v0.3.7
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling itertools v0.13.0
+   Compiling libm v0.2.16
    Compiling winapi v0.3.9
+   Compiling alloy-sol-macro-input v1.7.3
    Compiling bitvec v1.1.1
+   Compiling static_assertions v1.1.0
+   Compiling clap_builder v4.6.10
+   Compiling plotters-svg v0.3.7
+   Compiling crossbeam-deque v0.8.8
    Compiling rand_xorshift v0.4.0
    Compiling rand v0.9.5
-   Compiling libm v0.2.16
-   Compiling plonky2_maybe_rayon v1.0.0
-   Compiling cast v0.3.0
-   Compiling clap_builder v4.6.10
-   Compiling static_assertions v1.1.0
-   Compiling num-integer v0.1.47
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bn254_arkworks\packages\boundary-wrappers)
-   Compiling plotters v0.3.7
-   Compiling alloca v0.4.0
-   Compiling oorandom v11.1.5
-   Compiling anes v0.1.6
-   Compiling crossbeam-epoch v0.9.21
-   Compiling crossbeam-deque v0.8.8
-   Compiling num-bigint v0.4.8
-   Compiling regex-automata v0.4.18
-   Compiling serde v1.0.230
    Compiling generic-array v0.14.7
    Compiling hybrid-array v0.4.15
-   Compiling rayon-core v1.13.0
-   Compiling serde_json v1.0.157
+   Compiling plonky2_maybe_rayon v1.0.0
+   Compiling cast v0.3.0
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bls12_381_arkworks\packages\boundary-wrappers)
+   Compiling alloca v0.4.0
+   Compiling anes v0.1.6
+   Compiling oorandom v11.1.5
    Compiling winapi-util v0.1.11
-   Compiling page_size v0.6.0
-   Compiling ff v0.13.1
+   Compiling num-integer v0.1.47
+   Compiling plotters v0.3.7
+   Compiling rayon-core v1.13.0
+   Compiling num-bigint v0.4.8
    Compiling same-file v1.0.6
-   Compiling group v0.13.0
-   Compiling criterion-plot v0.8.2
-   Compiling walkdir v2.5.1
-   Compiling pairing v0.23.0
-   Compiling rayon v1.12.0
    Compiling crypto-common v0.2.2
    Compiling block-buffer v0.12.1
    Compiling block-buffer v0.10.4
    Compiling crypto-common v0.1.7
-   Compiling digest v0.10.7
-   Compiling tinytemplate v1.2.1
-   Compiling sha2 v0.10.9
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling walkdir v2.5.1
+   Compiling rayon v1.12.0
+   Compiling page_size v0.6.0
    Compiling clap v4.6.10
+   Compiling digest v0.10.7
+   Compiling regex-automata v0.4.18
+   Compiling criterion-plot v0.8.2
+   Compiling sha2 v0.10.9
+   Compiling ff v0.13.1
    Compiling digest v0.11.3
-   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
+   Compiling group v0.13.0
+   Compiling pairing v0.23.0
    Compiling sha3 v0.11.0
+   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
+   Compiling tinytemplate v1.2.1
+   Compiling alloy-sol-macro-expander v1.7.3
+   Compiling alloy-primitives v1.7.3
    Compiling regex v1.13.1
    Compiling ppv-lite86 v0.2.21
    Compiling ahash v0.8.17
    Compiling half v2.7.1
-   Compiling alloy-sol-macro-expander v1.7.3
-   Compiling alloy-primitives v1.7.3
    Compiling ciborium-ll v0.2.2
    Compiling rand_chacha v0.3.1
    Compiling rand_chacha v0.9.0
    Compiling ciborium v0.2.2
-   Compiling proptest v1.11.0
    Compiling rand v0.8.8
+   Compiling proptest v1.11.0
    Compiling criterion v0.8.2
    Compiling ark-std v0.6.0
    Compiling ark-serialize v0.6.0
    Compiling ark-ff v0.6.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bn254_arkworks\packages\canonical-codec)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bls12_381_arkworks\packages\canonical-codec)
    Compiling ark-poly v0.6.0
    Compiling ark-ec v0.6.0
-   Compiling ark-bn254 v0.6.0
    Compiling ark-bls12-381 v0.6.0
-   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bn254_arkworks\packages\pairing-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.03s
-     Running unittests src\lib.rs (.agent\worktrees\pc-bn254_arkworks\target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
+   Compiling ark-bn254 v0.6.0
+   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bls12_381_arkworks\packages\pairing-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.31s
+     Running unittests src\lib.rs (.agent\worktrees\pc-bls12_381_arkworks\target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
 
 running 0 tests
 

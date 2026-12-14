@@ -21,8 +21,8 @@
 //!   `Bls12_381ArkworksCapabilityReturn = Result<Bls12_381ArkworksCapability, PairingCapabilityError>`, constructed via
 //!   `Bls12_381ArkworksCapability::try_new(params: Bls12_381ArkworksConstructorParams) -> Bls12_381ArkworksCapabilityReturn`.
 //!   At construction, `try_new` validates the curve-consistent `PairingCapabilityDeclaration`
-//!   (`PairingCurveIdentifier::Bls12_381`, `PairingVerifierFormIdentifier::G1AndG2MsmWithPairingProduct`,
-//!   `TargetGroupEncodingIdentifier::Bls12_381CfrgOptimalAteExact`, `BLS12_381_SCALAR_MODULUS_BE`) via
+//!   (`PairingCurveIdentifier::Bls12_381`, `PairingVerifierFormIdentifier::BothSourceGroupsMsm`,
+//!   `TargetGroupEncodingIdentifier::Bls12_381Cfrg`, `BLS12_381_SCALAR_MODULUS_BE`) via
 //!   `PairingCapabilityDeclaration::try_new` from [`crate::pairing_trait`] and precomputes the nonzero scalar-field inverse
 //!   `3^{-1} mod r` adapting `ark-bls12-381`'s Hayashida-Hayasaka-Teruya reduced final-exponentiation multiple (`3`) to the
 //!   exact exponent `(p^12 - 1) / r`.
@@ -53,7 +53,7 @@
 //!     (`0x40`) infinity flag (`[0xc0, 0, ..]` across the entire buffer), and bit `5` (`0x20`) lexicographic `y` sign flag
 //!     (`y > (p - 1) / 2` in `Fp` for `G1`; `y_c1 > (p - 1) / 2 || (y_c1 == 0 && y_c0 > (p - 1) / 2)` in `Fp2` for `G2`,
 //!     required `0` on `O` or `y == 0`).
-//! - Exact target-group `GT` serialization under `TargetGroupEncodingIdentifier::Bls12_381CfrgOptimalAteExact`: evaluates the
+//! - Exact target-group `GT` serialization under `TargetGroupEncodingIdentifier::Bls12_381Cfrg`: evaluates the
 //!   CFRG signed-parameter (`u = -0xd201000000010000`) optimal ate pairing over `EIP-2537` / CFRG prime-subgroup generators
 //!   on tower `Fp2 = Fp[u] / (u^2 + 1)`, `Fp6 = Fp2[v] / (v^3 - (u + 1))`, `Fp12 = Fp6[w] / (w^2 - v)`, raises the
 //!   `ark-bls12-381` reduced final-exponentiation output to the precomputed inverse `3^{-1} mod r` so the result equals the
@@ -77,8 +77,8 @@
 //! Branches (`Bls12_381ArkworksCapability::try_new`):
 //! - `BRANCH-CAPABILITY-TRY-NEW-VALID`: Condition: caller supplies `Bls12_381ArkworksConstructorParams`.
 //!   Decision: constructs the curve-consistent `BLS12-381` `PairingCapabilityDeclaration`
-//!   (`PairingCurveIdentifier::Bls12_381`, `PairingVerifierFormIdentifier::G1AndG2MsmWithPairingProduct`,
-//!   `TargetGroupEncodingIdentifier::Bls12_381CfrgOptimalAteExact`, and `BLS12_381_SCALAR_MODULUS_BE`) and precomputes the
+//!   (`PairingCurveIdentifier::Bls12_381`, `PairingVerifierFormIdentifier::BothSourceGroupsMsm`,
+//!   `TargetGroupEncodingIdentifier::Bls12_381Cfrg`, and `BLS12_381_SCALAR_MODULUS_BE`) and precomputes the
 //!   nonzero scalar-field inverse `3^{-1} mod r` (`(2r + 1) / 3` in `ark_bls12_381::Fr`) cancelling `ark-bls12-381`'s
 //!   Hayashida-Hayasaka-Teruya reduced final-exponentiation multiple (`3`).
 //!   Dependency: `PairingCapabilityDeclaration::try_new` from [`crate::pairing_trait`].
@@ -122,8 +122,8 @@
 //!   Decision: reads the validated `PairingCapabilityDeclaration` stored on `self`.
 //!   Dependency: none.
 //!   Outcome: returns `PairingCapabilityDeclaration` reporting `PairingCurveIdentifier::Bls12_381`,
-//!   `PairingVerifierFormIdentifier::G1AndG2MsmWithPairingProduct`,
-//!   `TargetGroupEncodingIdentifier::Bls12_381CfrgOptimalAteExact`, and `BLS12_381_SCALAR_MODULUS_BE`.
+//!   `PairingVerifierFormIdentifier::BothSourceGroupsMsm`,
+//!   `TargetGroupEncodingIdentifier::Bls12_381Cfrg`, and `BLS12_381_SCALAR_MODULUS_BE`.
 //!
 //! Branches (`IPairingCapability` scalar field `Fr` arithmetic and inversion):
 //! - `BRANCH-SCALAR-CONSTANTS`: Condition: caller invokes `scalar_zero` or `scalar_one`.
@@ -165,17 +165,17 @@
 //!   Dependency: `BLS12_381_SCALAR_MODULUS_BE` from [`crate::pairing_trait`].
 //!   Outcome: returns `Err(PairingCapabilityError::NonCanonicalScalar { curve: PairingCurveIdentifier::Bls12_381 })`.
 //! - `BRANCH-DECODE-SCALAR-ZERO-DISALLOWED`: Condition: `payload.bytes` is `32` canonical big-endian bytes `< r`,
-//!   `params.zero_policy == ScalarZeroPolicy::RequireNonZero`, and the decoded residue equals `0`.
+//!   `params.zero_policy == ScalarZeroPolicy::Reject`, and the decoded residue equals `0`.
 //!   Decision: zero-policy guard scrubs the transient decoded scalar and refuses the zero residue.
 //!   Dependency: `Bls12_381ArkworksCapability::scalar_is_zero` and `zeroize::Zeroize::zeroize`.
 //!   Outcome: returns `Err(PairingCapabilityError::ZeroScalarDisallowed { curve: PairingCurveIdentifier::Bls12_381 })`.
 //! - `BRANCH-DECODE-SCALAR-VALID`: Condition: `payload.bytes` is `32` canonical big-endian bytes `< r` and satisfies
-//!   `params.zero_policy` (`AllowZero`, or nonzero under `RequireNonZero`).
+//!   `params.zero_policy` (`ScalarZeroPolicy::Allow`, or nonzero under `ScalarZeroPolicy::Reject`).
 //!   Decision: converts the canonical big-endian integer into `ark_bls12_381::Fr` and scrubs any transient buffer.
 //!   Dependency: `zeroize::Zeroize::zeroize`.
 //!   Outcome: returns `Ok(Bls12_381ArkworksScalar)`.
 //! - `BRANCH-DECODE-SECRET-SCALAR-REFUSED`: Condition: `payload.secret.expose_secret_bytes()` fails the `32`-byte length
-//!   check, canonical `< r` range check, or `ScalarZeroPolicy::RequireNonZero` policy in `decode_secret_scalar`.
+//!   check, canonical `< r` range check, or `ScalarZeroPolicy::Reject` policy in `decode_secret_scalar`.
 //!   Decision: borrows private secret bytes in place without copying, delegates validation to `decode_scalar`, and scrubs
 //!   transient limb buffers before returning.
 //!   Dependency: `SecretWrapper::expose_secret_bytes` from [`boundary_wrappers::secret_wrapper`],
@@ -196,7 +196,7 @@
 //!   Outcome: returns
 //!   `Err(PairingCapabilityError::InvalidScalarByteLength { expected_bytes: WIDE_SCALAR_REDUCTION_BYTES, actual_bytes: payload.wide_bytes.len() })`.
 //! - `BRANCH-REDUCE-WIDE-SCALAR-ZERO-DISALLOWED`: Condition: `payload.wide_bytes.len() == WIDE_SCALAR_REDUCTION_BYTES` (`64`),
-//!   `params.zero_policy == ScalarZeroPolicy::RequireNonZero`, and the `512`-bit big-endian integer reduced modulo `r` equals
+//!   `params.zero_policy == ScalarZeroPolicy::Reject`, and the `512`-bit big-endian integer reduced modulo `r` equals
 //!   `0`.
 //!   Decision: reduces the `64`-byte big-endian integer modulo `r`, detects zero residue in constant time, and scrubs the
 //!   transient scalar before refusing.
@@ -209,7 +209,7 @@
 //!   Dependency: `ark_ff::PrimeField::from_be_bytes_mod_order`.
 //!   Outcome: returns `Ok(Bls12_381ArkworksScalar)`.
 //! - `BRANCH-REDUCE-SECRET-WIDE-SCALAR-REFUSED`: Condition: `payload.secret.expose_secret_bytes()` has length other than
-//!   `WIDE_SCALAR_REDUCTION_BYTES` (`64`) or reduces modulo `r` to `0` under `ScalarZeroPolicy::RequireNonZero` in
+//!   `WIDE_SCALAR_REDUCTION_BYTES` (`64`) or reduces modulo `r` to `0` under `ScalarZeroPolicy::Reject` in
 //!   `reduce_secret_wide_scalar`.
 //!   Decision: borrows private secret bytes in place without copying, delegates validation to `reduce_wide_scalar`, and
 //!   scrubs transient intermediates before returning.
@@ -236,7 +236,7 @@
 //!   to `SecretWrapper::try_new` (which zeroizes the rejected `Vec<u8>` in place), and wraps the returned custody error
 //!   unchanged.
 //!   Dependency: `SecretWrapper::try_new` from [`boundary_wrappers::secret_wrapper`] and `zeroize::Zeroize::zeroize`.
-//!   Outcome: returns `Err(PairingCapabilityError::SecretMaterialCustodyFailure { source })`.
+//!   Outcome: returns `Err(PairingCapabilityError::SecretWrapper { source })`.
 //! - `BRANCH-ENCODE-SECRET-SCALAR-VALID`: Condition: `params.form_descriptor` lies within `SecretWrapper` bounds with
 //!   `declared_byte_length == SCALAR_CANONICAL_BYTES` (`32`) in `encode_secret_scalar`.
 //!   Decision: serializes `payload.scalar` into a `32`-byte big-endian `Vec<u8>`, scrubs stack intermediates, and moves the
@@ -340,7 +340,7 @@
 //!   `Err(PairingCapabilityError::PointOutsidePrimeSubgroup { curve: PairingCurveIdentifier::Bls12_381, group })`.
 //! - `BRANCH-DECODE-POINT-IDENTITY-DISALLOWED`: Condition: in `decode_g1` or `decode_g2`, `payload.bytes` canonically encodes
 //!   the group identity `O` (`[0_u8; 128]` / `[0_u8; 256]` in `EvmPrecompile` or `[0xc0, 0, ..]` in `Compressed`) and
-//!   `params.identity_policy == IdentityPointPolicy::RejectIdentity`.
+//!   `params.identity_policy == IdentityPointPolicy::Reject`.
 //!   Decision: identity-point policy guard refuses the point at infinity `O`.
 //!   Dependency: none.
 //!   Outcome: returns
@@ -404,7 +404,7 @@
 //!   returned custody error unchanged.
 //!   Dependency: `ark_ec::pairing::Pairing`, `SecretWrapper::try_new` from [`boundary_wrappers::secret_wrapper`], and
 //!   `zeroize::Zeroize::zeroize`.
-//!   Outcome: returns `Err(PairingCapabilityError::SecretMaterialCustodyFailure { source })`.
+//!   Outcome: returns `Err(PairingCapabilityError::SecretWrapper { source })`.
 //! - `BRANCH-ENCODE-PAIRING-PRODUCT-VALID`: Condition: `1 <= payload.terms.len() <= MAX_PAIRING_PRODUCT_PAIRS` (`32`) in
 //!   `encode_pairing_product` and `params.form_descriptor` lies within `SecretWrapper` bounds with
 //!   `declared_byte_length == BLS12_381_TARGET_GROUP_BYTES` (`576`).
