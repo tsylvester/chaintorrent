@@ -292,7 +292,7 @@ ChainTorrent/
     cipher-port/                      AES-256-CTR 64/64 checked-overflow counter-layout payload cipher port [CR-01]
     signature-port/                   cohesive uint16 SignatureSchemeId sign/verify port (0 address derivation, 0 subset-only recovery, 0 secp256k1 rotation/migration authority) [CR-03, S40, X33]
     chain-forms-port/                 evm (bytes20, EIP-712) & pq (bytes64 LC04, chainpq:<chain_id> ML-DSA-87 BS32/BS33) transcript/intent port [CR-09, LC-13, S32, X33]
-    kem-port/                         cohesive setup/issue/reissue/encapsulate/decapsulate & AssetScope/EntitlementScope port [CR-08, CD-08, R09, S32]
+    kem-port/                         cohesive setup/issue/reissue/encapsulate/decapsulate & Asset/Entitlement IdentityScope port [CR-08, CD-08, R09, S32]
     envelope-port/                    cohesive generate_keys/verify_pop/wrap/unwrap recipient, dual, & Q17g pairwise port [CR-04, LC-08, IW-05, S32]
     proof-port/                       cohesive prove_mint/prove_transfer/verify delivery-proof port [CR-09, CD-01, CD-02, S32]
     chain-port/                       declaration/ error/ port/ acceptance/ call/ quorum_view/ port_substitute/ (Base & Chain_PQ) [LC-01 to LC-13, FF-04, CD-04, LI-01, XA-06, R10, BS20, BS36, X33]
