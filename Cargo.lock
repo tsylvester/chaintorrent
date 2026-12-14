@@ -769,6 +769,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cipher-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "proptest",
+ "protocol-products",
+ "subtle",
+]
+
+[[package]]
 name = "clap"
 version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
