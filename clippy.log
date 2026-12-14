@@ -1,4 +1,3 @@
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\entropy-port)
-    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-aeo-settings-prose\packages\adapter-entropy-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.14s
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-hts-scalar_hash_trait\packages\canonical-codec)
+    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-hts-scalar_hash_trait\packages\hash-to-scalar-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.56s

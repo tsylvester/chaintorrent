@@ -174,3 +174,82 @@
 //!   Decision: all conformance checks complete without discrepancy.
 //!   Dependency: `IHashToScalarCapability::algorithm_id`, `IHashToScalarCapability::hash_bytes_to_scalar`, `IHashToScalarCapability::hash_frame_to_scalar`, `FieldFrameCodec::new`, `ICanonicalWordCodec::encode_frame`, `arb_scalar_hash_domain_tag`, `arb_field_frame_for_schema`.
 //!   Outcome: returns `Ok(ScalarHashConformanceSuccessReturn { cases_verified })`.
+
+mod framing;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_framing;
+#[cfg(test)]
+mod test_strategies;
+#[cfg(test)]
+mod test_values;
+mod values;
+
+pub use self::framing::encode_domain_tagged_payload;
+
+pub use self::interface::{
+    AlgorithmIdParams, AlgorithmIdPayload, BLS12_381_SCALAR_MODULUS_BE, BN254_SCALAR_MODULUS_BE,
+    DOMAIN_PAYLOAD_MODE_RAW_BYTES, DOMAIN_PAYLOAD_MODE_STRUCTURED_FRAME, EncodeDomainTaggedPayload,
+    EncodeDomainTaggedPayloadDeps, EncodeDomainTaggedPayloadFn, EncodeDomainTaggedPayloadParams,
+    EncodeDomainTaggedPayloadReturn, EncodeDomainTaggedPayloadSuccessReturn,
+    HashBytesToScalarParams, HashBytesToScalarPayload, HashBytesToScalarReturn,
+    HashBytesToScalarSuccessReturn, HashFrameToScalarParams, HashFrameToScalarPayload,
+    HashFrameToScalarReturn, HashFrameToScalarSuccessReturn, HashToScalarAlgorithmId,
+    HashToScalarAlgorithmIdTryFromNameReturn, HashToScalarAlgorithmIdTryFromWireCodeReturn,
+    IHashToScalarCapability, MAX_SCALAR_HASH_DOMAIN_TAG_BYTES, MAX_SCALAR_HASH_PAYLOAD_BYTES,
+    RawBytesDomainPayload, SCALAR_FIELD_BYTE_LENGTH, ScalarFieldElement,
+    ScalarFieldElementConstructorParams, ScalarFieldElementTryNewReturn, ScalarFieldModulusId,
+    ScalarFieldModulusIdTryFromNameReturn, ScalarHashDomainTag,
+    ScalarHashDomainTagConstructorParams, ScalarHashDomainTagTryNewReturn, ScalarHashError,
+    StructuredFrameDomainPayload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlgorithmIdParamsOverrides, AlgorithmIdPayloadOverrides,
+    EncodeDomainTaggedPayloadDepsOverrides, EncodeDomainTaggedPayloadParamsOverrides,
+    EncodeDomainTaggedPayloadSuccessReturnOverrides, HashBytesToScalarParamsOverrides,
+    HashBytesToScalarPayloadOverrides, HashBytesToScalarSuccessReturnOverrides,
+    HashFrameToScalarParamsOverrides, HashFrameToScalarPayloadOverrides,
+    HashFrameToScalarSuccessReturnOverrides, RawBytesDomainPayloadOverrides,
+    ScalarFieldElementConstructorParamsOverrides, ScalarHashConformanceDepsOverrides,
+    ScalarHashConformanceErrorOverrides, ScalarHashConformanceParamsOverrides,
+    ScalarHashConformancePayloadOverrides, ScalarHashConformanceRegressionCaseOverrides,
+    ScalarHashConformanceSuccessReturnOverrides, ScalarHashDomainTagConstructorParamsOverrides,
+    ScalarHashKnownAnswerVectorOverrides, StructuredFrameDomainPayloadOverrides,
+    build_algorithm_id_params, build_algorithm_id_payload, build_encode_domain_tagged_payload_deps,
+    build_encode_domain_tagged_payload_params, build_encode_domain_tagged_payload_success_return,
+    build_hash_bytes_to_scalar_params, build_hash_bytes_to_scalar_payload,
+    build_hash_bytes_to_scalar_success_return, build_hash_frame_to_scalar_params,
+    build_hash_frame_to_scalar_payload, build_hash_frame_to_scalar_success_return,
+    build_raw_bytes_domain_payload, build_scalar_field_element,
+    build_scalar_field_element_constructor_params, build_scalar_hash_conformance_deps,
+    build_scalar_hash_conformance_error, build_scalar_hash_conformance_params,
+    build_scalar_hash_conformance_payload, build_scalar_hash_conformance_regression_case,
+    build_scalar_hash_conformance_success_return, build_scalar_hash_domain_tag,
+    build_scalar_hash_domain_tag_constructor_params, build_scalar_hash_known_answer_vector,
+    build_structured_frame_domain_payload, mock_encode_domain_tagged_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    ScalarHashConformanceCheck, ScalarHashConformanceDeps, ScalarHashConformanceError,
+    ScalarHashConformanceParams, ScalarHashConformancePayload, ScalarHashConformanceRegressionCase,
+    ScalarHashConformanceReturn, ScalarHashConformanceSuccessReturn, ScalarHashKnownAnswerVector,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_hash_to_scalar_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{arb_scalar_field_element, arb_scalar_hash_domain_tag};
