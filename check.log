@@ -1,2 +1,2 @@
-    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-aeo-declaration\packages\adapter-entropy-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.36s
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.63s
