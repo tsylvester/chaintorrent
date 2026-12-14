@@ -21,8 +21,8 @@
 //!   `Bn254ArkworksPairingCapability` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Send + Sync + 'static`), constructed
 //!   exclusively via `Bn254ArkworksPairingCapability::try_new(params: Bn254ArkworksPairingCapabilityConstructorParams) -> Bn254ArkworksPairingCapabilityReturn`
 //!   holding the validated `PairingCapabilityDeclaration` (`PairingCurveIdentifier::Bn254`,
-//!   `PairingVerifierFormIdentifier::G1ArithmeticAndPairingProduct`,
-//!   `TargetGroupEncodingIdentifier::Bn254Eip197OptimalAteExact`, `BN254_SCALAR_MODULUS_BE`) and precomputed nonzero `Fr`
+//!   `PairingVerifierFormIdentifier::G1ArithmeticOnly`,
+//!   `TargetGroupEncodingIdentifier::Bn254Eip197`, `BN254_SCALAR_MODULUS_BE`) and precomputed nonzero `Fr`
 //!   exact-exponent adjustment scalar inverting `ark-bn254`'s final-exponentiation reduced-pairing multiple relative to
 //!   `EIP-197`'s optimal ate Miller loop raised to exact `(p^12 - 1) / r`.
 //! - Owned opaque `IPairingCapability` associated types keeping `ark_bn254` representations private:
@@ -40,7 +40,7 @@
 //!   `EvmPrecompile` codecs (`64`-byte `EIP-196` `G1`; `128`-byte imaginary-before-real `EIP-197` `G2`), canonical
 //!   `Compressed` codecs (`32`-byte `G1` and `64`-byte `G2` with `byte[0]` `0x80` infinity and `0x40` lexicographic `y` sign
 //!   bits), constant-time `subtle`-selected bitwise scalar multiplication in `g1_mul`, `g2_mul`, `g1_msm`, and `g2_msm`, and
-//!   exact `(p^12 - 1) / r` `384`-byte `Bn254Eip197OptimalAteExact` target-group serialization (`12` unpadded `32`-byte
+//!   exact `(p^12 - 1) / r` `384`-byte `Bn254Eip197` target-group serialization (`12` unpadded `32`-byte
 //!   big-endian `Fp` coefficients in order `c0.c0.c0 .. c1.c2.c1` over `Fp2 = Fp[u]/(u^2 + 1)`, `Fp6 = Fp2[v]/(v^3 - (u + 9))`,
 //!   `Fp12 = Fp6[w]/(w^2 - v)`) wrapped directly into `SecretWrapper` from [`boundary_wrappers::secret_wrapper`].
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`: `Bn254ArkworksPairingCapabilityConstructorParamsOverrides`,
@@ -56,8 +56,8 @@
 //! Branches (`Bn254ArkworksPairingCapability::try_new`):
 //! - `BRANCH-CONSTRUCT-CAPABILITY`: Condition: caller supplies `Bn254ArkworksPairingCapabilityConstructorParams`.
 //!   Decision: constructs the validated `BN254` `PairingCapabilityDeclaration` (`PairingCurveIdentifier::Bn254`,
-//!   `PairingVerifierFormIdentifier::G1ArithmeticAndPairingProduct`,
-//!   `TargetGroupEncodingIdentifier::Bn254Eip197OptimalAteExact`, `BN254_SCALAR_MODULUS_BE`) via
+//!   `PairingVerifierFormIdentifier::G1ArithmeticOnly`,
+//!   `TargetGroupEncodingIdentifier::Bn254Eip197`, `BN254_SCALAR_MODULUS_BE`) via
 //!   `PairingCapabilityDeclaration::try_new` and precomputes in `ark_bn254::Fr` the nonzero multiplicative inverse of
 //!   `ark-bn254`'s Fuentes-Castañeda final-exponentiation reduced-pairing multiple (`2x(6x^2 + 3x + 1) mod r` for BN
 //!   parameter `x = 4965661367192848881`, oriented so raising the final-exponentiated target-group element to that scalar
@@ -103,8 +103,8 @@
 //!   Decision: returns the validated `BN254` `PairingCapabilityDeclaration` stored on `self` by value.
 //!   Dependency: none.
 //!   Outcome: returns `PairingCapabilityDeclaration` reporting `PairingCurveIdentifier::Bn254`,
-//!   `PairingVerifierFormIdentifier::G1ArithmeticAndPairingProduct`,
-//!   `TargetGroupEncodingIdentifier::Bn254Eip197OptimalAteExact`, and `BN254_SCALAR_MODULUS_BE`.
+//!   `PairingVerifierFormIdentifier::G1ArithmeticOnly`,
+//!   `TargetGroupEncodingIdentifier::Bn254Eip197`, and `BN254_SCALAR_MODULUS_BE`.
 //!
 //! Branches (`IPairingCapability` scalar field `Fr` operations on `Bn254ArkworksPairingCapability`):
 //! - `BRANCH-SCALAR-CONSTANTS`: Condition: caller invokes `scalar_zero` or `scalar_one` with `ScalarConstantParams` and
@@ -148,14 +148,14 @@
 //!   Dependency: `SecretWrapper::expose_secret_bytes` from [`boundary_wrappers::secret_wrapper`] (for `decode_secret_scalar`).
 //!   Outcome: returns `Err(PairingCapabilityError::NonCanonicalScalar { curve: PairingCurveIdentifier::Bn254 })`.
 //! - `BRANCH-DECODE-SCALAR-ZERO-DISALLOWED`: Condition: scalar byte slice in `decode_scalar` or `decode_secret_scalar` has
-//!   exact length `SCALAR_CANONICAL_BYTES` (`32`), equals `[0_u8; 32]`, and `params.zero_policy == ScalarZeroPolicy::RequireNonZero`.
-//!   Decision: constant-time zero check under `ScalarZeroPolicy::RequireNonZero` refuses the zero scalar.
+//!   exact length `SCALAR_CANONICAL_BYTES` (`32`), equals `[0_u8; 32]`, and `params.zero_policy == ScalarZeroPolicy::Reject`.
+//!   Decision: constant-time zero check under `ScalarZeroPolicy::Reject` refuses the zero scalar.
 //!   Dependency: `SecretWrapper::expose_secret_bytes` from [`boundary_wrappers::secret_wrapper`] (for `decode_secret_scalar`)
 //!   and `subtle::ConstantTimeEq::ct_eq`.
 //!   Outcome: returns `Err(PairingCapabilityError::ZeroScalarDisallowed { curve: PairingCurveIdentifier::Bn254 })`.
 //! - `BRANCH-DECODE-SCALAR-VALID`: Condition: scalar byte slice in `decode_scalar` or `decode_secret_scalar` has exact length
 //!   `SCALAR_CANONICAL_BYTES` (`32`), is strictly less than `BN254_SCALAR_MODULUS_BE` (`r`), and either is nonzero or
-//!   `params.zero_policy == ScalarZeroPolicy::AllowZero`.
+//!   `params.zero_policy == ScalarZeroPolicy::Allow`.
 //!   Decision: converts the canonical `32`-byte big-endian integer into `ark_bn254::Fr` and scrubs any transient limb buffer.
 //!   Dependency: `SecretWrapper::expose_secret_bytes` from [`boundary_wrappers::secret_wrapper`] (for `decode_secret_scalar`)
 //!   and `zeroize::Zeroize::zeroize`.
@@ -170,15 +170,15 @@
 //!   `Err(PairingCapabilityError::InvalidScalarByteLength { expected_bytes: WIDE_SCALAR_REDUCTION_BYTES, actual_bytes })`.
 //! - `BRANCH-REDUCE-WIDE-SCALAR-ZERO-DISALLOWED`: Condition: wide input slice in `reduce_wide_scalar` or
 //!   `reduce_secret_wide_scalar` has exact length `WIDE_SCALAR_REDUCTION_BYTES` (`64`), reduces modulo `r` to `0 mod r`, and
-//!   `params.zero_policy == ScalarZeroPolicy::RequireNonZero`.
+//!   `params.zero_policy == ScalarZeroPolicy::Reject`.
 //!   Decision: reduces the `64`-byte big-endian integer modulo `r`, detects zero in constant time under
-//!   `ScalarZeroPolicy::RequireNonZero`, and zeroizes the transient reduced scalar before returning.
+//!   `ScalarZeroPolicy::Reject`, and zeroizes the transient reduced scalar before returning.
 //!   Dependency: `SecretWrapper::expose_secret_bytes` from [`boundary_wrappers::secret_wrapper`] (for
 //!   `reduce_secret_wide_scalar`), `IPairingCapability::scalar_is_zero`, and `zeroize::Zeroize::zeroize`.
 //!   Outcome: returns `Err(PairingCapabilityError::ZeroScalarDisallowed { curve: PairingCurveIdentifier::Bn254 })`.
 //! - `BRANCH-REDUCE-WIDE-SCALAR-VALID`: Condition: wide input slice in `reduce_wide_scalar` or `reduce_secret_wide_scalar` has
 //!   exact length `WIDE_SCALAR_REDUCTION_BYTES` (`64`), and its residue modulo `r` is nonzero or
-//!   `params.zero_policy == ScalarZeroPolicy::AllowZero`.
+//!   `params.zero_policy == ScalarZeroPolicy::Allow`.
 //!   Decision: reduces the `64`-byte big-endian integer modulo `r` into `ark_bn254::Fr`.
 //!   Dependency: `SecretWrapper::expose_secret_bytes` from [`boundary_wrappers::secret_wrapper`] (for
 //!   `reduce_secret_wide_scalar`) and `IPairingCapability::scalar_is_zero`.
@@ -194,7 +194,7 @@
 //!   Decision: serializes `payload.scalar` into a `32`-byte buffer, scrubs transient stack bytes, submits the buffer to
 //!   `SecretWrapper::try_new` (which zeroizes the rejected buffer in place), and maps the `SecretWrapperError`.
 //!   Dependency: `SecretWrapper::try_new` from [`boundary_wrappers::secret_wrapper`] and `zeroize::Zeroize::zeroize`.
-//!   Outcome: returns `Err(PairingCapabilityError::SecretMaterialCustodyFailure { source })` carrying `SecretWrapperError`
+//!   Outcome: returns `Err(PairingCapabilityError::SecretWrapper { source })` carrying `SecretWrapperError`
 //!   unchanged.
 //! - `BRANCH-ENCODE-SECRET-SCALAR-VALID`: Condition: caller invokes `encode_secret_scalar` where
 //!   `params.form_descriptor.declared_byte_length() == SCALAR_CANONICAL_BYTES` (`32`).
@@ -307,14 +307,14 @@
 //!   `Err(PairingCapabilityError::PointOutsidePrimeSubgroup { curve: PairingCurveIdentifier::Bn254, group: PairingGroupIdentifier::G2 })`.
 //! - `BRANCH-DECODE-POINT-IDENTITY-DISALLOWED`: Condition: in `decode_g1` or `decode_g2`, `payload.bytes` encodes the
 //!   canonical group identity `O` (`[0_u8; 64]` or `[0_u8; 128]` for `EvmPrecompile`; `[0x80, 0, ..]` for `Compressed`) and
-//!   `params.identity_policy == IdentityPointPolicy::RejectIdentity`.
-//!   Decision: identity-policy guard refuses `O` under `IdentityPointPolicy::RejectIdentity`.
+//!   `params.identity_policy == IdentityPointPolicy::Reject`.
+//!   Decision: identity-policy guard refuses `O` under `IdentityPointPolicy::Reject`.
 //!   Dependency: none.
 //!   Outcome: returns `Err(PairingCapabilityError::IdentityPointDisallowed { curve: PairingCurveIdentifier::Bn254, group })`.
 //! - `BRANCH-DECODE-POINT-VALID`: Condition: in `decode_g1` or `decode_g2`, `payload.bytes` encodes either a valid
 //!   non-identity `r`-torsion prime-subgroup point (resolving `y` under `Compressed` to match bit `6` `0x40` lexicographic
 //!   sign: `y > (p - 1) / 2` in `Fp` for `G1`; `y_c1 > (p - 1) / 2 || (y_c1 == 0 && y_c0 > (p - 1) / 2)` in `Fp2` for `G2`),
-//!   or the canonical identity `O` under `params.identity_policy == IdentityPointPolicy::AllowIdentity`.
+//!   or the canonical identity `O` under `params.identity_policy == IdentityPointPolicy::Allow`.
 //!   Decision: constructs the validated prime-subgroup `Bn254ArkworksG1Element` or `Bn254ArkworksG2Element`.
 //!   Dependency: none.
 //!   Outcome: returns `Ok(Bn254ArkworksG1Element)` or `Ok(Bn254ArkworksG2Element)`.
@@ -370,7 +370,7 @@
 //!   and stack buffers, submits the `384`-byte vector to `SecretWrapper::try_new` (which zeroizes the rejected vector in
 //!   place), and maps the `SecretWrapperError`.
 //!   Dependency: `SecretWrapper::try_new` from [`boundary_wrappers::secret_wrapper`] and `zeroize::Zeroize::zeroize`.
-//!   Outcome: returns `Err(PairingCapabilityError::SecretMaterialCustodyFailure { source })` carrying `SecretWrapperError`
+//!   Outcome: returns `Err(PairingCapabilityError::SecretWrapper { source })` carrying `SecretWrapperError`
 //!   unchanged.
 //! - `BRANCH-ENCODE-PAIRING-PRODUCT-EXACT-VALID`: Condition: in `encode_pairing_product`,
 //!   `1 <= payload.terms.len() <= MAX_PAIRING_PRODUCT_PAIRS` (`32`) and
@@ -379,7 +379,7 @@
 //!   `payload.terms`, raises the reduced target-group output in `GT` to `self`'s precomputed exact-exponent `Fr` adjustment
 //!   scalar so the resulting `Fq12` element equals the `EIP-197` optimal ate Miller loop over `Fp2 = Fp[u]/(u^2 + 1)`,
 //!   `Fp6 = Fp2[v]/(v^3 - (u + 9))`, `Fp12 = Fp6[w]/(w^2 - v)` raised to exact `(p^12 - 1) / r`, serializes the `12` unpadded
-//!   `32`-byte big-endian `Fp` coefficients in `TargetGroupEncodingIdentifier::Bn254Eip197OptimalAteExact` order
+//!   `32`-byte big-endian `Fp` coefficients in `TargetGroupEncodingIdentifier::Bn254Eip197` order
 //!   `c0.c0.c0, c0.c0.c1, c0.c1.c0, c0.c1.c1, c0.c2.c0, c0.c2.c1, c1.c0.c0, c1.c0.c1, c1.c1.c0, c1.c1.c1, c1.c2.c0, c1.c2.c1`
 //!   (`384` bytes), zeroizes transient `Fq12` and stack buffers, and moves the `384`-byte vector into
 //!   `SecretWrapper::try_new`.

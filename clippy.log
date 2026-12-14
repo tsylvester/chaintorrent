@@ -1,4 +1,8 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bn254_arkworks\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bn254_arkworks\packages\canonical-codec)
+    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pc-bn254_arkworks\packages\pairing-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.51s
