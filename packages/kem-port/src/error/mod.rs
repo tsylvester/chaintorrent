@@ -1,0 +1,3 @@
+//! Concrete-independent failure dispositions, family-level refusal details, and thread-safe credential KEM error types with pre-effect single-use input recovery over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::credential_forms`], and [`protocol_products::capsule_and_key_forms`].
+//!
+//! Owns `KemDisposition`, `KemRefusalDetail`, and uniquely owned `KemError` pairing concrete-independent failure dispositions with opaque member error sources or family-level refusal details while returning unconsumed single-use issuance, credential, witness, and encapsulated-key wrappers by move on pre-effect refusal.

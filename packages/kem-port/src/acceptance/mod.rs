@@ -1,0 +1,3 @@
+//! Pre-fold and receipt credential KEM identity-scope and slot-form acceptance over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::delivery_statements`], and [`protocol_products::compatibility_suite`].
+//!
+//! Evaluates member declarations, stage plan parameters, and input form descriptors across `AssetScope` and `EntitlementScope`, refusing holder-assisted grant authorship under `EntitlementScope` and returning computed output form descriptors or a pre-run composition refusal directly.

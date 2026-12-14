@@ -1,0 +1,3 @@
+//! Cohesive dynamically dispatchable credential key-encapsulation port interface over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], and [`protocol_products::delivery_statements`].
+//!
+//! Owns the synchronous `dyn`-compatible `IKemPort` trait (`setup`, `issue`, `reissue`, `encapsulate`, and `decapsulate`) and its boundary parameter, payload, and output types with zero leaked concrete, vendor, or algebraic-capability types.

@@ -1,0 +1,3 @@
+//! Single credential key-encapsulation family call entrypoint and `test-support` contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::delivery_statements`], and [`protocol_products::compatibility_suite`].
+//!
+//! Dispatches admitted credential KEM invocations across constructed `IKemPort` members keyed by `KemIdentifier` and exposes `test-support` form generators alongside reusable producer and consumer contract test runners.
