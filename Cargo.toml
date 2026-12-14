@@ -16,6 +16,7 @@ members = [
     "packages/pairing-capability",
     "packages/pairing-protocol-capability",
     "packages/protocol-products",
+    "packages/signature-port",
 ]
 
 [workspace.package]
