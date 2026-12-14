@@ -1,71 +1,70 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
    Compiling subtle v2.6.1
    Compiling crunchy v0.2.4
    Compiling zeroize v1.9.0
    Compiling tiny-keccak v2.0.2
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\bw-single_use_wrapper\packages\boundary-wrappers)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.47s
-     Running unittests src\lib.rs (.agent\worktrees\bw-single_use_wrapper\target\debug\deps\boundary_wrappers-861fe761b41e1d6a.exe)
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-bw-secret_wrapper-detached\packages\boundary-wrappers)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.73s
+     Running unittests src\lib.rs (.agent\worktrees\fix-bw-secret_wrapper-detached\target\debug\deps\boundary_wrappers-861fe761b41e1d6a.exe)
 
-running 107 tests
+running 101 tests
 test idempotency_primitives::test::scope_kind_from_tag_refuses_zero_and_out_of_range_tags ... ok
 test idempotency_primitives::test::stage_idempotency_key_try_new_admits_valid_params_and_exposes_fields ... ok
-test idempotency_primitives::test::stage_idempotency_key_derive_child_refuses_invalid_parameters ... ok
 test idempotency_primitives::test::stage_idempotency_key_try_new_refuses_invalid_inputs ... ok
-test idempotency_primitives::test_fencing_token::fencing_token_compare_and_is_superseded_classify_grant_ordering ... ok
-test idempotency_primitives::test::scope_kind_tag_and_from_tag_round_trip_all_closed_variants ... ok
-test idempotency_primitives::test::scope_kind_name_maps_every_variant_to_distinct_canonical_spelling ... ok
-test idempotency_primitives::test_fencing_token::fencing_token_comparison_name_and_tag_cover_all_variants ... ok
-test idempotency_primitives::test_envelope_and_error::settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invariants ... ok
+test idempotency_primitives::test::stage_idempotency_key_derive_child_refuses_invalid_parameters ... ok
 test idempotency_primitives::test_fencing_token::fencing_token_advance_increments_monotonically_and_refuses_u64_max_overflow ... ok
 test idempotency_primitives::test_envelope_and_error::settlement_outcome_envelope_admits_output_products_and_exposes_accessors ... ok
-test idempotency_primitives::test_fencing_token::fencing_token_verify_active_grant_enforces_exact_active_grant ... ok
 test idempotency_primitives::test_envelope_and_error::settlement_outcome_envelope_admits_observed_settlement_and_classifies_kind ... ok
+test idempotency_primitives::test_fencing_token::fencing_token_try_new_refuses_zero_sequence ... ok
+test idempotency_primitives::test_envelope_and_error::settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invariants ... ok
+test idempotency_primitives::test::scope_kind_name_maps_every_variant_to_distinct_canonical_spelling ... ok
+test idempotency_primitives::test::scope_kind_tag_and_from_tag_round_trip_all_closed_variants ... ok
+test idempotency_primitives::test_fencing_token::fencing_token_comparison_name_and_tag_cover_all_variants ... ok
 test idempotency_primitives::test_fencing_token::fencing_token_initial_and_sequence_return_unit_start_value ... ok
 test idempotency_primitives::test_fencing_token::fencing_token_try_new_admits_nonzero_sequences_and_formats_display ... ok
-test idempotency_primitives::test_fencing_token::fencing_token_try_new_refuses_zero_sequence ... ok
-test idempotency_primitives::test_fingerprint::input_fingerprint_from_secret_wrapper_propagates_secret_wrapper_digest_errors ... ok
-test idempotency_primitives::test::stage_idempotency_key_derive_child_produces_domain_separated_child_key ... ok
 test idempotency_primitives::test_envelope_and_error::idempotency_primitive_error_display_and_source_cover_all_variants_secret_free ... ok
-test idempotency_primitives::test_fingerprint::input_fingerprint_try_new_refuses_all_zero_digest ... ok
+test idempotency_primitives::test_fencing_token::fencing_token_compare_and_is_superseded_classify_grant_ordering ... ok
+test idempotency_primitives::test_fencing_token::fencing_token_verify_active_grant_enforces_exact_active_grant ... ok
+test idempotency_primitives::test::stage_idempotency_key_derive_child_produces_domain_separated_child_key ... ok
+test idempotency_primitives::test_fingerprint::input_fingerprint_from_secret_wrapper_propagates_secret_wrapper_digest_errors ... ok
 test idempotency_primitives::test_fingerprint::input_fingerprint_try_new_admits_nonzero_digest_and_exposes_views ... ok
+test idempotency_primitives::test_fingerprint::input_fingerprint_try_new_refuses_all_zero_digest ... ok
 test idempotency_primitives::test_fingerprint::input_fingerprint_verify_matches_accepts_equal_and_rejects_divergent_digest ... ok
 test idempotency_primitives::test_outcome_records::observed_service_settlement_try_new_admits_empty_and_bounded_fact_and_exposes_accessors ... ok
-test idempotency_primitives::test_fingerprint::input_fingerprint_from_components_refuses_invalid_bounds ... ok
-test idempotency_primitives::test_outcome_records::observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches ... ok
 test idempotency_primitives::test_outcome_records::observed_service_settlement_try_new_refuses_zero_timestamp_and_oversized_fact ... ok
+test idempotency_primitives::test_outcome_records::observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches ... ok
+test idempotency_primitives::test_fingerprint::input_fingerprint_from_secret_wrapper_derives_secret_safe_digest ... ok
 test idempotency_primitives::test_outcome_records::output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches ... ok
 test idempotency_primitives::test_outcome_records::settled_output_slot_try_new_admits_bounded_payload_and_exposes_accessors ... ok
-test idempotency_primitives::test_fingerprint::input_fingerprint_from_secret_wrapper_derives_secret_safe_digest ... ok
+test idempotency_primitives::test_fingerprint::input_fingerprint_from_components_refuses_invalid_bounds ... ok
 test idempotency_primitives::test_outcome_records::settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches ... ok
 test secret_wrapper::test::custody_class_name_returns_distinct_canonical_spellings ... ok
 test secret_wrapper::test::custody_class_tag_returns_distinct_nonzero_tags ... ok
-test secret_wrapper::test::expose_for_custody_admits_all_custody_protected_secret_kinds ... ok
-test secret_wrapper::test::expose_for_custody_refuses_all_memory_only_secret_kinds ... ok
-test secret_wrapper::test::expose_secret_bytes_borrows_private_slice_in_place ... ok
-test idempotency_primitives::test_fingerprint::input_fingerprint_from_components_derives_domain_separated_composite_digest ... ok
 test secret_wrapper::test::form_descriptor_custody_class_delegates_to_material_kind ... ok
 test secret_wrapper::test::form_descriptor_declared_byte_length_extracts_each_variants_length ... ok
 test secret_wrapper::test::form_descriptor_display_renders_canonical_summary ... ok
 test secret_wrapper::test::form_descriptor_material_kind_maps_all_sixteen_variants ... ok
-test secret_wrapper::test::form_descriptor_returns_stored_descriptor_by_value ... ok
+test idempotency_primitives::test_fingerprint::input_fingerprint_from_components_derives_domain_separated_composite_digest ... ok
 test secret_wrapper::test::material_kind_custody_class_classifies_custody_protected_variants ... ok
 test secret_wrapper::test::material_kind_custody_class_classifies_memory_only_variants ... ok
 test secret_wrapper::test::material_kind_name_returns_distinct_canonical_spellings_for_all_variants ... ok
 test secret_wrapper::test::material_kind_tag_returns_distinct_nonzero_framing_tags ... ok
-test secret_wrapper::test::try_new_admits_valid_payload_and_moves_allocation_in_place ... ok
-test secret_wrapper::test::try_new_rejects_declared_byte_length_exceeding_maximum_and_zeroizes_payload ... ok
-test secret_wrapper::test::try_new_rejects_mismatched_secret_byte_length_and_zeroizes_payload ... ok
-test secret_wrapper::test::try_new_rejects_zero_declared_byte_length_and_zeroizes_payload ... ok
+test secret_wrapper::test_construction_and_custody::expose_for_custody_admits_all_custody_protected_secret_kinds ... ok
+test secret_wrapper::test_construction_and_custody::expose_for_custody_refuses_all_memory_only_secret_kinds ... ok
+test secret_wrapper::test_construction_and_custody::expose_secret_bytes_borrows_private_slice_in_place ... ok
+test secret_wrapper::test_construction_and_custody::form_descriptor_returns_stored_descriptor_by_value ... ok
+test secret_wrapper::test_construction_and_custody::try_new_admits_valid_payload_and_moves_allocation_in_place ... ok
+test secret_wrapper::test_construction_and_custody::try_new_refuses_invalid_bounds_and_zeroizes_payload ... ok
 test secret_wrapper::test_digest_and_lifecycle::clone_allocates_independent_buffer_with_independent_zeroize_on_drop ... ok
 test secret_wrapper::test_digest_and_lifecycle::debug_formats_form_descriptor_only_without_leaking_secret_bytes ... ok
 test secret_wrapper::test_digest_and_lifecycle::display_formats_form_descriptor_only_without_leaking_secret_bytes ... ok
 test secret_wrapper::test_digest_and_lifecycle::drop_zeroizes_private_secret_bytes_on_replacement_and_scope_exit ... ok
 test secret_wrapper::test_digest_and_lifecycle::error_display_formats_all_variants_without_secret_material ... ok
-test secret_wrapper::test_digest_and_lifecycle::keyed_digest_refuses_empty_customization ... ok
-test secret_wrapper::test_digest_and_lifecycle::keyed_digest_refuses_empty_digest_key ... ok
-test secret_wrapper::test_digest_and_lifecycle::keyed_digest_refuses_oversized_context ... ok
-test secret_wrapper::test_digest_and_lifecycle::keyed_digest_refuses_oversized_customization ... ok
-test secret_wrapper::test_digest_and_lifecycle::keyed_digest_refuses_oversized_digest_key ... ok
+test secret_wrapper::test_digest_and_lifecycle::keyed_digest_refuses_invalid_parameter_bounds ... ok
 test secret_wrapper::test_digest_and_lifecycle::test_constant_time_eq_matches_identical_descriptor_and_secret_bytes ... ok
 test secret_wrapper::test_digest_and_lifecycle::test_constant_time_eq_rejects_descriptor_or_byte_differences ... ok
 test single_use_wrapper::test::single_use_commit_mode_name_maps_every_variant_to_distinct_canonical_spelling ... ok
@@ -85,10 +84,10 @@ test single_use_wrapper::test_commit_digest_and_lifecycle::commit_durable_store_
 test single_use_wrapper::test_commit_digest_and_lifecycle::commit_error_into_unconsumed_recovers_intact_wrapper_by_move ... ok
 test single_use_wrapper::test_commit_digest_and_lifecycle::commit_holder_assisted_grant_consumes_asset_scoped_wrapper_and_zeroizes ... ok
 test single_use_wrapper::test_commit_digest_and_lifecycle::commit_holder_assisted_grant_refuses_non_asset_scopes_and_preserves_wrapper ... ok
-test idempotency_primitives::test_outcome_records::settled_output_slot_try_new_refuses_empty_and_oversized_payloads ... ok
 test single_use_wrapper::test_commit_digest_and_lifecycle::commit_output_emission_consumes_any_wrapper_and_zeroizes ... ok
 test single_use_wrapper::test_commit_digest_and_lifecycle::dropping_single_use_wrapper_drops_and_zeroizes_inner_secret_wrapper ... ok
 test single_use_wrapper::test_commit_digest_and_lifecycle::keyed_digest_propagates_secret_wrapper_key_and_customization_refusals ... ok
+test idempotency_primitives::test_outcome_records::settled_output_slot_try_new_refuses_empty_and_oversized_payloads ... ok
 test single_use_wrapper::test_commit_digest_and_lifecycle::keyed_digest_refuses_context_exceeding_single_use_maximum ... ok
 test single_use_wrapper::test_construction_and_inspection::admit_holder_assisted_grant_admits_asset_scoped_wrapper ... ok
 test single_use_wrapper::test_construction_and_inspection::admit_holder_assisted_grant_refuses_entitlement_and_unscoped_wrappers ... ok
@@ -115,5 +114,35 @@ test single_use_wrapper::test_diagnostics_and_equality::test_ct_eq_and_eq_mismat
 test secret_wrapper::test_digest_and_lifecycle::keyed_digest_produces_injective_domain_separated_kmac256_output ... ok
 test single_use_wrapper::test_commit_digest_and_lifecycle::keyed_digest_frames_scope_tag_ahead_of_context_up_to_maximum_length ... ok
 
-test result: ok. 107 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 101 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
+   Doc-tests boundary_wrappers
+
+running 23 tests
+test packages\boundary-wrappers\src\idempotency_primitives\interface.rs - idempotency_primitives::interface::FencingToken (line 135) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretWrapper (line 251) ... ok
+test packages\boundary-wrappers\src\idempotency_primitives\mod.rs - idempotency_primitives::StageIdempotencyKey::derive_child (line 362) ... ok
+test packages\boundary-wrappers\src\idempotency_primitives\interface.rs - idempotency_primitives::interface::IdempotencyScopeKind (line 42) ... ok
+test packages\boundary-wrappers\src\idempotency_primitives\fingerprint.rs - idempotency_primitives::fingerprint::InputFingerprint::from_secret_wrapper (line 32) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretCustodyClass (line 25) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::KeyedDigest (line 363) ... ok
+test packages\boundary-wrappers\src\idempotency_primitives\outcome_and_error.rs - idempotency_primitives::outcome_and_error::SettlementOutcomeEnvelope::try_new (line 221) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseFormDescriptor (line 89) ... ok
+test packages\boundary-wrappers\src\idempotency_primitives\interface.rs - idempotency_primitives::interface::IdempotencyPrimitiveError (line 317) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretWrapperError (line 413) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretWrapper (line 278) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseCommitMode (line 52) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretMaterialKind (line 75) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretWrapper (line 310) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseCommitError (line 321) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretFormDescriptor (line 135) ... ok
+test packages\boundary-wrappers\src\secret_wrapper\interface.rs - secret_wrapper::interface::SecretMaterialKind (line 57) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseScope (line 12) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseWrapper (line 144) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseWrapper (line 197) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseWrapper (line 247) ... ok
+test packages\boundary-wrappers\src\single_use_wrapper\interface.rs - single_use_wrapper::interface::SingleUseWrapperError (line 383) ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+all doctests ran in 0.97s; merged doctests compilation took 0.81s
