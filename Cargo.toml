@@ -4,6 +4,7 @@ members = [
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",
     "packages/canonical-codec",
+    "packages/chain-forms-port",
     "packages/clock-port",
     "packages/entropy-port",
     "packages/filesystem-port",
