@@ -1,5 +1,4 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 33.89s
+    Checking kdf-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kdf-port-declaration\packages\kdf-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.79s
