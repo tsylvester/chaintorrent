@@ -2,15 +2,16 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
    Compiling cfg-if v1.0.5
    Compiling typenum v1.20.1
    Compiling cpufeatures v0.2.17
    Compiling foldhash v0.2.0
    Compiling bytes v1.12.1
    Compiling itoa v1.0.18
-   Compiling regex-syntax v0.8.11
-   Compiling unarray v0.1.4
    Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
    Compiling subtle v2.6.1
    Compiling zeroize v1.9.0
    Compiling zerocopy v0.8.59
@@ -18,40 +19,40 @@
    Compiling crunchy v0.2.4
    Compiling num-traits v0.2.19
    Compiling derive_more v2.1.1
-   Compiling tiny-keccak v2.0.2
-   Compiling keccak v0.2.2
    Compiling getrandom v0.3.4
+   Compiling keccak v0.2.2
    Compiling const-hex v1.19.3
-   Compiling hashbrown v0.17.1
+   Compiling tiny-keccak v2.0.2
    Compiling rand_core v0.9.5
+   Compiling hashbrown v0.17.1
    Compiling hybrid-array v0.4.15
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\boundary-wrappers)
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-declaration\packages\boundary-wrappers)
    Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
-   Compiling ppv-lite86 v0.2.21
+   Compiling alloy-sol-macro-input v1.7.3
    Compiling block-buffer v0.12.1
    Compiling crypto-common v0.2.2
-   Compiling rand_chacha v0.9.0
    Compiling digest v0.11.3
-   Compiling proptest v1.11.0
    Compiling sha3 v0.11.0
-   Compiling alloy-primitives v1.7.3
    Compiling alloy-sol-macro-expander v1.7.3
+   Compiling alloy-primitives v1.7.3
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\protocol-products)
-   Compiling idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\idempotency-store-port)
-   Compiling filesystem-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\filesystem-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 08s
-     Running unittests src\lib.rs (.agent\worktrees\gen-filesystem-port-declaration\target\debug\deps\filesystem_port-f14e2911b0614e18.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-declaration\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-declaration\packages\protocol-products)
+   Compiling idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-declaration\packages\idempotency-store-port)
+   Compiling operator-escalation-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-declaration\packages\operator-escalation-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.24s
+     Running unittests src\lib.rs (.agent\worktrees\gen-operator-escalation-port-declaration\target\debug\deps\operator_escalation_port-cf00773b6727546f.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests filesystem_port
+   Doc-tests operator_escalation_port
 
 running 0 tests
 
