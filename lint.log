@@ -1,3 +1,4 @@
-    Blocking waiting for file lock on build directory
-    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\packages\chain-forms-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.02s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\packages\cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.56s

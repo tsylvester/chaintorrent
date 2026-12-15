@@ -12,7 +12,7 @@
 //! - Direct synchronous two-arm port return alias `CipherPortReturn` (`Result<CipherOutput, CipherError>` over `CipherError` from [`crate::error`]):
 //!   - Wraps neither `CipherOutput` nor `CipherError` in a per-function `<Fn>SuccessReturn` or `<Fn>ErrorReturn` struct so `cipher-port/call`, stage concretes, and `plan-orchestrator` propagate `CipherOutput` and `CipherError` directly.
 //!   - Returns synchronously rather than inside a heap-allocated `Future` because every `cipher-port` member is a deterministic in-process concrete (`CipherEffectPosture::PureInProcessTransform` in [`crate::declaration`]) performing zero OS or network process-boundary I/O.
-//! - Port control parameter struct `CipherPortParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`; `pub plan_params: CipherPlanParams` from [`crate::declaration`]):
+//! - Port control parameter struct `CipherPortParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `pub plan_params: CipherPlanParams` from [`crate::declaration`]):
 //!   - Carries the stage's fold-admitted `CipherPlanParams` (`operation: CipherOperation`, `counter_layout: CounterLayout`, `key_custody_mode: CipherKeyCustodyMode`), omitting `CipherIdentifier` on the port call because `cipher-port/call` resolves the target `&dyn ICipherPort` receiver from its constructed member map ahead of dispatch.
 //! - Cohesive dynamically dispatchable port trait `ICipherPort` (`pub trait ICipherPort: Send + Sync`):
 //!   - Declares the single operation `fn invoke(&self, params: CipherPortParams, payload: CipherPortPayload) -> CipherPortReturn;`.
