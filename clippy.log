@@ -1,5 +1,8 @@
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\protocol-products)
-    Checking transport-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\transport-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.45s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-declaration\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-declaration\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-declaration\packages\protocol-products)
+    Checking kem-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-declaration\packages\kem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.28s
