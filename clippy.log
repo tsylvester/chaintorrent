@@ -1,1 +1,4 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.54s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-adapter\packages\boundary-wrappers)
+    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-adapter\packages\entropy-port)
+    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-adapter\packages\adapter-entropy-os)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.03s

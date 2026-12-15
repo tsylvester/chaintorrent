@@ -135,3 +135,178 @@
 //!   Decision: emits a secret-free structured `tracing::info!` outcome event inside the `(run_key, stage_id, member_id)` span carrying `duration_micros`, `member_id` (`"os"`), `request_form` (`%input_forms.request`), and `output_form` (`%computed_output_forms.random_bytes`) without reading or formatting secret draw bytes, drops the span guard synchronously so zero guard spans an `.await` point, and returns `output`.
 //!   Dependency: `accept_entropy`, `EntropyRequestProduct::decode_receipt`, `resolve_adapter_draw_forms`, `fill_os_csprng_bytes`, `encode_drawn_entropy_output`, `tracing::info_span!`, `tracing::info!`, `std::future::ready`, and `Box::pin`.
 //!   Outcome: returns `EntropyCallFuture` resolving directly to `Ok(EntropyOutput { random_bytes })` whose `EntropyDrawProduct` wraps `request_view.draw_byte_length` OS CSPRNG random bytes inside memory-only zeroize-on-drop `SecretWrapper` custody (`SecretMaterialKind::EntropyDraw`, `SecretCustodyClass::MemoryOnly`).
+
+mod interface;
+mod invoke;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_draw;
+
+pub use self::interface::{
+    OS_ENTROPY_INVOKE_SPAN_NAME, OsEntropyAdapter, OsEntropyAdapterConstructorParams,
+    OsEntropyAdapterReturn,
+};
+#[cfg(test)]
+use self::invoke::{encode_drawn_entropy_output, fill_os_csprng_bytes, resolve_adapter_draw_forms};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    OsEntropyAdapterConstructorParamsOverrides, build_os_entropy_adapter,
+    build_os_entropy_adapter_constructor_params,
+};
+
+#[cfg(test)]
+use std::sync::Mutex;
+
+use entropy_port::declaration::{
+    EntropyDeclaration, EntropyDrawBounds, EntropyHandleScope, EntropyIdentifier,
+};
+
+use crate::declaration::OsEntropyDeclaration;
+use crate::error::OsEntropyError;
+
+use self::interface::OsCsprngSource;
+
+impl OsCsprngSource {
+    fn preserve_for_narrowed_handle(&self) -> Self {
+        match self {
+            Self::OperatingSystemKernel => Self::OperatingSystemKernel,
+            #[cfg(test)]
+            Self::SeededStream {
+                seed,
+                next_draw_sequence,
+            } => {
+                let current_sequence = match next_draw_sequence.lock() {
+                    Ok(guard) => *guard,
+                    Err(poisoned) => *poisoned.into_inner(),
+                };
+                Self::SeededStream {
+                    seed: *seed,
+                    next_draw_sequence: Mutex::new(current_sequence),
+                }
+            }
+            #[cfg(test)]
+            Self::InjectedFailure { vendor_error } => Self::InjectedFailure {
+                vendor_error: *vendor_error,
+            },
+        }
+    }
+}
+
+impl OsEntropyAdapter {
+    /// Verifies fail-closed that `params.declaration` encloses `params.settings`'s holder draw-width interval and constructs a holder-scoped operating-system CSPRNG adapter.
+    pub fn try_new(params: OsEntropyAdapterConstructorParams) -> OsEntropyAdapterReturn {
+        let effective_declaration = params
+            .declaration
+            .try_narrow_to_settings(params.settings)
+            .map_err(OsEntropyError::DeclarationScope)?;
+        Ok(Self {
+            declaration: effective_declaration,
+            draw_source: OsCsprngSource::OperatingSystemKernel,
+        })
+    }
+
+    #[cfg(test)]
+    pub(super) const fn new_seeded_for_test(declaration: OsEntropyDeclaration, seed: u64) -> Self {
+        Self {
+            declaration,
+            draw_source: OsCsprngSource::SeededStream {
+                seed,
+                next_draw_sequence: Mutex::new(0),
+            },
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn new_injected_failure_for_test(
+        declaration: OsEntropyDeclaration,
+        custom_error_code: u16,
+    ) -> Self {
+        Self {
+            declaration,
+            draw_source: OsCsprngSource::InjectedFailure {
+                vendor_error: getrandom::Error::new_custom(custom_error_code),
+            },
+        }
+    }
+
+    /// Returns [`EntropyIdentifier::Os`] identifying the operating-system entropy adapter member.
+    #[must_use]
+    pub const fn identifier(&self) -> EntropyIdentifier {
+        self.declaration.identifier()
+    }
+
+    /// Returns the bound holder-scoped [`OsEntropyDeclaration`] by copy.
+    #[must_use]
+    pub const fn declaration(&self) -> OsEntropyDeclaration {
+        self.declaration
+    }
+
+    /// Returns the full-domain `1..=4096` operating-system [`EntropyDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> EntropyDeclaration {
+        self.declaration.member_declaration()
+    }
+
+    /// Returns the holder-scoped [`EntropyDeclaration`] narrowed to [`Self::allowed_draw_bounds`].
+    #[must_use]
+    pub const fn scoped_declaration(&self) -> EntropyDeclaration {
+        self.declaration.scoped_declaration()
+    }
+
+    /// Returns the full-domain `1..=4096` operating-system [`EntropyDrawBounds`].
+    #[must_use]
+    pub const fn member_draw_bounds(&self) -> EntropyDrawBounds {
+        self.declaration.member_draw_bounds()
+    }
+
+    /// Returns the bound holder-scoped [`EntropyHandleScope`].
+    #[must_use]
+    pub const fn handle_scope(&self) -> EntropyHandleScope {
+        self.declaration.handle_scope()
+    }
+
+    /// Returns the active holder-narrowed [`EntropyDrawBounds`].
+    #[must_use]
+    pub const fn allowed_draw_bounds(&self) -> EntropyDrawBounds {
+        self.declaration.allowed_draw_bounds()
+    }
+
+    /// Returns `true` when `draw_byte_length` lies inside [`Self::allowed_draw_bounds`].
+    #[must_use]
+    pub const fn admits_draw_byte_length(&self, draw_byte_length: usize) -> bool {
+        self.declaration.admits_draw_byte_length(draw_byte_length)
+    }
+
+    /// Monotonically narrows this handle's least-authority draw scope to `narrower_draw_bounds`, refusing any widening attempt with [`OsEntropyError::DeclarationScope`].
+    pub fn try_narrow_handle_scope(
+        &self,
+        narrower_draw_bounds: EntropyDrawBounds,
+    ) -> OsEntropyAdapterReturn {
+        let narrowed_declaration = self
+            .declaration
+            .try_narrow_draw_bounds(narrower_draw_bounds)
+            .map_err(OsEntropyError::DeclarationScope)?;
+        Ok(Self {
+            declaration: narrowed_declaration,
+            draw_source: self.draw_source.preserve_for_narrowed_handle(),
+        })
+    }
+}
+
+impl std::fmt::Debug for OsEntropyAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OsEntropyAdapter")
+            .field("identifier", &self.identifier())
+            .field("member_draw_bounds", &self.member_draw_bounds())
+            .field("allowed_draw_bounds", &self.allowed_draw_bounds())
+            .field("handle_scope", &self.handle_scope())
+            .finish()
+    }
+}
