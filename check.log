@@ -1,4 +1,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.72s
+    Blocking waiting for file lock on build directory
+    Checking at-rest-cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-at-rest-cipher-port-acceptance\packages\at-rest-cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 50.36s
