@@ -12,7 +12,7 @@
 //! - `BS33`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
-//! - Closed domain, slot, and single-use inspection identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`):
+//! - Closed domain, slot, and single-use inspection identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):
 //!   - `ChainFormsAcceptanceDomain` (`ChainFormsAcceptanceDomainAdmissionReturn = Result<ChainFormsAcceptanceDomain, ChainFormsCompositionRefusal>`; `Domain` at `1_u8` `"acceptance_domain"`, `CheckedSlot` at `2_u8` `"acceptance_slot"`, `SingleUseInspection` at `3_u8` `"single_use_inspection_mode"`), exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused so zeroed memory and `32`-byte or `64`-byte ABI zero-padding never alias a valid identifier), and `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`).
 //!   - `ChainFormsAcceptanceSlot` (`ChainFormsAcceptanceSlotAdmissionReturn = Result<ChainFormsAcceptanceSlot, ChainFormsCompositionRefusal>`), exposing `ALL` (`29` variants, wire codes `1_u8..=29_u8` with `0_u8` reserved and refused), `const fn name(self) -> &'static str` (`"member_declaration"` through `"single_use_custody"`), `try_from_name(name: &str)` (`TryFrom<&str>`), `const fn wire_code(self) -> u8`, and `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`) so refusals identify the failing slot as a typed identifier rather than text:
 //!     - Stage, identity, and anchor slots (`1_u8..=6_u8`): `MemberDeclaration`, `StagePlanParams`, `IdentityDerivation`, `HandshakeCommitment`, `PostQuantumAnchor`, and `DidDocumentAnchor`.
@@ -20,7 +20,7 @@
 //!     - Explicit-nonce intent, signer, and single-use custody slots (`20_u8..=29_u8`): `Caip2Namespace`, `WordLayout`, `ReplayKeying`, `DeploymentAllocation`, `ClaimVoucher`, `UnsignedIntentTranscript`, `SignerScheme`, `SignerKeyCommitment`, `SignedIntent`, and `SingleUseCustody`.
 //!   - `ChainFormsSingleUseInspection` (`FoldDeclarationOnly`, `ReceiptWrapper(SingleUseFormDescriptor)` over [`boundary_wrappers::single_use_wrapper`]), exposing `const fn mode_name(&self) -> &'static str` (`"fold_declaration_only"`, `"receipt_wrapper"`) and `const fn mode_wire_code(&self) -> u8` (`1_u8`, `2_u8`).
 //!     Separating `FoldDeclarationOnly` from `ReceiptWrapper` is required because variable-length `SignedIntentProduct` and `ClaimVoucherProduct` encodings fix their exact `SingleUseWrapper` `declared_byte_length` only when a wrapper exists on receipt, allowing pre-run DAG folding to compute output forms strictly from declarations and plan parameters without guessing runtime payload lengths while fixed-width `65`-byte `DeploymentIdFormDescriptor::CanonicalBytes64` single-use allocations validate deterministically in both modes.
-//! - Four-slot acceptance signature types and primary function (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash` on input structs, omitting `Default` in production):
+//! - Four-slot acceptance signature types and primary function (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash` on input structs, omitting `Default` in production):
 //!   - `ChainFormsAcceptanceDeps {}`: fieldless collaborator struct because `accept_chain_forms` is a pure deterministic synchronous predicate calling zero injected ports while preserving the four-slot standalone signature.
 //!   - `ChainFormsAcceptanceParams { pub declaration: ChainFormsDeclaration, pub plan_params: ChainFormsPlanParams }` over [`crate::declaration`].
 //!   - `ChainFormsAcceptancePayload { pub input_forms: ChainFormsOperationInputForms, pub single_use_inspection: ChainFormsSingleUseInspection }` over [`crate::declaration`].
@@ -204,3 +204,10 @@
 //!   Decision: projects valid default `ChainFormsOperationOutputForms` matching `(params.declaration.identifier, payload.input_forms)` via `#[cfg(any(test, feature = "test-support"))]` output-form builders with zero extra parameters or hidden call-recording state.
 //!   Dependency: `ChainFormsIdentifier` projections and `#[cfg(any(test, feature = "test-support"))]` builders from [`crate::declaration`].
 //!   Outcome: returns `Ok(ChainFormsOperationOutputForms)`.
+//!
+//! Branches (canonical closed-set ordering across `ChainFormsAcceptanceDomain`, `ChainFormsAcceptanceSlot`, and `ChainFormsSingleUseInspection`):
+//! - `BRANCH-CLOSED-SET-ORDER`:
+//!   Condition: closed-set members of `ChainFormsAcceptanceDomain`, `ChainFormsAcceptanceSlot`, or `ChainFormsSingleUseInspection` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`.
+//!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` / `mode_wire_code` order matching its `ALL` slice.
+//!   Dependency: none.
+//!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
