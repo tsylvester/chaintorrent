@@ -171,7 +171,7 @@ pub(super) type InternalPublicChunkDimensionsReturn =
     Result<PublicDigestChunkDimensions, CredentialFormsError>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CredentialFormsDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
@@ -199,7 +199,7 @@ pub enum CredentialFormsDomain {
 pub type CredentialFormsDomainAdmissionReturn = Result<CredentialFormsDomain, CredentialFormsError>;
 
 /// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CredentialFormsEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -235,7 +235,7 @@ pub type CredentialFormsEncodingVersionAdmissionReturn =
 /// assert!(asset_grant);
 /// assert!(!entitlement_grant);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IdentityScope {
     /// Asset-scoped credential-KEM suite admitting holder-assisted zero-price grant authorship (`"asset_scope"`, wire code `1`).
     Asset,
@@ -249,7 +249,7 @@ pub type IdentityScopeAdmissionReturn = Result<IdentityScope, CredentialFormsErr
 pub type IdentityScopeFromSingleUseReturn = Result<IdentityScope, CredentialFormsError>;
 
 /// Closed algebraic-capability choice governing credential-KEM material representation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AlgebraicCapabilityChoice {
     /// Pure post-quantum `Module-LWE` Category 5 (`C12-MP` / `[MP12]`, `"module_lwe_cat5"`, wire code `1`).
     ModuleLweCat5,
@@ -301,7 +301,7 @@ pub type AlgebraicCapabilityChoiceAdmissionReturn =
 ///     })
 /// );
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CredentialForm {
     /// Pure post-quantum `C12-MP` Category 5 asset-scoped credential suite (`"c12_mp_cat5_asset"`, wire code `1`).
     C12MpCat5Asset,
@@ -325,7 +325,7 @@ pub type CredentialFormAdmissionReturn = Result<CredentialForm, CredentialFormsE
 pub type CredentialFormResolveReturn = Result<CredentialForm, CredentialFormsError>;
 
 /// Closed witness-origin classification distinguishing mint/replacement issuance from secondary transfer/grant reissue.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum WitnessOrigin {
     /// Primary mint or replacement witness emitted by `issue` (`"mint_issuance"`, wire code `1`).
     MintIssuance,
@@ -340,7 +340,7 @@ pub type WitnessOriginAdmissionReturn = Result<WitnessOrigin, CredentialFormsErr
 pub type FormDescriptorSchemaReturn = Result<FieldFrameSchema, CredentialFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_products::ParameterSetProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ParameterSetFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped public parameter-set form (`"parameter_set_c12_mp_cat5_asset"`, wire code `1`).
     C12MpCat5Asset,
@@ -363,7 +363,7 @@ pub type ParameterSetFormDescriptorAdmissionReturn =
     Result<ParameterSetFormDescriptor, CredentialFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_products::IssuanceSecretProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IssuanceSecretFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped issuance-secret form (`"issuance_secret_c12_mp_cat5_asset"`, wire code `1`).
     C12MpCat5Asset,
@@ -386,7 +386,7 @@ pub type IssuanceSecretFormDescriptorAdmissionReturn =
     Result<IssuanceSecretFormDescriptor, CredentialFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_products::CredentialProduct`] and [`super::interface_products::SingleUseCredentialProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CredentialProductFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped credential form (`"credential_c12_mp_cat5_asset"`, wire code `1`).
     C12MpCat5Asset,
@@ -409,7 +409,7 @@ pub type CredentialProductFormDescriptorAdmissionReturn =
     Result<CredentialProductFormDescriptor, CredentialFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_witness_and_error::ReissueWitnessProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ReissueWitnessFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped mint witness form (`"reissue_witness_c12_mp_cat5_asset_mint"`, wire code `1`).
     C12MpCat5AssetMint,

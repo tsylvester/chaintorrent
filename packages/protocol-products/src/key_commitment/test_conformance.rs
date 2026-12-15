@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::{
     KEYED_DIGEST_BYTE_LENGTH, MAX_DIGEST_KEY_BYTE_LENGTH, SecretWrapperConstructorParamsOverrides,
@@ -173,7 +173,7 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_an
     assert_eq!(max_ctx_ok.bytes.len(), KEYED_DIGEST_BYTE_LENGTH);
     assert_eq!(d_hs_pq, d_hs_repeat);
     assert_ne!(d_hs_pq, d_hs_launch);
-    let distinct: HashSet<_> = [d_hs_pq, d_pq_init, d_did, d_tls].into_iter().collect();
+    let distinct: BTreeSet<_> = [d_hs_pq, d_pq_init, d_did, d_tls].into_iter().collect();
     assert_eq!(distinct.len(), 4);
 } // product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_and_form_tags
 
@@ -396,7 +396,7 @@ fn run_key_commitment_form_conformance_verifies_all_forms_and_detects_contract_v
         });
 
     // Act
-    let check_names: HashSet<&'static str> = KeyCommitmentConformanceCheck::ALL
+    let check_names: BTreeSet<&'static str> = KeyCommitmentConformanceCheck::ALL
         .into_iter()
         .map(KeyCommitmentConformanceCheck::name)
         .collect();

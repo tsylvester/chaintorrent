@@ -2,13 +2,14 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm, WitnessOrigin};
 use crate::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 
 use super::{
-    DeliveryPurpose, DeliveryStatementVersion, DeliveryStatementsDomain,
+    DeliveryProofFormDescriptor, DeliveryPurpose, DeliveryStatementFormDescriptor,
+    DeliveryStatementVersion, DeliveryStatementsConformanceCheck, DeliveryStatementsDomain,
     DeliveryStatementsEncodingVersion, DeliveryStatementsError, VerifierForm,
 };
 
@@ -32,7 +33,7 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
     let high_purpose_u16 = 5_u16;
 
     // Act
-    let domain_names: HashSet<&'static str> = DeliveryStatementsDomain::ALL
+    let domain_names: BTreeSet<&'static str> = DeliveryStatementsDomain::ALL
         .into_iter()
         .map(DeliveryStatementsDomain::name)
         .collect();
@@ -41,12 +42,12 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
         DeliveryStatementsEncodingVersion::ALL.map(DeliveryStatementsEncodingVersion::name);
     let enc_ver_codes =
         DeliveryStatementsEncodingVersion::ALL.map(DeliveryStatementsEncodingVersion::wire_code);
-    let verifier_names: HashSet<&'static str> = VerifierForm::ALL
+    let verifier_names: BTreeSet<&'static str> = VerifierForm::ALL
         .into_iter()
         .map(VerifierForm::name)
         .collect();
     let verifier_codes = VerifierForm::ALL.map(VerifierForm::wire_code);
-    let version_names: HashSet<&'static str> = DeliveryStatementVersion::ALL
+    let version_names: BTreeSet<&'static str> = DeliveryStatementVersion::ALL
         .into_iter()
         .map(DeliveryStatementVersion::name)
         .collect();
@@ -441,3 +442,67 @@ fn verifier_form_version_and_purpose_projections_enforce_algebra_regime_and_tran
     assert_eq!(purpose_distinct_prin, [false, true, true, false]);
     assert_eq!(purpose_genesis_new, [true, false, true, false]);
 } // verifier_form_version_and_purpose_projections_enforce_algebra_regime_and_transition_rules
+
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in delivery_statements derives total Ord matching its ALL slice and ascending u8/u16 wire_code order.
+/// Arrange: ALL slices of all five identifiers, both form descriptors, and DeliveryStatementsConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_u8_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+    fn assert_u16_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u16) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_u8_ord(
+        &DeliveryStatementsDomain::ALL,
+        DeliveryStatementsDomain::wire_code,
+    );
+    assert_u8_ord(
+        &DeliveryStatementsEncodingVersion::ALL,
+        DeliveryStatementsEncodingVersion::wire_code,
+    );
+    assert_u8_ord(&VerifierForm::ALL, VerifierForm::wire_code);
+    assert_u16_ord(
+        &DeliveryStatementVersion::ALL,
+        DeliveryStatementVersion::wire_code,
+    );
+    assert_u16_ord(&DeliveryPurpose::ALL, DeliveryPurpose::wire_code);
+    assert_u8_ord(
+        &DeliveryStatementFormDescriptor::ALL,
+        DeliveryStatementFormDescriptor::wire_code,
+    );
+    assert_u8_ord(
+        &DeliveryProofFormDescriptor::ALL,
+        DeliveryProofFormDescriptor::wire_code,
+    );
+    assert!(
+        DeliveryStatementsConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<DeliveryStatementsConformanceCheck> =
+        DeliveryStatementsConformanceCheck::ALL
+            .iter()
+            .rev()
+            .copied()
+            .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        DeliveryStatementsConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

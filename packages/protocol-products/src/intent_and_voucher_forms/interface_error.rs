@@ -263,7 +263,7 @@ pub enum IntentVoucherProductSample {
 
 /// Closed identifier naming every valid round-trip, `X33` unsigned-transcript invariance, and malformed-refusal conformance check across [`SignedIntentProduct`] and [`ClaimVoucherProduct`].
 #[cfg(any(test, feature = "test-support"))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IntentVoucherConformanceCheck {
     /// Valid [`SignedIntentProduct`] decode round-trip and deterministic canonical re-encoding check.
     SignedIntentValidRoundTrip,

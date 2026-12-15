@@ -22,7 +22,7 @@ pub(super) type InternalConformanceStepReturn = Result<(), SwarmLocatorsConforma
 pub(super) type InternalConformanceCountReturn = Result<usize, SwarmLocatorsConformanceError>;
 
 /// Closed check identifier naming each product-form conformance obligation in [`super`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SwarmLocatorsConformanceCheck {
     /// Valid product `decode_receipt` round-trip check.
     ValidRoundTrip,

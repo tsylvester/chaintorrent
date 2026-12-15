@@ -1,7 +1,5 @@
 //! [`MerkleRoot`], [`PlaintextRootCommitment`], and closed product form-descriptor metadata projections.
 
-use std::cmp::Ordering;
-
 use canonical_codec::field_frame::FieldValue;
 
 use super::interface::{
@@ -14,18 +12,6 @@ use super::interface_products::{
     MerkleCustodyChallengeForm, MerkleOutboardForm, MerkleRootForm, MerkleVerificationSecretForm,
     MerkleVerifiedSliceForm,
 };
-
-impl PartialOrd for MerkleRoot {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for MerkleRoot {
-    fn cmp(&self, other: &Self) -> Ordering {
-        (self.scheme_id.wire_code(), &self.bytes).cmp(&(other.scheme_id.wire_code(), &other.bytes))
-    }
-}
 
 impl MerkleRoot {
     /// Validates canonical non-zero active bytes and scheme-specific padding to construct a [`MerkleRoot`].

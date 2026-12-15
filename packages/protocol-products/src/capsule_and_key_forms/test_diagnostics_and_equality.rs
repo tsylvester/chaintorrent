@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use boundary_wrappers::secret_wrapper::{
@@ -247,7 +247,7 @@ fn product_keyed_digest_enforces_bounds_overflow_folds_large_encodings_and_separ
     assert_ne!(d_large_a1, d_large_b);
     assert_ne!(d_large_a1, d_large_sidecar);
 
-    let all_seven: HashSet<_> = [d_cap, d_ek, d_su_ek, d_pgk, d_su_pgk, d_wrapped, d_sidecar]
+    let all_seven: BTreeSet<_> = [d_cap, d_ek, d_su_ek, d_pgk, d_su_pgk, d_wrapped, d_sidecar]
         .into_iter()
         .collect();
     assert_eq!(all_seven.len(), 7);
@@ -518,3 +518,73 @@ fn secret_products_and_errors_render_form_descriptors_without_secrets_and_expose
         assert!(direct.source().is_none());
     }
 } // secret_products_and_errors_render_form_descriptors_without_secrets_and_expose_error_sources
+
+/// Covers: CR-06@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in capsule_and_key_forms derives total Ord matching its ALL slice and ascending wire_code order.
+/// Arrange: ALL slices of all three identifiers, all five form descriptors, and CapsuleAndKeyFormsConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use super::{
+        CapsuleAndKeyFormsConformanceCheck, CapsuleAndKeyFormsDomain,
+        CapsuleAndKeyFormsEncodingVersion,
+    };
+    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_coded_ord(
+        &CapsuleAndKeyFormsDomain::ALL,
+        CapsuleAndKeyFormsDomain::wire_code,
+    );
+    assert_coded_ord(
+        &CapsuleAndKeyFormsEncodingVersion::ALL,
+        CapsuleAndKeyFormsEncodingVersion::wire_code,
+    );
+    assert_coded_ord(
+        &SidecarWrapSuiteIdentifier::ALL,
+        SidecarWrapSuiteIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &CapsuleFormDescriptor::ALL,
+        CapsuleFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &EncapsulatedKeyFormDescriptor::ALL,
+        EncapsulatedKeyFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &PieceGroupKeyFormDescriptor::ALL,
+        PieceGroupKeyFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &WrappedPieceGroupKeyFormDescriptor::ALL,
+        WrappedPieceGroupKeyFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &SidecarEntryFormDescriptor::ALL,
+        SidecarEntryFormDescriptor::wire_code,
+    );
+    assert!(
+        CapsuleAndKeyFormsConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<CapsuleAndKeyFormsConformanceCheck> =
+        CapsuleAndKeyFormsConformanceCheck::ALL
+            .iter()
+            .rev()
+            .copied()
+            .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        CapsuleAndKeyFormsConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

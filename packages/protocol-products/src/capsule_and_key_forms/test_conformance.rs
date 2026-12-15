@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::{
@@ -427,7 +427,7 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
     let mock_fn: CapsuleAndKeyFormsConformanceFn = mock_run_capsule_and_key_forms_conformance;
 
     // Act
-    let check_names: HashSet<&'static str> = CapsuleAndKeyFormsConformanceCheck::ALL
+    let check_names: BTreeSet<&'static str> = CapsuleAndKeyFormsConformanceCheck::ALL
         .into_iter()
         .map(CapsuleAndKeyFormsConformanceCheck::name)
         .collect();

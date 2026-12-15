@@ -440,3 +440,98 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
         WEBPKI_TLS_PROFILE_ABI_BYTES
     );
 } // form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_and_schemas
+
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in key_commitment derives total Ord matching its ALL slice and strictly ascending u8/u16 wire_code order.
+/// Arrange: ALL slices of all nine identifiers, all four form descriptors, and KeyCommitmentConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows across each ALL slice and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) (including 0x11EC < 0x11ED on TlsKeyExchangeGroupIdentifier) and every BTreeSet matches ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use std::collections::BTreeSet;
+
+    use super::{
+        DidKeyAgreementSuiteIdentifier, KeyCommitmentConformanceCheck,
+        KeyCommitmentEncodingVersion, ReplayKeyingModeIdentifier, TlsCipherSuiteIdentifier,
+        TlsKeyExchangeGroupIdentifier,
+    };
+
+    fn assert_u8_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+    fn assert_u16_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u16) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_u8_ord(&KeyCommitmentDomain::ALL, KeyCommitmentDomain::wire_code);
+    assert_u8_ord(
+        &KeyCommitmentEncodingVersion::ALL,
+        KeyCommitmentEncodingVersion::wire_code,
+    );
+    assert_u16_ord(&SignatureSchemeId::ALL, SignatureSchemeId::wire_code);
+    assert_u8_ord(
+        &ReplayKeyingModeIdentifier::ALL,
+        ReplayKeyingModeIdentifier::wire_code,
+    );
+    assert_u8_ord(
+        &DidVerificationMethodEncoding::ALL,
+        DidVerificationMethodEncoding::wire_code,
+    );
+    assert_u8_ord(
+        &DidKeyAgreementSuiteIdentifier::ALL,
+        DidKeyAgreementSuiteIdentifier::wire_code,
+    );
+    assert_u16_ord(
+        &TlsKeyExchangeGroupIdentifier::ALL,
+        TlsKeyExchangeGroupIdentifier::wire_code,
+    );
+    assert_u16_ord(
+        &TlsCipherSuiteIdentifier::ALL,
+        TlsCipherSuiteIdentifier::wire_code,
+    );
+    assert_u8_ord(
+        &TlsPeerAuthenticationMode::ALL,
+        TlsPeerAuthenticationMode::wire_code,
+    );
+    assert_u8_ord(
+        &HandshakeKeyCommitmentFormDescriptor::ALL,
+        HandshakeKeyCommitmentFormDescriptor::wire_code,
+    );
+    assert_u8_ord(
+        &PqKeyCommitmentFormDescriptor::ALL,
+        PqKeyCommitmentFormDescriptor::wire_code,
+    );
+    assert_u8_ord(
+        &DidDocumentAnchorFormDescriptor::ALL,
+        DidDocumentAnchorFormDescriptor::wire_code,
+    );
+    assert_u8_ord(
+        &TlsProfileDescriptorFormDescriptor::ALL,
+        TlsProfileDescriptorFormDescriptor::wire_code,
+    );
+    assert!(
+        KeyCommitmentConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<KeyCommitmentConformanceCheck> = KeyCommitmentConformanceCheck::ALL
+        .iter()
+        .rev()
+        .copied()
+        .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        KeyCommitmentConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

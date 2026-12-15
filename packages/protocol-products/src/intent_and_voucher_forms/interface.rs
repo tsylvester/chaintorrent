@@ -199,7 +199,7 @@ pub(super) struct ClassicalSchemeSignatureSample {
 pub(super) type ClassicalSchemeSignatureStrategy = BoxedStrategy<ClassicalSchemeSignatureSample>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IntentAndVoucherDomain {
     /// Domain of [`IntentAndVoucherDomain`] itself (`"domain"`, `1`).
     Domain,
@@ -222,7 +222,7 @@ pub type IntentAndVoucherDomainAdmissionReturn =
     Result<IntentAndVoucherDomain, IntentAndVoucherFormsError>;
 
 /// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IntentAndVoucherEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -233,7 +233,7 @@ pub type IntentAndVoucherEncodingVersionAdmissionReturn =
     Result<IntentAndVoucherEncodingVersion, IntentAndVoucherFormsError>;
 
 /// Closed `CAIP-2` chain namespace identifier scoping `Base` `EIP-1193`/`EIP-712` vs `Chain_PQ` `ct_signIntent` external wallet signing (`BS32`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Caip2ChainNamespace {
     /// `Base` EVM `CAIP-2` chain namespace (`"eip155"`, wire code `1_u8`).
     Eip155,
@@ -335,7 +335,7 @@ pub struct Caip2ChainId {
 /// assert_eq!(by_code, operational);
 /// # Ok::<(), IntentAndVoucherFormsError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IntentActionKind {
     /// Control-branch handshake key-commitment binding (`"bind_handshake_key"`, `1`).
     BindHandshakeKey,
@@ -423,7 +423,7 @@ pub type IntentActionKindAdmissionReturn = Result<IntentActionKind, IntentAndVou
 /// assert_eq!(oauth_rank, 1_u8);
 /// assert!(provenance_rank > oauth_rank);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ClaimProofClassIdentifier {
     /// Cryptographic build/release provenance proof (`"provenance"`, wire code `1`, strength rank `2`).
     Provenance,
@@ -539,7 +539,7 @@ pub struct VoucherNonce {
 pub type IntentVoucherFormSchemaReturn = Result<FieldFrameSchema, IntentAndVoucherFormsError>;
 
 /// Closed bounded form descriptor for [`super::SignedIntentProduct`] (`LC-13`, `X33`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SignedIntentFormDescriptor {
     /// `EIP-712` EVM signed-intent form (`"signed_intent_evm_eip712"`, wire code `1`, `EvmBytes20` principals).
     EvmEip712,
@@ -552,7 +552,7 @@ pub type SignedIntentFormDescriptorAdmissionReturn =
     Result<SignedIntentFormDescriptor, IntentAndVoucherFormsError>;
 
 /// Closed bounded form descriptor for [`super::ClaimVoucherProduct`] (`PC-03`, `X33`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ClaimVoucherFormDescriptor {
     /// `Base` dual-signed (`ML-DSA-87` + classical) claim-voucher form (`"claim_voucher_base_dual_signed"`, wire code `1`, `EvmBytes20` principals).
     BaseDualSigned,

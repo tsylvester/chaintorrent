@@ -445,3 +445,31 @@ fn piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_
         assert!(err.source().is_none());
     }
 } // piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_source
+
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier and form descriptor in piece_geometry derives total Ord matching its ALL slice and ascending wire_tag/wire_code order.
+/// Arrange: ALL slices of PieceGeometryEncodingVersion, PieceGeometryWireEncoding, CounterLayout, ExtentWireWidth, GroupIndexForm, and PieceGeometryForm.
+/// Act: verify strict ascending Ord windows (and CounterLayout::wire_code / PieceGeometryEncodingVersion::wire_tag) and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL in exact order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_closed_set_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        let ordered: Vec<T> = set.into_iter().collect();
+        assert_eq!(ordered.as_slice(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_closed_set_ord(&PieceGeometryEncodingVersion::ALL);
+    assert_closed_set_ord(&PieceGeometryWireEncoding::ALL);
+    assert_closed_set_ord(&CounterLayout::ALL);
+    assert!(
+        CounterLayout::ALL
+            .windows(2)
+            .all(|w| w[0].wire_code() < w[1].wire_code())
+    );
+    assert_closed_set_ord(&ExtentWireWidth::ALL);
+    assert_closed_set_ord(&GroupIndexForm::ALL);
+    assert_closed_set_ord(&PieceGeometryForm::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

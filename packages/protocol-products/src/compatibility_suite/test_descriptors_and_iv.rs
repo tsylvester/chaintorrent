@@ -379,3 +379,115 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         ENCODING_VERSION_TAG_BYTES + MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES
     );
 } // form_descriptors_and_statement_views_project_properties_resolve_forms_and_build_schemas
+
+/// Covers: CR-06@v2, IC-05@v2, IC-09@v2, LI-01@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in compatibility_suite derives total Ord matching its ALL slice and ascending wire_code order.
+/// Arrange: ALL slices of all fifteen identifiers, all three form descriptors, and CompatibilitySuiteConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use std::collections::BTreeSet;
+
+    use super::{
+        CompatibilitySuiteConformanceCheck, CompatibilitySuiteEncodingVersion,
+        SuiteEnvelopeConstructionIdentifier, SuiteExtentWireWidthIdentifier,
+        SuiteHashToScalarIdentifier, SuiteKemConstructionIdentifier, SuitePayloadCipherIdentifier,
+        SuiteProofConstructionIdentifier, SuiteTargetGroupEncodingIdentifier,
+    };
+
+    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_coded_ord(
+        &CompatibilitySuiteDomain::ALL,
+        CompatibilitySuiteDomain::wire_code,
+    );
+    assert_coded_ord(
+        &CompatibilitySuiteEncodingVersion::ALL,
+        CompatibilitySuiteEncodingVersion::wire_code,
+    );
+    assert_coded_ord(
+        &SuiteKemConstructionIdentifier::ALL,
+        SuiteKemConstructionIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SuiteEnvelopeConstructionIdentifier::ALL,
+        SuiteEnvelopeConstructionIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SuiteProofConstructionIdentifier::ALL,
+        SuiteProofConstructionIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SuitePayloadCipherIdentifier::ALL,
+        SuitePayloadCipherIdentifier::wire_code,
+    );
+    assert_coded_ord(&SuiteKdfIdentifier::ALL, SuiteKdfIdentifier::wire_code);
+    assert_coded_ord(
+        &SuiteCanonicalCodecIdentifier::ALL,
+        SuiteCanonicalCodecIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SuiteExtentWireWidthIdentifier::ALL,
+        SuiteExtentWireWidthIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SuiteChainFormsIdentifier::ALL,
+        SuiteChainFormsIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SuiteHashToScalarIdentifier::ALL,
+        SuiteHashToScalarIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SuiteTargetGroupEncodingIdentifier::ALL,
+        SuiteTargetGroupEncodingIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &DeploymentAuthorityPosture::ALL,
+        DeploymentAuthorityPosture::wire_code,
+    );
+    assert_coded_ord(
+        &UpstreamAttestationPresence::ALL,
+        UpstreamAttestationPresence::wire_code,
+    );
+    assert_coded_ord(
+        &AdvisoryBacklinkPresence::ALL,
+        AdvisoryBacklinkPresence::wire_code,
+    );
+    assert_coded_ord(
+        &CompatibilityStatementFormDescriptor::ALL,
+        CompatibilityStatementFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &ReleaseCompatibilitySetFormDescriptor::ALL,
+        ReleaseCompatibilitySetFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &DeploymentHashCardFormDescriptor::ALL,
+        DeploymentHashCardFormDescriptor::wire_code,
+    );
+    assert!(
+        CompatibilitySuiteConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<CompatibilitySuiteConformanceCheck> =
+        CompatibilitySuiteConformanceCheck::ALL
+            .iter()
+            .rev()
+            .copied()
+            .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        CompatibilitySuiteConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use canonical_codec::field_frame::CanonicalCodecError;
@@ -491,7 +491,7 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
     };
 
     // Act
-    let check_names: HashSet<&'static str> = CompatibilitySuiteConformanceCheck::ALL
+    let check_names: BTreeSet<&'static str> = CompatibilitySuiteConformanceCheck::ALL
         .into_iter()
         .map(CompatibilitySuiteConformanceCheck::name)
         .collect();

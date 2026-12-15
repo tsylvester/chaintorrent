@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use crate::credential_forms::{CredentialForm, IdentityScope};
 use crate::envelope_and_pop_forms::{
@@ -59,12 +59,12 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
     });
 
     // Act
-    let stmt_names: HashSet<&'static str> = stmt_forms
+    let stmt_names: BTreeSet<&'static str> = stmt_forms
         .into_iter()
         .map(DeliveryStatementFormDescriptor::name)
         .collect();
     let stmt_codes = stmt_forms.map(DeliveryStatementFormDescriptor::wire_code);
-    let proof_names: HashSet<&'static str> = proof_forms
+    let proof_names: BTreeSet<&'static str> = proof_forms
         .into_iter()
         .map(DeliveryProofFormDescriptor::name)
         .collect();

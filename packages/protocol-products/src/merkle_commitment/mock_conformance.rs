@@ -35,7 +35,7 @@ use super::mock_streaming::{
 const DEFAULT_CONFORMANCE_SEED: [u8; 32] = [0x6D_u8; 32];
 
 /// Closed check identifier naming each product-form conformance obligation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleFormConformanceCheck {
     /// Valid product-form round-trip and deterministic re-encoding equality check.
     ValidFormRoundTrip,

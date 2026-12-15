@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm, IdentityScope};
 use crate::deployment_identity::{
@@ -45,19 +45,19 @@ fn domain_encoding_version_and_wrap_suite_identifiers_round_trip_known_values_an
     let bad_suite_codes = [0_u8, 3_u8, u8::MAX];
 
     // Act
-    let domain_names: HashSet<&'static str> = all_domains
+    let domain_names: BTreeSet<&'static str> = all_domains
         .into_iter()
         .map(CapsuleAndKeyFormsDomain::name)
         .collect();
-    let domain_codes: HashSet<u8> = all_domains
+    let domain_codes: BTreeSet<u8> = all_domains
         .into_iter()
         .map(CapsuleAndKeyFormsDomain::wire_code)
         .collect();
-    let suite_names: HashSet<&'static str> = all_suites
+    let suite_names: BTreeSet<&'static str> = all_suites
         .into_iter()
         .map(SidecarWrapSuiteIdentifier::name)
         .collect();
-    let suite_codes: HashSet<u8> = all_suites
+    let suite_codes: BTreeSet<u8> = all_suites
         .into_iter()
         .map(SidecarWrapSuiteIdentifier::wire_code)
         .collect();
@@ -213,7 +213,7 @@ fn wrap_suite_admission_and_sidecar_entry_form_resolution_enforce_lattice_post_q
     let blake3 = SidecarWrapSuiteIdentifier::Blake3KeyedClassical;
 
     // Act
-    let mut resolved_variants = HashSet::new();
+    let mut resolved_variants = BTreeSet::new();
     for cf in CredentialForm::ALL {
         if kmac.admits_credential_form(cf)
             && let Ok(desc) = SidecarEntryFormDescriptor::resolve(cf, kmac)

@@ -2,15 +2,16 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::{SingleUseFormDescriptor, SingleUseScope};
 
 use super::{
-    AlgebraicCapabilityChoice, CredentialForm, CredentialFormsDomain,
-    CredentialFormsEncodingVersion, CredentialFormsError, IdentityScope, PAIRING_SCALAR_BYTES,
-    WitnessOrigin,
+    AlgebraicCapabilityChoice, CredentialForm, CredentialFormsConformanceCheck,
+    CredentialFormsDomain, CredentialFormsEncodingVersion, CredentialFormsError,
+    CredentialProductFormDescriptor, IdentityScope, IssuanceSecretFormDescriptor,
+    PAIRING_SCALAR_BYTES, ParameterSetFormDescriptor, ReissueWitnessFormDescriptor, WitnessOrigin,
 };
 
 /// Covers: CD-08@v2, CR-08@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2
@@ -33,7 +34,7 @@ fn closed_identifiers_expose_distinct_spellings_and_nonzero_contiguous_wire_code
         .into_iter()
         .map(CredentialFormsDomain::name)
         .collect();
-    let unique_domain_names: HashSet<&'static str> = domain_names.iter().copied().collect();
+    let unique_domain_names: BTreeSet<&'static str> = domain_names.iter().copied().collect();
     let domain_codes: Vec<u8> = domains
         .into_iter()
         .map(CredentialFormsDomain::wire_code)
@@ -415,3 +416,67 @@ fn capability_choices_and_credential_forms_classify_algebra_and_resolve_scope_co
         )
     );
 } // capability_choices_and_credential_forms_classify_algebra_and_resolve_scope_combinations
+
+/// Covers: CD-08@v2, CR-08@v3, XA-01@v3, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in credential_forms derives total Ord matching its ALL slice and ascending wire_code order.
+/// Arrange: ALL slices of all six identifiers, all four form descriptors, and CredentialFormsConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_coded_ord(
+        &CredentialFormsDomain::ALL,
+        CredentialFormsDomain::wire_code,
+    );
+    assert_coded_ord(
+        &CredentialFormsEncodingVersion::ALL,
+        CredentialFormsEncodingVersion::wire_code,
+    );
+    assert_coded_ord(&IdentityScope::ALL, IdentityScope::wire_code);
+    assert_coded_ord(
+        &AlgebraicCapabilityChoice::ALL,
+        AlgebraicCapabilityChoice::wire_code,
+    );
+    assert_coded_ord(&CredentialForm::ALL, CredentialForm::wire_code);
+    assert_coded_ord(&WitnessOrigin::ALL, WitnessOrigin::wire_code);
+    assert_coded_ord(
+        &ParameterSetFormDescriptor::ALL,
+        ParameterSetFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &IssuanceSecretFormDescriptor::ALL,
+        IssuanceSecretFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &CredentialProductFormDescriptor::ALL,
+        CredentialProductFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &ReissueWitnessFormDescriptor::ALL,
+        ReissueWitnessFormDescriptor::wire_code,
+    );
+    assert!(
+        CredentialFormsConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<CredentialFormsConformanceCheck> = CredentialFormsConformanceCheck::ALL
+        .iter()
+        .rev()
+        .copied()
+        .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        CredentialFormsConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

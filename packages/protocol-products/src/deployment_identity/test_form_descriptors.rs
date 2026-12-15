@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::single_use_wrapper::{PublicSingleUseMaterialKind, SingleUseFormDescriptor};
 use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor};
@@ -98,7 +98,7 @@ fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_adm
     let payment_codes = PaymentAssetIdFormDescriptor::ALL.map(|d| d.wire_code());
     let terms_names = ContentTermsFormDescriptor::ALL.map(|d| d.name());
     let terms_codes = ContentTermsFormDescriptor::ALL.map(|d| d.wire_code());
-    let unique_form_names: HashSet<&'static str> = dep_names
+    let unique_form_names: BTreeSet<&'static str> = dep_names
         .into_iter()
         .chain(suite_names)
         .chain(param_names)

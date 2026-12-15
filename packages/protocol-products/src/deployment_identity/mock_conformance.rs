@@ -17,7 +17,7 @@ use super::interface::{
 };
 
 /// Closed identifier naming every valid round-trip, deterministic re-encoding, and malformed-refusal conformance check across [`super`]'s nine boundary products.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeploymentIdentityConformanceCheck {
     /// Valid product `decode_receipt` round-trip and single-use `commit` conformance check.
     ValidRoundTrip,

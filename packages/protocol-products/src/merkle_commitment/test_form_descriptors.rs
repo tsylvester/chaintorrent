@@ -2,14 +2,15 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use canonical_codec::field_frame::{FieldKind, FieldValue};
 
 use super::{
-    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCommitmentError,
-    MerkleCustodyChallengeForm, MerkleObjectRole, MerkleOutboardForm, MerkleRoot,
-    MerkleRootConstructorParamsOverrides, MerkleRootForm, MerkleRootFromFieldValueParamsOverrides,
+    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCommitmentEncodingVersion,
+    MerkleCommitmentError, MerkleCustodyChallengeForm, MerkleFormConformanceCheck,
+    MerkleObjectRole, MerkleOutboardForm, MerkleRoot, MerkleRootConstructorParamsOverrides,
+    MerkleRootForm, MerkleRootFromFieldValueParamsOverrides, MerkleVerificationSecretForm,
     MerkleVerifiedSliceForm, PlaintextRootCommitment,
     PlaintextRootCommitmentConstructorParamsOverrides, PlaintextRootDisclosureMode,
     build_merkle_root, build_merkle_root_constructor_params,
@@ -221,10 +222,16 @@ fn form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metada
     };
 
     // Assert
-    assert_eq!(root_forms.into_iter().collect::<HashSet<_>>().len(), 18);
-    assert_eq!(outboard_forms.into_iter().collect::<HashSet<_>>().len(), 14);
-    assert_eq!(slice_forms.into_iter().collect::<HashSet<_>>().len(), 14);
-    assert_eq!(challenge_forms.into_iter().collect::<HashSet<_>>().len(), 8);
+    assert_eq!(root_forms.into_iter().collect::<BTreeSet<_>>().len(), 18);
+    assert_eq!(
+        outboard_forms.into_iter().collect::<BTreeSet<_>>().len(),
+        14
+    );
+    assert_eq!(slice_forms.into_iter().collect::<BTreeSet<_>>().len(), 14);
+    assert_eq!(
+        challenge_forms.into_iter().collect::<BTreeSet<_>>().len(),
+        8
+    );
     assert_eq!(
         (
             absent_form.role(),
@@ -282,3 +289,51 @@ fn form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metada
     assert!(audit_form.is_audit_packet());
     assert_eq!(audit_form.codec_kind(), MerkleCodecKind::EvmAbi);
 } // form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metadata
+
+/// Covers: CR-02@v2, EC-02@v2, SW-04@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in merkle_commitment derives total Ord matching its ALL slice and ascending wire_code/wire_tag order.
+/// Arrange: ALL slices of all five identifiers, all five form descriptors, and MerkleFormConformanceCheck.
+/// Act: verify strict ascending Ord windows (and ascending wire_code/wire_tag on coded identifiers) and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL in exact order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_closed_set_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        let ordered: Vec<T> = set.into_iter().collect();
+        assert_eq!(ordered.as_slice(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_closed_set_ord(&CommitmentSchemeId::ALL);
+    assert!(
+        CommitmentSchemeId::ALL
+            .windows(2)
+            .all(|w| w[0].wire_code() < w[1].wire_code())
+    );
+    assert_closed_set_ord(&PlaintextRootDisclosureMode::ALL);
+    assert!(
+        PlaintextRootDisclosureMode::ALL
+            .windows(2)
+            .all(|w| w[0].wire_code() < w[1].wire_code())
+    );
+    assert_closed_set_ord(&MerkleCodecKind::ALL);
+    assert!(
+        MerkleCodecKind::ALL
+            .windows(2)
+            .all(|w| w[0].wire_code() < w[1].wire_code())
+    );
+    assert_closed_set_ord(&MerkleObjectRole::ALL);
+    assert!(
+        MerkleObjectRole::ALL
+            .windows(2)
+            .all(|w| w[0].wire_code() < w[1].wire_code())
+    );
+    assert_closed_set_ord(&MerkleCommitmentEncodingVersion::ALL);
+    assert_closed_set_ord(&MerkleRootForm::ALL);
+    assert_closed_set_ord(&MerkleVerificationSecretForm::ALL);
+    assert_closed_set_ord(&MerkleOutboardForm::ALL);
+    assert_closed_set_ord(&MerkleVerifiedSliceForm::ALL);
+    assert_closed_set_ord(&MerkleCustodyChallengeForm::ALL);
+    assert_closed_set_ord(&MerkleFormConformanceCheck::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

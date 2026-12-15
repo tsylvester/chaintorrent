@@ -11,7 +11,7 @@ use super::interface::{
 
 /// Closed bounded form descriptor for [`SwarmLocatorProduct`] (`24` total variants across `SwarmLocatorKind`,
 /// `SwarmLocatorScope`, [`CommitmentSchemeId`], and [`SwarmCodecKind`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SwarmLocatorForm {
     /// BitTorrent v1 root-only swarm locator form.
     BitTorrentV1RootOnly {
@@ -59,7 +59,7 @@ pub enum SwarmLocatorForm {
 
 /// Closed bounded form descriptor for [`CandidatePeerProduct`] (`12` total variants across `CandidatePeerPolicy`,
 /// [`CommitmentSchemeId`], and [`SwarmCodecKind`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CandidatePeerForm {
     /// Raw discovery-observed unfiltered candidate-peer form.
     ObservedUnfiltered {

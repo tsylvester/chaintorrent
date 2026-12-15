@@ -73,7 +73,7 @@ pub(super) type InternalFrameReturn = Result<FieldFrame, DeploymentIdentityError
 pub(super) type InternalStringReturn = Result<String, DeploymentIdentityError>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeploymentIdentityDomain {
     Domain,
     EncodingVersion,
@@ -95,7 +95,7 @@ pub type DeploymentIdentityDomainAdmissionReturn =
     Result<DeploymentIdentityDomain, DeploymentIdentityError>;
 
 /// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeploymentIdentityEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -106,7 +106,7 @@ pub type DeploymentIdentityEncodingVersionAdmissionReturn =
     Result<DeploymentIdentityEncodingVersion, DeploymentIdentityError>;
 
 /// Closed ordered settlement finality tier (`Included < Soft < Hard < Settled`, `LC-04`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SettlementTierIdentifier {
     Included,
     Soft,
@@ -122,7 +122,7 @@ pub type SettlementTierPricingCheckReturn =
     Result<SettlementTierIdentifier, DeploymentIdentityError>;
 
 /// Closed payment-asset classification distinguishing native chain assets from contract tokens (`LC-10`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PaymentAssetKindIdentifier {
     Native,
     ContractAsset,
@@ -133,7 +133,7 @@ pub type PaymentAssetKindIdentifierAdmissionReturn =
     Result<PaymentAssetKindIdentifier, DeploymentIdentityError>;
 
 /// Closed content-terms policy identifier distinguishing rights-holder asset terms from project-package terms (`LI-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ContentTermsPolicyIdentifier {
     RightsHolder,
     ProjectPackage,
@@ -147,7 +147,7 @@ pub type ContentTermsPolicyIdentifierAdmissionReturn =
 pub type FormDescriptorSchemaReturn = Result<FieldFrameSchema, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`DeploymentId`] (`IC-05`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeploymentIdFormDescriptor {
     CanonicalBytes64,
 }
@@ -157,7 +157,7 @@ pub type DeploymentIdFormDescriptorAdmissionReturn =
     Result<DeploymentIdFormDescriptor, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`CompatibilitySuiteId`] (`IC-09`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompatibilitySuiteIdFormDescriptor {
     CanonicalBytes64,
 }
@@ -167,7 +167,7 @@ pub type CompatibilitySuiteIdFormDescriptorAdmissionReturn =
     Result<CompatibilitySuiteIdFormDescriptor, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`ParameterSetDigest`] (`IC-05`, `IC-09`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ParameterSetDigestFormDescriptor {
     CanonicalBytes64,
 }
@@ -177,7 +177,7 @@ pub type ParameterSetDigestFormDescriptorAdmissionReturn =
     Result<ParameterSetDigestFormDescriptor, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`PrincipalId`] (`IC-05`, `XA-01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PrincipalIdFormDescriptor {
     EvmBytes20,
     ProtocolBytes64,
@@ -188,7 +188,7 @@ pub type PrincipalIdFormDescriptorAdmissionReturn =
     Result<PrincipalIdFormDescriptor, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`EntitlementId`] (`IC-05`, `XA-01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntitlementIdFormDescriptor {
     EvmUint256,
     ProtocolBytes64,
@@ -199,7 +199,7 @@ pub type EntitlementIdFormDescriptorAdmissionReturn =
     Result<EntitlementIdFormDescriptor, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`IntervalIndex`] (`IC-05`, `XA-01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IntervalIndexFormDescriptor {
     GenesisZero,
     PostGenesisPositive,
@@ -211,7 +211,7 @@ pub type IntervalIndexFormDescriptorAdmissionReturn =
     Result<IntervalIndexFormDescriptor, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`PaymentAssetId`] (`LC-10@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PaymentAssetIdFormDescriptor {
     Digest,
     Caip19Native,
@@ -223,7 +223,7 @@ pub type PaymentAssetIdFormDescriptorAdmissionReturn =
     Result<PaymentAssetIdFormDescriptor, DeploymentIdentityError>;
 
 /// Closed bounded form descriptor for [`ContentTermsProduct`] (`LI-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ContentTermsFormDescriptor {
     RightsHolder,
     ProjectPackage,

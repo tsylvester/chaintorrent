@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use boundary_wrappers::secret_wrapper::{
@@ -226,7 +226,7 @@ fn product_keyed_digest_enforces_bounds_overflow_folds_multi_chunk_encodings_and
     assert_ne!(d_pop_large_1, d_pop_large_b);
     assert_ne!(d_env_large, d_env);
 
-    let all_five: HashSet<_> = [d_pk, d_sk, d_pop, d_env, d_coins].into_iter().collect();
+    let all_five: BTreeSet<_> = [d_pk, d_sk, d_pop, d_env, d_coins].into_iter().collect();
     assert_eq!(all_five.len(), 5);
 } // product_keyed_digest_enforces_bounds_overflow_folds_multi_chunk_encodings_and_separates_products
 

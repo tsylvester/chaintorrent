@@ -8,7 +8,7 @@ use super::interface::{
 };
 
 /// Closed bounded form descriptor for [`MerkleRootProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleRootForm {
     /// Public Option C1 plaintext root form unconditionally bound to [`CommitmentSchemeId::CtMerkle512_4kV1`].
     PlaintextPublic {
@@ -153,7 +153,7 @@ pub struct MerkleRootProduct {
 }
 
 /// Closed bounded form descriptor for [`MerkleVerificationSecretProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MerkleVerificationSecretForm {
     /// Commitment scheme whose keyed-disclosure verification key is carried.
     pub scheme_id: CommitmentSchemeId,
@@ -260,7 +260,7 @@ pub struct MerkleVerificationSecretProduct {
 }
 
 /// Closed bounded form descriptor for [`MerkleOutboardProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleOutboardForm {
     /// Public Option C1 plaintext outboard form unconditionally bound to [`CommitmentSchemeId::CtMerkle512_4kV1`].
     PlaintextPublic {
@@ -336,7 +336,7 @@ pub struct MerkleOutboardProduct {
 }
 
 /// Closed bounded form descriptor for [`MerkleVerifiedSliceProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleVerifiedSliceForm {
     /// Public Option C1 plaintext slice form unconditionally bound to [`CommitmentSchemeId::CtMerkle512_4kV1`].
     PlaintextPublic {

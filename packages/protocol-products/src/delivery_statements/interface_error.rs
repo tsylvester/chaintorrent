@@ -269,7 +269,7 @@ pub type RelatedDeliveryStatementProofPairStrategy =
 
 /// Closed identifier naming every valid round-trip, malformed-refusal, relational, and `CD-08` grant-scope conformance check in [`super::run_delivery_statements_conformance`].
 #[cfg(any(test, feature = "test-support"))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryStatementsConformanceCheck {
     /// Valid [`DeliveryStatementProduct`] decode round-trip, deterministic re-encoding, and `CD-08` `EntitlementScope` grant-refusal check.
     DeliveryStatementValidRoundTrip,

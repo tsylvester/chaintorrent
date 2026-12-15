@@ -211,15 +211,15 @@ impl TryFrom<u8> for DidKeyAgreementSuiteIdentifier {
 }
 
 impl TlsKeyExchangeGroupIdentifier {
-    /// Complete ordered array of both closed [`TlsKeyExchangeGroupIdentifier`] variants.
-    pub const ALL: [Self; 2] = [Self::SecP384r1MlKem1024, Self::X25519MlKem768];
+    /// Complete ordered array of both closed [`TlsKeyExchangeGroupIdentifier`] variants in ascending `wire_code` order (`0x11EC`, `0x11ED`).
+    pub const ALL: [Self; 2] = [Self::X25519MlKem768, Self::SecP384r1MlKem1024];
 
     /// Total canonical lowercase snake-case spelling for this TLS 1.3 hybrid group.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::SecP384r1MlKem1024 => "secp384r1_mlkem1024",
             Self::X25519MlKem768 => "x25519_mlkem768",
+            Self::SecP384r1MlKem1024 => "secp384r1_mlkem1024",
         }
     }
 
@@ -233,12 +233,12 @@ impl TlsKeyExchangeGroupIdentifier {
         )
     }
 
-    /// Distinct nonzero `u16` IANA `NamedGroup` wire code (`0x11ED`, `0x11EC`).
+    /// Distinct nonzero `u16` IANA `NamedGroup` wire code (`0x11EC`, `0x11ED`).
     #[must_use]
     pub const fn wire_code(self) -> u16 {
         match self {
-            Self::SecP384r1MlKem1024 => TLS_GROUP_SECP384R1_MLKEM1024_CODE,
             Self::X25519MlKem768 => TLS_GROUP_X25519_MLKEM768_CODE,
+            Self::SecP384r1MlKem1024 => TLS_GROUP_SECP384R1_MLKEM1024_CODE,
         }
     }
 
@@ -256,8 +256,8 @@ impl TlsKeyExchangeGroupIdentifier {
     #[must_use]
     pub const fn is_category5_primary_capable(self) -> bool {
         match self {
-            Self::SecP384r1MlKem1024 => true,
             Self::X25519MlKem768 => false,
+            Self::SecP384r1MlKem1024 => true,
         }
     }
 }

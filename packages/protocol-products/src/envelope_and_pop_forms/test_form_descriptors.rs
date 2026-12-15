@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
@@ -57,11 +57,11 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
     let bad_coin_code = WrapCoinsFormDescriptor::try_from_wire_code(10);
 
     // Assert
-    let pk_names: HashSet<_> = pk_forms
+    let pk_names: BTreeSet<_> = pk_forms
         .into_iter()
         .map(EnvelopePublicKeyFormDescriptor::name)
         .collect();
-    let pk_codes: HashSet<_> = pk_forms
+    let pk_codes: BTreeSet<_> = pk_forms
         .into_iter()
         .map(EnvelopePublicKeyFormDescriptor::wire_code)
         .collect();
@@ -100,11 +100,11 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         assert_eq!(built.view.envelope_algebra(), form.envelope_algebra());
     }
 
-    let sk_names: HashSet<_> = sk_forms
+    let sk_names: BTreeSet<_> = sk_forms
         .into_iter()
         .map(EnvelopeSecretKeyFormDescriptor::name)
         .collect();
-    let sk_codes: HashSet<_> = sk_forms
+    let sk_codes: BTreeSet<_> = sk_forms
         .into_iter()
         .map(EnvelopeSecretKeyFormDescriptor::wire_code)
         .collect();
@@ -156,11 +156,11 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         assert_eq!(built.view.envelope_algebra(), form.envelope_algebra());
     }
 
-    let pop_names: HashSet<_> = pop_forms
+    let pop_names: BTreeSet<_> = pop_forms
         .into_iter()
         .map(PopStatementFormDescriptor::name)
         .collect();
-    let pop_codes: HashSet<_> = pop_forms
+    let pop_codes: BTreeSet<_> = pop_forms
         .into_iter()
         .map(PopStatementFormDescriptor::wire_code)
         .collect();
@@ -196,11 +196,11 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         assert_eq!(built.view.envelope_algebra(), form.envelope_algebra());
     }
 
-    let env_names: HashSet<_> = env_forms
+    let env_names: BTreeSet<_> = env_forms
         .into_iter()
         .map(EnvelopeProductFormDescriptor::name)
         .collect();
-    let env_codes: HashSet<_> = env_forms
+    let env_codes: BTreeSet<_> = env_forms
         .into_iter()
         .map(EnvelopeProductFormDescriptor::wire_code)
         .collect();
@@ -249,11 +249,11 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         assert_eq!(built.view.identity_scope(), form.identity_scope());
     }
 
-    let coin_names: HashSet<_> = coin_forms
+    let coin_names: BTreeSet<_> = coin_forms
         .into_iter()
         .map(WrapCoinsFormDescriptor::name)
         .collect();
-    let coin_codes: HashSet<_> = coin_forms
+    let coin_codes: BTreeSet<_> = coin_forms
         .into_iter()
         .map(WrapCoinsFormDescriptor::wire_code)
         .collect();

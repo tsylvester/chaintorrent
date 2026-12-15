@@ -143,7 +143,7 @@ pub(super) type InternalPublicChunkDimensionsReturn =
     Result<PublicDigestChunkDimensions, CapsuleAndKeyFormsError>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CapsuleAndKeyFormsDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
@@ -168,7 +168,7 @@ pub type CapsuleAndKeyFormsDomainAdmissionReturn =
     Result<CapsuleAndKeyFormsDomain, CapsuleAndKeyFormsError>;
 
 /// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CapsuleAndKeyFormsEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -211,7 +211,7 @@ pub type CapsuleAndKeyFormsEncodingVersionAdmissionReturn =
 /// assert!(!blake3_cat5);
 /// assert!(!blake3_cat3);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SidecarWrapSuiteIdentifier {
     /// Post-quantum `256`-bit `NIST SP 800-185` Option H1 `KMAC256` wrapping (`"kmac256_option_h1"`, wire code `1`).
     Kmac256OptionH1,
@@ -227,7 +227,7 @@ pub type SidecarWrapSuiteIdentifierAdmissionReturn =
 pub type FormDescriptorSchemaReturn = Result<FieldFrameSchema, CapsuleAndKeyFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_products::CapsuleProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CapsuleFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped public capsule form (`"capsule_c12_mp_cat5_asset"`, wire code `1`).
     C12MpCat5Asset,
@@ -250,7 +250,7 @@ pub type CapsuleFormDescriptorAdmissionReturn =
     Result<CapsuleFormDescriptor, CapsuleAndKeyFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_products::EncapsulatedKeyProduct`] and [`super::interface_products::SingleUseEncapsulatedKeyProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EncapsulatedKeyFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped `64`-byte encapsulated-key form (`"encapsulated_key_c12_mp_cat5_asset"`, wire code `1`).
     C12MpCat5Asset,
@@ -273,7 +273,7 @@ pub type EncapsulatedKeyFormDescriptorAdmissionReturn =
     Result<EncapsulatedKeyFormDescriptor, CapsuleAndKeyFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_keys_and_error::PieceGroupKeyProduct`] and [`super::interface_keys_and_error::SingleUsePieceGroupKeyProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PieceGroupKeyFormDescriptor {
     /// `AES-256-CTR` `64`-bit IV + `64`-bit block counter piece-group key form (`"piece_group_key_aes256_ctr_64_iv_64_block"`, wire code `1`).
     SixtyFourIvSixtyFour,
@@ -286,7 +286,7 @@ pub type PieceGroupKeyFormDescriptorAdmissionReturn =
     Result<PieceGroupKeyFormDescriptor, CapsuleAndKeyFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_keys_and_error::WrappedPieceGroupKeyProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum WrappedPieceGroupKeyFormDescriptor {
     /// `KMAC256` Option H1 wrapped `AES-256-CTR` `64`/`64` piece-group key form (`"wrapped_piece_group_key_kmac256_aes256_ctr_64_iv_64_block"`, wire code `1`).
     Kmac256SixtyFourIvSixtyFour,
@@ -337,7 +337,7 @@ pub type WrappedPieceGroupKeyFormDescriptorAdmissionReturn =
 ///     })
 /// );
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SidecarEntryFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped header-sidecar entry under `Kmac256OptionH1` (`"sidecar_entry_c12_mp_cat5_asset_kmac256"`, wire code `1`).
     C12MpCat5AssetKmac256,

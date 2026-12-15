@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
@@ -232,7 +232,7 @@ fn run_intent_and_voucher_form_conformance_verifies_all_forms_and_detects_violat
             .view;
 
     // Act
-    let check_names: HashSet<&'static str> = IntentVoucherConformanceCheck::ALL
+    let check_names: BTreeSet<&'static str> = IntentVoucherConformanceCheck::ALL
         .into_iter()
         .map(IntentVoucherConformanceCheck::name)
         .collect();

@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use boundary_wrappers::secret_wrapper::{
@@ -232,7 +232,7 @@ fn statement_and_proof_keyed_digest_enforces_bounds_overflow_folds_multi_chunk_e
     assert_eq!(d_proof_large_1, d_proof_large_2);
     assert_ne!(d_proof_large_1, d_proof_large_b);
 
-    let distinct: HashSet<_> = [
+    let distinct: BTreeSet<_> = [
         d_stmt_mint,
         d_stmt_ent,
         d_stmt_large,

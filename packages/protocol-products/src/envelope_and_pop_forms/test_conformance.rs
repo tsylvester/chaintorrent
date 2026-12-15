@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 use boundary_wrappers::single_use_wrapper::SingleUseScope;
@@ -360,7 +360,7 @@ fn run_envelope_forms_conformance_replays_regressions_and_detects_decode_custody
     let mock_fn: EnvelopeFormsConformanceFn = mock_run_envelope_forms_conformance;
 
     // Act
-    let check_names: HashSet<&'static str> = EnvelopeFormsConformanceCheck::ALL
+    let check_names: BTreeSet<&'static str> = EnvelopeFormsConformanceCheck::ALL
         .into_iter()
         .map(EnvelopeFormsConformanceCheck::name)
         .collect();

@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use canonical_codec::field_frame::{
     ByteLengthBounds, ByteLengthBoundsOverrides, build_byte_length_bounds,
@@ -14,15 +14,15 @@ use crate::key_commitment::{
 
 use super::{
     CHAIN_PQ_SIGN_INTENT_WALLET_METHOD, Caip2ChainNamespace, ClaimProofClassIdentifier,
-    ED25519_SIGNATURE_BYTES, IntentActionKind, IntentAndVoucherDomain,
+    ClaimVoucherFormDescriptor, ED25519_SIGNATURE_BYTES, IntentActionKind, IntentAndVoucherDomain,
     IntentAndVoucherEncodingVersion, IntentAndVoucherFormsError, IntentNonce,
-    IntentNonceConstructorParamsOverrides, MAX_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES,
-    MAX_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES, MAX_ECDSA_P256_SIGNATURE_BYTES,
-    MAX_ECDSA_P384_SIGNATURE_BYTES, MAX_SECP256K1_SIGNATURE_BYTES,
+    IntentNonceConstructorParamsOverrides, IntentVoucherConformanceCheck,
+    MAX_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES, MAX_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES,
+    MAX_ECDSA_P256_SIGNATURE_BYTES, MAX_ECDSA_P384_SIGNATURE_BYTES, MAX_SECP256K1_SIGNATURE_BYTES,
     MIN_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES, MIN_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES,
     MIN_ECDSA_P256_SIGNATURE_BYTES, MIN_ECDSA_P384_SIGNATURE_BYTES, MIN_SECP256K1_SIGNATURE_BYTES,
-    ML_DSA_65_SIGNATURE_BYTES, SignatureByteBoundsForSchemeFn, VoucherNonce,
-    VoucherNonceConstructorParamsOverrides, build_intent_nonce,
+    ML_DSA_65_SIGNATURE_BYTES, SignatureByteBoundsForSchemeFn, SignedIntentFormDescriptor,
+    VoucherNonce, VoucherNonceConstructorParamsOverrides, build_intent_nonce,
     build_intent_nonce_constructor_params, build_voucher_nonce,
     build_voucher_nonce_constructor_params, mock_signature_byte_bounds_for_scheme,
     signature_byte_bounds_for_scheme,
@@ -43,7 +43,7 @@ fn closed_identifiers_expose_distinct_spellings_wire_codes_control_policy_and_st
     let proof_classes = ClaimProofClassIdentifier::ALL;
 
     // Act
-    let domain_names: HashSet<&'static str> = domains
+    let domain_names: BTreeSet<&'static str> = domains
         .into_iter()
         .map(IntentAndVoucherDomain::name)
         .collect();
@@ -53,7 +53,7 @@ fn closed_identifiers_expose_distinct_spellings_wire_codes_control_policy_and_st
         .collect();
     let version_pairs = encoding_versions.map(|v| (v.name(), v.wire_code()));
     let namespace_pairs = namespaces.map(|ns| (ns.name(), ns.wire_code()));
-    let action_names: HashSet<&'static str> =
+    let action_names: BTreeSet<&'static str> =
         actions.into_iter().map(IntentActionKind::name).collect();
     let action_codes: Vec<u8> = actions
         .into_iter()
@@ -399,3 +399,58 @@ fn explicit_intent_and_voucher_nonces_enforce_replay_modes_monotonicity_and_nonz
         ReplayKeyingModeIdentifier::VoucherIdentifier
     );
 } // explicit_intent_and_voucher_nonces_enforce_replay_modes_monotonicity_and_nonzero_voucher_bounds
+
+/// Covers: BS32, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in intent_and_voucher_forms derives total Ord matching its ALL slice and ascending wire_code order.
+/// Arrange: ALL slices of all five identifiers, both form descriptors, and IntentVoucherConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_coded_ord(
+        &IntentAndVoucherDomain::ALL,
+        IntentAndVoucherDomain::wire_code,
+    );
+    assert_coded_ord(
+        &IntentAndVoucherEncodingVersion::ALL,
+        IntentAndVoucherEncodingVersion::wire_code,
+    );
+    assert_coded_ord(&Caip2ChainNamespace::ALL, Caip2ChainNamespace::wire_code);
+    assert_coded_ord(&IntentActionKind::ALL, IntentActionKind::wire_code);
+    assert_coded_ord(
+        &ClaimProofClassIdentifier::ALL,
+        ClaimProofClassIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &SignedIntentFormDescriptor::ALL,
+        SignedIntentFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &ClaimVoucherFormDescriptor::ALL,
+        ClaimVoucherFormDescriptor::wire_code,
+    );
+    assert!(
+        IntentVoucherConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<IntentVoucherConformanceCheck> = IntentVoucherConformanceCheck::ALL
+        .iter()
+        .rev()
+        .copied()
+        .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        IntentVoucherConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

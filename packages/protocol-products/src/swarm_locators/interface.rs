@@ -64,7 +64,7 @@ pub(super) type InternalBoolReturn = Result<bool, SwarmLocatorsError>;
 pub(super) type InternalFrameReturn = Result<FieldFrame, SwarmLocatorsError>;
 
 /// Closed identifier naming every identifier domain in [`super`] for typed unknown-name and unknown-wire-code refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SwarmLocatorDomain {
     /// Closed [`SwarmLocatorDomain`] domain (`"domain"`, wire code `1`).
     Domain,
@@ -90,7 +90,7 @@ pub enum SwarmLocatorDomain {
 pub type SwarmLocatorDomainAdmissionReturn = Result<SwarmLocatorDomain, SwarmLocatorsError>;
 
 /// Closed additive private canonical encoding-version identifier prepended ahead of every product frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SwarmLocatorEncodingVersion {
     /// Canonical version-1 framing (`"v1"`, wire code `1`).
     V1,
@@ -101,7 +101,7 @@ pub type SwarmLocatorEncodingVersionAdmissionReturn =
     Result<SwarmLocatorEncodingVersion, SwarmLocatorsError>;
 
 /// Closed canonical wire-codec selector choosing deterministic self-tagged byte framing or `32`-byte-word EVM ABI framing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SwarmCodecKind {
     /// Deterministic self-tagged byte framing ([`canonical_codec::field_frame::FieldFrameCodec`], `"field_frame"`, wire code `1`).
     FieldFrame,
@@ -154,7 +154,7 @@ pub type SwarmCodecKindAdmissionReturn = Result<SwarmCodecKind, SwarmLocatorsErr
 /// assert_eq!(admitted_code, SwarmLocatorKind::MerkleStreamNative);
 /// # Ok::<(), SwarmLocatorsError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SwarmLocatorKind {
     /// BitTorrent v1 `20`-byte SHA-1 BTIH/magnet compatibility locator (`"bittorrent_v1"`, wire code `1`).
     BitTorrentV1,
@@ -166,7 +166,7 @@ pub enum SwarmLocatorKind {
 pub type SwarmLocatorKindAdmissionReturn = Result<SwarmLocatorKind, SwarmLocatorsError>;
 
 /// Closed target-binding scope identifier for a [`SwarmLocatorProduct`](super::SwarmLocatorProduct).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SwarmLocatorScope {
     /// Content-root-only swarm locator (`"root_only"`, wire code `1`).
     RootOnly,
@@ -180,7 +180,7 @@ pub enum SwarmLocatorScope {
 pub type SwarmLocatorScopeAdmissionReturn = Result<SwarmLocatorScope, SwarmLocatorsError>;
 
 /// Closed non-authoritative concurrent peer-discovery source identifier (`SW-02`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DiscoverySourceId {
     /// Local network discovery (`"local"`, wire code `1`).
     Local,
@@ -198,7 +198,7 @@ pub enum DiscoverySourceId {
 pub type DiscoverySourceIdAdmissionReturn = Result<DiscoverySourceId, SwarmLocatorsError>;
 
 /// Closed peer-endpoint admission policy distinguishing raw observed discovery output from LAN/loopback and WAN global-unicast admission.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CandidatePeerPolicy {
     /// Raw discovery-adapter output prior to reachability filtering (`"observed_unfiltered"`, wire code `1`).
     ObservedUnfiltered,
@@ -212,7 +212,7 @@ pub enum CandidatePeerPolicy {
 pub type CandidatePeerPolicyAdmissionReturn = Result<CandidatePeerPolicy, SwarmLocatorsError>;
 
 /// Closed candidate peer endpoint transport-address family identifier.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CandidatePeerEndpointKind {
     /// IPv4 socket peer endpoint (`"ipv4"`, wire code `1`).
     Ipv4,
@@ -227,7 +227,7 @@ pub type CandidatePeerEndpointKindAdmissionReturn =
     Result<CandidatePeerEndpointKind, SwarmLocatorsError>;
 
 /// Closed IANA IPv4/IPv6 reachability and bogon classification.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PeerIpReachability {
     /// Publicly routable global unicast address (`"global_unicast"`, wire code `1`).
     GlobalUnicast,

@@ -136,7 +136,7 @@ pub(super) type SidecarBindingVecStrategy =
     BoxedStrategy<Vec<super::interface_products::HashCardSidecarBindingView>>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals (`1_u8..=18_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompatibilitySuiteDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
@@ -181,7 +181,7 @@ pub type CompatibilitySuiteDomainAdmissionReturn =
     Result<CompatibilitySuiteDomain, CompatibilitySuiteError>;
 
 /// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompatibilitySuiteEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -223,7 +223,7 @@ pub type CompatibilitySuiteEncodingVersionAdmissionReturn =
 /// assert!(!admits_pairing);
 /// # Ok::<(), CompatibilitySuiteError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteKemConstructionIdentifier {
     /// Post-quantum `C12-MP` (`[MP12]` `Module-LWE`) credential-KEM construction (`"c12_mp"`, wire code `1`).
     C12Mp,
@@ -238,7 +238,7 @@ pub type SuiteKemConstructionIdentifierAdmissionReturn =
     Result<SuiteKemConstructionIdentifier, CompatibilitySuiteError>;
 
 /// Closed recipient credential-envelope construction identifier (`IC-05`, `CR-06`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteEnvelopeConstructionIdentifier {
     /// Post-quantum `Module-LWE` `E81` stream credential-envelope construction (`"mlwe_envelope"`, wire code `1`).
     MlweEnvelope,
@@ -253,7 +253,7 @@ pub type SuiteEnvelopeConstructionIdentifierAdmissionReturn =
     Result<SuiteEnvelopeConstructionIdentifier, CompatibilitySuiteError>;
 
 /// Closed verifiable-delivery proof construction identifier (`IC-05`, `CR-06`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteProofConstructionIdentifier {
     /// Unchained `LNP22` `ABDLOP` lattice verifiable-encryption proof construction (`"lnp22_ve"`, wire code `1`).
     Lnp22Ve,
@@ -268,7 +268,7 @@ pub type SuiteProofConstructionIdentifierAdmissionReturn =
     Result<SuiteProofConstructionIdentifier, CompatibilitySuiteError>;
 
 /// Closed deployment payload stream-cipher identifier (`CR-06`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuitePayloadCipherIdentifier {
     /// `AES-256-CTR` block-counter stream cipher (`"aes_256_ctr"`, wire code `1`).
     Aes256Ctr,
@@ -279,7 +279,7 @@ pub type SuitePayloadCipherIdentifierAdmissionReturn =
     Result<SuitePayloadCipherIdentifier, CompatibilitySuiteError>;
 
 /// Closed suite key-derivation function identifier enforcing Option H1 post-quantum capability bounds (`IC-05`, `CR-06`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteKdfIdentifier {
     /// `NIST SP 800-185` `KMAC256` (`"kmac256"`, wire code `1`, Option H1 post-quantum capable).
     Kmac256,
@@ -291,7 +291,7 @@ pub enum SuiteKdfIdentifier {
 pub type SuiteKdfIdentifierAdmissionReturn = Result<SuiteKdfIdentifier, CompatibilitySuiteError>;
 
 /// Closed canonical framing codec identifier (`XA-01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteCanonicalCodecIdentifier {
     /// Self-tagged byte framing ([`canonical_codec::field_frame::FieldFrameCodec`], `"field_frame"`, wire code `1`).
     FieldFrame,
@@ -304,7 +304,7 @@ pub type SuiteCanonicalCodecIdentifierAdmissionReturn =
     Result<SuiteCanonicalCodecIdentifier, CompatibilitySuiteError>;
 
 /// Closed piece-geometry extent wire-width identifier (`CR-06@v2`, `XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteExtentWireWidthIdentifier {
     /// `64`-bit unsigned extent slot (`"uint64"`, wire code `1`).
     SixtyFour,
@@ -350,7 +350,7 @@ pub type SuiteExtentWireWidthIdentifierAdmissionReturn =
 /// assert!(!pq_admits_classical);
 /// assert!(pq_admits_lattice);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteChainFormsIdentifier {
     /// EVM `bytes20` principal and `uint256` entitlement chain-forms profile (`"evm"`, wire code `1`).
     Evm,
@@ -363,7 +363,7 @@ pub type SuiteChainFormsIdentifierAdmissionReturn =
     Result<SuiteChainFormsIdentifier, CompatibilitySuiteError>;
 
 /// Subset-only pairing hash-to-scalar collaborator identifier (`IC-05@v2`, `CR-06@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteHashToScalarIdentifier {
     /// `Keccak-256` hash-to-scalar reduction confined to classical `Bls12_381` and `Bn254` launch suites (`"keccak256"`, wire code `1`).
     Keccak256,
@@ -376,7 +376,7 @@ pub type SuiteHashToScalarIdentifierAdmissionReturn =
     Result<SuiteHashToScalarIdentifier, CompatibilitySuiteError>;
 
 /// Subset-only pairing `Fp12` target-group element encoding collaborator identifier (`IC-05@v2`, `CR-06@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SuiteTargetGroupEncodingIdentifier {
     /// `BLS12-381` `CFRG` / `EIP-2537` big-endian `576`-byte `Fp12` encoding (`"bls12_381_cfrg_eip2537_fp12_be"`, wire code `1`).
     Bls12_381CfrgEip2537,
@@ -389,7 +389,7 @@ pub type SuiteTargetGroupEncodingIdentifierAdmissionReturn =
     Result<SuiteTargetGroupEncodingIdentifier, CompatibilitySuiteError>;
 
 /// Closed deployment authority posture identifier (`CR-06`, `LI-01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeploymentAuthorityPosture {
     /// Zero-price public `AssetScope` First Finder escrow posture (`"first_finder_escrow"`, wire code `1`).
     FirstFinderEscrow,
@@ -402,7 +402,7 @@ pub type DeploymentAuthorityPostureAdmissionReturn =
     Result<DeploymentAuthorityPosture, CompatibilitySuiteError>;
 
 /// Closed upstream source-attestation presence tag (`XA-01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum UpstreamAttestationPresence {
     /// Explicit recorded absence of an upstream source statement (`"recorded_absence"`, wire code `1`).
     RecordedAbsence,
@@ -415,7 +415,7 @@ pub type UpstreamAttestationPresenceAdmissionReturn =
     Result<UpstreamAttestationPresence, CompatibilitySuiteError>;
 
 /// Closed advisory metadata-backlink presence tag (`XA-01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AdvisoryBacklinkPresence {
     /// Unanchored advisory backlink (`[0_u8; 64]` wire root, `"unanchored"`, wire code `1`).
     Unanchored,
@@ -431,7 +431,7 @@ pub type AdvisoryBacklinkPresenceAdmissionReturn =
 pub type CompatibilitySuiteSchemaReturn = Result<FieldFrameSchema, CompatibilitySuiteError>;
 
 /// Closed bounded form descriptor for [`super::CompatibilityStatementProduct`] (`IC-05`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompatibilityStatementFormDescriptor {
     /// Pure post-quantum `Module-LWE` `16`-field (`544` B) statement form (`"compatibility_statement_pure_pq_lattice"`, wire code `1`).
     PurePostQuantumLattice,
@@ -446,7 +446,7 @@ pub type CompatibilityStatementFormDescriptorAdmissionReturn =
     Result<CompatibilityStatementFormDescriptor, CompatibilitySuiteError>;
 
 /// Closed bounded form descriptor for [`super::ReleaseCompatibilitySetProduct`] (`IC-09@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ReleaseCompatibilitySetFormDescriptor {
     /// Dual-stage release requiring both classical `Evm` and post-quantum `ChainPq` stage coverage (`"release_compatibility_set_dual_stage"`, wire code `1`).
     DualStage,
@@ -516,7 +516,7 @@ pub type ReleaseCompatibilitySetFormDescriptorAdmissionReturn =
 /// );
 /// # Ok::<(), CompatibilitySuiteError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeploymentHashCardFormDescriptor {
     /// Zero-price public `IdentityScope::Asset` `ContentTermsFormDescriptor::RightsHolder` First Finder escrow hash-card form (`"deployment_hash_card_first_finder_escrow_public"`, wire code `1`).
     FirstFinderEscrowPublic,

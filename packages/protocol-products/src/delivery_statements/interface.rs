@@ -242,7 +242,7 @@ pub(super) type InternalPublicChunkDimensionsReturn =
     Result<PublicDigestChunkDimensions, DeliveryStatementsError>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryStatementsDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
@@ -265,7 +265,7 @@ pub type DeliveryStatementsDomainAdmissionReturn =
     Result<DeliveryStatementsDomain, DeliveryStatementsError>;
 
 /// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryStatementsEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -317,7 +317,7 @@ pub type DeliveryStatementsEncodingVersionAdmissionReturn =
 /// assert!(alt_d_a.uses_pairing_verifier());
 /// assert!(alt_d_a.is_statistically_binding_regime_a());
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum VerifierForm {
     /// Direct `BLS12-381` `G2` Schnorr pairing verifier (`"schnorr_g2_direct"`, wire code `1`).
     SchnorrG2Direct,
@@ -341,7 +341,7 @@ pub enum VerifierForm {
 pub type VerifierFormAdmissionReturn = Result<VerifierForm, DeliveryStatementsError>;
 
 /// Closed verifiable-delivery statement-version identifier (`0x0001..=0x0003`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryStatementVersion {
     /// Chained `BonehBoyen` pairing Schnorr statement version (`"chained_schnorr"`, `0x0001`).
     ChainedSchnorr,
@@ -395,7 +395,7 @@ pub type DeliveryStatementVersionAdmissionReturn =
 /// assert!(grant.records_genesis_new_interval());
 /// assert!(!resale.records_genesis_new_interval());
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryPurpose {
     /// Primary mint issuance (`"mint"`, wire code `1`).
     Mint,
@@ -454,7 +454,7 @@ pub type DeliveryFormSchemaReturn = Result<FieldFrameSchema, DeliveryStatementsE
 ///     })
 /// );
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryStatementFormDescriptor {
     /// `BLS12-381` `IdentityScope::Asset` mint/replacement statement (`"delivery_statement_chained_schnorr_bls12_381_asset_mint"`, `1`).
     ChainedSchnorrBls12_381AssetMint,
@@ -499,7 +499,7 @@ pub type DeliveryStatementFormResolveReturn =
     Result<DeliveryStatementFormDescriptor, DeliveryStatementsError>;
 
 /// Closed bounded form descriptor for [`super::DeliveryProofProduct`] (`1_u8..=12_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryProofFormDescriptor {
     /// `BLS12-381` `G2`-direct `5`-scalar mint/replacement proof (`"delivery_proof_schnorr_g2_direct_mint"`, `1`).
     SchnorrG2DirectMint,

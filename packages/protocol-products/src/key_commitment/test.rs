@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use super::{
     DidKeyAgreementSuiteIdentifier, DidVerificationMethodEncoding, KeyCommitmentDomain,
@@ -33,7 +33,7 @@ fn closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes
     // Act
     let domain_names: Vec<&'static str> =
         domains.into_iter().map(KeyCommitmentDomain::name).collect();
-    let unique_domain_names: HashSet<&'static str> = domain_names.iter().copied().collect();
+    let unique_domain_names: BTreeSet<&'static str> = domain_names.iter().copied().collect();
     let domain_codes: Vec<u8> = domains
         .into_iter()
         .map(KeyCommitmentDomain::wire_code)
@@ -164,12 +164,12 @@ fn closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes
         vec!["ChainTorrentModuleLweEnvelopeKey2026", "Multikey"]
     );
     assert_eq!(suite_codes, vec![1_u8, 2_u8]);
-    assert_eq!(group_names, vec!["secp384r1_mlkem1024", "x25519_mlkem768"]);
+    assert_eq!(group_names, vec!["x25519_mlkem768", "secp384r1_mlkem1024"]);
     assert_eq!(
         group_codes,
         vec![
-            TLS_GROUP_SECP384R1_MLKEM1024_CODE,
-            TLS_GROUP_X25519_MLKEM768_CODE
+            TLS_GROUP_X25519_MLKEM768_CODE,
+            TLS_GROUP_SECP384R1_MLKEM1024_CODE
         ]
     );
     assert_eq!(cipher_names, vec!["tls_aes_256_gcm_sha384"]);

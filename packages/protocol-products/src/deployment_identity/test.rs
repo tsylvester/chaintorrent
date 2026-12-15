@@ -2,11 +2,14 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use super::{
-    ContentTermsPolicyIdentifier, DeploymentIdentityDomain, DeploymentIdentityEncodingVersion,
-    DeploymentIdentityError, PaymentAssetKindIdentifier, SettlementTierIdentifier,
+    CompatibilitySuiteIdFormDescriptor, ContentTermsFormDescriptor, ContentTermsPolicyIdentifier,
+    DeploymentIdFormDescriptor, DeploymentIdentityConformanceCheck, DeploymentIdentityDomain,
+    DeploymentIdentityEncodingVersion, DeploymentIdentityError, EntitlementIdFormDescriptor,
+    IntervalIndexFormDescriptor, ParameterSetDigestFormDescriptor, PaymentAssetIdFormDescriptor,
+    PaymentAssetKindIdentifier, PrincipalIdFormDescriptor, SettlementTierIdentifier,
 };
 
 /// Covers: IC-05@v2, LC-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2
@@ -25,7 +28,7 @@ fn closed_domain_and_policy_identifiers_expose_distinct_spellings_and_nonzero_wi
 
     // Act
     let domain_names: Vec<&'static str> = domains.into_iter().map(|v| v.name()).collect();
-    let unique_domain_names: HashSet<&'static str> = domain_names.iter().copied().collect();
+    let unique_domain_names: BTreeSet<&'static str> = domain_names.iter().copied().collect();
     let domain_codes: Vec<u8> = domains.into_iter().map(|v| v.wire_code()).collect();
     let version_names: Vec<&'static str> = versions.into_iter().map(|v| v.name()).collect();
     let version_codes: Vec<u8> = versions.into_iter().map(|v| v.wire_code()).collect();
@@ -386,3 +389,90 @@ fn settlement_tier_enforces_minimum_finality_depth_and_priced_deployment_soft_fl
         assert_eq!(actual, expected, "case failed: {case_name}");
     }
 } // settlement_tier_enforces_minimum_finality_depth_and_priced_deployment_soft_floor
+
+/// Covers: IC-05@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in deployment_identity derives total Ord matching its ALL slice and ascending wire_code order.
+/// Arrange: ALL slices of all five domain/version/policy identifiers, all eight form descriptors, and DeploymentIdentityConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows on each ALL slice and collect reversed slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] (and wire_code(w[0]) < wire_code(w[1])) and every BTreeSet matches ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_ord_and_code<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        let ordered: Vec<T> = set.into_iter().collect();
+        assert_eq!(ordered.as_slice(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord_and_code(
+        &DeploymentIdentityDomain::ALL,
+        DeploymentIdentityDomain::wire_code,
+    );
+    assert_ord_and_code(
+        &DeploymentIdentityEncodingVersion::ALL,
+        DeploymentIdentityEncodingVersion::wire_code,
+    );
+    assert_ord_and_code(
+        &SettlementTierIdentifier::ALL,
+        SettlementTierIdentifier::wire_code,
+    );
+    assert_ord_and_code(
+        &PaymentAssetKindIdentifier::ALL,
+        PaymentAssetKindIdentifier::wire_code,
+    );
+    assert_ord_and_code(
+        &ContentTermsPolicyIdentifier::ALL,
+        ContentTermsPolicyIdentifier::wire_code,
+    );
+    assert_ord_and_code(
+        &DeploymentIdFormDescriptor::ALL,
+        DeploymentIdFormDescriptor::wire_code,
+    );
+    assert_ord_and_code(
+        &CompatibilitySuiteIdFormDescriptor::ALL,
+        CompatibilitySuiteIdFormDescriptor::wire_code,
+    );
+    assert_ord_and_code(
+        &ParameterSetDigestFormDescriptor::ALL,
+        ParameterSetDigestFormDescriptor::wire_code,
+    );
+    assert_ord_and_code(
+        &PrincipalIdFormDescriptor::ALL,
+        PrincipalIdFormDescriptor::wire_code,
+    );
+    assert_ord_and_code(
+        &EntitlementIdFormDescriptor::ALL,
+        EntitlementIdFormDescriptor::wire_code,
+    );
+    assert_ord_and_code(
+        &IntervalIndexFormDescriptor::ALL,
+        IntervalIndexFormDescriptor::wire_code,
+    );
+    assert_ord_and_code(
+        &PaymentAssetIdFormDescriptor::ALL,
+        PaymentAssetIdFormDescriptor::wire_code,
+    );
+    assert_ord_and_code(
+        &ContentTermsFormDescriptor::ALL,
+        ContentTermsFormDescriptor::wire_code,
+    );
+    assert!(
+        DeploymentIdentityConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<DeploymentIdentityConformanceCheck> =
+        DeploymentIdentityConformanceCheck::ALL
+            .iter()
+            .rev()
+            .copied()
+            .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        DeploymentIdentityConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

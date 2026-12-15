@@ -164,7 +164,7 @@ pub(super) type Bytes64Strategy = BoxedStrategy<[u8; BYTES64_IDENTIFIER_BYTES]>;
 pub(super) type StringStrategy = BoxedStrategy<String>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KeyCommitmentDomain {
     /// Domain of [`KeyCommitmentDomain`] itself (`1`).
     Domain,
@@ -198,7 +198,7 @@ pub enum KeyCommitmentDomain {
 pub type KeyCommitmentDomainAdmissionReturn = Result<KeyCommitmentDomain, KeyCommitmentError>;
 
 /// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KeyCommitmentEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -250,7 +250,7 @@ pub type KeyCommitmentEncodingVersionAdmissionReturn =
 /// assert_eq!(&preimage[22..], public_key.as_slice());
 /// # Ok::<(), KeyCommitmentError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SignatureSchemeId {
     /// `FIPS 204` pure `ML-DSA-87` (`"ml_dsa_87"`, `0x0001`).
     MlDsa87,
@@ -277,7 +277,7 @@ pub type SignatureSchemeIdAdmissionReturn = Result<SignatureSchemeId, KeyCommitm
 pub type KeyCommitmentPreimageReturn = Result<Vec<u8>, KeyCommitmentError>;
 
 /// Closed explicit signed nonce/counter replay-keying mode identifier (`X33`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ReplayKeyingModeIdentifier {
     /// Explicit monotonic signed intent counter (`"intent_counter"`, `1`).
     IntentCounter,
@@ -292,7 +292,7 @@ pub type ReplayKeyingModeIdentifierAdmissionReturn =
     Result<ReplayKeyingModeIdentifier, KeyCommitmentError>;
 
 /// Closed `W3C Controlled Identifiers v1.0` verification-method public-key encoding (`S42`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DidVerificationMethodEncoding {
     /// `type: "JsonWebKey"` with `RFC 9964` `kty: "AKP"` (`"json_web_key_akp"`, `1`).
     JsonWebKeyAkp,
@@ -305,7 +305,7 @@ pub type DidVerificationMethodEncodingAdmissionReturn =
     Result<DidVerificationMethodEncoding, KeyCommitmentError>;
 
 /// Closed `W3C Controlled Identifiers v1.0` `keyAgreement` verification-method suite identifier (`IW-03`, `S42`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DidKeyAgreementSuiteIdentifier {
     /// Mandatory protocol Module-LWE envelope key-agreement suite (`"chaintorrent_module_lwe_envelope_key_2026"`, `1`).
     ChainTorrentModuleLweEnvelopeKey2026,
@@ -318,12 +318,12 @@ pub type DidKeyAgreementSuiteIdentifierAdmissionReturn =
     Result<DidKeyAgreementSuiteIdentifier, KeyCommitmentError>;
 
 /// Closed `RFC 10024` TLS 1.3 post-quantum hybrid key-exchange group identifier (`XA-11`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TlsKeyExchangeGroupIdentifier {
-    /// `NIST` Category 5 primary hybrid group `SecP384r1MLKEM1024` (`"secp384r1_mlkem1024"`, `0x11ED`).
-    SecP384r1MlKem1024,
     /// Interoperability fallback floor hybrid group `X25519MLKEM768` (`"x25519_mlkem768"`, `0x11EC`).
     X25519MlKem768,
+    /// `NIST` Category 5 primary hybrid group `SecP384r1MLKEM1024` (`"secp384r1_mlkem1024"`, `0x11ED`).
+    SecP384r1MlKem1024,
 }
 
 /// Two-arm boundary admission return type for [`TlsKeyExchangeGroupIdentifier`].
@@ -331,7 +331,7 @@ pub type TlsKeyExchangeGroupIdentifierAdmissionReturn =
     Result<TlsKeyExchangeGroupIdentifier, KeyCommitmentError>;
 
 /// Closed `XA-11` TLS 1.3 AEAD cipher-suite identifier.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TlsCipherSuiteIdentifier {
     /// Mandatory 256-bit key / 384-bit hash suite `TLS_AES_256_GCM_SHA384` (`"tls_aes_256_gcm_sha384"`, `0x1302`).
     TlsAes256GcmSha384,
@@ -342,7 +342,7 @@ pub type TlsCipherSuiteIdentifierAdmissionReturn =
     Result<TlsCipherSuiteIdentifier, KeyCommitmentError>;
 
 /// Closed `XA-11` TLS 1.3 peer-authentication mode identifier.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TlsPeerAuthenticationMode {
     /// Pinned pure `ML-DSA-87` key commitment on daemon and relayer channels (`"pinned_pure_ml_dsa_87"`, `1`).
     PinnedPureMlDsa87,
@@ -358,7 +358,7 @@ pub type TlsPeerAuthenticationModeAdmissionReturn =
 pub type KeyCommitmentFormSchemaReturn = Result<FieldFrameSchema, KeyCommitmentError>;
 
 /// Closed bounded form descriptor for [`super::HandshakeKeyCommitment`] (`S42`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HandshakeKeyCommitmentFormDescriptor {
     /// Strict post-quantum or `RFC 10073` `P-384` hybrid handshake form (`"handshake_key_commitment_pq_or_hybrid"`, `1`).
     PostQuantumOrHybridHandshake,
@@ -373,7 +373,7 @@ pub type HandshakeKeyCommitmentFormDescriptorAdmissionReturn =
     Result<HandshakeKeyCommitmentFormDescriptor, KeyCommitmentError>;
 
 /// Closed bounded form descriptor for [`super::PqKeyCommitment`] (`IW-03`, `S42`, `X33`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PqKeyCommitmentFormDescriptor {
     /// Initial unrotated `ML-DSA-87` post-quantum anchor form (`"pq_key_commitment_initial_ml_dsa_87"`, `1`).
     InitialMlDsa87Anchor,
@@ -386,7 +386,7 @@ pub type PqKeyCommitmentFormDescriptorAdmissionReturn =
     Result<PqKeyCommitmentFormDescriptor, KeyCommitmentError>;
 
 /// Closed bounded form descriptor for [`super::DidDocumentAnchor`] (`IW-03`, `S42`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DidDocumentAnchorFormDescriptor {
     /// Compact `bytes64` on-chain RFC 8785 JCS DID-document digest form (`"did_document_anchor_on_chain_jcs_digest"`, `1`).
     OnChainJcsDigest,
@@ -401,7 +401,7 @@ pub type DidDocumentAnchorFormDescriptorAdmissionReturn =
     Result<DidDocumentAnchorFormDescriptor, KeyCommitmentError>;
 
 /// Closed bounded form descriptor for [`super::TlsProfileDescriptor`] (`XA-11`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TlsProfileDescriptorFormDescriptor {
     /// Pinned pure `ML-DSA-87` daemon and relayer TLS 1.3 channel profile (`"tls_profile_pinned_ml_dsa_87_channel"`, `1`).
     PinnedMlDsa87Channel,

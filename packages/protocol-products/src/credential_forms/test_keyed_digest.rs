@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::{
     KEYED_DIGEST_BYTE_LENGTH, MAX_DIGEST_KEY_BYTE_LENGTH, SecretWrapperConstructorParamsOverrides,
@@ -200,7 +200,7 @@ fn product_keyed_digest_enforces_bounds_overflow_folds_large_encodings_and_separ
     assert_eq!(d_large_a1, d_large_a2);
     assert_ne!(d_large_a1, d_large_b);
 
-    let all_five: HashSet<_> = [d_param, d_issuance, d_cred, d_su_cred, d_witness]
+    let all_five: BTreeSet<_> = [d_param, d_issuance, d_cred, d_su_cred, d_witness]
         .into_iter()
         .collect();
     assert_eq!(all_five.len(), 5);

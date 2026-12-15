@@ -1,2 +1,5 @@
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\packages\canonical-codec)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.32s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.15s

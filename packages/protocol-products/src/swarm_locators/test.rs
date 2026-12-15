@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor};
 
@@ -22,8 +22,8 @@ use super::{
     MIN_CANDIDATE_ENDPOINT_PAYLOAD_BYTES, MIN_MAGNET_URI_BYTES, MerkleStreamLocatorViewOverrides,
     PeerIpReachability, SwarmCodecKind, SwarmLocatorDomain, SwarmLocatorEncodingVersion,
     SwarmLocatorForm, SwarmLocatorKind, SwarmLocatorPayloadView, SwarmLocatorScope,
-    SwarmLocatorTargetView, SwarmLocatorsError, build_bit_torrent_v1_locator_view,
-    build_merkle_stream_locator_view,
+    SwarmLocatorTargetView, SwarmLocatorsConformanceCheck, SwarmLocatorsError,
+    build_bit_torrent_v1_locator_view, build_merkle_stream_locator_view,
 };
 
 fn assert_closed_identifier_domain<T>(
@@ -41,8 +41,8 @@ fn assert_closed_identifier_domain<T>(
         + TryFrom<&'static str, Error = SwarmLocatorsError>
         + TryFrom<u8, Error = SwarmLocatorsError>,
 {
-    let names: HashSet<&'static str> = items.iter().copied().map(name_of).collect();
-    let codes: HashSet<u8> = items.iter().copied().map(wire_code_of).collect();
+    let names: BTreeSet<&'static str> = items.iter().copied().map(name_of).collect();
+    let codes: BTreeSet<u8> = items.iter().copied().map(wire_code_of).collect();
     assert_eq!(items.len(), expected_len);
     assert_eq!(names.len(), expected_len);
     assert_eq!(codes.len(), expected_len);
@@ -316,7 +316,7 @@ fn form_descriptors_and_views_project_closed_metadata_and_validated_schemas() {
     ));
 
     // Act
-    let unique_locator_forms: HashSet<[u8; 4]> = locator_forms
+    let unique_locator_forms: BTreeSet<[u8; 4]> = locator_forms
         .into_iter()
         .map(|f| {
             [
@@ -327,7 +327,7 @@ fn form_descriptors_and_views_project_closed_metadata_and_validated_schemas() {
             ]
         })
         .collect();
-    let unique_peer_forms: HashSet<[u8; 3]> = peer_forms
+    let unique_peer_forms: BTreeSet<[u8; 3]> = peer_forms
         .into_iter()
         .map(|f| {
             [
@@ -541,3 +541,45 @@ fn form_descriptors_and_views_project_closed_metadata_and_validated_schemas() {
         assert_eq!(schema.field_count(), 7);
     }
 } // form_descriptors_and_views_project_closed_metadata_and_validated_schemas
+
+/// Covers: SW-01@v2, SW-02@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in swarm_locators derives total Ord matching its ALL slice and ascending wire_code order.
+/// Arrange: ALL slices of all nine identifiers, SwarmLocatorForm, CandidatePeerForm, and SwarmLocatorsConformanceCheck.
+/// Act: verify strict ascending Ord windows (and ascending wire_code on all nine identifiers) and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL in exact order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_coded_ord(&SwarmLocatorDomain::ALL, SwarmLocatorDomain::wire_code);
+    assert_coded_ord(
+        &SwarmLocatorEncodingVersion::ALL,
+        SwarmLocatorEncodingVersion::wire_code,
+    );
+    assert_coded_ord(&SwarmCodecKind::ALL, SwarmCodecKind::wire_code);
+    assert_coded_ord(&SwarmLocatorKind::ALL, SwarmLocatorKind::wire_code);
+    assert_coded_ord(&SwarmLocatorScope::ALL, SwarmLocatorScope::wire_code);
+    assert_coded_ord(&DiscoverySourceId::ALL, DiscoverySourceId::wire_code);
+    assert_coded_ord(&CandidatePeerPolicy::ALL, CandidatePeerPolicy::wire_code);
+    assert_coded_ord(
+        &CandidatePeerEndpointKind::ALL,
+        CandidatePeerEndpointKind::wire_code,
+    );
+    assert_coded_ord(&PeerIpReachability::ALL, PeerIpReachability::wire_code);
+    assert_ord(&SwarmLocatorForm::ALL);
+    assert_ord(&CandidatePeerForm::ALL);
+    assert_ord(&SwarmLocatorsConformanceCheck::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

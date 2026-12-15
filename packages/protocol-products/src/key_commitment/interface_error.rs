@@ -251,7 +251,7 @@ pub type TlsProfileDescriptorStrategy = BoxedStrategy<TlsProfileDescriptor>;
 
 /// Closed identifier naming every valid round-trip and malformed-refusal conformance check across [`super`]'s four boundary products.
 #[cfg(any(test, feature = "test-support"))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KeyCommitmentConformanceCheck {
     /// Valid [`HandshakeKeyCommitment`] decode round-trip and deterministic re-encoding check.
     HandshakeKeyCommitmentValidRoundTrip,

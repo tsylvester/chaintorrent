@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm};
 use crate::delivery_statements::VerifierForm;
@@ -32,11 +32,11 @@ fn closed_identifiers_round_trip_distinct_spellings_and_wire_codes_and_refuse_un
     let bad_name = "unknown_variant";
 
     // Act
-    let domain_names: HashSet<&'static str> = CompatibilitySuiteDomain::ALL
+    let domain_names: BTreeSet<&'static str> = CompatibilitySuiteDomain::ALL
         .into_iter()
         .map(CompatibilitySuiteDomain::name)
         .collect();
-    let domain_codes: HashSet<u8> = CompatibilitySuiteDomain::ALL
+    let domain_codes: BTreeSet<u8> = CompatibilitySuiteDomain::ALL
         .into_iter()
         .map(CompatibilitySuiteDomain::wire_code)
         .collect();

@@ -109,7 +109,7 @@ pub const MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES: usize = 65_536;
 /// assert_eq!(ct512_tuple, ("ct_merkle_512_4k_v1", 1_u8, 4_096, 64, 128));
 /// assert_eq!(bao1k_tuple, ("blake3_bao_1k", 2_u8, 1_024, 32, 64));
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CommitmentSchemeId {
     /// Post-quantum `512`-bit `4 KiB`-leaf verified-streaming commitment scheme (`"ct_merkle_512_4k_v1"`, wire code `1`).
     CtMerkle512_4kV1,
@@ -162,7 +162,7 @@ pub struct SliceGeometryParams {
 ///     assert_eq!(PlaintextRootDisclosureMode::try_from_wire_code(mode.wire_code()), Ok(mode));
 /// }
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PlaintextRootDisclosureMode {
     /// Public universal `CT-MERKLE-512-4K-V1` plaintext-root identity (`"public"`, wire code `1`).
     Public,
@@ -174,7 +174,7 @@ pub enum PlaintextRootDisclosureMode {
 
 /// Closed canonical wire-codec selector choosing self-tagged [`canonical_codec::field_frame`] framing or
 /// `32`-byte word [`canonical_codec::evm_abi`] framing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleCodecKind {
     /// Deterministic self-tagged byte-frame wire encoding (`"field_frame"`, wire code `1`).
     FieldFrame,
@@ -183,7 +183,7 @@ pub enum MerkleCodecKind {
 }
 
 /// Closed target-object role identifier carried by Merkle root, outboard, and verified-slice product forms.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleObjectRole {
     /// Plaintext content object commitment (`"plaintext"`, wire code `1`).
     Plaintext,
@@ -196,7 +196,7 @@ pub enum MerkleObjectRole {
 }
 
 /// Closed additive encoding-version identifier governing private canonical encodings across all five product wrappers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleCommitmentEncodingVersion {
     /// Initial `1`-byte additive wire version (`"v1"`, wire tag `1_u8`).
     V1,
@@ -262,7 +262,7 @@ pub struct MerkleRootFromFieldValueParams<'a> {
 /// assert_eq!(recovered, bao_root);
 /// # Ok::<(), MerkleCommitmentError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MerkleRoot {
     pub(super) scheme_id: CommitmentSchemeId,
     pub(super) bytes: [u8; MERKLE_ROOT_BYTE_LENGTH],

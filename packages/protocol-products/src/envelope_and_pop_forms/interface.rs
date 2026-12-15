@@ -283,7 +283,7 @@ pub(super) struct PairwiseSyncHeaderSample {
 pub(super) type PairwiseSyncHeaderStrategy = BoxedStrategy<PairwiseSyncHeaderSample>;
 
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeFormsDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
@@ -307,7 +307,7 @@ pub enum EnvelopeFormsDomain {
 pub type EnvelopeFormsDomainAdmissionReturn = Result<EnvelopeFormsDomain, EnvelopeFormsError>;
 
 /// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeFormsEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
     V1,
@@ -361,7 +361,7 @@ pub type EnvelopeFormsEncodingVersionAdmissionReturn =
 /// assert_eq!(pairwise.hpke_kem_id(), Some(HPKE_KEM_ID_ML_KEM_1024));
 /// assert!(!pairwise_admits);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeAlgebraIdentifier {
     /// Post-quantum `NIST` Category 5 `Module-LWE` recipient delivery algebra (`"module_lwe_cat5"`, wire code `1`).
     ModuleLweCat5,
@@ -387,7 +387,7 @@ pub type EnvelopeAlgebraIdentifierAdmissionReturn =
 pub type EnvelopeFormSchemaReturn = Result<FieldFrameSchema, EnvelopeFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_keys_and_pop::EnvelopePublicKeyProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopePublicKeyFormDescriptor {
     /// Category 5 `Module-LWE` recipient envelope public key (`"envelope_public_key_module_lwe_cat5_recipient"`, wire code `1`).
     ModuleLweCat5Recipient,
@@ -410,7 +410,7 @@ pub type EnvelopePublicKeyFormDescriptorAdmissionReturn =
     Result<EnvelopePublicKeyFormDescriptor, EnvelopeFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_keys_and_pop::EnvelopeSecretKeyProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeSecretKeyFormDescriptor {
     /// Category 5 `Module-LWE` recipient envelope secret key (`"envelope_secret_key_module_lwe_cat5_recipient"`, wire code `1`).
     ModuleLweCat5Recipient,
@@ -433,7 +433,7 @@ pub type EnvelopeSecretKeyFormDescriptorAdmissionReturn =
     Result<EnvelopeSecretKeyFormDescriptor, EnvelopeFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_keys_and_pop::PopStatementProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PopStatementFormDescriptor {
     /// Category 5 `Module-LWE` `T1` short-key recipient registration PoP (`"pop_statement_mlwe_cat5_t1_short_key_pop"`, wire code `1`).
     MlweCat5T1ShortKeyPop,
@@ -456,7 +456,7 @@ pub type PopStatementFormDescriptorAdmissionReturn =
     Result<PopStatementFormDescriptor, EnvelopeFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_envelope_and_error::EnvelopeProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeProductFormDescriptor {
     /// `C12-MP` Category 5 asset-scoped `Module-LWE` `E81` stream credential envelope (`"envelope_c12_mp_cat5_asset_mlwe"`, wire code `1`).
     C12MpCat5AssetMlwe,
@@ -483,7 +483,7 @@ pub type EnvelopeProductFormDescriptorAdmissionReturn =
     Result<EnvelopeProductFormDescriptor, EnvelopeFormsError>;
 
 /// Closed bounded form descriptor for [`super::interface_envelope_and_error::WrapCoinsProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum WrapCoinsFormDescriptor {
     /// Single-use `C12-MP` Category 5 asset-scoped `Module-LWE` wrap coins (`"wrap_coins_c12_mp_cat5_asset_mlwe"`, wire code `1`).
     C12MpCat5AssetMlwe,

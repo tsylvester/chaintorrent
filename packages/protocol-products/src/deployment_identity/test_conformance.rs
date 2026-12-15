@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::{
     KEYED_DIGEST_BYTE_LENGTH, MAX_DIGEST_KEY_BYTE_LENGTH, SecretWrapperConstructorParamsOverrides,
@@ -233,7 +233,7 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_nine_p
     assert_eq!(max_ctx_ok.bytes.len(), KEYED_DIGEST_BYTE_LENGTH);
     assert_eq!(digests[0], dep_repeat);
     assert_ne!(digests[5], unconstrained_interval_digest);
-    let distinct: HashSet<_> = digests.into_iter().collect();
+    let distinct: BTreeSet<_> = digests.into_iter().collect();
     assert_eq!(distinct.len(), 9);
 } // product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_nine_product_tags
 

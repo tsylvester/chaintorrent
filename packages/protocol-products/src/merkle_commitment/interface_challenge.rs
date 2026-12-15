@@ -5,7 +5,7 @@ use super::interface::{
 };
 
 /// Closed bounded form descriptor for [`MerkleCustodyChallengeProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MerkleCustodyChallengeForm {
     /// Challenge request emitted to a custody seeder or host.
     Request {

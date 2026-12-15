@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
@@ -276,7 +276,7 @@ fn run_delivery_statements_conformance_verifies_all_forms_and_detects_contract_v
     };
 
     // Act
-    let check_names: HashSet<&'static str> = DeliveryStatementsConformanceCheck::ALL
+    let check_names: BTreeSet<&'static str> = DeliveryStatementsConformanceCheck::ALL
         .into_iter()
         .map(DeliveryStatementsConformanceCheck::name)
         .collect();

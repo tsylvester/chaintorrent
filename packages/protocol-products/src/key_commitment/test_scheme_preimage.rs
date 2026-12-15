@@ -89,7 +89,7 @@ fn signature_scheme_and_tls_group_capability_projections_match_protocol_matrix()
             },
         ]
     );
-    assert_eq!(cat5_capable, [true, false]);
+    assert_eq!(cat5_capable, [false, true]);
 } // signature_scheme_and_tls_group_capability_projections_match_protocol_matrix
 
 struct PreimageRefusalCase {

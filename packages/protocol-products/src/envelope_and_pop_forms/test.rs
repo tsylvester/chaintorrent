@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 
@@ -10,8 +10,10 @@ use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm};
 use crate::key_commitment::DidKeyAgreementSuiteIdentifier;
 
 use super::{
-    EnvelopeAlgebraIdentifier, EnvelopeFormsDomain, EnvelopeFormsEncodingVersion,
-    EnvelopeFormsError, HPKE_KEM_ID_ML_KEM_1024, HPKE_KEM_ID_MLKEM1024_P384,
+    EnvelopeAlgebraIdentifier, EnvelopeFormsConformanceCheck, EnvelopeFormsDomain,
+    EnvelopeFormsEncodingVersion, EnvelopeFormsError, EnvelopeProductFormDescriptor,
+    EnvelopePublicKeyFormDescriptor, EnvelopeSecretKeyFormDescriptor, HPKE_KEM_ID_ML_KEM_1024,
+    HPKE_KEM_ID_MLKEM1024_P384, PopStatementFormDescriptor, WrapCoinsFormDescriptor,
 };
 
 /// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
@@ -28,17 +30,17 @@ fn domain_version_and_algebra_identifiers_round_trip_spellings_and_wire_codes_an
     let algebras = EnvelopeAlgebraIdentifier::ALL;
 
     // Act
-    let domain_names: HashSet<&'static str> =
+    let domain_names: BTreeSet<&'static str> =
         domains.into_iter().map(EnvelopeFormsDomain::name).collect();
-    let domain_codes: HashSet<u8> = domains
+    let domain_codes: BTreeSet<u8> = domains
         .into_iter()
         .map(EnvelopeFormsDomain::wire_code)
         .collect();
-    let algebra_names: HashSet<&'static str> = algebras
+    let algebra_names: BTreeSet<&'static str> = algebras
         .into_iter()
         .map(EnvelopeAlgebraIdentifier::name)
         .collect();
-    let algebra_codes: HashSet<u8> = algebras
+    let algebra_codes: BTreeSet<u8> = algebras
         .into_iter()
         .map(EnvelopeAlgebraIdentifier::wire_code)
         .collect();
@@ -439,3 +441,65 @@ fn algebra_projections_and_credential_form_compatibility_matrix_match_specificat
         EnvelopeAlgebraIdentifier::DualModuleLweBls12_381
     );
 } // algebra_projections_and_credential_form_compatibility_matrix_match_specification
+
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, and conformance check in envelope_and_pop_forms derives total Ord matching its ALL slice and ascending wire_code order.
+/// Arrange: ALL slices of all three identifiers, all five form descriptors, and EnvelopeFormsConformanceCheck.
+/// Act: verify strict ascending Ord and wire_code windows and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_coded_ord(&EnvelopeFormsDomain::ALL, EnvelopeFormsDomain::wire_code);
+    assert_coded_ord(
+        &EnvelopeFormsEncodingVersion::ALL,
+        EnvelopeFormsEncodingVersion::wire_code,
+    );
+    assert_coded_ord(
+        &EnvelopeAlgebraIdentifier::ALL,
+        EnvelopeAlgebraIdentifier::wire_code,
+    );
+    assert_coded_ord(
+        &EnvelopePublicKeyFormDescriptor::ALL,
+        EnvelopePublicKeyFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &EnvelopeSecretKeyFormDescriptor::ALL,
+        EnvelopeSecretKeyFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &PopStatementFormDescriptor::ALL,
+        PopStatementFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &EnvelopeProductFormDescriptor::ALL,
+        EnvelopeProductFormDescriptor::wire_code,
+    );
+    assert_coded_ord(
+        &WrapCoinsFormDescriptor::ALL,
+        WrapCoinsFormDescriptor::wire_code,
+    );
+    assert!(
+        EnvelopeFormsConformanceCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    let checks: BTreeSet<EnvelopeFormsConformanceCheck> = EnvelopeFormsConformanceCheck::ALL
+        .iter()
+        .rev()
+        .copied()
+        .collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        EnvelopeFormsConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

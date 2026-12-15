@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use boundary_wrappers::secret_wrapper::{
@@ -411,7 +411,7 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_domain_separates_pro
     );
     assert_eq!(max_ctx_ok.bytes.len(), KEYED_DIGEST_BYTE_LENGTH);
     assert_eq!(d_evm, d_evm_repeat);
-    let distinct: HashSet<_> = [d_evm, d_pq_i, d_dual, d_pq_v].into_iter().collect();
+    let distinct: BTreeSet<_> = [d_evm, d_pq_i, d_dual, d_pq_v].into_iter().collect();
     assert_eq!(distinct.len(), 4);
     assert_eq!(d_same_evm, expected_same_evm);
     assert_ne!(d_same_evm, d_same_pq);

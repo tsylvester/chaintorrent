@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use boundary_wrappers::single_use_wrapper::{
@@ -406,7 +406,7 @@ fn run_deployment_identity_form_conformance_verifies_all_forms_and_detects_contr
         });
 
     // Act
-    let check_names: HashSet<&'static str> = DeploymentIdentityConformanceCheck::ALL
+    let check_names: BTreeSet<&'static str> = DeploymentIdentityConformanceCheck::ALL
         .into_iter()
         .map(DeploymentIdentityConformanceCheck::name)
         .collect();

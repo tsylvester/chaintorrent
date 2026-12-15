@@ -392,7 +392,7 @@ pub type RelatedReleaseAndHashCardPairStrategy = BoxedStrategy<RelatedReleaseAnd
 
 /// Closed identifier naming every valid round-trip, malformed-refusal, versioned-encoding, and `IC-09@v2` release-admission conformance check in [`super::run_compatibility_suite_conformance`].
 #[cfg(any(test, feature = "test-support"))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompatibilitySuiteConformanceCheck {
     /// Valid [`CompatibilityStatementProduct`] decode round-trip and deterministic re-encoding check.
     StatementValidRoundTrip,
