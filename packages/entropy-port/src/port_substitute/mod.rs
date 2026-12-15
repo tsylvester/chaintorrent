@@ -408,3 +408,60 @@
 //!   Decision: exhaustive `match` identifies no lower `std::error::Error` cause.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod interface;
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod port_contract;
+mod port_contract_checks;
+mod port_contract_error;
+mod port_contract_probes;
+mod substitute;
+mod substitute_invoke;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_port_contract_dispatch;
+#[cfg(test)]
+mod test_port_contract_error;
+#[cfg(test)]
+mod test_port_contract_probes;
+#[cfg(test)]
+mod test_port_contract_scope_and_faults;
+#[cfg(test)]
+mod test_substitute_error;
+#[cfg(test)]
+mod test_substitute_faults;
+#[cfg(test)]
+mod test_substitute_invoke;
+
+pub use self::interface::{
+    DEFAULT_ENTROPY_SUBSTITUTE_SEED, DEFAULT_NON_REPETITION_PROBE_BYTE_LENGTH,
+    ENTROPY_PORT_CONTRACT_CHILD_LABEL, ENTROPY_PORT_CONTRACT_FINGERPRINT_CUSTOMIZATION,
+    ENTROPY_PORT_CONTRACT_FINGERPRINT_KEY, ENTROPY_SUBSTITUTE_STREAM_CUSTOMIZATION,
+    ENTROPY_SUBSTITUTE_STREAM_KEY_PREFIX, EntropyPortContractDeps, EntropyPortContractErrorReturn,
+    EntropyPortContractFn, EntropyPortContractFuture, EntropyPortContractParams,
+    EntropyPortContractPayload, EntropyPortContractReturn, EntropyPortContractSuccessReturn,
+    EntropyPortDeterminismMode, EntropyPortFaultContractMode, EntropyPortSubstitute,
+    EntropyPortSubstituteConstructorParams, EntropyPortSubstituteReturn,
+    EntropySubstituteActiveMode, EntropySubstituteCallRecord, EntropySubstituteControlReturn,
+    EntropySubstituteError, EntropySubstituteFaultDirective, EntropySubstituteFaultKind,
+    EntropySubstituteInitialState, EntropySubstituteMemberError, EntropySubstituteRecordedOutcome,
+    EntropySubstituteSnapshot, EntropySubstituteSnapshotReturn,
+    MAX_ENTROPY_SUBSTITUTE_RECORDED_CALLS, MIN_NON_REPETITION_WINDOW_BYTE_LENGTH,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EntropyPortContractDepsOverrides, EntropyPortContractParamsOverrides,
+    EntropyPortContractPayloadOverrides, EntropyPortContractSuccessReturnOverrides,
+    EntropyPortSubstituteConstructorParamsOverrides, EntropySubstituteCallRecordOverrides,
+    EntropySubstituteSnapshotOverrides, build_entropy_port_contract_deps,
+    build_entropy_port_contract_params, build_entropy_port_contract_payload,
+    build_entropy_port_contract_success_return, build_entropy_port_substitute,
+    build_entropy_port_substitute_constructor_params, build_entropy_substitute_call_record,
+    build_entropy_substitute_snapshot, mock_run_entropy_port_contract,
+};
+pub use self::port_contract::run_entropy_port_contract;
