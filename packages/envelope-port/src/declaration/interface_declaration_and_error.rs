@@ -1,5 +1,7 @@
 //! Effect-declaration sum type, validated static [`EnvelopeMemberDeclaration`] value object, constructor parameters, return aliases, and secret-free [`EnvelopeDeclarationError`] surface for [`super`].
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
 use protocol_products::compatibility_suite::{
@@ -20,7 +22,7 @@ use super::interface::{
 use super::interface_bundles::EnvelopeOperationSlotDeclaration;
 
 /// Closed effect-declaration sum type distinguishing stateless in-process transforms from irreversible side-effecting members.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeDeclaredEffect {
     /// Stateless in-process cryptographic transform performing zero external or durable side effects.
     StatelessInProcess,
@@ -34,7 +36,7 @@ pub enum EnvelopeDeclaredEffect {
 }
 
 /// Constructor input parameters validated by [`EnvelopeMemberDeclaration::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EnvelopeMemberDeclarationConstructorParams {
     /// Concrete `envelope-port` member identifier.
     pub identifier: EnvelopeIdentifier,
@@ -62,32 +64,32 @@ pub struct EnvelopeMemberDeclarationConstructorParams {
     pub secret_key_custody_class: SecretCustodyClass,
     /// Registration PoP or pairwise device-binding statement form descriptor.
     pub pop_statement_form: PopStatementFormDescriptor,
-    /// Admitted caller-supplied key-generation seed material kinds (`[DerivedKeyMaterial, EntropyDraw]`; never `HolderSeed`).
-    pub accepted_seed_material_kinds: Vec<SecretMaterialKind>,
+    /// Admitted caller-supplied key-generation seed material kinds (`{DerivedKeyMaterial, EntropyDraw}`; never `HolderSeed`).
+    pub accepted_seed_material_kinds: BTreeSet<SecretMaterialKind>,
     /// Inclusive minimum key-generation seed byte length (`32`).
     pub min_seed_bytes: usize,
     /// Inclusive maximum key-generation seed byte length (`64`).
     pub max_seed_bytes: usize,
-    /// Admitted bearer `CredentialForm` variants (`empty` on `Q17g` pairwise members).
-    pub accepted_credential_forms: Vec<CredentialForm>,
-    /// Admitted wrapped `EnvelopeProductFormDescriptor` variants.
-    pub accepted_envelope_forms: Vec<EnvelopeProductFormDescriptor>,
-    /// Admitted single-use `WrapCoinsFormDescriptor` variants.
-    pub accepted_wrap_coins_forms: Vec<WrapCoinsFormDescriptor>,
-    /// Admitted `SingleUseCommitMode` values on `wrap`.
-    pub accepted_wrap_commit_modes: Vec<SingleUseCommitMode>,
+    /// Admitted bearer `CredentialForm` set (`empty` on `Q17g` pairwise members).
+    pub accepted_credential_forms: BTreeSet<CredentialForm>,
+    /// Admitted wrapped `EnvelopeProductFormDescriptor` set.
+    pub accepted_envelope_forms: BTreeSet<EnvelopeProductFormDescriptor>,
+    /// Admitted single-use `WrapCoinsFormDescriptor` set.
+    pub accepted_wrap_coins_forms: BTreeSet<WrapCoinsFormDescriptor>,
+    /// Admitted `SingleUseCommitMode` set on `wrap`.
+    pub accepted_wrap_commit_modes: BTreeSet<SingleUseCommitMode>,
     /// Admitted `Q17g` pairwise synced secret material kind (`None` on `RecipientDelivery`; `Some(RecipientEnvelopeSecret)` on `PairwiseDevicePairing`).
     pub pairwise_synced_secret_material_kind: Option<SecretMaterialKind>,
     /// Inclusive minimum `Q17g` pairwise plaintext `envelope_secrets` byte length (`0` on `RecipientDelivery`; `16` on `PairwiseDevicePairing`).
     pub min_pairwise_plaintext_secrets_bytes: usize,
     /// Inclusive maximum `Q17g` pairwise plaintext `envelope_secrets` byte length (`0` on `RecipientDelivery`; `262_128` on `PairwiseDevicePairing`).
     pub max_pairwise_plaintext_secrets_bytes: usize,
-    /// Admitted `SuiteChainFormsIdentifier` profiles (`[Evm, ChainPq]` or `[Evm]`).
-    pub admitted_chain_forms: Vec<SuiteChainFormsIdentifier>,
-    /// Admitted `SuiteKdfIdentifier` collaborators.
-    pub admitted_suite_kdfs: Vec<SuiteKdfIdentifier>,
-    /// Admitted `SuiteHashToScalarIdentifier` pairing collaborators (`empty` on pure-lattice and pairwise members).
-    pub admitted_hash_to_scalars: Vec<SuiteHashToScalarIdentifier>,
+    /// Admitted `SuiteChainFormsIdentifier` profile set (`{Evm, ChainPq}` or `{Evm}`).
+    pub admitted_chain_forms: BTreeSet<SuiteChainFormsIdentifier>,
+    /// Admitted `SuiteKdfIdentifier` collaborator set.
+    pub admitted_suite_kdfs: BTreeSet<SuiteKdfIdentifier>,
+    /// Admitted `SuiteHashToScalarIdentifier` pairing collaborator set (`empty` on pure-lattice and pairwise members).
+    pub admitted_hash_to_scalars: BTreeSet<SuiteHashToScalarIdentifier>,
     /// Four-operation slot, cross-slot relation, and output-inheritance declarations in `[GenerateKeys, VerifyPop, Wrap, Unwrap]` order.
     pub operation_declarations: Vec<EnvelopeOperationSlotDeclaration>,
     /// Declared side-effect posture (`StatelessInProcess`).
@@ -103,7 +105,7 @@ pub struct EnvelopeMemberDeclarationConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, LC-08, IW-05, S32, BRANCH-MEMBER-DECLARATION-PARAMS, BRANCH-DECLARATION-VALID, BRANCH-DECLARATION-ACCESSORS, BRANCH-DECLARATION-HOLDER-SEED-DISALLOWED
+/// // Covers: CR-04, LC-08, IW-05, S32, BRANCH-MEMBER-DECLARATION-PARAMS@v2, BRANCH-DECLARATION-VALID, BRANCH-DECLARATION-ACCESSORS@v2, BRANCH-DECLARATION-HOLDER-SEED-DISALLOWED
 /// // Contract: EnvelopeMemberDeclaration::try_new validates static member projections and exposes typed accessors while refusing SecretMaterialKind::HolderSeed on envelope-port channels.
 /// // Arrange: canonical declaration_params() for DualMlweElgamalBls12_381 and MlKem1024 declaration_params() injecting SecretMaterialKind::HolderSeed into accepted_seed_material_kinds.
 /// // Act: construct the valid declaration via try_new, inspect Wrap slot declaration, and attempt try_new on the HolderSeed-bearing parameters.
@@ -117,7 +119,7 @@ pub struct EnvelopeMemberDeclarationConstructorParams {
 /// // Arrange
 /// let valid_params = EnvelopeIdentifier::DualMlweElgamalBls12_381.declaration_params();
 /// let mut holder_seed_params = EnvelopeIdentifier::MlKem1024.declaration_params();
-/// holder_seed_params.accepted_seed_material_kinds.push(SecretMaterialKind::HolderSeed);
+/// holder_seed_params.accepted_seed_material_kinds.insert(SecretMaterialKind::HolderSeed);
 ///
 /// // Act
 /// let declaration = EnvelopeMemberDeclaration::try_new(valid_params)?;
@@ -136,7 +138,7 @@ pub struct EnvelopeMemberDeclarationConstructorParams {
 /// );
 /// # Ok::<(), EnvelopeDeclarationError>(())
 /// ```
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EnvelopeMemberDeclaration {
     pub(super) identifier: EnvelopeIdentifier,
     pub(super) envelope_algebra: EnvelopeAlgebraIdentifier,
@@ -151,19 +153,19 @@ pub struct EnvelopeMemberDeclaration {
     pub(super) secret_key_material_kind: SecretMaterialKind,
     pub(super) secret_key_custody_class: SecretCustodyClass,
     pub(super) pop_statement_form: PopStatementFormDescriptor,
-    pub(super) accepted_seed_material_kinds: Vec<SecretMaterialKind>,
+    pub(super) accepted_seed_material_kinds: BTreeSet<SecretMaterialKind>,
     pub(super) min_seed_bytes: usize,
     pub(super) max_seed_bytes: usize,
-    pub(super) accepted_credential_forms: Vec<CredentialForm>,
-    pub(super) accepted_envelope_forms: Vec<EnvelopeProductFormDescriptor>,
-    pub(super) accepted_wrap_coins_forms: Vec<WrapCoinsFormDescriptor>,
-    pub(super) accepted_wrap_commit_modes: Vec<SingleUseCommitMode>,
+    pub(super) accepted_credential_forms: BTreeSet<CredentialForm>,
+    pub(super) accepted_envelope_forms: BTreeSet<EnvelopeProductFormDescriptor>,
+    pub(super) accepted_wrap_coins_forms: BTreeSet<WrapCoinsFormDescriptor>,
+    pub(super) accepted_wrap_commit_modes: BTreeSet<SingleUseCommitMode>,
     pub(super) pairwise_synced_secret_material_kind: Option<SecretMaterialKind>,
     pub(super) min_pairwise_plaintext_secrets_bytes: usize,
     pub(super) max_pairwise_plaintext_secrets_bytes: usize,
-    pub(super) admitted_chain_forms: Vec<SuiteChainFormsIdentifier>,
-    pub(super) admitted_suite_kdfs: Vec<SuiteKdfIdentifier>,
-    pub(super) admitted_hash_to_scalars: Vec<SuiteHashToScalarIdentifier>,
+    pub(super) admitted_chain_forms: BTreeSet<SuiteChainFormsIdentifier>,
+    pub(super) admitted_suite_kdfs: BTreeSet<SuiteKdfIdentifier>,
+    pub(super) admitted_hash_to_scalars: BTreeSet<SuiteHashToScalarIdentifier>,
     pub(super) operation_declarations: [EnvelopeOperationSlotDeclaration; 4],
     pub(super) declared_effect: EnvelopeDeclaredEffect,
     pub(super) crash_repetition_policy: EnvelopeCrashRepetitionPolicy,

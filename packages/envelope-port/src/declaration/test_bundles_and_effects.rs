@@ -379,3 +379,112 @@ fn envelope_declared_effect_projects_stateless_and_irreversible_postures() {
         )
     );
 } // envelope_declared_effect_projects_stateless_and_irreversible_postures
+
+/// Covers: CR-04, LC-08, IW-05, S32, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, form descriptor, stage bundle, and effect declaration in envelope-port/declaration derives total Ord matching ALL and ascending wire_code order.
+/// Arrange: ALL slices of all 12 parameterless closed sets plus parameterized VerifiedPopFormDescriptor, EnvelopeDeclaredEffect, EnvelopeStagePlanParams, EnvelopeInputForms, and EnvelopeOutputForms samples.
+/// Act: check adjacent Ord and wire_code windows and collect reversed samples into BTreeSet.
+/// Assert: every ALL slice is strictly ascending in Ord and wire_code, and every BTreeSet reproduces the ascending samples.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use super::{
+        EnvelopeCrashRepetitionPolicy, EnvelopeCrossSlotRelation, EnvelopeDeclarationDomain,
+        EnvelopeIdentifier, EnvelopeOutputSlot,
+    };
+    use std::collections::BTreeSet;
+
+    fn assert_ord_and_code<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord_and_code(
+        &EnvelopeDeclarationDomain::ALL,
+        EnvelopeDeclarationDomain::wire_code,
+    );
+    assert_ord_and_code(&EnvelopeIdentifier::ALL, EnvelopeIdentifier::wire_code);
+    assert_ord_and_code(&EnvelopeChannelRole::ALL, EnvelopeChannelRole::wire_code);
+    assert_ord_and_code(&PairwiseHpkeKemId::ALL, PairwiseHpkeKemId::wire_code);
+    assert_ord_and_code(&EnvelopeOperation::ALL, EnvelopeOperation::wire_code);
+    assert_ord_and_code(&EnvelopeInputSlot::ALL, EnvelopeInputSlot::wire_code);
+    assert_ord_and_code(&EnvelopeOutputSlot::ALL, EnvelopeOutputSlot::wire_code);
+    assert_ord_and_code(
+        &EnvelopeCrossSlotRelation::ALL,
+        EnvelopeCrossSlotRelation::wire_code,
+    );
+    assert_ord_and_code(
+        &EnvelopeEffectPosture::ALL,
+        EnvelopeEffectPosture::wire_code,
+    );
+    assert_ord_and_code(&EnvelopeFinalityMode::ALL, EnvelopeFinalityMode::wire_code);
+    assert_ord_and_code(
+        &EnvelopeCrashRepetitionPolicy::ALL,
+        EnvelopeCrashRepetitionPolicy::wire_code,
+    );
+    assert_ord_and_code(
+        &PairwiseSyncedSecretsFormDescriptor::ALL,
+        PairwiseSyncedSecretsFormDescriptor::wire_code,
+    );
+    assert!(
+        PairwiseHpkeKemId::PureMlKem1024.iana_kem_id()
+            < PairwiseHpkeKemId::HybridMlKem1024P384.iana_kem_id()
+    );
+
+    let verified_pops = [
+        VerifiedPopFormDescriptor::RecipientRegistration {
+            algebra: EnvelopeAlgebraIdentifier::ModuleLweCat5,
+            principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+            signer_commitment_form:
+                HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+        },
+        VerifiedPopFormDescriptor::PairwiseDeviceBinding {
+            hpke_kem_id: PairwiseHpkeKemId::PureMlKem1024,
+            reader_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+        },
+    ];
+    assert!(verified_pops[0] < verified_pops[1]);
+
+    let effects = [
+        EnvelopeDeclaredEffect::StatelessInProcess,
+        EnvelopeDeclaredEffect::Irreversible {
+            finality_mode: EnvelopeFinalityMode::Compensable,
+            refusal_can_follow_own_effect: false,
+        },
+        EnvelopeDeclaredEffect::Irreversible {
+            finality_mode: EnvelopeFinalityMode::Terminal,
+            refusal_can_follow_own_effect: true,
+        },
+    ];
+    assert!(effects.windows(2).all(|w| w[0] < w[1]));
+
+    let plans = [
+        EnvelopeStagePlanParams::RecipientGenerateKeys(build_recipient_generate_keys_plan_params(
+            Default::default(),
+        )),
+        EnvelopeStagePlanParams::PairwiseUnwrap(build_pairwise_unwrap_plan_params(
+            Default::default(),
+        )),
+    ];
+    assert!(plans[0] < plans[1]);
+
+    let inputs = [
+        EnvelopeInputForms::RecipientGenerateKeys(build_recipient_generate_keys_input_forms(
+            Default::default(),
+        )),
+        EnvelopeInputForms::PairwiseUnwrap(build_pairwise_unwrap_input_forms(Default::default())),
+    ];
+    assert!(inputs[0] < inputs[1]);
+
+    let outputs = [
+        EnvelopeOutputForms::RecipientGenerateKeys(build_recipient_generate_keys_output_forms(
+            Default::default(),
+        )),
+        EnvelopeOutputForms::PairwiseUnwrap(build_pairwise_unwrap_output_forms(Default::default())),
+    ];
+    assert!(outputs[0] < outputs[1]);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

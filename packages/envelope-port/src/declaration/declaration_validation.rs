@@ -1,5 +1,7 @@
 //! Invariant validation (`EnvelopeMemberDeclaration::try_new`) and typed read accessors for [`EnvelopeMemberDeclaration`].
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
 use protocol_products::compatibility_suite::{
@@ -124,7 +126,7 @@ fn validate_seed_and_pairwise_bounds(
             EnvelopeDeclarationError::HolderSeedDisallowedOnEnvelopeChannel { identifier: id },
         );
     }
-    if params.accepted_seed_material_kinds.as_slice() != EXPECTED_SEED_MATERIAL_KINDS
+    if params.accepted_seed_material_kinds != BTreeSet::from(EXPECTED_SEED_MATERIAL_KINDS)
         || params.min_seed_bytes != MIN_KEY_GENERATION_SEED_BYTES
         || params.max_seed_bytes != MAX_KEY_GENERATION_SEED_BYTES
     {
@@ -169,20 +171,58 @@ fn validate_forms_and_collaborators(
     params: &EnvelopeMemberDeclarationConstructorParams,
 ) -> InternalUnitReturn {
     let id = params.identifier;
-    if params.accepted_credential_forms.as_slice() != id.accepted_credential_forms()
-        || params.accepted_envelope_forms.as_slice() != id.accepted_envelope_forms()
-        || params.accepted_wrap_coins_forms.as_slice() != id.accepted_wrap_coins_forms()
-        || params.accepted_wrap_commit_modes.as_slice() != id.accepted_wrap_commit_modes()
+    if params.accepted_credential_forms
+        != id
+            .accepted_credential_forms()
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+        || params.accepted_envelope_forms
+            != id
+                .accepted_envelope_forms()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
+        || params.accepted_wrap_coins_forms
+            != id
+                .accepted_wrap_coins_forms()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
+        || params.accepted_wrap_commit_modes
+            != id
+                .accepted_wrap_commit_modes()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
     {
         return Err(EnvelopeDeclarationError::AcceptedFormsMismatch { identifier: id });
     }
-    if params.admitted_chain_forms.as_slice() != id.admitted_chain_forms() {
+    if params.admitted_chain_forms
+        != id
+            .admitted_chain_forms()
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+    {
         return Err(EnvelopeDeclarationError::AdmittedChainFormsMismatch { identifier: id });
     }
-    if params.admitted_suite_kdfs.as_slice() != id.admitted_suite_kdfs() {
+    if params.admitted_suite_kdfs
+        != id
+            .admitted_suite_kdfs()
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+    {
         return Err(EnvelopeDeclarationError::AdmittedSuiteKdfMismatch { identifier: id });
     }
-    if params.admitted_hash_to_scalars.as_slice() != id.admitted_hash_to_scalars() {
+    if params.admitted_hash_to_scalars
+        != id
+            .admitted_hash_to_scalars()
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+    {
         return Err(EnvelopeDeclarationError::AdmittedHashToScalarMismatch { identifier: id });
     }
     Ok(())
@@ -376,9 +416,9 @@ impl EnvelopeMemberDeclaration {
         self.pop_statement_form
     }
 
-    /// Borrows the validated key-generation seed [`SecretMaterialKind`] slice.
+    /// Borrows the validated key-generation seed [`SecretMaterialKind`] set.
     #[must_use]
-    pub fn accepted_seed_material_kinds(&self) -> &[SecretMaterialKind] {
+    pub const fn accepted_seed_material_kinds(&self) -> &BTreeSet<SecretMaterialKind> {
         &self.accepted_seed_material_kinds
     }
 
@@ -394,27 +434,27 @@ impl EnvelopeMemberDeclaration {
         self.max_seed_bytes
     }
 
-    /// Borrows the validated accepted [`CredentialForm`] slice.
+    /// Borrows the validated accepted [`CredentialForm`] set.
     #[must_use]
-    pub fn accepted_credential_forms(&self) -> &[CredentialForm] {
+    pub const fn accepted_credential_forms(&self) -> &BTreeSet<CredentialForm> {
         &self.accepted_credential_forms
     }
 
-    /// Borrows the validated accepted [`EnvelopeProductFormDescriptor`] slice.
+    /// Borrows the validated accepted [`EnvelopeProductFormDescriptor`] set.
     #[must_use]
-    pub fn accepted_envelope_forms(&self) -> &[EnvelopeProductFormDescriptor] {
+    pub const fn accepted_envelope_forms(&self) -> &BTreeSet<EnvelopeProductFormDescriptor> {
         &self.accepted_envelope_forms
     }
 
-    /// Borrows the validated accepted [`WrapCoinsFormDescriptor`] slice.
+    /// Borrows the validated accepted [`WrapCoinsFormDescriptor`] set.
     #[must_use]
-    pub fn accepted_wrap_coins_forms(&self) -> &[WrapCoinsFormDescriptor] {
+    pub const fn accepted_wrap_coins_forms(&self) -> &BTreeSet<WrapCoinsFormDescriptor> {
         &self.accepted_wrap_coins_forms
     }
 
-    /// Borrows the validated accepted [`SingleUseCommitMode`] slice.
+    /// Borrows the validated accepted [`SingleUseCommitMode`] set.
     #[must_use]
-    pub fn accepted_wrap_commit_modes(&self) -> &[SingleUseCommitMode] {
+    pub const fn accepted_wrap_commit_modes(&self) -> &BTreeSet<SingleUseCommitMode> {
         &self.accepted_wrap_commit_modes
     }
 
@@ -436,21 +476,21 @@ impl EnvelopeMemberDeclaration {
         self.max_pairwise_plaintext_secrets_bytes
     }
 
-    /// Borrows the validated admitted [`SuiteChainFormsIdentifier`] slice.
+    /// Borrows the validated admitted [`SuiteChainFormsIdentifier`] set.
     #[must_use]
-    pub fn admitted_chain_forms(&self) -> &[SuiteChainFormsIdentifier] {
+    pub const fn admitted_chain_forms(&self) -> &BTreeSet<SuiteChainFormsIdentifier> {
         &self.admitted_chain_forms
     }
 
-    /// Borrows the validated admitted [`SuiteKdfIdentifier`] slice.
+    /// Borrows the validated admitted [`SuiteKdfIdentifier`] set.
     #[must_use]
-    pub fn admitted_suite_kdfs(&self) -> &[SuiteKdfIdentifier] {
+    pub const fn admitted_suite_kdfs(&self) -> &BTreeSet<SuiteKdfIdentifier> {
         &self.admitted_suite_kdfs
     }
 
-    /// Borrows the validated admitted [`SuiteHashToScalarIdentifier`] slice.
+    /// Borrows the validated admitted [`SuiteHashToScalarIdentifier`] set.
     #[must_use]
-    pub fn admitted_hash_to_scalars(&self) -> &[SuiteHashToScalarIdentifier] {
+    pub const fn admitted_hash_to_scalars(&self) -> &BTreeSet<SuiteHashToScalarIdentifier> {
         &self.admitted_hash_to_scalars
     }
 

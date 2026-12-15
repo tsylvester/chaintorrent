@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
 use protocol_products::credential_forms::CredentialForm;
@@ -114,7 +116,7 @@ fn member_admits_chain_forms_by_quantum_posture_and_refuses_classical_elgamal_on
     }
 } // member_admits_chain_forms_by_quantum_posture_and_refuses_classical_elgamal_on_chain_pq
 
-/// Covers: CR-04, LC-08, IW-05, S32, BRANCH-MEMBER-DECLARATION-PARAMS, BRANCH-DECLARATION-VALID, BRANCH-DECLARATION-ACCESSORS
+/// Covers: CR-04, LC-08, IW-05, S32, BRANCH-MEMBER-DECLARATION-PARAMS@v2, BRANCH-DECLARATION-VALID, BRANCH-DECLARATION-ACCESSORS@v2
 /// Contract: declaration_params() and EnvelopeMemberDeclaration::try_new construct a validated declaration for every closed EnvelopeIdentifier variant and expose every field and exhaustive four-operation lookup without heap allocation.
 /// Arrange: all nine EnvelopeIdentifier variants in EnvelopeIdentifier::ALL alongside build_envelope_member_declaration.
 /// Act: build declaration_params(), validate via try_new, construct via build_envelope_member_declaration, and query all typed accessors and operation_declaration across all four operations.
@@ -174,28 +176,44 @@ fn declaration_params_and_try_new_construct_valid_declarations_and_expose_access
         );
         assert_eq!(
             declaration.accepted_seed_material_kinds(),
-            &[
+            &BTreeSet::from([
                 SecretMaterialKind::DerivedKeyMaterial,
                 SecretMaterialKind::EntropyDraw,
-            ]
+            ])
         );
         assert_eq!(declaration.min_seed_bytes(), 32);
         assert_eq!(declaration.max_seed_bytes(), 64);
         assert_eq!(
             declaration.accepted_credential_forms(),
-            member.accepted_credential_forms()
+            &member
+                .accepted_credential_forms()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
         );
         assert_eq!(
             declaration.accepted_envelope_forms(),
-            member.accepted_envelope_forms()
+            &member
+                .accepted_envelope_forms()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
         );
         assert_eq!(
             declaration.accepted_wrap_coins_forms(),
-            member.accepted_wrap_coins_forms()
+            &member
+                .accepted_wrap_coins_forms()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
         );
         assert_eq!(
             declaration.accepted_wrap_commit_modes(),
-            member.accepted_wrap_commit_modes()
+            &member
+                .accepted_wrap_commit_modes()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
         );
         match member.channel_role() {
             EnvelopeChannelRole::RecipientDelivery => {
@@ -214,15 +232,27 @@ fn declaration_params_and_try_new_construct_valid_declarations_and_expose_access
         }
         assert_eq!(
             declaration.admitted_chain_forms(),
-            member.admitted_chain_forms()
+            &member
+                .admitted_chain_forms()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
         );
         assert_eq!(
             declaration.admitted_suite_kdfs(),
-            member.admitted_suite_kdfs()
+            &member
+                .admitted_suite_kdfs()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
         );
         assert_eq!(
             declaration.admitted_hash_to_scalars(),
-            member.admitted_hash_to_scalars()
+            &member
+                .admitted_hash_to_scalars()
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
         );
         assert_eq!(
             declaration.operation_declarations(),

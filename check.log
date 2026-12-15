@@ -2,6 +2,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on shared package cache
-    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
+    Blocking waiting for file lock on build directory
+    Checking envelope-port v0.1.0 (I:\Coding\ChainTorrent\packages\envelope-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.03s

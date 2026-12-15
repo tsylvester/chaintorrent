@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use protocol_products::compatibility_suite::{
     CompatibilityStatementFormDescriptor, SuiteEnvelopeConstructionIdentifier,
@@ -242,11 +244,11 @@ fn try_new_refuses_holder_seed_in_key_generation_seeds_or_pairwise_synced_secret
     let holder_seed_in_keygen = build_envelope_member_declaration_constructor_params(
         EnvelopeMemberDeclarationConstructorParamsOverrides {
             identifier: Some(EnvelopeIdentifier::MlweCat5),
-            accepted_seed_material_kinds: Some(vec![
+            accepted_seed_material_kinds: Some(BTreeSet::from([
                 SecretMaterialKind::DerivedKeyMaterial,
                 SecretMaterialKind::EntropyDraw,
                 SecretMaterialKind::HolderSeed,
-            ]),
+            ])),
             ..Default::default()
         },
     );
@@ -281,7 +283,7 @@ fn try_new_refuses_holder_seed_in_key_generation_seeds_or_pairwise_synced_secret
     );
 } // try_new_refuses_holder_seed_in_key_generation_seeds_or_pairwise_synced_secrets
 
-/// Covers: CR-04, IW-05, BRANCH-DECLARATION-SEED-OR-PAIRWISE-BOUNDS-MISMATCH
+/// Covers: CR-04, IW-05, BRANCH-DECLARATION-SEED-OR-PAIRWISE-BOUNDS-MISMATCH@v2
 /// Contract: EnvelopeMemberDeclaration::try_new enforces [DerivedKeyMaterial, EntropyDraw] seed kinds with [32, 64] byte bounds and role-governed checked AES-256-GCM pairwise plaintext bounds.
 /// Arrange: ten single-field override cases built via build_envelope_member_declaration_constructor_params covering accepted_seed_material_kinds, min_seed_bytes, and max_seed_bytes individually on MlweCat5; pairwise_synced_secret_material_kind, min_pairwise_plaintext_secrets_bytes, and max_pairwise_plaintext_secrets_bytes individually on MlweCat5 (RecipientDelivery); and pairwise_synced_secret_material_kind, min_pairwise_plaintext_secrets_bytes, non-overflow max_pairwise_plaintext_secrets_bytes, and usize::MAX-overflow max_pairwise_plaintext_secrets_bytes individually on MlKem1024 (PairwiseDevicePairing).
 /// Act: evaluate EnvelopeMemberDeclaration::try_new on each single-field out-of-bounds parameter set.
@@ -295,9 +297,9 @@ fn try_new_refuses_invalid_seed_bounds_and_pairwise_plaintext_secret_bounds() {
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(EnvelopeIdentifier::MlweCat5),
-                    accepted_seed_material_kinds: Some(vec![
+                    accepted_seed_material_kinds: Some(BTreeSet::from([
                         SecretMaterialKind::DerivedKeyMaterial,
-                    ]),
+                    ])),
                     ..Default::default()
                 },
             ),

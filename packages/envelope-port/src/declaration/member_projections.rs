@@ -1,5 +1,7 @@
 //! [`EnvelopeIdentifier`] algebra/role/suite/form/custody projections, compatibility predicates, and [`EnvelopeIdentifier::declaration_params`] assembly for [`super`].
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
 use protocol_products::compatibility_suite::{
@@ -338,22 +340,22 @@ impl EnvelopeIdentifier {
             secret_key_material_kind: self.secret_key_material_kind(),
             secret_key_custody_class: self.secret_key_custody_class(),
             pop_statement_form: self.pop_statement_form(),
-            accepted_seed_material_kinds: vec![
+            accepted_seed_material_kinds: BTreeSet::from([
                 SecretMaterialKind::DerivedKeyMaterial,
                 SecretMaterialKind::EntropyDraw,
-            ],
+            ]),
             min_seed_bytes: MIN_KEY_GENERATION_SEED_BYTES,
             max_seed_bytes: MAX_KEY_GENERATION_SEED_BYTES,
-            accepted_credential_forms: self.accepted_credential_forms().to_vec(),
-            accepted_envelope_forms: self.accepted_envelope_forms().to_vec(),
-            accepted_wrap_coins_forms: self.accepted_wrap_coins_forms().to_vec(),
-            accepted_wrap_commit_modes: self.accepted_wrap_commit_modes().to_vec(),
+            accepted_credential_forms: self.accepted_credential_forms().iter().copied().collect(),
+            accepted_envelope_forms: self.accepted_envelope_forms().iter().copied().collect(),
+            accepted_wrap_coins_forms: self.accepted_wrap_coins_forms().iter().copied().collect(),
+            accepted_wrap_commit_modes: self.accepted_wrap_commit_modes().iter().copied().collect(),
             pairwise_synced_secret_material_kind,
             min_pairwise_plaintext_secrets_bytes,
             max_pairwise_plaintext_secrets_bytes,
-            admitted_chain_forms: self.admitted_chain_forms().to_vec(),
-            admitted_suite_kdfs: self.admitted_suite_kdfs().to_vec(),
-            admitted_hash_to_scalars: self.admitted_hash_to_scalars().to_vec(),
+            admitted_chain_forms: self.admitted_chain_forms().iter().copied().collect(),
+            admitted_suite_kdfs: self.admitted_suite_kdfs().iter().copied().collect(),
+            admitted_hash_to_scalars: self.admitted_hash_to_scalars().iter().copied().collect(),
             operation_declarations: self.operation_declarations().to_vec(),
             declared_effect: EnvelopeDeclaredEffect::StatelessInProcess,
             crash_repetition_policy: EnvelopeCrashRepetitionPolicy::SingleUseWrapCoinsGuarded,

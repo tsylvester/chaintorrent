@@ -19,7 +19,7 @@ pub const MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES: usize = 16;
 pub const MAX_PAIRWISE_PLAINTEXT_SECRETS_BYTES: usize = 262_128;
 
 /// Closed identifier naming every closed identifier and form-descriptor domain in [`super`] for typed boundary refusals (`1_u8..=12_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeDeclarationDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
@@ -96,7 +96,7 @@ pub type EnvelopeDeclarationDomainAdmissionReturn =
 /// assert!(!bn254_pq);
 /// # Ok::<(), EnvelopeDeclarationError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeIdentifier {
     /// Post-quantum `NIST` Category 5 `Module-LWE` recipient delivery concrete (`"mlwe_cat5"`, wire code `1`).
     MlweCat5,
@@ -122,7 +122,7 @@ pub enum EnvelopeIdentifier {
 pub type EnvelopeIdentifierAdmissionReturn = Result<EnvelopeIdentifier, EnvelopeDeclarationError>;
 
 /// Closed channel-role identifier separating persistent suite-tagged recipient bearer-credential delivery from `Q17g` ephemeral reader device pairing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeChannelRole {
     /// Persistent suite-tagged recipient bearer-credential delivery (`"recipient_delivery"`, wire code `1`).
     RecipientDelivery,
@@ -177,7 +177,7 @@ pub type EnvelopeChannelRoleAdmissionReturn = Result<EnvelopeChannelRole, Envelo
 /// assert!(pairwise_member.accepted_credential_forms().is_empty());
 /// # Ok::<(), EnvelopeDeclarationError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PairwiseHpkeKemId {
     /// Pure `FIPS 203` `ML-KEM-1024` (`"ml_kem_1024"`, wire code `1`, IANA `HPKE` KEM ID `0x0042`).
     PureMlKem1024,
@@ -189,7 +189,7 @@ pub enum PairwiseHpkeKemId {
 pub type PairwiseHpkeKemIdAdmissionReturn = Result<PairwiseHpkeKemId, EnvelopeDeclarationError>;
 
 /// Closed operation identifier naming all four cohesive `IEnvelopePort` operations.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeOperation {
     /// Recipient or pairwise ephemeral key-pair generation (`"generate_keys"`, wire code `1`).
     GenerateKeys,
@@ -205,7 +205,7 @@ pub enum EnvelopeOperation {
 pub type EnvelopeOperationAdmissionReturn = Result<EnvelopeOperation, EnvelopeDeclarationError>;
 
 /// Closed named input-slot identifier across all recipient and `Q17g` pairwise operations (`1_u8..=14_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeInputSlot {
     /// Caller-supplied `DerivedKeyMaterial` or `EntropyDraw` key-generation seed (`"key_generation_seed"`, wire code `1`).
     KeyGenerationSeed,
@@ -241,7 +241,7 @@ pub enum EnvelopeInputSlot {
 pub type EnvelopeInputSlotAdmissionReturn = Result<EnvelopeInputSlot, EnvelopeDeclarationError>;
 
 /// Closed named output-slot identifier across all recipient and `Q17g` pairwise operations (`1_u8..=8_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeOutputSlot {
     /// Generated recipient or pairwise ephemeral public key (`"generated_public_key"`, wire code `1`).
     GeneratedPublicKey,
@@ -265,7 +265,7 @@ pub enum EnvelopeOutputSlot {
 pub type EnvelopeOutputSlotAdmissionReturn = Result<EnvelopeOutputSlot, EnvelopeDeclarationError>;
 
 /// Closed cross-slot form relation enforced at DAG fold and receipt acceptance (`1_u8..=9_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeCrossSlotRelation {
     /// `RecipientPublicKey` form algebra equals the selected member's `EnvelopeAlgebraIdentifier` (`"public_key_matches_member_algebra"`, wire code `1`).
     PublicKeyMatchesMemberAlgebra,
@@ -292,7 +292,7 @@ pub type EnvelopeCrossSlotRelationAdmissionReturn =
     Result<EnvelopeCrossSlotRelation, EnvelopeDeclarationError>;
 
 /// Closed effect-posture identifier classifying stateless in-process vs irreversible side-effecting members.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeEffectPosture {
     /// Stateless in-process transform performing zero irreversible side effects (`"stateless_in_process"`, wire code `1`).
     StatelessInProcess,
@@ -305,7 +305,7 @@ pub type EnvelopeEffectPostureAdmissionReturn =
     Result<EnvelopeEffectPosture, EnvelopeDeclarationError>;
 
 /// Closed irreversible-effect finality-mode identifier (`1_u8..=3_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeFinalityMode {
     /// Irreversible effect compensable by a registered saga compensation stage (`"compensable"`, wire code `1`).
     Compensable,
@@ -320,7 +320,7 @@ pub type EnvelopeFinalityModeAdmissionReturn =
     Result<EnvelopeFinalityMode, EnvelopeDeclarationError>;
 
 /// Closed crash-repetition policy identifier governing single-use wrap-coins replay safety (`1_u8..=2_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeCrashRepetitionPolicy {
     /// Stateless deterministic replay-safe stage (`"deterministic_replay_safe"`, wire code `1`).
     DeterministicReplaySafe,
@@ -333,7 +333,7 @@ pub type EnvelopeCrashRepetitionPolicyAdmissionReturn =
     Result<EnvelopeCrashRepetitionPolicy, EnvelopeDeclarationError>;
 
 /// Closed output form descriptor emitted by `verify_pop` across recipient registration and `Q17g` pairwise device-binding roles.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum VerifiedPopFormDescriptor {
     /// Verified recipient registration PoP binding algebra, principal form, and handshake signer commitment form.
     RecipientRegistration {
@@ -356,7 +356,7 @@ pub enum VerifiedPopFormDescriptor {
 /// Closed bounded output form descriptor for unwrapped `Q17g` pairwise `envelope_secrets` bundles (`IW-05`).
 ///
 /// Bounding `[MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES, MAX_PAIRWISE_PLAINTEXT_SECRETS_BYTES]` (`16..=262_128`) makes `Q17g` `unwrap` output forms finite and computable ahead of execution without reading runtime ciphertext lengths.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PairwiseSyncedSecretsFormDescriptor {
     /// `CustodyProtected` `RecipientEnvelopeSecret` bundle synced from root to reader device (`"pairwise_synced_recipient_envelope_secrets"`, wire code `1`).
     RecipientEnvelopeSecretBundle,

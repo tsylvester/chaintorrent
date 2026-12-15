@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
 use protocol_products::compatibility_suite::{
     SuiteChainFormsIdentifier, SuiteHashToScalarIdentifier, SuiteKdfIdentifier,
@@ -20,7 +22,7 @@ use super::{
     build_envelope_operation_slot_declaration,
 };
 
-/// Covers: CR-04, LC-08, IW-05, S32, BRANCH-DECLARATION-FORMS-SUITE-OR-SLOTS-MISMATCH
+/// Covers: CR-04, LC-08, IW-05, S32, BRANCH-DECLARATION-FORMS-SUITE-OR-SLOTS-MISMATCH@v2
 /// Contract: EnvelopeMemberDeclaration::try_new refuses tampered accepted credential/envelope/wrap-coins/commit-mode sets, chain-forms/KDF/hash-to-scalar suite bindings, or per-operation slot declarations.
 /// Arrange: ten overrides tampering each accepted-form slice, suite-collaborator slice, and operation_declarations (mutated entry, truncated vector, and extra trailing entry).
 /// Act: evaluate EnvelopeMemberDeclaration::try_new on each tampered parameter set.
@@ -51,7 +53,9 @@ fn try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slo
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(id),
-                    accepted_credential_forms: Some(vec![CredentialForm::C12MpCat5Asset]),
+                    accepted_credential_forms: Some(BTreeSet::from([
+                        CredentialForm::C12MpCat5Asset,
+                    ])),
                     ..Default::default()
                 },
             ),
@@ -62,9 +66,9 @@ fn try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slo
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(id),
-                    accepted_envelope_forms: Some(vec![
+                    accepted_envelope_forms: Some(BTreeSet::from([
                         EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe,
-                    ]),
+                    ])),
                     ..Default::default()
                 },
             ),
@@ -75,9 +79,9 @@ fn try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slo
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(id),
-                    accepted_wrap_coins_forms: Some(vec![
+                    accepted_wrap_coins_forms: Some(BTreeSet::from([
                         WrapCoinsFormDescriptor::C12MpCat5AssetMlwe,
-                    ]),
+                    ])),
                     ..Default::default()
                 },
             ),
@@ -88,10 +92,10 @@ fn try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slo
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(id),
-                    accepted_wrap_commit_modes: Some(vec![
+                    accepted_wrap_commit_modes: Some(BTreeSet::from([
                         SingleUseCommitMode::OutputEmission,
                         SingleUseCommitMode::HolderAssistedGrantEmission,
-                    ]),
+                    ])),
                     ..Default::default()
                 },
             ),
@@ -102,10 +106,10 @@ fn try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slo
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(EnvelopeIdentifier::ElgamalBn254Arkworks),
-                    admitted_chain_forms: Some(vec![
+                    admitted_chain_forms: Some(BTreeSet::from([
                         SuiteChainFormsIdentifier::Evm,
                         SuiteChainFormsIdentifier::ChainPq,
-                    ]),
+                    ])),
                     ..Default::default()
                 },
             ),
@@ -118,10 +122,10 @@ fn try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slo
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(id),
-                    admitted_suite_kdfs: Some(vec![
+                    admitted_suite_kdfs: Some(BTreeSet::from([
                         SuiteKdfIdentifier::Kmac256,
                         SuiteKdfIdentifier::Blake3Keyed,
-                    ]),
+                    ])),
                     ..Default::default()
                 },
             ),
@@ -132,7 +136,9 @@ fn try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slo
             build_envelope_member_declaration_constructor_params(
                 EnvelopeMemberDeclarationConstructorParamsOverrides {
                     identifier: Some(id),
-                    admitted_hash_to_scalars: Some(vec![SuiteHashToScalarIdentifier::Keccak256]),
+                    admitted_hash_to_scalars: Some(BTreeSet::from([
+                        SuiteHashToScalarIdentifier::Keccak256,
+                    ])),
                     ..Default::default()
                 },
             ),

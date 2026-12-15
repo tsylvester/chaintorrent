@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
 use protocol_products::compatibility_suite::{
@@ -137,32 +139,32 @@ pub struct EnvelopeMemberDeclarationConstructorParamsOverrides {
     pub secret_key_custody_class: Option<SecretCustodyClass>,
     /// Optional replacement [`PopStatementFormDescriptor`].
     pub pop_statement_form: Option<PopStatementFormDescriptor>,
-    /// Optional replacement key-generation seed [`SecretMaterialKind`] vector.
-    pub accepted_seed_material_kinds: Option<Vec<SecretMaterialKind>>,
+    /// Optional replacement key-generation seed [`SecretMaterialKind`] set.
+    pub accepted_seed_material_kinds: Option<BTreeSet<SecretMaterialKind>>,
     /// Optional replacement `min_seed_bytes`.
     pub min_seed_bytes: Option<usize>,
     /// Optional replacement `max_seed_bytes`.
     pub max_seed_bytes: Option<usize>,
-    /// Optional replacement accepted [`CredentialForm`] vector.
-    pub accepted_credential_forms: Option<Vec<CredentialForm>>,
-    /// Optional replacement accepted [`EnvelopeProductFormDescriptor`] vector.
-    pub accepted_envelope_forms: Option<Vec<EnvelopeProductFormDescriptor>>,
-    /// Optional replacement accepted [`WrapCoinsFormDescriptor`] vector.
-    pub accepted_wrap_coins_forms: Option<Vec<WrapCoinsFormDescriptor>>,
-    /// Optional replacement accepted [`SingleUseCommitMode`] vector.
-    pub accepted_wrap_commit_modes: Option<Vec<SingleUseCommitMode>>,
+    /// Optional replacement accepted [`CredentialForm`] set.
+    pub accepted_credential_forms: Option<BTreeSet<CredentialForm>>,
+    /// Optional replacement accepted [`EnvelopeProductFormDescriptor`] set.
+    pub accepted_envelope_forms: Option<BTreeSet<EnvelopeProductFormDescriptor>>,
+    /// Optional replacement accepted [`WrapCoinsFormDescriptor`] set.
+    pub accepted_wrap_coins_forms: Option<BTreeSet<WrapCoinsFormDescriptor>>,
+    /// Optional replacement accepted [`SingleUseCommitMode`] set.
+    pub accepted_wrap_commit_modes: Option<BTreeSet<SingleUseCommitMode>>,
     /// Optional replacement `Option<SecretMaterialKind>` for pairwise synced secrets.
     pub pairwise_synced_secret_material_kind: Option<Option<SecretMaterialKind>>,
     /// Optional replacement `min_pairwise_plaintext_secrets_bytes`.
     pub min_pairwise_plaintext_secrets_bytes: Option<usize>,
     /// Optional replacement `max_pairwise_plaintext_secrets_bytes`.
     pub max_pairwise_plaintext_secrets_bytes: Option<usize>,
-    /// Optional replacement admitted [`SuiteChainFormsIdentifier`] vector.
-    pub admitted_chain_forms: Option<Vec<SuiteChainFormsIdentifier>>,
-    /// Optional replacement admitted [`SuiteKdfIdentifier`] vector.
-    pub admitted_suite_kdfs: Option<Vec<SuiteKdfIdentifier>>,
-    /// Optional replacement admitted [`SuiteHashToScalarIdentifier`] vector.
-    pub admitted_hash_to_scalars: Option<Vec<SuiteHashToScalarIdentifier>>,
+    /// Optional replacement admitted [`SuiteChainFormsIdentifier`] set.
+    pub admitted_chain_forms: Option<BTreeSet<SuiteChainFormsIdentifier>>,
+    /// Optional replacement admitted [`SuiteKdfIdentifier`] set.
+    pub admitted_suite_kdfs: Option<BTreeSet<SuiteKdfIdentifier>>,
+    /// Optional replacement admitted [`SuiteHashToScalarIdentifier`] set.
+    pub admitted_hash_to_scalars: Option<BTreeSet<SuiteHashToScalarIdentifier>>,
     /// Optional replacement [`EnvelopeOperationSlotDeclaration`] vector.
     pub operation_declarations: Option<Vec<EnvelopeOperationSlotDeclaration>>,
     /// Optional replacement [`EnvelopeDeclaredEffect`].
