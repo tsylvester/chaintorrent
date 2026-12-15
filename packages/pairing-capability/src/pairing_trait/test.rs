@@ -422,3 +422,46 @@ fn target_group_encoding_identifier_enforces_spelling_tag_curve_width_and_from_n
         assert_eq!(actual, case.expected, "{case_name} ({})", case.branch_tag);
     }
 } // target_group_encoding_identifier_enforces_spelling_tag_curve_width_and_from_name
+
+/// Covers: CR-10, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier and conformance check in pairing_trait derives total Ord matching its ALL slice and ascending u8 tag order.
+/// Arrange: ALL slices of all eight closed identifiers and PairingConformanceCheck.
+/// Act: verify strict ascending Ord and tag windows across each ALL slice and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] (and tag(w[0]) < tag(w[1]) on identifiers) and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use super::interface::{IdentityPointPolicy, PairingGroupIdentifier, ScalarZeroPolicy};
+    use super::mock_conformance::PairingConformanceCheck;
+
+    fn assert_tagged_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], tag: fn(T) -> u8) {
+        assert!(all.windows(2).all(|w| w[0] < w[1] && tag(w[0]) < tag(w[1])));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_tagged_ord(&PairingIdentifierDomain::ALL, PairingIdentifierDomain::tag);
+    assert_tagged_ord(&PairingCurveIdentifier::ALL, PairingCurveIdentifier::tag);
+    assert_tagged_ord(
+        &PairingVerifierFormIdentifier::ALL,
+        PairingVerifierFormIdentifier::tag,
+    );
+    assert_tagged_ord(
+        &TargetGroupEncodingIdentifier::ALL,
+        TargetGroupEncodingIdentifier::tag,
+    );
+    assert_tagged_ord(
+        &SourceGroupEncodingFormat::ALL,
+        SourceGroupEncodingFormat::tag,
+    );
+    assert_tagged_ord(&PairingGroupIdentifier::ALL, PairingGroupIdentifier::tag);
+    assert_tagged_ord(&ScalarZeroPolicy::ALL, ScalarZeroPolicy::tag);
+    assert_tagged_ord(&IdentityPointPolicy::ALL, IdentityPointPolicy::tag);
+    assert!(PairingConformanceCheck::ALL.windows(2).all(|w| w[0] < w[1]));
+    let checks: BTreeSet<PairingConformanceCheck> =
+        PairingConformanceCheck::ALL.iter().rev().copied().collect();
+    assert_eq!(
+        checks.into_iter().collect::<Vec<_>>(),
+        PairingConformanceCheck::ALL
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

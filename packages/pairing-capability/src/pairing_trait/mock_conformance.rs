@@ -15,7 +15,7 @@ use super::mock::{
 };
 
 /// Closed identifier naming each conformance or cross-library parity obligation verified by `test-support` runners.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PairingConformanceCheck {
     /// `IPairingCapability::declaration` matches `expected_declaration`.
     DeclarationEquality,

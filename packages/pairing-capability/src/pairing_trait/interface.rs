@@ -94,7 +94,7 @@ pub const BLS12_381_SCALAR_MODULUS_BE: [u8; SCALAR_CANONICAL_BYTES] = [
 /// assert_eq!(policy_name, "identity_point_policy");
 /// assert_eq!(policy_tag, 7_u8);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PairingIdentifierDomain {
     /// Curve identifier domain (`"curve"`, tag `1_u8`).
     Curve,
@@ -156,7 +156,7 @@ pub enum PairingIdentifierDomain {
 /// );
 /// Ok::<(), PairingCapabilityError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PairingCurveIdentifier {
     /// `BN254` (`alt_bn128`, `EIP-196` / `EIP-197`, `"bn254"`, tag `1_u8`).
     Bn254,
@@ -168,7 +168,7 @@ pub enum PairingCurveIdentifier {
 pub type PairingCurveFromNameReturn = Result<PairingCurveIdentifier, PairingCapabilityError>;
 
 /// Closed identifier declaring whether a curve's on-chain verifier precompiles expose `G2` arithmetic or `G1` only.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PairingVerifierFormIdentifier {
     /// `G1` arithmetic and pairing-product check without verifier `G2` arithmetic (`"g1_arithmetic_and_pairing_product"`, tag `1_u8`).
     G1ArithmeticOnly,
@@ -181,7 +181,7 @@ pub type PairingVerifierFormFromNameReturn =
     Result<PairingVerifierFormIdentifier, PairingCapabilityError>;
 
 /// Closed identifier specifying the canonical exact `(p^12 - 1) / r` target-group `GT` tower and byte serialization.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TargetGroupEncodingIdentifier {
     /// `BN254` `EIP-197` optimal ate pairing raised to exact `(p^12 - 1) / r` as `12` unpadded `32`-byte big-endian `Fp` coefficients (`384` bytes, `"bn254_eip197_optimal_ate_exact"`, tag `1_u8`).
     Bn254Eip197,
@@ -194,7 +194,7 @@ pub type TargetGroupEncodingFromNameReturn =
     Result<TargetGroupEncodingIdentifier, PairingCapabilityError>;
 
 /// Closed wire-format identifier for `G1` and `G2` source-group point codecs and subgroup checks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SourceGroupEncodingFormat {
     /// Word-aligned uncompressed EVM precompile wire layout (`EIP-196`/`EIP-197` or `EIP-2537`, `"evm_precompile"`, tag `1_u8`).
     EvmPrecompile,
@@ -207,7 +207,7 @@ pub type SourceGroupEncodingFormatFromNameReturn =
     Result<SourceGroupEncodingFormat, PairingCapabilityError>;
 
 /// Closed identifier distinguishing the first (`G1`) and second (`G2`) Type-3 pairing source groups.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PairingGroupIdentifier {
     /// Base-field prime-order subgroup `G1` (`"g1"`, tag `1_u8`).
     G1,
@@ -219,7 +219,7 @@ pub enum PairingGroupIdentifier {
 pub type PairingGroupFromNameReturn = Result<PairingGroupIdentifier, PairingCapabilityError>;
 
 /// Closed zero-admission policy for scalar decoding and wide modular scalar reduction.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ScalarZeroPolicy {
     /// Admits `0 mod r` alongside nonzero residues (`"allow_zero"`, tag `1_u8`).
     Allow,
@@ -231,7 +231,7 @@ pub enum ScalarZeroPolicy {
 pub type ScalarZeroPolicyFromNameReturn = Result<ScalarZeroPolicy, PairingCapabilityError>;
 
 /// Closed identity-point admission policy for `decode_g1` and `decode_g2`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IdentityPointPolicy {
     /// Admits the group identity `O` alongside finite prime-subgroup points (`"allow_identity"`, tag `1_u8`).
     Allow,

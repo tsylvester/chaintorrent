@@ -26,8 +26,8 @@
 //!   (`96`), `BLS12_381_G1_EVM_BYTES` (`128`), `BLS12_381_G2_EVM_BYTES` (`256`), `BLS12_381_TARGET_GROUP_BYTES` (`576`),
 //!   and `BLS12_381_SCALAR_MODULUS_BE` (`[u8; 32]` big-endian prime subgroup order
 //!   `0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001`).
-//! - Closed typed identifier enums (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`), never carried or compared as text
-//!   between boundaries:
+//! - Closed typed identifier enums (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each
+//!   exposing `ALL` in strictly ascending `Ord` and `tag` order and never carried or compared as text between boundaries:
 //!   - `PairingIdentifierDomain` (`Curve`, `VerifierForm`, `TargetGroupEncoding`, `SourceGroupEncodingFormat`, `Group`,
 //!     `ScalarZeroPolicy`, `IdentityPointPolicy`) with `name(self) -> &'static str` and distinct nonzero `tag(self) -> u8`
 //!     (`1_u8..=7_u8`).
@@ -373,6 +373,12 @@
 //!   Dependency: `IPairingCapability` methods and `SecretWrapper::expose_secret_bytes` from
 //!   [`boundary_wrappers::secret_wrapper`].
 //!   Outcome: returns `Ok(CrossLibraryPairingParitySuccessReturn)`.
+//!
+//! Branches (canonical closed-set ordering across all eight closed identifiers and `#[cfg(any(test, feature = "test-support"))]` `PairingConformanceCheck`):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `PairingIdentifierDomain`, `PairingCurveIdentifier`, `PairingVerifierFormIdentifier`, `TargetGroupEncodingIdentifier`, `SourceGroupEncodingFormat`, `PairingGroupIdentifier`, `ScalarZeroPolicy`, `IdentityPointPolicy`, or `PairingConformanceCheck` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`.
+//!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag` on all eight identifiers) order matching its `ALL` slice.
+//!   Dependency: none.
+//!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
 
 mod declaration_and_admission;
 mod identifiers_and_error;

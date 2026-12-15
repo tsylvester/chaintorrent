@@ -19,6 +19,17 @@ use super::interface::{
 };
 
 impl PairingIdentifierDomain {
+    /// Complete ordered array of all seven closed [`PairingIdentifierDomain`] variants in ascending `tag` order (`1_u8..=7_u8`).
+    pub const ALL: [Self; 7] = [
+        Self::Curve,
+        Self::VerifierForm,
+        Self::TargetGroupEncoding,
+        Self::SourceGroupEncodingFormat,
+        Self::Group,
+        Self::ScalarZeroPolicy,
+        Self::IdentityPointPolicy,
+    ];
+
     /// Returns the total canonical snake-case spelling for this identifier domain.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -49,6 +60,9 @@ impl PairingIdentifierDomain {
 }
 
 impl PairingCurveIdentifier {
+    /// Complete ordered array of all closed [`PairingCurveIdentifier`] variants in ascending `tag` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::Bn254, Self::Bls12_381];
+
     /// Returns the canonical snake-case spelling (`"bn254"` or `"bls12_381"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -164,6 +178,9 @@ impl PairingCurveIdentifier {
 }
 
 impl PairingVerifierFormIdentifier {
+    /// Complete ordered array of all closed [`PairingVerifierFormIdentifier`] variants in ascending `tag` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::G1ArithmeticOnly, Self::BothSourceGroupsMsm];
+
     /// Returns the canonical snake-case spelling for this verifier-form capability.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -204,6 +221,9 @@ impl PairingVerifierFormIdentifier {
 }
 
 impl TargetGroupEncodingIdentifier {
+    /// Complete ordered array of all closed [`TargetGroupEncodingIdentifier`] variants in ascending `tag` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::Bn254Eip197, Self::Bls12_381Cfrg];
+
     /// Returns the canonical snake-case spelling for this target-group `GT` encoding.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -253,6 +273,9 @@ impl TargetGroupEncodingIdentifier {
 }
 
 impl SourceGroupEncodingFormat {
+    /// Complete ordered array of all closed [`SourceGroupEncodingFormat`] variants in ascending `tag` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::EvmPrecompile, Self::Compressed];
+
     /// Returns the canonical snake-case spelling (`"evm_precompile"` or `"compressed"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -284,6 +307,9 @@ impl SourceGroupEncodingFormat {
 }
 
 impl PairingGroupIdentifier {
+    /// Complete ordered array of all closed [`PairingGroupIdentifier`] variants in ascending `tag` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::G1, Self::G2];
+
     /// Returns the canonical snake-case spelling (`"g1"` or `"g2"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -315,6 +341,9 @@ impl PairingGroupIdentifier {
 }
 
 impl ScalarZeroPolicy {
+    /// Complete ordered array of all closed [`ScalarZeroPolicy`] variants in ascending `tag` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::Allow, Self::Reject];
+
     /// Returns the canonical snake-case spelling (`"allow_zero"` or `"require_non_zero"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -346,6 +375,9 @@ impl ScalarZeroPolicy {
 }
 
 impl IdentityPointPolicy {
+    /// Complete ordered array of all closed [`IdentityPointPolicy`] variants in ascending `tag` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::Allow, Self::Reject];
+
     /// Returns the canonical snake-case spelling (`"allow_identity"` or `"reject_identity"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
