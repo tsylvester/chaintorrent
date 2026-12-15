@@ -1,3 +1,2 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-pp-credential_forms\packages\boundary-wrappers)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-pp-credential_forms\packages\protocol-products)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.18s
+    Checking pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-ppc-schnorr_prover\packages\pairing-protocol-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.74s
