@@ -1,7 +1,10 @@
     Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-seed-host-port\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-seed-host-port\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-seed-host-port\packages\protocol-products)
-    Checking idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-seed-host-port\packages\idempotency-store-port)
-    Checking seed-host-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-seed-host-port\packages\seed-host-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.09s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-error\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-error\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-error\packages\protocol-products)
+    Checking kem-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-kem-port-error\packages\kem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 33.29s
