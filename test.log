@@ -1,26 +1,17 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-   Compiling keccak v0.1.6
-   Compiling digest v0.10.7
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\boundary-wrappers)
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\canonical-codec)
-   Compiling sha3 v0.10.9
-   Compiling fips204 v0.5.1
-   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\entropy-port)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\protocol-products)
-   Compiling signature-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\signature-port)
-   Compiling concrete-signature-ml-dsa-87 v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\concrete-signature-ml-dsa-87)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 13s
-     Running unittests src\lib.rs (target\debug\deps\concrete_signature_ml_dsa_87-1cf116ed3f31a950.exe)
+   Compiling idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-error\packages\idempotency-store-port)
+   Compiling operator-escalation-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-error\packages\operator-escalation-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.30s
+     Running unittests src\lib.rs (target\debug\deps\operator_escalation_port-cf00773b6727546f.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests concrete_signature_ml_dsa_87
+   Doc-tests operator_escalation_port
 
 running 0 tests
 
