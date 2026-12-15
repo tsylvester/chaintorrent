@@ -847,6 +847,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
+name = "concrete-hashing-ct-merkle"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "criterion",
+ "hashing-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "subtle",
+ "tiny-keccak",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "const-hex"
 version = "1.19.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

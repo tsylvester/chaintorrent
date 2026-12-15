@@ -9,6 +9,7 @@ members = [
     "packages/chain-port",
     "packages/cipher-port",
     "packages/clock-port",
+    "packages/concrete-hashing-ct-merkle",
     "packages/discovery-port",
     "packages/entropy-port",
     "packages/envelope-port",
