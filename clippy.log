@@ -2,8 +2,8 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\protocol-products)
-    Checking discovery-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 36.68s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\protocol-products)
+    Checking storage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\storage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.19s

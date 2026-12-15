@@ -6,13 +6,13 @@
    Compiling typenum v1.20.1
    Compiling cpufeatures v0.2.17
    Compiling foldhash v0.2.0
-   Compiling bytes v1.12.1
    Compiling itoa v1.0.18
+   Compiling bytes v1.12.1
    Compiling bitflags v2.13.2
-   Compiling unarray v0.1.4
    Compiling regex-syntax v0.8.11
-   Compiling subtle v2.6.1
+   Compiling unarray v0.1.4
    Compiling zeroize v1.9.0
+   Compiling subtle v2.6.1
    Compiling pin-project-lite v0.2.19
    Compiling tracing-core v0.1.37
    Compiling zerocopy v0.8.59
@@ -26,12 +26,12 @@
    Compiling hashbrown v0.17.1
    Compiling tiny-keccak v2.0.2
    Compiling rand_core v0.9.5
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\boundary-wrappers)
    Compiling tracing v0.1.44
-   Compiling hybrid-array v0.4.15
+   Compiling alloy-sol-macro-input v1.7.3
    Compiling rand_xorshift v0.4.0
    Compiling rand v0.9.5
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\boundary-wrappers)
+   Compiling hybrid-array v0.4.15
    Compiling block-buffer v0.12.1
    Compiling crypto-common v0.2.2
    Compiling digest v0.11.3
@@ -43,19 +43,19 @@
    Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\protocol-products)
-   Compiling discovery-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-discovery-port\packages\discovery-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 12s
-     Running unittests src\lib.rs (.agent\worktrees\plan-discovery-port\target\debug\deps\discovery_port-3647839b3c7b3963.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\protocol-products)
+   Compiling storage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\storage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 17s
+     Running unittests src\lib.rs (.agent\worktrees\gen-storage-port-declaration\target\debug\deps\storage_port-9cfc6e5b66afc473.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests discovery_port
+   Doc-tests storage_port
 
 running 0 tests
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
