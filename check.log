@@ -1,3 +1,2 @@
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-port\packages\idempotency-store-port)
-    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-port\packages\operator-escalation-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.57s
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-lc-abdlop_commitment\packages\lattice-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.98s
