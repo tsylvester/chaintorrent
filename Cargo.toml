@@ -24,6 +24,7 @@ members = [
     "packages/pairing-protocol-capability",
     "packages/proof-port",
     "packages/protocol-products",
+    "packages/seed-host-port",
     "packages/sidecar-stage-port",
     "packages/signature-port",
     "packages/storage-port",
