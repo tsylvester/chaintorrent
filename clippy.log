@@ -1,3 +1,6 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking transport-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-transport-port-declaration\packages\transport-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.14s
+    Checking discovery-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-discovery-port-declaration\packages\discovery-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.19s

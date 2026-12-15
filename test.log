@@ -3,15 +3,15 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-   Compiling transport-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-transport-port-declaration\packages\transport-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.75s
-     Running unittests src\lib.rs (target\debug\deps\transport_port-c58b753c267f2cb5.exe)
+   Compiling discovery-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-discovery-port-declaration\packages\discovery-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.26s
+     Running unittests src\lib.rs (target\debug\deps\discovery_port-3647839b3c7b3963.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests transport_port
+   Doc-tests discovery_port
 
 running 0 tests
 
