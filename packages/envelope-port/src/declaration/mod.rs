@@ -143,3 +143,91 @@
 //!
 //! Branches (`EnvelopeDeclarationError::fmt` for `std::fmt::Display` and `std::error::Error::source` for `EnvelopeDeclarationError`):
 //! - `BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `EnvelopeDeclarationError` variant is formatted via `std::fmt::Display` or queried via `std::error::Error::source`. Decision: exhaustive `match` formats a secret-free diagnostic rendering closed identifiers through `name()` (never `Debug` text or raw secret bytes) and returns `None` from `source()` because every variant originates directly in `envelope-port/declaration`. Dependency: `name()` on owned and upstream closed identifiers and `std::fmt::Formatter::write_fmt`. Outcome: `fmt` writes the diagnostic message and returns `std::fmt::Result`, and `source` returns `None`.
+
+mod declaration_validation;
+mod descriptors_and_bundles;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_bundles;
+mod interface_declaration_and_error;
+mod member_projections;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_output_forms;
+mod operation_tables;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bundles_and_effects;
+#[cfg(test)]
+mod test_compatibility_and_accessors;
+#[cfg(test)]
+mod test_declaration_errors;
+#[cfg(test)]
+mod test_declaration_slot_and_effect_errors;
+#[cfg(test)]
+mod test_error_display;
+#[cfg(test)]
+mod test_member_and_declaration;
+
+pub use self::interface::{
+    EnvelopeChannelRole, EnvelopeChannelRoleAdmissionReturn, EnvelopeCrashRepetitionPolicy,
+    EnvelopeCrashRepetitionPolicyAdmissionReturn, EnvelopeCrossSlotRelation,
+    EnvelopeCrossSlotRelationAdmissionReturn, EnvelopeDeclarationDomain,
+    EnvelopeDeclarationDomainAdmissionReturn, EnvelopeDeclarationError, EnvelopeDeclaredEffect,
+    EnvelopeEffectPosture, EnvelopeEffectPostureAdmissionReturn, EnvelopeFinalityMode,
+    EnvelopeFinalityModeAdmissionReturn, EnvelopeIdentifier, EnvelopeIdentifierAdmissionReturn,
+    EnvelopeInputForms, EnvelopeInputSlot, EnvelopeInputSlotAdmissionReturn,
+    EnvelopeMemberDeclaration, EnvelopeMemberDeclarationConstructorParams,
+    EnvelopeMemberDeclarationTryNewReturn, EnvelopeOperation, EnvelopeOperationAdmissionReturn,
+    EnvelopeOperationSlotDeclaration, EnvelopeOutputForms, EnvelopeOutputSlot,
+    EnvelopeOutputSlotAdmissionReturn, EnvelopeOutputSlotInheritance, EnvelopeStagePlanParams,
+    MAX_KEY_GENERATION_SEED_BYTES, MAX_PAIRWISE_PLAINTEXT_SECRETS_BYTES,
+    MIN_KEY_GENERATION_SEED_BYTES, MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES,
+    PairwiseGenerateKeysInputForms, PairwiseGenerateKeysOutputForms,
+    PairwiseGenerateKeysPlanParams, PairwiseHpkeKemId, PairwiseHpkeKemIdAdmissionReturn,
+    PairwiseSyncedSecretsFormDescriptor, PairwiseSyncedSecretsFormDescriptorAdmissionReturn,
+    PairwiseUnwrapInputForms, PairwiseUnwrapOutputForms, PairwiseUnwrapPlanParams,
+    PairwiseVerifyPopInputForms, PairwiseVerifyPopOutputForms, PairwiseVerifyPopPlanParams,
+    PairwiseWrapInputForms, PairwiseWrapOutputForms, PairwiseWrapPlanParams,
+    RecipientGenerateKeysInputForms, RecipientGenerateKeysOutputForms,
+    RecipientGenerateKeysPlanParams, RecipientUnwrapInputForms, RecipientUnwrapOutputForms,
+    RecipientUnwrapPlanParams, RecipientVerifyPopInputForms, RecipientVerifyPopOutputForms,
+    RecipientVerifyPopPlanParams, RecipientWrapInputForms, RecipientWrapOutputForms,
+    RecipientWrapPlanParams, VerifiedPopFormDescriptor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EnvelopeMemberDeclarationConstructorParamsOverrides, EnvelopeOperationSlotDeclarationOverrides,
+    EnvelopeOutputSlotInheritanceOverrides, PairwiseGenerateKeysInputFormsOverrides,
+    PairwiseGenerateKeysOutputFormsOverrides, PairwiseGenerateKeysPlanParamsOverrides,
+    PairwiseUnwrapInputFormsOverrides, PairwiseUnwrapOutputFormsOverrides,
+    PairwiseUnwrapPlanParamsOverrides, PairwiseVerifyPopInputFormsOverrides,
+    PairwiseVerifyPopOutputFormsOverrides, PairwiseVerifyPopPlanParamsOverrides,
+    PairwiseWrapInputFormsOverrides, PairwiseWrapOutputFormsOverrides,
+    PairwiseWrapPlanParamsOverrides, RecipientGenerateKeysInputFormsOverrides,
+    RecipientGenerateKeysOutputFormsOverrides, RecipientGenerateKeysPlanParamsOverrides,
+    RecipientUnwrapInputFormsOverrides, RecipientUnwrapOutputFormsOverrides,
+    RecipientUnwrapPlanParamsOverrides, RecipientVerifyPopInputFormsOverrides,
+    RecipientVerifyPopOutputFormsOverrides, RecipientVerifyPopPlanParamsOverrides,
+    RecipientWrapInputFormsOverrides, RecipientWrapOutputFormsOverrides,
+    RecipientWrapPlanParamsOverrides, build_envelope_member_declaration,
+    build_envelope_member_declaration_constructor_params,
+    build_envelope_operation_slot_declaration, build_envelope_output_slot_inheritance,
+    build_pairwise_generate_keys_input_forms, build_pairwise_generate_keys_output_forms,
+    build_pairwise_generate_keys_plan_params, build_pairwise_unwrap_input_forms,
+    build_pairwise_unwrap_output_forms, build_pairwise_unwrap_plan_params,
+    build_pairwise_verify_pop_input_forms, build_pairwise_verify_pop_output_forms,
+    build_pairwise_verify_pop_plan_params, build_pairwise_wrap_input_forms,
+    build_pairwise_wrap_output_forms, build_pairwise_wrap_plan_params,
+    build_recipient_generate_keys_input_forms, build_recipient_generate_keys_output_forms,
+    build_recipient_generate_keys_plan_params, build_recipient_unwrap_input_forms,
+    build_recipient_unwrap_output_forms, build_recipient_unwrap_plan_params,
+    build_recipient_verify_pop_input_forms, build_recipient_verify_pop_output_forms,
+    build_recipient_verify_pop_plan_params, build_recipient_wrap_input_forms,
+    build_recipient_wrap_output_forms, build_recipient_wrap_plan_params,
+};
