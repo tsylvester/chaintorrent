@@ -1,100 +1,68 @@
-   Compiling cfg-if v1.0.5
-   Compiling subtle v2.6.1
-   Compiling zeroize v1.9.0
-   Compiling unarray v0.1.4
-   Compiling bitflags v2.13.2
-   Compiling regex-syntax v0.8.11
-   Compiling zerocopy v0.8.59
-   Compiling crunchy v0.2.4
-   Compiling num-traits v0.2.19
-   Compiling getrandom v0.3.4
-   Compiling tiny-keccak v2.0.2
-   Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-ep-call\packages\boundary-wrappers)
-   Compiling rand_xorshift v0.4.0
-   Compiling rand v0.9.5
-   Compiling ppv-lite86 v0.2.21
-   Compiling rand_chacha v0.9.0
-   Compiling proptest v1.11.0
-   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-ep-call\packages\entropy-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.62s
-     Running unittests src\lib.rs (.agent\worktrees\fix-ep-call\target\debug\deps\entropy_port-cde5f97b4a92a5ae.exe)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-pc-bls12-381-ark\packages\pairing-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.03s
+     Running unittests src\lib.rs (.agent\worktrees\impl-pc-bls12-381-ark\target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
 
-running 52 tests
-test declaration::test::draw_bounds_encloses_accepts_subintervals_and_rejects_wider_intervals ... ok
-test declaration::test::draw_bounds_admits_draw_byte_length_discriminates_inside_and_outside_widths ... ok
-test acceptance::test::accept_entropy_refuses_invalid_plan_and_request_forms ... ok
-test acceptance::test_refusal_and_mocks::test_support_builders_and_mock_accept_entropy_match_acceptance_signature ... ok
-test declaration::test::draw_bounds_try_new_admits_valid_intervals_and_inspects_bounds ... ok
-test declaration::test::handle_scope_enforces_holder_scoped_draw_bounds ... ok
-test acceptance::test::accept_entropy_computes_secret_random_bytes_output_forms_across_admitted_boundaries ... ok
-test declaration::test::draw_bounds_try_new_refuses_zero_oversized_and_inverted_intervals ... ok
-test declaration::test::draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_display ... ok
-test acceptance::test_refusal_and_mocks::composition_refusal_display_formats_secret_free_diagnostics_and_error_traits ... ok
-test declaration::test::handle_scope_try_narrow_admits_subinterval_and_refuses_widening ... ok
-test declaration::test::handle_scope_try_new_refuses_holder_bounds_exceeding_member_bounds ... ok
-test declaration::test::identifier_display_writes_canonical_os_spelling ... ok
-test declaration::test::identifier_try_from_name_and_try_from_admit_canonical_os_spelling ... ok
-test declaration::test::identifier_name_returns_canonical_os_spelling_for_all_variants ... ok
-test declaration::test::identifier_try_from_name_refuses_unknown_or_non_canonical_spellings ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_view_product_and_output_expose_form_descriptors_alone_without_secret_leakage ... ok
-test declaration::test::request_form_descriptor_inspects_width_and_renders_canonical_display ... ok
-test declaration::test_declaration_and_errors::declaration_try_new_binds_metadata_accessors_and_fold_predicates ... ok
-test declaration::test_declaration_and_errors::declaration_try_with_handle_scope_narrows_draw_bounds_and_refuses_widening ... ok
-test declaration::test_declaration_and_errors::declaration_try_new_refuses_invalid_draw_bounds ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_secret_types_implement_constant_time_equality_and_partial_eq ... ok
-test declaration::test_draw_product::draw_product_encodes_canonical_secret_frame_and_decodes_memory_only_receipt ... ok
-test declaration::test_declaration_and_errors::declaration_error_formats_secret_free_diagnostics_and_chains_secret_wrapper_source ... ok
-test declaration::test_draw_product::draw_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_secret_frames ... ok
-test declaration::test_draw_product::draw_product_encode_refuses_out_of_bounds_wrong_material_and_mismatched_widths ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_product_keyed_digest_computes_domain_separated_digest_and_propagates_errors ... ok
-test declaration::test_request_product::entropy_input_projects_request_form_descriptor_without_decoding_bytes ... ok
-test declaration::test_request_product::request_product_encode_refuses_out_of_bounds_and_mismatched_widths ... ok
-test declaration::test_request_product::request_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_frames ... ok
-test declaration::test_request_product::request_product_encodes_canonical_frame_and_decodes_receipt_across_bounds ... ok
-test error::test::cause_kind_name_and_display_map_both_arms_to_distinct_canonical_spellings ... ok
-test error::test::disposition_is_pre_effect_classifies_pre_effect_and_post_or_in_flight_dispositions ... ok
-test error::test::disposition_name_and_display_map_all_variants_to_distinct_canonical_spellings ... ok
-test error::test::error_cause_constructors_wrap_and_classify_member_source_and_refusal_detail ... ok
-test error::test::refusal_detail_display_formats_secret_free_diagnostics_without_raw_payload_bytes ... ok
-test error::test::refusal_detail_kind_name_maps_all_six_variants_to_distinct_canonical_spellings ... ok
-test error::test::slot_name_and_display_map_to_canonical_declaration_slot_spellings ... ok
-test error::test_error::entropy_error_debug_and_display_render_secret_free_diagnostics_for_member_sources_and_refusal_details ... ok
-test error::test_error::entropy_error_downcast_member_source_rejects_mismatched_type_without_altering_source ... ok
-test error::test_error::entropy_error_from_member_source_boxes_opaque_source_and_reports_no_refusal_detail ... ok
-test error::test_error::entropy_error_from_refusal_detail_preserves_detail_and_reports_no_member_source ... ok
-test error::test_error::entropy_error_new_from_constructor_params_binds_disposition_and_cause ... ok
-test error::test_error::entropy_error_partial_eq_evaluates_disposition_cause_arm_and_refusal_detail_excluding_opaque_sources ... ok
-test error::test_error::entropy_error_std_error_source_exposes_member_source_and_hides_refusal_details ... ok
-test port::test::dyn_entropy_port_handles_dispatch_pending_send_futures_to_memory_only_secret_outputs ... ok
-test port::test::port_params_builder_and_value_traits_preserve_admitted_draw_width ... ok
-test port::test::port_payload_builder_and_fresh_envelope_apply_selective_field_overrides ... ok
-test port::test_error::dyn_entropy_port_refuses_unaccepted_or_malformed_request_receipts_with_value_refusal ... ok
-test port::test_error::dyn_entropy_port_surfaces_pre_effect_failure_with_recoverable_opaque_member_source ... ok
-test declaration::test_request_product::seeded_request_form_samples_conform_and_malformed_generators_are_refused ... ok
-test declaration::test_draw_diagnostics_and_equality::seeded_draw_form_samples_conform_and_malformed_generators_are_refused ... ok
+running 39 tests
+test bls12_381_arkworks::test::try_new_and_declaration_report_validated_bls12_381_capability_properties ... ok
+test pairing_trait::test::pairing_curve_identifier_spelling_tag_and_from_name_enforce_closed_set ... ok
+test pairing_trait::test::pairing_curve_identifier_resolves_geometry_and_ephemeral_secret_descriptors ... ok
+test pairing_trait::test::pairing_verifier_form_identifier_enforces_spelling_tag_g2_support_and_from_name ... ok
+test pairing_trait::test::target_group_encoding_identifier_enforces_spelling_tag_curve_width_and_from_name ... ok
+test pairing_trait::test::pairing_identifier_domain_maps_every_variant_to_distinct_spelling_and_nonzero_tag ... ok
+test pairing_trait::test_conformance_and_parity::generic_element_builders_construct_deterministic_prime_subgroup_elements_without_default_bounds ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_secret_wide_scalar_refuses_invalid_inputs_and_matches_public_reduction ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_wide_scalar_enforces_64_byte_width_zero_policy_and_exact_mod_r_reduction ... ok
+test bls12_381_arkworks::test::scalar_constant_time_equality_rejects_distinct_residues ... ok
+test bls12_381_arkworks::test::scalar_debug_redacts_private_field_limbs ... ok
+test bls12_381_arkworks::test::scalar_zeroize_and_drop_scrub_nonzero_field_state_to_additive_identity ... ok
+test bls12_381_arkworks::test_scalars::decode_scalar_refuses_invalid_lengths_non_canonical_values_and_disallowed_zero ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_admits_valid_curves_and_exposes_properties ... ok
+test pairing_trait::test_declaration_and_admission::admit_pairing_collaborator_enforces_suite_parameter_matching_and_refusal_precedence ... ok
+test bls12_381_arkworks::test::scalar_constant_time_equality_matches_equal_residues ... ok
+test bls12_381_arkworks::test_scalars::decode_scalar_and_encode_scalar_round_trip_canonical_boundary_residues ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::encode_secret_scalar_surfaces_custody_refusals_and_wraps_valid_canonical_bytes ... ok
+test bls12_381_arkworks::test_scalars::decode_secret_scalar_enforces_canonicality_and_decodes_valid_secret_in_place ... ok
+test bls12_381_arkworks::test_scalars::scalar_constants_and_is_zero_distinguish_zero_and_nonzero_residues ... ok
+test bls12_381_arkworks::test_scalars::scalar_ring_arithmetic_and_inversion_enforce_prime_field_laws ... ok
+test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_detects_representation_and_target_group_divergences ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_refuses_incompatible_identifiers_and_modulus ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_error_formats_secret_free_diagnostics_and_delegates_custody_source ... ok
+test pairing_trait::test_policy_identifiers::policy_and_format_identifiers_enforce_spellings_tags_and_domain_tagged_from_name ... ok
+test bls12_381_arkworks::test::source_group_elements_compare_by_curve_equivalence_and_render_vendor_free_debug ... ok
+test bls12_381_arkworks::test::test_support_builders_construct_deterministic_overridable_bls12_381_objects ... ok
+test bls12_381_arkworks::test_groups_and_codecs::group_constants_identity_predicates_and_arithmetic_satisfy_prime_subgroup_laws ... ok
+test bls12_381_arkworks::test_point_refusals::point_codecs_and_subgroup_checks_refuse_malformed_out_of_field_and_off_curve_encodings ... ok
+test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_passes_on_conformant_prime_order_capability ... ok
+test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_passes_across_matching_independent_backends ... ok
+test bls12_381_arkworks::test_groups_and_codecs::msm_enforces_arity_bounds_and_matches_sequential_accumulation ... ok
+test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_detects_contract_violations ... ok
+test bls12_381_arkworks::test_groups_and_codecs::point_codecs_match_published_eip2537_and_cfrg_vectors_and_round_trip ... ok
+test bls12_381_arkworks::test_subgroups::subgroup_checks_and_decoders_classify_cofactor_cosets_and_enforce_identity_policy ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::pairing_products_enforce_arity_bounds_and_verify_boolean_product_identities ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_surfaces_secret_wrapper_custody_refusals_unchanged ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_matches_exact_num_bigint_miller_loop_exponentiation_and_cfrg_tower_order ... ok
+test bls12_381_arkworks::test_conformance::bls12_381_arkworks_passes_full_pairing_capability_conformance_suite ... ok
 
-test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
 
-   Doc-tests entropy_port
+   Doc-tests pairing_capability
 
-running 15 tests
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyDisposition (line 11) ... ok
-test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyAcceptanceFn (line 134) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 201) ... ok
-test packages\entropy-port\src\port\interface.rs - port::interface::EntropyPortPayload (line 31) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyRefusalDetail (line 98) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDeclaration (line 398) ... ok
-test packages\entropy-port\src\port\interface.rs - port::interface::IEntropyPort (line 218) ... ok
-test packages\entropy-port\src\acceptance\mod.rs - acceptance::accept_entropy (line 96) ... ok
-test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyCompositionRefusal (line 32) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyRequestProduct (line 196) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropySlot (line 55) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDrawProduct (line 252) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 237) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyHandleScope (line 100) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyIdentifier (line 43) ... ok
+running 10 tests
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG1Element (line 201) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCurveIdentifier (line 119) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityError (line 365) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 13) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksScalar (line 143) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG2Element (line 252) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingIdentifierDomain (line 73) ... ok
+test packages\pairing-capability\src\pairing_trait\declaration_and_admission.rs - pairing_trait::declaration_and_admission::admit_pairing_collaborator (line 72) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityDeclaration (line 262) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 51) ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
-all doctests ran in 1.03s; merged doctests compilation took 0.90s
+all doctests ran in 1.23s; merged doctests compilation took 1.00s

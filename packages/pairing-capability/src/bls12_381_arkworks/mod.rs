@@ -433,3 +433,41 @@
 //!   from [`crate::pairing_trait`].
 //!   Outcome: returns valid deterministic `Bls12_381ArkworksConstructorParams`, `Bls12_381ArkworksCapability`,
 //!   `Bls12_381ArkworksScalar`, `Bls12_381ArkworksG1Element`, or `Bls12_381ArkworksG2Element`.
+
+mod element_traits;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod pairing_gt;
+mod point_codec;
+mod scalar_and_capability;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_groups_and_codecs;
+#[cfg(test)]
+mod test_pairing_and_conformance;
+#[cfg(test)]
+mod test_point_refusals;
+#[cfg(test)]
+mod test_scalar_wide_and_custody;
+#[cfg(test)]
+mod test_scalars;
+#[cfg(test)]
+mod test_subgroups;
+
+pub use self::interface::{
+    Bls12_381ArkworksCapability, Bls12_381ArkworksCapabilityReturn,
+    Bls12_381ArkworksConstructorParams, Bls12_381ArkworksG1Element, Bls12_381ArkworksG2Element,
+    Bls12_381ArkworksScalar,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Bls12_381ArkworksConstructorParamsOverrides, Bls12_381ArkworksG1ElementOverrides,
+    Bls12_381ArkworksG2ElementOverrides, Bls12_381ArkworksScalarOverrides,
+    build_bls12_381_arkworks_capability, build_bls12_381_arkworks_constructor_params,
+    build_bls12_381_arkworks_g1_element, build_bls12_381_arkworks_g2_element,
+    build_bls12_381_arkworks_scalar,
+};
