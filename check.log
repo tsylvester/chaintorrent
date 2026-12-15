@@ -1,7 +1,7 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking operator-escalation-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-error\packages\operator-escalation-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.43s
+    Checking kdf-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-concrete-kdf-kmac256\packages\kdf-port)
+    Checking concrete-kdf-kmac256 v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-concrete-kdf-kmac256\packages\concrete-kdf-kmac256)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.38s

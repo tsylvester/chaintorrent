@@ -3,6 +3,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-error\packages\idempotency-store-port)
-    Checking operator-escalation-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-operator-escalation-port-error\packages\operator-escalation-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.05s
+    Checking kdf-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-concrete-kdf-kmac256\packages\kdf-port)
+    Checking concrete-kdf-kmac256 v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-concrete-kdf-kmac256\packages\concrete-kdf-kmac256)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.92s

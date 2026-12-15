@@ -1,0 +1,1 @@
+//! Uniquely owned secret-safe thread-safe `Kmac256Error` over customization and output-width refusals with zero vendor type leakage over [`crate::declaration`], [`kdf_port::declaration`], and [`kdf_port::error`].
